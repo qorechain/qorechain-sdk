@@ -53,6 +53,7 @@ from ..kem import (
 )
 from ..proto.qorechain.abstractaccount.v1 import tx_pb2 as abstractaccount_tx
 from ..proto.qorechain.amm.v1 import tx_pb2 as amm_tx
+from ..proto.qorechain.bridge.v1 import qcb_pb2 as qcb_tx
 from ..proto.qorechain.bridge.v1 import tx_pb2 as bridge_tx
 from ..proto.qorechain.crossvm.v1 import tx_pb2 as crossvm_tx
 from ..proto.qorechain.license.v1 import tx_pb2 as license_tx
@@ -92,6 +93,15 @@ amm = SimpleNamespace(
 # Bridge (cross-chain asset transfer)
 # --------------------------------------------------------------------------- #
 bridge = SimpleNamespace(
+    # QCB user side (chain v3.2.9). Raw composers; prefer the checked builders
+    # ``qorsdk.qcb_withdraw_msg`` / ``qorsdk.qcb_cancel_withdrawal_msg``, which
+    # normalise the hex32 fields and check the sender. Withdraw escrows
+    # ``amount`` plus the route fee and queues the release to ``recipient``;
+    # cancel refunds a withdrawal that is still pending.
+    qcb_withdraw=composer("/qorechain.bridge.v1.MsgQCBWithdraw", qcb_tx.MsgQCBWithdraw),
+    qcb_cancel_withdrawal=composer(
+        "/qorechain.bridge.v1.MsgQCBCancelWithdrawal", qcb_tx.MsgQCBCancelWithdrawal
+    ),
     bridge_deposit=composer(
         "/qorechain.bridge.v1.MsgBridgeDeposit", bridge_tx.MsgBridgeDeposit
     ),
@@ -400,6 +410,11 @@ pqc = SimpleNamespace(
     # v3.2.5 KEM key registry.
     register_kem_key=_register_kem_key,
     remove_kem_key=_remove_kem_key,
+    # v3.2.9 SVM authorisation window. Raw composers; prefer the checked
+    # ``qorsdk.open_svm_window_msg`` (bounds + key proof) and
+    # ``qorsdk.close_svm_window_msg``.
+    open_svm_window=composer("/qorechain.pqc.v1.MsgOpenSVMWindow", pqc_tx.MsgOpenSVMWindow),
+    close_svm_window=composer("/qorechain.pqc.v1.MsgCloseSVMWindow", pqc_tx.MsgCloseSVMWindow),
 )
 
 # --------------------------------------------------------------------------- #
@@ -447,6 +462,13 @@ svm = SimpleNamespace(
     ),
     register_svm_pqc_key=composer(
         "/qorechain.svm.v1.MsgRegisterSVMPQCKey", svm_tx.MsgRegisterSVMPQCKey
+    ),
+    # v3.2.9: carry one Solana wire-format transaction (legacy or v0, signed)
+    # through consensus. The relayer signs the envelope and pays its gas; the
+    # ed25519 signatures inside authorise the transaction. Top-level only:
+    # refused under authz or from a contract. Refused locally on mainnet.
+    solana_transaction=composer(
+        "/qorechain.svm.v1.MsgSolanaTransaction", svm_tx.MsgSolanaTransaction
     ),
     # Governance-only (authority = the gov module account): replaces the SVM
     # runtime parameters (``SVMParams``) wholesale, so the lane's limits - and

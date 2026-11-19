@@ -99,6 +99,8 @@ QORECHAIN_COMPOSER_CASES = [
     # bridge (8)
     (bridge.bridge_deposit(sender="qor1"), "/qorechain.bridge.v1.MsgBridgeDeposit"),
     (bridge.bridge_withdraw(sender="qor1"), "/qorechain.bridge.v1.MsgBridgeWithdraw"),
+    (bridge.qcb_withdraw(sender="qor1"), "/qorechain.bridge.v1.MsgQCBWithdraw"),
+    (bridge.qcb_cancel_withdrawal(signer="qor1"), "/qorechain.bridge.v1.MsgQCBCancelWithdrawal"),
     (
         bridge.register_bridge_validator(validator_address="qor1"),
         "/qorechain.bridge.v1.MsgRegisterBridgeValidator",
@@ -176,6 +178,8 @@ QORECHAIN_COMPOSER_CASES = [
         "/qorechain.pqc.v1.MsgOpenEVMWindow",
     ),
     (pqc.close_evm_window(sender="qor1"), "/qorechain.pqc.v1.MsgCloseEVMWindow"),
+    (pqc.open_svm_window(sender="qor1"), "/qorechain.pqc.v1.MsgOpenSVMWindow"),
+    (pqc.close_svm_window(sender="qor1"), "/qorechain.pqc.v1.MsgCloseSVMWindow"),
     (
         pqc.authorize_evm_delegation(
             sender="qor1", delegate="0x" + "11" * 20, blocks=1
@@ -188,6 +192,7 @@ QORECHAIN_COMPOSER_CASES = [
     (svm.create_account(sender="qor1"), "/qorechain.svm.v1.MsgCreateAccount"),
     (svm.execute_program(sender="qor1"), "/qorechain.svm.v1.MsgExecuteProgram"),
     (svm.register_svm_pqc_key(sender="qor1"), "/qorechain.svm.v1.MsgRegisterSVMPQCKey"),
+    (svm.solana_transaction(relayer="qor1"), "/qorechain.svm.v1.MsgSolanaTransaction"),
     (
         svm.update_params(authority="qor1", params=SVM_PARAMS_ALL),
         "/qorechain.svm.v1.MsgUpdateParams",
@@ -308,10 +313,10 @@ QORECHAIN_COMPOSER_CASES = [
 ]
 
 
-def test_all_75_qorechain_composers_covered():
-    assert len(QORECHAIN_COMPOSER_CASES) == 75
+def test_all_80_qorechain_composers_covered():
+    assert len(QORECHAIN_COMPOSER_CASES) == 80
     type_urls = {tu for _m, tu in QORECHAIN_COMPOSER_CASES}
-    assert len(type_urls) == 75
+    assert len(type_urls) == 80
 
 
 @pytest.mark.parametrize("built_msg,type_url", QORECHAIN_COMPOSER_CASES)
@@ -351,11 +356,11 @@ def test_cosmos_composer_returns_exact_type_url(built_msg, type_url):
     assert built_msg.type_url == type_url
 
 
-def test_registry_covers_all_75_qorechain_and_18_cosmos():
+def test_registry_covers_all_80_qorechain_and_18_cosmos():
     reg = qorechain_registry()
     qc = [k for k in reg if k.startswith("/qorechain.")]
-    assert len(qc) == 75
-    assert len(reg) == 75 + 18
+    assert len(qc) == 80
+    assert len(reg) == 80 + 18
 
 
 def test_registry_extra_types_override():

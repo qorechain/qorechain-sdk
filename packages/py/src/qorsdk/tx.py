@@ -105,6 +105,7 @@ from .signbytes import (
     is_hybrid_signature_rejection,
     pick_build_sign_bytes_version,
 )
+from .svm_window import assert_svm_writes_allowed_in
 
 #: The ``/cosmos.bank.v1beta1.MsgSend`` type URL.
 MSG_SEND_TYPE_URL = "/cosmos.bank.v1beta1.MsgSend"
@@ -267,6 +268,9 @@ def send_messages(
     """
     if not messages:
         raise ValueError("send_messages requires at least one message")
+    # Chain v3.2.9: the SVM lane is off on mainnet; refuse SVM writes before
+    # anything is signed (next to the cross-VM field check in broadcast()).
+    assert_svm_writes_allowed_in(messages, chain_id)
 
     body = TxBody(
         messages=[_encode_message(m) for m in messages],
@@ -379,7 +383,10 @@ def build_hybrid_tx(
         ``pqc_signature`` and ``sign_bytes_version`` so the contract can be
         asserted/audited.
     :raises SignBytesVersionError: Legacy chain and no ``sign_bytes_version``.
+    :raises qorsdk.svm_window.SvmLaneDisabledError: SVM writes on a network
+        whose SVM lane is off (mainnet, chain v3.2.9).
     """
+    assert_svm_writes_allowed_in(messages, chain_id)
     version = pick_build_sign_bytes_version(chain_id, sign_bytes_version)
     encoded_messages = [_encode_message(m) for m in messages]
 

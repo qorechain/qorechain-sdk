@@ -44,6 +44,7 @@ from cosmpy.protos.ibc.applications.transfer.v1.tx_pb2 import MsgTransfer
 
 from ..proto.qorechain.abstractaccount.v1 import tx_pb2 as abstractaccount_tx
 from ..proto.qorechain.amm.v1 import tx_pb2 as amm_tx
+from ..proto.qorechain.bridge.v1 import qcb_pb2 as qcb_tx
 from ..proto.qorechain.bridge.v1 import tx_pb2 as bridge_tx
 from ..proto.qorechain.crossvm.v1 import tx_pb2 as crossvm_tx
 from ..proto.qorechain.license.v1 import tx_pb2 as license_tx
@@ -71,6 +72,9 @@ QORECHAIN_REGISTRY_TYPES: dict[str, ProtoType] = {
     # bridge
     "/qorechain.bridge.v1.MsgBridgeDeposit": bridge_tx.MsgBridgeDeposit,
     "/qorechain.bridge.v1.MsgBridgeWithdraw": bridge_tx.MsgBridgeWithdraw,
+    # QCB user side (chain v3.2.9)
+    "/qorechain.bridge.v1.MsgQCBWithdraw": qcb_tx.MsgQCBWithdraw,
+    "/qorechain.bridge.v1.MsgQCBCancelWithdrawal": qcb_tx.MsgQCBCancelWithdrawal,
     "/qorechain.bridge.v1.MsgRegisterBridgeValidator": (
         bridge_tx.MsgRegisterBridgeValidator
     ),
@@ -116,6 +120,8 @@ QORECHAIN_REGISTRY_TYPES: dict[str, ProtoType] = {
     "/qorechain.pqc.v1.MsgDisableAlgorithm": pqc_tx.MsgDisableAlgorithm,
     "/qorechain.pqc.v1.MsgOpenEVMWindow": pqc_tx.MsgOpenEVMWindow,
     "/qorechain.pqc.v1.MsgCloseEVMWindow": pqc_tx.MsgCloseEVMWindow,
+    "/qorechain.pqc.v1.MsgOpenSVMWindow": pqc_tx.MsgOpenSVMWindow,
+    "/qorechain.pqc.v1.MsgCloseSVMWindow": pqc_tx.MsgCloseSVMWindow,
     "/qorechain.pqc.v1.MsgAuthorizeEVMDelegation": pqc_tx.MsgAuthorizeEVMDelegation,
     "/qorechain.pqc.v1.MsgClearEVMDelegation": pqc_tx.MsgClearEVMDelegation,
     "/qorechain.pqc.v1.MsgRegisterKEMKey": pqc_tx.MsgRegisterKEMKey,
@@ -125,6 +131,7 @@ QORECHAIN_REGISTRY_TYPES: dict[str, ProtoType] = {
     "/qorechain.svm.v1.MsgCreateAccount": svm_tx.MsgCreateAccount,
     "/qorechain.svm.v1.MsgExecuteProgram": svm_tx.MsgExecuteProgram,
     "/qorechain.svm.v1.MsgRegisterSVMPQCKey": svm_tx.MsgRegisterSVMPQCKey,
+    "/qorechain.svm.v1.MsgSolanaTransaction": svm_tx.MsgSolanaTransaction,
     "/qorechain.svm.v1.MsgUpdateParams": svm_tx.MsgUpdateParams,
     # lightnode
     "/qorechain.lightnode.v1.MsgRegisterLightNode": (

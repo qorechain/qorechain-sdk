@@ -47,6 +47,7 @@ from .pqc import (
     pqc_sign,
 )
 from .signbytes import SignBytesVersion, hybrid_sign_bytes, pick_build_sign_bytes_version
+from .svm_window import assert_svm_writes_allowed_in
 from .tx import BuiltTx, FeeDict, _encode_message, _fee_to_proto
 from .unified import UnifiedAccount
 from .utils.hash import keccak256
@@ -116,7 +117,10 @@ def sign_classical_eth(
     :param account: A :class:`~qorsdk.unified.UnifiedAccount`.
     :param messages: ``Msg`` objects or ``{"type_url", "value"}`` dicts.
     :returns: A :class:`~qorsdk.tx.BuiltTx` (PQC fields empty).
+    :raises qorsdk.svm_window.SvmLaneDisabledError: SVM writes on a network
+        whose SVM lane is off (mainnet).
     """
+    assert_svm_writes_allowed_in(messages, chain_id)
     encoded = [_encode_message(m) for m in messages]
     body_bytes = TxBody(
         messages=encoded, memo=memo, timeout_height=int(timeout_height)
@@ -177,6 +181,7 @@ def sign_hybrid_eth(
         ``pqc_signature`` / ``sign_bytes_version`` so the contract can be
         asserted/audited.
     """
+    assert_svm_writes_allowed_in(messages, chain_id)
     version = pick_build_sign_bytes_version(chain_id, sign_bytes_version)
     encoded = [_encode_message(m) for m in messages]
 

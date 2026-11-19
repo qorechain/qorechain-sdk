@@ -94,6 +94,86 @@ class _RestPaths:
     def inflation_rate() -> tuple[str, dict[str, Any] | None]:
         return "/qorechain/inflation/v1/rate", None
 
+    # --- chain v3.2.9 ---
+    @staticmethod
+    def pqc_svm_window(address: str) -> tuple[str, dict[str, Any] | None]:
+        return f"/qorechain/pqc/v1/svm_window/{quote(address, safe='')}", None
+
+    @staticmethod
+    def pqc_svm_window_by_key(svm_pubkey: str) -> tuple[str, dict[str, Any] | None]:
+        return f"/qorechain/pqc/v1/svm_window_by_key/{quote(svm_pubkey, safe='')}", None
+
+    @staticmethod
+    def pqc_svm_window_key_proof(
+        svm_pubkey: str, sender: str | None
+    ) -> tuple[str, dict[str, Any] | None]:
+        return (
+            f"/qorechain/pqc/v1/svm_window_key_proof/{quote(svm_pubkey, safe='')}",
+            {"sender": sender} if sender else None,
+        )
+
+    @staticmethod
+    def svm_params() -> tuple[str, dict[str, Any] | None]:
+        return "/qorechain/svm/v1/params", None
+
+    @staticmethod
+    def xqore_totals() -> tuple[str, dict[str, Any] | None]:
+        return "/qorechain/xqore/v1/totals", None
+
+    @staticmethod
+    def xqore_params() -> tuple[str, dict[str, Any] | None]:
+        return "/qorechain/xqore/v1/params", None
+
+    @staticmethod
+    def qca_pool(validator_address: str) -> tuple[str, dict[str, Any] | None]:
+        return f"/qorechain/qca/v1/pool/{quote(validator_address, safe='')}", None
+
+    @staticmethod
+    def suggested_rollup_profile(use_case: str) -> tuple[str, dict[str, Any] | None]:
+        return f"/qorechain/rdk/v1/suggest_profile/{quote(use_case, safe='')}", None
+
+    @staticmethod
+    def babylon_positions(
+        address: str, key: str | None, limit: int | None
+    ) -> tuple[str, dict[str, Any] | None]:
+        return (
+            f"/qorechain/babylon/v1/positions/{quote(address, safe='')}",
+            {"pagination.key": key, "pagination.limit": limit},
+        )
+
+    @staticmethod
+    def fairblock_config() -> tuple[str, dict[str, Any] | None]:
+        return "/qorechain/fairblock/v1/config", None
+
+    @staticmethod
+    def qcb_params() -> tuple[str, dict[str, Any] | None]:
+        return "/qorechain/bridge/v1/qcb/params", None
+
+    @staticmethod
+    def qcb_routes() -> tuple[str, dict[str, Any] | None]:
+        return "/qorechain/bridge/v1/qcb/routes", None
+
+    @staticmethod
+    def qcb_assets(route: str) -> tuple[str, dict[str, Any] | None]:
+        return f"/qorechain/bridge/v1/qcb/assets/{quote(route, safe='')}", None
+
+    @staticmethod
+    def qcb_deposit(deposit_id: str) -> tuple[str, dict[str, Any] | None]:
+        return f"/qorechain/bridge/v1/qcb/deposit/{quote(deposit_id, safe='')}", None
+
+    @staticmethod
+    def qcb_withdrawal(withdrawal_id: str) -> tuple[str, dict[str, Any] | None]:
+        return f"/qorechain/bridge/v1/qcb/withdrawal/{quote(withdrawal_id, safe='')}", None
+
+    @staticmethod
+    def qcb_withdrawals(
+        route: str, key: str | None, limit: int | None
+    ) -> tuple[str, dict[str, Any] | None]:
+        return (
+            f"/qorechain/bridge/v1/qcb/withdrawals/{quote(route, safe='')}",
+            {"pagination.key": key, "pagination.limit": limit},
+        )
+
 
 class RestClient:
     """Synchronous Native + QoreChain REST read client."""
@@ -171,6 +251,77 @@ class RestClient:
     def get_inflation_rate(self) -> Any:
         return self._get_built(_RestPaths.inflation_rate())
 
+    def get_pqc_svm_window(self, address: str) -> Any:
+        """Raw SVM window of an account (chain v3.2.9). Answers ``found: false`` when
+        there is none; :func:`qorsdk.svm_window.parse_svm_window` types it."""
+        return self._get_built(_RestPaths.pqc_svm_window(address))
+
+    def get_pqc_svm_window_by_key(self, svm_pubkey: str) -> Any:
+        """Raw SVM window bound to a base58 Solana key (chain v3.2.9)."""
+        return self._get_built(_RestPaths.pqc_svm_window_by_key(svm_pubkey))
+
+    def get_pqc_svm_window_key_proof(self, svm_pubkey: str, sender: str | None = None) -> Any:
+        """Raw key-proof nonce answer for a base58 Solana key (chain v3.2.9). Use
+        :func:`qorsdk.svm_window.prepare_svm_window_key_proof` to sign safely."""
+        return self._get_built(_RestPaths.pqc_svm_window_key_proof(svm_pubkey, sender))
+
+    def get_svm_params(self) -> Any:
+        """x/svm parameters (``/qorechain/svm/v1/params``)."""
+        return self._get_built(_RestPaths.svm_params())
+
+    def get_xqore_totals(self) -> Any:
+        """xQORE totals: total locked and xQORE supply (chain v3.2.9)."""
+        return self._get_built(_RestPaths.xqore_totals())
+
+    def get_xqore_params(self) -> Any:
+        """xQORE module parameters (chain v3.2.9)."""
+        return self._get_built(_RestPaths.xqore_params())
+
+    def get_qca_pool(self, validator_address: str) -> Any:
+        """A validator's QCA pool classification (chain v3.2.9)."""
+        return self._get_built(_RestPaths.qca_pool(validator_address))
+
+    def get_suggested_rollup_profile(self, use_case: str) -> Any:
+        """A suggested rollup profile for a use case (chain v3.2.9)."""
+        return self._get_built(_RestPaths.suggested_rollup_profile(use_case))
+
+    def get_babylon_positions(
+        self, address: str, *, key: str | None = None, limit: int | None = None
+    ) -> Any:
+        """An address's Babylon staking positions, at most 100 per page (chain
+        v3.2.9). Pass ``pagination.next_key`` of the previous page as ``key``."""
+        return self._get_built(_RestPaths.babylon_positions(address, key, limit))
+
+    def get_fairblock_config(self) -> Any:
+        """Fair-ordering configuration (chain v3.2.9)."""
+        return self._get_built(_RestPaths.fairblock_config())
+
+    def get_qcb_params(self) -> Any:
+        """QCB bridge parameters (chain v3.2.9)."""
+        return self._get_built(_RestPaths.qcb_params())
+
+    def get_qcb_routes(self) -> Any:
+        """QCB routes and their state (chain v3.2.9)."""
+        return self._get_built(_RestPaths.qcb_routes())
+
+    def get_qcb_assets(self, route: str) -> Any:
+        """The assets of one QCB route (chain v3.2.9)."""
+        return self._get_built(_RestPaths.qcb_assets(route))
+
+    def get_qcb_deposit(self, deposit_id: str) -> Any:
+        """One QCB deposit by id (chain v3.2.9)."""
+        return self._get_built(_RestPaths.qcb_deposit(deposit_id))
+
+    def get_qcb_withdrawal(self, withdrawal_id: str) -> Any:
+        """One QCB withdrawal by id (chain v3.2.9)."""
+        return self._get_built(_RestPaths.qcb_withdrawal(withdrawal_id))
+
+    def get_qcb_withdrawals(
+        self, route: str, *, key: str | None = None, limit: int | None = None
+    ) -> Any:
+        """The withdrawals of one QCB route, paginated (chain v3.2.9)."""
+        return self._get_built(_RestPaths.qcb_withdrawals(route, key, limit))
+
 
 class AsyncRestClient:
     """Asynchronous mirror of :class:`RestClient`."""
@@ -239,3 +390,71 @@ class AsyncRestClient:
 
     async def get_inflation_rate(self) -> Any:
         return await self._get_built(_RestPaths.inflation_rate())
+
+    async def get_pqc_svm_window(self, address: str) -> Any:
+        """Asynchronous mirror of :meth:`RestClient.get_pqc_svm_window`."""
+        return await self._get_built(_RestPaths.pqc_svm_window(address))
+
+    async def get_pqc_svm_window_by_key(self, svm_pubkey: str) -> Any:
+        """Asynchronous mirror of :meth:`RestClient.get_pqc_svm_window_by_key`."""
+        return await self._get_built(_RestPaths.pqc_svm_window_by_key(svm_pubkey))
+
+    async def get_pqc_svm_window_key_proof(self, svm_pubkey: str, sender: str | None = None) -> Any:
+        """Asynchronous mirror of :meth:`RestClient.get_pqc_svm_window_key_proof`."""
+        return await self._get_built(_RestPaths.pqc_svm_window_key_proof(svm_pubkey, sender))
+
+    async def get_svm_params(self) -> Any:
+        """Asynchronous mirror of :meth:`RestClient.get_svm_params`."""
+        return await self._get_built(_RestPaths.svm_params())
+
+    async def get_xqore_totals(self) -> Any:
+        """Asynchronous mirror of :meth:`RestClient.get_xqore_totals`."""
+        return await self._get_built(_RestPaths.xqore_totals())
+
+    async def get_xqore_params(self) -> Any:
+        """Asynchronous mirror of :meth:`RestClient.get_xqore_params`."""
+        return await self._get_built(_RestPaths.xqore_params())
+
+    async def get_qca_pool(self, validator_address: str) -> Any:
+        """Asynchronous mirror of :meth:`RestClient.get_qca_pool`."""
+        return await self._get_built(_RestPaths.qca_pool(validator_address))
+
+    async def get_suggested_rollup_profile(self, use_case: str) -> Any:
+        """Asynchronous mirror of :meth:`RestClient.get_suggested_rollup_profile`."""
+        return await self._get_built(_RestPaths.suggested_rollup_profile(use_case))
+
+    async def get_babylon_positions(
+        self, address: str, *, key: str | None = None, limit: int | None = None
+    ) -> Any:
+        """Asynchronous mirror of :meth:`RestClient.get_babylon_positions`."""
+        return await self._get_built(_RestPaths.babylon_positions(address, key, limit))
+
+    async def get_fairblock_config(self) -> Any:
+        """Asynchronous mirror of :meth:`RestClient.get_fairblock_config`."""
+        return await self._get_built(_RestPaths.fairblock_config())
+
+    async def get_qcb_params(self) -> Any:
+        """Asynchronous mirror of :meth:`RestClient.get_qcb_params`."""
+        return await self._get_built(_RestPaths.qcb_params())
+
+    async def get_qcb_routes(self) -> Any:
+        """Asynchronous mirror of :meth:`RestClient.get_qcb_routes`."""
+        return await self._get_built(_RestPaths.qcb_routes())
+
+    async def get_qcb_assets(self, route: str) -> Any:
+        """Asynchronous mirror of :meth:`RestClient.get_qcb_assets`."""
+        return await self._get_built(_RestPaths.qcb_assets(route))
+
+    async def get_qcb_deposit(self, deposit_id: str) -> Any:
+        """Asynchronous mirror of :meth:`RestClient.get_qcb_deposit`."""
+        return await self._get_built(_RestPaths.qcb_deposit(deposit_id))
+
+    async def get_qcb_withdrawal(self, withdrawal_id: str) -> Any:
+        """Asynchronous mirror of :meth:`RestClient.get_qcb_withdrawal`."""
+        return await self._get_built(_RestPaths.qcb_withdrawal(withdrawal_id))
+
+    async def get_qcb_withdrawals(
+        self, route: str, *, key: str | None = None, limit: int | None = None
+    ) -> Any:
+        """Asynchronous mirror of :meth:`RestClient.get_qcb_withdrawals`."""
+        return await self._get_built(_RestPaths.qcb_withdrawals(route, key, limit))
