@@ -94,6 +94,10 @@ pub struct EthBuiltTx {
 /// bootstrap-exempt from the mainnet hybrid requirement. Does not broadcast -
 /// pass [`EthBuiltTx::tx_raw_bytes`] to [`crate::tx::broadcast`].
 pub fn sign_classical_eth(params: EthSignParams) -> Result<EthBuiltTx> {
+    crate::svm_window::refuse_svm_writes(
+        &params.chain_id,
+        params.messages.iter().map(|m| m.type_url.as_str()),
+    )?;
     let auth_info_bytes =
         build_eth_auth_info_bytes(&params.public_key, params.sequence, &params.fee)?;
     let body = TxBody {
@@ -143,6 +147,10 @@ pub fn sign_hybrid_eth(
     pqc: &PqcKeypair,
     include_pqc_public_key: bool,
 ) -> Result<EthBuiltTx> {
+    crate::svm_window::refuse_svm_writes(
+        &params.chain_id,
+        params.messages.iter().map(|m| m.type_url.as_str()),
+    )?;
     let version = require_sign_bytes_version(&params.chain_id, params.sign_bytes_version)?;
     let auth_info_bytes =
         build_eth_auth_info_bytes(&params.public_key, params.sequence, &params.fee)?;

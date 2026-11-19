@@ -338,6 +338,15 @@ pub struct EvmWindowStatus {
     pub native_only: bool,
     /// The recipients the window is narrowed to; empty = any (chain v3.2.3).
     pub allowed_targets: Vec<String>,
+    /// Validator contracts that may check the account's signature, as opened
+    /// (chain v3.2.9 reports them; empty before).
+    pub validators: Vec<String>,
+    /// Validators staking precompile calls may name, as opened (chain v3.2.9
+    /// reports them; empty before).
+    pub staking_validators: Vec<String>,
+    /// `"<channel>/<receiver>"` pairs ICS-20 transfers may use, as opened
+    /// (chain v3.2.9 reports them; empty before).
+    pub ibc_receivers: Vec<String>,
 }
 
 /// Reads an exact integer from a JSON field that may be a string or a number.
@@ -372,6 +381,18 @@ fn as_u64(payload: &Value, field: &str) -> Result<u64> {
     })
 }
 
+/// The string entries of a JSON array field; anything else is skipped.
+fn string_list(payload: &Value, field: &str) -> Vec<String> {
+    payload[field]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter_map(|t| t.as_str().map(str::to_string))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// Parses an `evm_window` REST / gRPC-gateway payload into a typed status.
 ///
 /// Handles both shapes the route returns: `{"found": false}` when no window is
@@ -398,14 +419,10 @@ pub fn parse_evm_window(payload: &Value) -> Result<EvmWindowStatus> {
         remaining_txs: as_u64(payload, "remaining_txs")?,
         remaining_value: as_u128(payload, "remaining_value")?,
         native_only: payload["native_only"].as_bool().unwrap_or(false),
-        allowed_targets: payload["allowed_targets"]
-            .as_array()
-            .map(|a| {
-                a.iter()
-                    .filter_map(|t| t.as_str().map(str::to_string))
-                    .collect()
-            })
-            .unwrap_or_default(),
+        allowed_targets: string_list(payload, "allowed_targets"),
+        validators: string_list(payload, "validators"),
+        staking_validators: string_list(payload, "staking_validators"),
+        ibc_receivers: string_list(payload, "ibc_receivers"),
     })
 }
 

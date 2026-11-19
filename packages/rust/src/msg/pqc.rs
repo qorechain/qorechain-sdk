@@ -509,3 +509,63 @@ pub fn remove_kem_key(sender: impl Into<String>) -> pb::MsgRemoveKemKey {
 pub fn remove_kem_key_any(sender: impl Into<String>) -> Any {
     to_any(&remove_kem_key(sender), REMOVE_KEM_KEY)
 }
+
+// --------------------------------------------------------------------------- //
+// v3.2.9: the SVM authorisation window
+// --------------------------------------------------------------------------- //
+
+/// `/qorechain.pqc.v1.MsgOpenSVMWindow` type URL (chain v3.2.9).
+pub const OPEN_SVM_WINDOW: &str = "/qorechain.pqc.v1.MsgOpenSVMWindow";
+/// `/qorechain.pqc.v1.MsgCloseSVMWindow` type URL (chain v3.2.9).
+pub const CLOSE_SVM_WINDOW: &str = "/qorechain.pqc.v1.MsgCloseSVMWindow";
+
+/// Builds `MsgOpenSVMWindow` (chain v3.2.9), checking the bounds the chain
+/// enforces first ([`crate::svm_window::validate_open_svm_window`]): a
+/// canonical sender, a 32-byte key, `blocks >= 1`, `max_txs >= 1`, a 64-byte
+/// key proof ([`crate::svm_window::sign_svm_window_key_proof`]), 32-byte base58
+/// program ids, the on-behalf budget against the flat fee when given, and a
+/// refusal on a network whose SVM lane is off when `chain_id` is given.
+///
+/// Opening replaces any existing SVM window of the sender. Show
+/// [`crate::svm_window::svm_window_limits_notice`] to the user.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`](crate::Error::InvalidInput) naming the violated rule.
+pub fn open_svm_window(
+    params: &crate::svm_window::OpenSvmWindowParams,
+) -> crate::Result<pb::MsgOpenSvmWindow> {
+    crate::svm_window::validate_open_svm_window(params)
+}
+
+/// Builds `MsgOpenSVMWindow` packed into an `Any`.
+///
+/// # Errors
+///
+/// As [`open_svm_window`].
+pub fn open_svm_window_any(params: &crate::svm_window::OpenSvmWindowParams) -> crate::Result<Any> {
+    Ok(to_any(&open_svm_window(params)?, OPEN_SVM_WINDOW))
+}
+
+/// Builds `MsgCloseSVMWindow` (chain v3.2.9); the revocation takes effect at
+/// once.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`](crate::Error::InvalidInput) when `sender` is not a
+/// canonical (lower-case) bech32 address.
+pub fn close_svm_window(sender: &str) -> crate::Result<pb::MsgCloseSvmWindow> {
+    crate::address::require_canonical_bech32(sender, "sender")?;
+    Ok(pb::MsgCloseSvmWindow {
+        sender: sender.to_string(),
+    })
+}
+
+/// Builds `MsgCloseSVMWindow` packed into an `Any`.
+///
+/// # Errors
+///
+/// As [`close_svm_window`].
+pub fn close_svm_window_any(sender: &str) -> crate::Result<Any> {
+    Ok(to_any(&close_svm_window(sender)?, CLOSE_SVM_WINDOW))
+}

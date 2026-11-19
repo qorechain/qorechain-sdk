@@ -68,3 +68,26 @@ pub fn is_valid_bech32(addr: &str, prefix: Option<&str>) -> bool {
         Err(_) => false,
     }
 }
+
+/// Whether `addr` is a canonical bech32 address: non-empty, all lower case and
+/// structurally valid. The chain compares the signer and sender strings of the
+/// v3.2.9 SVM window and QCB messages exactly, so an upper-case or mixed-case
+/// spelling of a valid address is refused.
+pub fn is_canonical_bech32(addr: &str) -> bool {
+    !addr.is_empty() && addr == addr.to_lowercase() && is_valid_bech32(addr, None)
+}
+
+/// Requires a canonical bech32 address (see [`is_canonical_bech32`]).
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] naming `what` when it is not.
+pub fn require_canonical_bech32(addr: &str, what: &str) -> Result<()> {
+    if is_canonical_bech32(addr) {
+        Ok(())
+    } else {
+        Err(Error::InvalidInput(format!(
+            "{what} must be a canonical (lower-case) bech32 address"
+        )))
+    }
+}

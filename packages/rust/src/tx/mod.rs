@@ -336,7 +336,15 @@ pub struct SendMessagesParams {
 /// modules). Use [`build_hybrid_tx`] when a post-quantum signature is also
 /// required. This does not broadcast - pass [`BuiltTx::tx_raw_bytes`] to
 /// [`broadcast`].
+///
+/// SVM writes (see [`crate::svm_window::SVM_WRITE_TYPE_URLS`]) are refused
+/// before signing on a network whose SVM lane is off (`qorechain-vladi`).
 pub fn send_messages(params: SendMessagesParams) -> Result<BuiltTx> {
+    // Refuse SVM writes where the SVM lane is off, before anything is signed.
+    crate::svm_window::refuse_svm_writes(
+        &params.chain_id,
+        params.messages.iter().map(|m| m.type_url.as_str()),
+    )?;
     let body = TxBody {
         messages: params.messages,
         memo: params.memo,
@@ -432,7 +440,14 @@ pub struct BuildHybridTxParams {
 /// On-chain prerequisite: the signer's PQC key must already be registered via
 /// `MsgRegisterPQCKey` for the chain to PQC-verify the tx, unless
 /// `include_pqc_public_key` is set to embed the key for auto-registration.
+///
+/// SVM writes (see [`crate::svm_window::SVM_WRITE_TYPE_URLS`]) are refused
+/// before signing on a network whose SVM lane is off (`qorechain-vladi`).
 pub fn build_hybrid_tx(params: BuildHybridTxParams) -> Result<BuiltTx> {
+    crate::svm_window::refuse_svm_writes(
+        &params.chain_id,
+        params.messages.iter().map(|m| m.type_url.as_str()),
+    )?;
     let version = require_sign_bytes_version(&params.chain_id, params.sign_bytes_version)?;
     let messages = encode_messages(&params.messages);
 

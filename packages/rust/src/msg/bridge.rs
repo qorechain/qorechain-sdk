@@ -359,3 +359,81 @@ pub fn update_circuit_breaker_limits_any(
         UPDATE_CIRCUIT_BREAKER_LIMITS,
     )
 }
+
+// --------------------------------------------------------------------------- //
+// v3.2.9: QCB, user side
+// --------------------------------------------------------------------------- //
+
+/// `/qorechain.bridge.v1.MsgQCBWithdraw` type URL (chain v3.2.9).
+pub const QCB_WITHDRAW: &str = "/qorechain.bridge.v1.MsgQCBWithdraw";
+/// `/qorechain.bridge.v1.MsgQCBCancelWithdrawal` type URL (chain v3.2.9).
+pub const QCB_CANCEL_WITHDRAWAL: &str = "/qorechain.bridge.v1.MsgQCBCancelWithdrawal";
+
+/// Builds `MsgQCBWithdraw` (chain v3.2.9), checking the formats the chain
+/// enforces: a positive amount, a route, a canonical sender, and `token` /
+/// `recipient` normalised with [`crate::qcb::to_qcb_hex32`]. It escrows
+/// `amount` plus the route fee and queues the release to `recipient` on the
+/// counterparty chain. Needs the sender's hybrid signature.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`](crate::Error::InvalidInput) naming the field.
+pub fn qcb_withdraw(p: &crate::qcb::QcbWithdrawParams) -> crate::Result<pb::MsgQcbWithdraw> {
+    if p.amount == 0 {
+        return Err(crate::Error::InvalidInput("amount must be positive".into()));
+    }
+    if p.route.is_empty() {
+        return Err(crate::Error::InvalidInput("route is required".into()));
+    }
+    crate::address::require_canonical_bech32(&p.sender, "sender")?;
+    Ok(pb::MsgQcbWithdraw {
+        sender: p.sender.clone(),
+        route: p.route.clone(),
+        token: crate::qcb::to_qcb_hex32(&p.token)?,
+        recipient: crate::qcb::to_qcb_hex32(&p.recipient)?,
+        amount: p.amount.to_string(),
+    })
+}
+
+/// Builds `MsgQCBWithdraw` packed into an `Any`.
+///
+/// # Errors
+///
+/// As [`qcb_withdraw`].
+pub fn qcb_withdraw_any(p: &crate::qcb::QcbWithdrawParams) -> crate::Result<Any> {
+    Ok(to_any(&qcb_withdraw(p)?, QCB_WITHDRAW))
+}
+
+/// Builds `MsgQCBCancelWithdrawal` (chain v3.2.9). The withdrawal's sender may
+/// cancel only while it is `pending`; the escrow is then refunded. `subject` is
+/// the withdrawal's hex32 digest.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`](crate::Error::InvalidInput) when `signer` is not a
+/// canonical bech32 address or `subject` is not 32 bytes.
+pub fn qcb_cancel_withdrawal(
+    signer: &str,
+    subject: &crate::qcb::QcbHex32Input,
+) -> crate::Result<pb::MsgQcbCancelWithdrawal> {
+    crate::address::require_canonical_bech32(signer, "signer")?;
+    Ok(pb::MsgQcbCancelWithdrawal {
+        signer: signer.to_string(),
+        subject: crate::qcb::to_qcb_hex32(subject)?,
+    })
+}
+
+/// Builds `MsgQCBCancelWithdrawal` packed into an `Any`.
+///
+/// # Errors
+///
+/// As [`qcb_cancel_withdrawal`].
+pub fn qcb_cancel_withdrawal_any(
+    signer: &str,
+    subject: &crate::qcb::QcbHex32Input,
+) -> crate::Result<Any> {
+    Ok(to_any(
+        &qcb_cancel_withdrawal(signer, subject)?,
+        QCB_CANCEL_WITHDRAWAL,
+    ))
+}

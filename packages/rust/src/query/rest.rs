@@ -132,4 +132,168 @@ impl RestClient {
     pub async fn get_inflation_rate(&self) -> Result<Value> {
         self.get("/qorechain/inflation/v1/rate", &[]).await
     }
+    /// Returns the raw SVM window of an address (chain v3.2.9). Answers
+    /// `found: false` when none is stored;
+    /// [`crate::svm_window::fetch_svm_window`] parses it.
+    pub async fn get_pqc_svm_window(&self, address: &str) -> Result<Value> {
+        self.get(
+            &format!("/qorechain/pqc/v1/svm_window/{}", encode_segment(address)),
+            &[],
+        )
+        .await
+    }
+
+    /// Returns the raw SVM window bound to a base58 Solana key (chain v3.2.9);
+    /// [`crate::svm_window::fetch_svm_window_by_key`] parses it.
+    pub async fn get_pqc_svm_window_by_key(&self, svm_pubkey_base58: &str) -> Result<Value> {
+        self.get(
+            &format!(
+                "/qorechain/pqc/v1/svm_window_by_key/{}",
+                encode_segment(svm_pubkey_base58)
+            ),
+            &[],
+        )
+        .await
+    }
+
+    /// xQORE totals: total locked and xQORE supply
+    /// (`/qorechain/xqore/v1/totals`, chain v3.2.9).
+    pub async fn get_xqore_totals(&self) -> Result<Value> {
+        self.get("/qorechain/xqore/v1/totals", &[]).await
+    }
+
+    /// xQORE module parameters (`/qorechain/xqore/v1/params`, chain v3.2.9).
+    pub async fn get_xqore_params(&self) -> Result<Value> {
+        self.get("/qorechain/xqore/v1/params", &[]).await
+    }
+
+    /// A validator's QCA pool classification
+    /// (`/qorechain/qca/v1/pool/{validator}`, chain v3.2.9).
+    pub async fn get_qca_pool(&self, validator_address: &str) -> Result<Value> {
+        self.get(
+            &format!(
+                "/qorechain/qca/v1/pool/{}",
+                encode_segment(validator_address)
+            ),
+            &[],
+        )
+        .await
+    }
+
+    /// A suggested rollup profile for a use case
+    /// (`/qorechain/rdk/v1/suggest_profile/{use_case}`, chain v3.2.9).
+    pub async fn get_suggested_rollup_profile(&self, use_case: &str) -> Result<Value> {
+        self.get(
+            &format!(
+                "/qorechain/rdk/v1/suggest_profile/{}",
+                encode_segment(use_case)
+            ),
+            &[],
+        )
+        .await
+    }
+
+    /// An address's Babylon staking positions, paginated at most 100 per page
+    /// (`/qorechain/babylon/v1/positions/{address}`, chain v3.2.9). Pass
+    /// `pagination.next_key` of the previous page as `key` to continue.
+    pub async fn get_babylon_positions(
+        &self,
+        address: &str,
+        key: Option<&str>,
+        limit: Option<u64>,
+    ) -> Result<Value> {
+        let limit = limit.map(|l| l.to_string()).unwrap_or_default();
+        self.get(
+            &format!(
+                "/qorechain/babylon/v1/positions/{}",
+                encode_segment(address)
+            ),
+            &[
+                ("pagination.key", key.unwrap_or_default()),
+                ("pagination.limit", &limit),
+            ],
+        )
+        .await
+    }
+
+    /// Fair-ordering configuration (`/qorechain/fairblock/v1/config`, chain
+    /// v3.2.9).
+    pub async fn get_fairblock_config(&self) -> Result<Value> {
+        self.get("/qorechain/fairblock/v1/config", &[]).await
+    }
+
+    // --- QCB bridge (chain v3.2.9) -------------------------------------------
+
+    /// QCB parameters (`/qorechain/bridge/v1/qcb/params`).
+    pub async fn get_qcb_params(&self) -> Result<Value> {
+        self.get("/qorechain/bridge/v1/qcb/params", &[]).await
+    }
+
+    /// QCB routes and their state (`/qorechain/bridge/v1/qcb/routes`).
+    pub async fn get_qcb_routes(&self) -> Result<Value> {
+        self.get("/qorechain/bridge/v1/qcb/routes", &[]).await
+    }
+
+    /// The assets of one QCB route (`/qorechain/bridge/v1/qcb/assets/{route}`).
+    pub async fn get_qcb_assets(&self, route: &str) -> Result<Value> {
+        self.get(
+            &format!("/qorechain/bridge/v1/qcb/assets/{}", encode_segment(route)),
+            &[],
+        )
+        .await
+    }
+
+    /// One QCB deposit by id (`/qorechain/bridge/v1/qcb/deposit/{id}`).
+    pub async fn get_qcb_deposit(&self, id: &str) -> Result<Value> {
+        self.get(
+            &format!("/qorechain/bridge/v1/qcb/deposit/{}", encode_segment(id)),
+            &[],
+        )
+        .await
+    }
+
+    /// One QCB withdrawal by id (`/qorechain/bridge/v1/qcb/withdrawal/{id}`).
+    pub async fn get_qcb_withdrawal(&self, id: &str) -> Result<Value> {
+        self.get(
+            &format!("/qorechain/bridge/v1/qcb/withdrawal/{}", encode_segment(id)),
+            &[],
+        )
+        .await
+    }
+
+    /// The withdrawals of one QCB route
+    /// (`/qorechain/bridge/v1/qcb/withdrawals/{route}`), paginated.
+    pub async fn get_qcb_withdrawals(
+        &self,
+        route: &str,
+        key: Option<&str>,
+        limit: Option<u64>,
+    ) -> Result<Value> {
+        let limit = limit.map(|l| l.to_string()).unwrap_or_default();
+        self.get(
+            &format!(
+                "/qorechain/bridge/v1/qcb/withdrawals/{}",
+                encode_segment(route)
+            ),
+            &[
+                ("pagination.key", key.unwrap_or_default()),
+                ("pagination.limit", &limit),
+            ],
+        )
+        .await
+    }
+}
+
+/// Percent-encodes one URL path segment (everything but the RFC 3986
+/// unreserved characters), like `encodeURIComponent` for the other SDKs.
+pub(crate) fn encode_segment(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
 }

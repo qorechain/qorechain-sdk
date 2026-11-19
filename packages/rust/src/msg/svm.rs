@@ -19,6 +19,32 @@ pub const EXECUTE_PROGRAM: &str = "/qorechain.svm.v1.MsgExecuteProgram";
 pub const REGISTER_SVM_PQC_KEY: &str = "/qorechain.svm.v1.MsgRegisterSVMPQCKey";
 /// `/qorechain.svm.v1.MsgUpdateParams` type URL (governance).
 pub const UPDATE_PARAMS: &str = "/qorechain.svm.v1.MsgUpdateParams";
+/// `/qorechain.svm.v1.MsgSolanaTransaction` type URL (chain v3.2.9).
+pub const SOLANA_TRANSACTION: &str = "/qorechain.svm.v1.MsgSolanaTransaction";
+
+/// Builds `MsgSolanaTransaction` (chain v3.2.9): carries one Solana
+/// wire-format transaction (legacy or v0, signed) through consensus. The
+/// relayer signs the Native envelope and pays its gas; the ed25519 signatures
+/// inside authorise the transaction. Top-level only: refused under authz or
+/// from a contract. Refused locally on a network whose SVM lane is off
+/// ([`crate::svm_window::refuse_svm_writes`]).
+pub fn solana_transaction(
+    relayer: impl Into<String>,
+    transaction: Vec<u8>,
+) -> pb::MsgSolanaTransaction {
+    pb::MsgSolanaTransaction {
+        relayer: relayer.into(),
+        transaction,
+    }
+}
+
+/// Builds `MsgSolanaTransaction` packed into an `Any`.
+pub fn solana_transaction_any(relayer: impl Into<String>, transaction: Vec<u8>) -> Any {
+    to_any(
+        &solana_transaction(relayer, transaction),
+        SOLANA_TRANSACTION,
+    )
+}
 
 /// Builds `MsgDeployProgram`.
 pub fn deploy_program(sender: impl Into<String>, bytecode: Vec<u8>) -> pb::MsgDeployProgram {

@@ -47,6 +47,11 @@
 //!   (composers in [`msg::pqc`]).
 //! - [`abstractaccount`] - chain v3.2.5 abstract-account reads: stored
 //!   spending rules and linked keys.
+//! - [`svm_window`] - chain v3.2.9 SVM authorisation window: the ed25519 key
+//!   proof, the open / close checks, the status reads, the flat fee, the limits
+//!   notice and the refusal classifier (composers in [`msg::pqc`]).
+//! - [`qcb`] - chain v3.2.9 QCB bridge, user side: hex32 normalisation and the
+//!   withdraw parameters (composers in [`msg::bridge`]).
 
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
@@ -71,12 +76,14 @@ pub mod pqc;
 pub mod pqc_dx;
 pub mod proto;
 pub mod protocol_features;
+pub mod qcb;
 pub mod query;
 pub mod recovery;
 pub mod sign_eth;
 pub mod signbytes;
 pub mod stakingtier;
 pub mod subscribe;
+pub mod svm_window;
 pub mod tx;
 pub mod unified;
 pub mod upgrades;
@@ -91,7 +98,10 @@ pub use networks::{
 
 pub use denom::{from_base, to_base, DEFAULT_EXPONENT};
 
-pub use address::{bech32_to_hex, bytes_to_bech32, hex_to_bech32, is_valid_bech32, DEFAULT_PREFIX};
+pub use address::{
+    bech32_to_hex, bytes_to_bech32, hex_to_bech32, is_canonical_bech32, is_valid_bech32,
+    require_canonical_bech32, DEFAULT_PREFIX,
+};
 
 pub use accounts::{
     derive_evm_account, derive_native_account, derive_svm_account, generate_mnemonic,
@@ -232,3 +242,19 @@ pub use utils::{
     format_units, hash160, is_valid_evm_address, is_valid_svm_address, keccak256, parse_units,
     ripemd160, sha256, to_checksum_address,
 };
+
+pub use svm_window::{
+    assert_svm_writes_allowed, classify_svm_window_refusal, classify_svm_window_tx_error,
+    fetch_svm_flat_fee, fetch_svm_window, fetch_svm_window_by_key, fetch_svm_window_key_proof,
+    parse_svm_flat_fee, parse_svm_window, parse_svm_window_key_proof, prepare_svm_window_key_proof,
+    refuse_svm_writes, sign_svm_window_key_proof, svm_flat_fee_from_compute_budget_max,
+    svm_pubkey_base58, svm_pubkey_bytes, svm_window_by_key_path, svm_window_key_proof_path,
+    svm_window_key_proof_sign_bytes, svm_window_limits_notice, svm_window_path,
+    validate_open_svm_window, verify_svm_window_key_proof, OpenSvmWindowParams,
+    PreparedSvmWindowKeyProof, SvmPubkeyInput, SvmWindowKeyProofInfo, SvmWindowKeyProofParams,
+    SvmWindowStatus, SPL_TOKEN_2022_PROGRAM_ID, SPL_TOKEN_PROGRAM_ID, SVM_DISABLED_CHAIN_IDS,
+    SVM_PARAMS_PATH, SVM_WINDOW_GRANT_REFUSED_TEXT, SVM_WINDOW_KEY_PROOF_PREFIX,
+    SVM_WRITE_TYPE_URLS,
+};
+
+pub use qcb::{to_qcb_hex32, QcbHex32Input, QcbWithdrawParams};
