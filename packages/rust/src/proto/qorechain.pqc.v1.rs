@@ -325,7 +325,7 @@ pub struct QueryEvmWindowResponse {
     #[prost(string, repeated, tag="13")]
     pub allowed_targets: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// validators, staking_validators and ibc_receivers report the rest of the
-    /// window's scope, as opened (QSR-2026-0826): the contracts whose signature
+    /// window's scope, as opened: the contracts whose signature
     /// check counts for the account, the validators its stake may be delegated
     /// or redelegated to through the window (empty refuses both), and the IBC
     /// destinations "<source channel>/<receiver>" native QOR may be sent to

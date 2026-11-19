@@ -8721,7 +8721,7 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
     /**
      * <pre>
      * validators, staking_validators and ibc_receivers report the rest of the
-     * window's scope, as opened (QSR-2026-0826): the contracts whose signature
+     * window's scope, as opened: the contracts whose signature
      * check counts for the account, the validators its stake may be delegated
      * or redelegated to through the window (empty refuses both), and the IBC
      * destinations "&lt;source channel&gt;/&lt;receiver&gt;" native QOR may be sent to
@@ -8736,7 +8736,7 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
     /**
      * <pre>
      * validators, staking_validators and ibc_receivers report the rest of the
-     * window's scope, as opened (QSR-2026-0826): the contracts whose signature
+     * window's scope, as opened: the contracts whose signature
      * check counts for the account, the validators its stake may be delegated
      * or redelegated to through the window (empty refuses both), and the IBC
      * destinations "&lt;source channel&gt;/&lt;receiver&gt;" native QOR may be sent to
@@ -8750,7 +8750,7 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
     /**
      * <pre>
      * validators, staking_validators and ibc_receivers report the rest of the
-     * window's scope, as opened (QSR-2026-0826): the contracts whose signature
+     * window's scope, as opened: the contracts whose signature
      * check counts for the account, the validators its stake may be delegated
      * or redelegated to through the window (empty refuses both), and the IBC
      * destinations "&lt;source channel&gt;/&lt;receiver&gt;" native QOR may be sent to
@@ -8765,7 +8765,7 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
     /**
      * <pre>
      * validators, staking_validators and ibc_receivers report the rest of the
-     * window's scope, as opened (QSR-2026-0826): the contracts whose signature
+     * window's scope, as opened: the contracts whose signature
      * check counts for the account, the validators its stake may be delegated
      * or redelegated to through the window (empty refuses both), and the IBC
      * destinations "&lt;source channel&gt;/&lt;receiver&gt;" native QOR may be sent to
@@ -9161,7 +9161,7 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
     /**
      * <pre>
      * validators, staking_validators and ibc_receivers report the rest of the
-     * window's scope, as opened (QSR-2026-0826): the contracts whose signature
+     * window's scope, as opened: the contracts whose signature
      * check counts for the account, the validators its stake may be delegated
      * or redelegated to through the window (empty refuses both), and the IBC
      * destinations "&lt;source channel&gt;/&lt;receiver&gt;" native QOR may be sent to
@@ -9178,7 +9178,7 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
     /**
      * <pre>
      * validators, staking_validators and ibc_receivers report the rest of the
-     * window's scope, as opened (QSR-2026-0826): the contracts whose signature
+     * window's scope, as opened: the contracts whose signature
      * check counts for the account, the validators its stake may be delegated
      * or redelegated to through the window (empty refuses both), and the IBC
      * destinations "&lt;source channel&gt;/&lt;receiver&gt;" native QOR may be sent to
@@ -9194,7 +9194,7 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
     /**
      * <pre>
      * validators, staking_validators and ibc_receivers report the rest of the
-     * window's scope, as opened (QSR-2026-0826): the contracts whose signature
+     * window's scope, as opened: the contracts whose signature
      * check counts for the account, the validators its stake may be delegated
      * or redelegated to through the window (empty refuses both), and the IBC
      * destinations "&lt;source channel&gt;/&lt;receiver&gt;" native QOR may be sent to
@@ -9211,7 +9211,7 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
     /**
      * <pre>
      * validators, staking_validators and ibc_receivers report the rest of the
-     * window's scope, as opened (QSR-2026-0826): the contracts whose signature
+     * window's scope, as opened: the contracts whose signature
      * check counts for the account, the validators its stake may be delegated
      * or redelegated to through the window (empty refuses both), and the IBC
      * destinations "&lt;source channel&gt;/&lt;receiver&gt;" native QOR may be sent to
@@ -10698,7 +10698,7 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       /**
        * <pre>
        * validators, staking_validators and ibc_receivers report the rest of the
-       * window's scope, as opened (QSR-2026-0826): the contracts whose signature
+       * window's scope, as opened: the contracts whose signature
        * check counts for the account, the validators its stake may be delegated
        * or redelegated to through the window (empty refuses both), and the IBC
        * destinations "&lt;source channel&gt;/&lt;receiver&gt;" native QOR may be sent to
@@ -10716,7 +10716,7 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       /**
        * <pre>
        * validators, staking_validators and ibc_receivers report the rest of the
-       * window's scope, as opened (QSR-2026-0826): the contracts whose signature
+       * window's scope, as opened: the contracts whose signature
        * check counts for the account, the validators its stake may be delegated
        * or redelegated to through the window (empty refuses both), and the IBC
        * destinations "&lt;source channel&gt;/&lt;receiver&gt;" native QOR may be sent to
@@ -10732,7 +10732,7 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       /**
        * <pre>
        * validators, staking_validators and ibc_receivers report the rest of the
-       * window's scope, as opened (QSR-2026-0826): the contracts whose signature
+       * window's scope, as opened: the contracts whose signature
        * check counts for the account, the validators its stake may be delegated
        * or redelegated to through the window (empty refuses both), and the IBC
        * destinations "&lt;source channel&gt;/&lt;receiver&gt;" native QOR may be sent to
@@ -10749,7 +10749,7 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       /**
        * <pre>
        * validators, staking_validators and ibc_receivers report the rest of the
-       * window's scope, as opened (QSR-2026-0826): the contracts whose signature
+       * window's scope, as opened: the contracts whose signature
        * check counts for the account, the validators its stake may be delegated
        * or redelegated to through the window (empty refuses both), and the IBC
        * destinations "&lt;source channel&gt;/&lt;receiver&gt;" native QOR may be sent to
@@ -10767,7 +10767,7 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       /**
        * <pre>
        * validators, staking_validators and ibc_receivers report the rest of the
-       * window's scope, as opened (QSR-2026-0826): the contracts whose signature
+       * window's scope, as opened: the contracts whose signature
        * check counts for the account, the validators its stake may be delegated
        * or redelegated to through the window (empty refuses both), and the IBC
        * destinations "&lt;source channel&gt;/&lt;receiver&gt;" native QOR may be sent to
@@ -10791,7 +10791,7 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       /**
        * <pre>
        * validators, staking_validators and ibc_receivers report the rest of the
-       * window's scope, as opened (QSR-2026-0826): the contracts whose signature
+       * window's scope, as opened: the contracts whose signature
        * check counts for the account, the validators its stake may be delegated
        * or redelegated to through the window (empty refuses both), and the IBC
        * destinations "&lt;source channel&gt;/&lt;receiver&gt;" native QOR may be sent to
@@ -10814,7 +10814,7 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       /**
        * <pre>
        * validators, staking_validators and ibc_receivers report the rest of the
-       * window's scope, as opened (QSR-2026-0826): the contracts whose signature
+       * window's scope, as opened: the contracts whose signature
        * check counts for the account, the validators its stake may be delegated
        * or redelegated to through the window (empty refuses both), and the IBC
        * destinations "&lt;source channel&gt;/&lt;receiver&gt;" native QOR may be sent to
@@ -10837,7 +10837,7 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       /**
        * <pre>
        * validators, staking_validators and ibc_receivers report the rest of the
-       * window's scope, as opened (QSR-2026-0826): the contracts whose signature
+       * window's scope, as opened: the contracts whose signature
        * check counts for the account, the validators its stake may be delegated
        * or redelegated to through the window (empty refuses both), and the IBC
        * destinations "&lt;source channel&gt;/&lt;receiver&gt;" native QOR may be sent to
@@ -10857,7 +10857,7 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       /**
        * <pre>
        * validators, staking_validators and ibc_receivers report the rest of the
-       * window's scope, as opened (QSR-2026-0826): the contracts whose signature
+       * window's scope, as opened: the contracts whose signature
        * check counts for the account, the validators its stake may be delegated
        * or redelegated to through the window (empty refuses both), and the IBC
        * destinations "&lt;source channel&gt;/&lt;receiver&gt;" native QOR may be sent to

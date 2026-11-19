@@ -767,7 +767,7 @@ type QueryEVMWindowResponse struct {
 	NativeOnly     bool     `protobuf:"varint,12,opt,name=native_only,json=nativeOnly,proto3" json:"native_only,omitempty"`
 	AllowedTargets []string `protobuf:"bytes,13,rep,name=allowed_targets,json=allowedTargets,proto3" json:"allowed_targets,omitempty"`
 	// validators, staking_validators and ibc_receivers report the rest of the
-	// window's scope, as opened (QSR-2026-0826): the contracts whose signature
+	// window's scope, as opened: the contracts whose signature
 	// check counts for the account, the validators its stake may be delegated
 	// or redelegated to through the window (empty refuses both), and the IBC
 	// destinations "<source channel>/<receiver>" native QOR may be sent to
