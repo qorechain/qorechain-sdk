@@ -289,6 +289,7 @@ export {
   clearCrossVmFeatureCache,
   CROSSVM_ASYNC_GAS_PRICED_FEATURE,
   CROSSVM_ASYNC_ESCROW_FEATURE,
+  SVM_WRITE_TYPE_URLS,
 } from "./tx/builder";
 export type {
   GasEstimate,
@@ -415,6 +416,41 @@ export type {
   EvmWindow,
   EvmWindowRejection,
 } from "./pqc/evm-window";
+
+// SVM authorisation window + key proof (chain v3.2.9).
+export {
+  SVM_WINDOW_KEY_PROOF_PREFIX,
+  SPL_TOKEN_PROGRAM_ID,
+  SPL_TOKEN_2022_PROGRAM_ID,
+  SVM_DISABLED_CHAIN_IDS,
+  SVM_WINDOW_GRANT_REFUSED_TEXT,
+  svmPubkeyBytes,
+  svmPubkeyBase58,
+  svmWindowKeyProofSignBytes,
+  signSvmWindowKeyProof,
+  verifySvmWindowKeyProof,
+  fetchSvmWindowKeyProof,
+  prepareSvmWindowKeyProof,
+  openSvmWindowMsg,
+  closeSvmWindowMsg,
+  assertSvmWritesAllowed,
+  svmWindowLimitsNotice,
+  classifySvmWindowRefusal,
+  parseSvmWindow,
+  fetchSvmWindow,
+  fetchSvmFlatFee,
+} from "./pqc/svm-window";
+export type {
+  SvmPubkeyInput,
+  SvmWindowKeyProofParams,
+  SvmWindowKeyProofInfo,
+  OpenSvmWindowParams,
+  SvmWindow,
+} from "./pqc/svm-window";
+
+// QCB bridge, user side (chain v3.2.9).
+export { toQcbHex32, qcbWithdrawMsg, qcbCancelWithdrawalMsg } from "./helpers/qcb";
+export type { QcbWithdrawParams } from "./helpers/qcb";
 
 // EIP-7702 delegation consent (chain v3.2.2).
 export {

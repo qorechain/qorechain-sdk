@@ -14,6 +14,8 @@ import {
   type Transaction,
 } from "@solana/web3.js";
 
+import type { SvmFeeQuote } from "./errors";
+
 /** Compute-budget options for {@link withComputeBudget}. */
 export interface ComputeBudgetOptions {
   /** Compute-unit limit to request (`setComputeUnitLimit`). */
@@ -68,8 +70,18 @@ export async function estimatePriorityFee(
   return fees.reduce((max, f) => Math.max(max, f.prioritizationFee), 0);
 }
 
+/**
+ * The compute-budget options that meet a gateway quote: BOTH the unit limit
+ * the quote assumes and its least price (the quote is only valid for that
+ * limit). Rebuild and re-sign the transaction with them.
+ */
+export function computeBudgetFromQuote(quote: SvmFeeQuote): ComputeBudgetOptions {
+  return { units: quote.computeUnitLimit, microLamports: quote.computeUnitPrice };
+}
+
 /** Namespaced compute-budget / fee helpers. */
 export const fees = {
   withComputeBudget,
   estimatePriorityFee,
+  computeBudgetFromQuote,
 } as const;

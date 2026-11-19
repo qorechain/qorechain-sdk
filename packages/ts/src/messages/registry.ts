@@ -20,6 +20,7 @@ import { defaultRegistryTypes } from "@cosmjs/stargate";
 
 import * as amm from "../codegen/qorechain/amm/v1/tx";
 import * as bridge from "../codegen/qorechain/bridge/v1/tx";
+import * as qcb from "../codegen/qorechain/bridge/v1/qcb";
 import * as rdk from "../codegen/qorechain/rdk/v1/tx";
 import * as multilayer from "../codegen/qorechain/multilayer/v1/tx";
 import * as pqc from "../codegen/qorechain/pqc/v1/tx";
@@ -51,6 +52,8 @@ export const qorechainRegistryTypes: ReadonlyArray<[string, GeneratedType]> = [
   ["/qorechain.amm.v1.MsgResumePool", amm.MsgResumePool],
   // bridge
   ["/qorechain.bridge.v1.MsgBridgeDeposit", bridge.MsgBridgeDeposit],
+  ["/qorechain.bridge.v1.MsgQCBWithdraw", qcb.MsgQCBWithdraw],
+  ["/qorechain.bridge.v1.MsgQCBCancelWithdrawal", qcb.MsgQCBCancelWithdrawal],
   ["/qorechain.bridge.v1.MsgBridgeWithdraw", bridge.MsgBridgeWithdraw],
   [
     "/qorechain.bridge.v1.MsgRegisterBridgeValidator",
@@ -103,6 +106,8 @@ export const qorechainRegistryTypes: ReadonlyArray<[string, GeneratedType]> = [
   ["/qorechain.pqc.v1.MsgRemoveKEMKey", pqc.MsgRemoveKEMKey],
   ["/qorechain.pqc.v1.MsgOpenEVMWindow", pqc.MsgOpenEVMWindow],
   ["/qorechain.pqc.v1.MsgCloseEVMWindow", pqc.MsgCloseEVMWindow],
+  ["/qorechain.pqc.v1.MsgOpenSVMWindow", pqc.MsgOpenSVMWindow],
+  ["/qorechain.pqc.v1.MsgCloseSVMWindow", pqc.MsgCloseSVMWindow],
   [
     "/qorechain.pqc.v1.MsgAuthorizeEVMDelegation",
     pqc.MsgAuthorizeEVMDelegation,
@@ -115,6 +120,7 @@ export const qorechainRegistryTypes: ReadonlyArray<[string, GeneratedType]> = [
   ["/qorechain.svm.v1.MsgCreateAccount", svm.MsgCreateAccount],
   ["/qorechain.svm.v1.MsgExecuteProgram", svm.MsgExecuteProgram],
   ["/qorechain.svm.v1.MsgRegisterSVMPQCKey", svm.MsgRegisterSVMPQCKey],
+  ["/qorechain.svm.v1.MsgSolanaTransaction", svm.MsgSolanaTransaction],
   ["/qorechain.svm.v1.MsgUpdateParams", svm.MsgUpdateParams],
   // lightnode
   ["/qorechain.lightnode.v1.MsgRegisterLightNode", lightnode.MsgRegisterLightNode],

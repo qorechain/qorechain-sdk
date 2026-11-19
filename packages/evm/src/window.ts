@@ -202,6 +202,15 @@ export interface EvmWindow {
   nativeOnly: boolean;
   /** The recipients the window is narrowed to; empty means any (chain v3.2.3). */
   allowedTargets: string[];
+  /**
+   * The window's scope lists as opened (chain v3.2.9 reports them; empty
+   * before): contracts that may check the account's signature, validators
+   * staking precompile calls may name, and `"<channel>/<receiver>"` pairs
+   * ICS-20 transfers may use.
+   */
+  validators: string[];
+  stakingValidators: string[];
+  ibcReceivers: string[];
 }
 
 /** A minimal `fetch` shape, so a caller can inject one. */
@@ -216,6 +225,10 @@ function big(v: unknown): bigint {
   if (typeof v === "number") return BigInt(Math.trunc(v));
   if (typeof v === "string") return BigInt(v.trim());
   throw new Error(`expected an integer, got ${JSON.stringify(v)}`);
+}
+
+function strings(v: unknown): string[] {
+  return Array.isArray(v) ? (v as unknown[]).filter((t): t is string => typeof t === "string") : [];
 }
 
 /** Parse the REST answer of `/qorechain/pqc/v1/evm_window/{address}`. */
@@ -235,9 +248,10 @@ export function parseEvmWindow(body: unknown): EvmWindow {
     remainingTxs: big(b.remaining_txs ?? b.remainingTxs),
     remainingValue: big(b.remaining_value ?? b.remainingValue),
     nativeOnly: (b.native_only ?? b.nativeOnly) === true,
-    allowedTargets: Array.isArray(targets)
-      ? (targets as unknown[]).filter((t): t is string => typeof t === "string")
-      : [],
+    allowedTargets: strings(targets),
+    validators: strings(b.validators),
+    stakingValidators: strings(b.staking_validators ?? b.stakingValidators),
+    ibcReceivers: strings(b.ibc_receivers ?? b.ibcReceivers),
   };
 }
 

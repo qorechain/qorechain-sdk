@@ -139,6 +139,20 @@ describe("evmWindowStatus", () => {
     const w = await evmWindowStatus({ rest: REST, address: HEX, fetch: f });
     expect(f).toHaveBeenCalledWith(`${REST}/qorechain/pqc/v1/evm_window/${QOR}`);
     expect(w).toMatchObject({ found: false, live: false, remainingTxs: 0n });
+    expect(w.validators).toEqual([]);
+  });
+
+  it("reads the v3.2.9 scope lists", async () => {
+    const f = jsonFetch({
+      found: true,
+      validators: [HEX],
+      staking_validators: ["qorvaloper1abc"],
+      ibc_receivers: ["channel-0/cosmos1xyz", 7],
+    });
+    const w = await evmWindowStatus({ rest: REST, address: QOR, fetch: f });
+    expect(w.validators).toEqual([HEX]);
+    expect(w.stakingValidators).toEqual(["qorvaloper1abc"]);
+    expect(w.ibcReceivers).toEqual(["channel-0/cosmos1xyz"]);
   });
 
   it("throws on a transport failure", async () => {

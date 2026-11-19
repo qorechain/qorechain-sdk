@@ -20,6 +20,7 @@
  * custom `registry` to override the default entirely.
  */
 
+import { SVM_DISABLED_CHAIN_IDS } from "../pqc/svm-window";
 import {
   SigningStargateClient,
   AminoTypes,
@@ -319,6 +320,19 @@ export const CROSSVM_ASYNC_GAS_PRICED_FEATURE = "crossvm-async-gas-priced";
 export const CROSSVM_ASYNC_ESCROW_FEATURE = "crossvm-async-escrow";
 
 const crossVmFeatureCache = new Map<string, number>();
+
+/**
+ * Messages that write to the SVM lane. On a network whose SVM lane is off
+ * (mainnet, see {@link SVM_DISABLED_CHAIN_IDS}) `signAndBroadcast` refuses them
+ * before signing.
+ */
+export const SVM_WRITE_TYPE_URLS: ReadonlySet<string> = new Set([
+  "/qorechain.svm.v1.MsgSolanaTransaction",
+  "/qorechain.svm.v1.MsgExecuteProgram",
+  "/qorechain.svm.v1.MsgDeployProgram",
+  "/qorechain.svm.v1.MsgCreateAccount",
+  "/qorechain.pqc.v1.MsgOpenSVMWindow",
+]);
 
 /** Forget cached answers of {@link assertCrossVmAsyncFieldsSupported}. */
 export function clearCrossVmFeatureCache(): void {
@@ -731,6 +745,14 @@ export class TxClient {
     const feeInput: FeeInput = fee === "auto" ? fee : cloneDeep(fee);
     if (!opts.skipFeatureCheck) {
       await assertCrossVmAsyncFieldsSupported(msgs, { rest: this.hybrid?.rest, fetch: this.hybrid?.fetch });
+    }
+    if (msgs.some((m) => SVM_WRITE_TYPE_URLS.has(m.typeUrl)) && this.client.getChainId) {
+      const chainId = await this.client.getChainId();
+      if (SVM_DISABLED_CHAIN_IDS.includes(chainId)) {
+        throw new Error(
+          `the SVM lane is not open on ${chainId}; SVM windows, programs and Solana transactions are refused there`,
+        );
+      }
     }
     const resolvedFee = await this.resolveFee(msgs, feeInput, memo, opts.autoFee);
     checkCosmosGasLimit(resolvedFee.gas);

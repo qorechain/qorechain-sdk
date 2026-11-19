@@ -16,6 +16,7 @@ import type { EncodeObject } from "@cosmjs/proto-signing";
 
 import * as ammTx from "../codegen/qorechain/amm/v1/tx";
 import * as bridgeTx from "../codegen/qorechain/bridge/v1/tx";
+import * as qcbTx from "../codegen/qorechain/bridge/v1/qcb";
 import * as rdkTx from "../codegen/qorechain/rdk/v1/tx";
 import * as multilayerTx from "../codegen/qorechain/multilayer/v1/tx";
 import * as pqcTx from "../codegen/qorechain/pqc/v1/tx";
@@ -97,6 +98,18 @@ export const amm = {
 
 /** Bridge (cross-chain asset transfer) message composers. */
 export const bridge = {
+  /**
+   * Withdraw a bridged asset over a QCB route (chain v3.2.9): escrows `amount`
+   * plus the route fee and queues the release to `recipient` (hex32) on the
+   * counterparty chain. `token` is the asset's hex32 id from the route's asset
+   * list. Needs the sender's hybrid signature and a canonical bech32 sender.
+   */
+  qcbWithdraw: composer("/qorechain.bridge.v1.MsgQCBWithdraw", qcbTx.MsgQCBWithdraw),
+  /**
+   * Cancel a QCB withdrawal that has not been released (chain v3.2.9);
+   * `subject` is the withdrawal's hex32 digest. The escrow is refunded.
+   */
+  qcbCancelWithdrawal: composer("/qorechain.bridge.v1.MsgQCBCancelWithdrawal", qcbTx.MsgQCBCancelWithdrawal),
   bridgeDeposit: composer(
     "/qorechain.bridge.v1.MsgBridgeDeposit",
     bridgeTx.MsgBridgeDeposit,
@@ -333,6 +346,14 @@ export const pqc = {
     validateKemPublicKey(value.publicKey as Uint8Array | undefined, algorithmId);
     return composer("/qorechain.pqc.v1.MsgRegisterKEMKey", pqcTx.MsgRegisterKEMKey)({ ...value, algorithmId });
   },
+  /**
+   * Open an SVM authorisation window (chain v3.2.9). Use
+   * {@link ../pqc/svm-window.openSvmWindowMsg}, which checks the bounds and the
+   * key proof first.
+   */
+  openSvmWindow: composer("/qorechain.pqc.v1.MsgOpenSVMWindow", pqcTx.MsgOpenSVMWindow),
+  /** Revoke the sender's SVM window (chain v3.2.9). */
+  closeSvmWindow: composer("/qorechain.pqc.v1.MsgCloseSVMWindow", pqcTx.MsgCloseSVMWindow),
   /** Withdraw the sender's published KEM key (chain v3.2.5). Needs the hybrid signature. */
   removeKemKey: (value: PartialMsg<pqcTx.MsgRemoveKEMKey>): EncodeObject => {
     if (!value.sender) throw new Error("removeKemKey: sender is required");
@@ -358,6 +379,13 @@ export const svm = {
     "/qorechain.svm.v1.MsgRegisterSVMPQCKey",
     svmTx.MsgRegisterSVMPQCKey,
   ),
+  /**
+   * Carry one Solana wire-format transaction (legacy or v0, signed) through
+   * consensus (chain v3.2.9). The relayer signs the Cosmos envelope and pays
+   * its gas; the ed25519 signatures inside authorise the transaction. Top-level
+   * only: refused under authz or from a contract.
+   */
+  solanaTransaction: composer("/qorechain.svm.v1.MsgSolanaTransaction", svmTx.MsgSolanaTransaction),
   /**
    * Replace the x/svm runtime parameters wholesale (chain v3.1.97).
    *

@@ -49,7 +49,20 @@ export {
   type SvmSignableTransaction,
 } from "./wallet";
 
-export { decodeSvmError, type DecodedSvmError } from "./errors";
+export {
+  decodeSvmError,
+  type DecodedSvmError,
+  SvmRpcError,
+  SVM_RPC_NODE_STARTING,
+  SVM_RPC_BUSY,
+  SVM_RPC_INSUFFICIENT_PRIORITY_FEE,
+  svmRpcErrorCode,
+  isRetryableSvmError,
+  readSvmFeeQuote,
+  type SvmFeeQuote,
+} from "./errors";
+
+export { sendSvmTransactionRaw, type SendSvmTransactionRawOptions, type SvmFetchLike } from "./rpc";
 
 export {
   onLogs,
@@ -62,5 +75,6 @@ export {
   fees,
   withComputeBudget,
   estimatePriorityFee,
+  computeBudgetFromQuote,
   type ComputeBudgetOptions,
 } from "./fees";

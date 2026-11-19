@@ -5,6 +5,48 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased: chain v3.2.9]
+
+Support for chain v3.2.9. The new messages are refused by a network until it
+applies v3.2.9; mainnet keeps the SVM lane off.
+
+### Added
+
+- **Protobuf bindings for chain v3.2.9** in all five SDKs (bridge with QCB,
+  pqc, qca, rdk, svm).
+- **SVM authorisation window** (TypeScript: `openSvmWindowMsg`,
+  `closeSvmWindowMsg`, `fetchSvmWindow`, `fetchSvmFlatFee`): checks the bounds,
+  the key proof and the on-behalf budget (`onBehalfMaxValue` at least
+  `onBehalfMaxTxs` x the SVM flat fee) before signing.
+  `svmWindowLimitsNotice` gives the text to show when opening a window: token
+  amounts are not counted in `maxValue`. `classifySvmWindowRefusal` maps a
+  refused lasting token grant to user text.
+- **SVM window key proof**: `svmWindowKeyProofSignBytes`,
+  `signSvmWindowKeyProof`, `verifySvmWindowKeyProof`,
+  `fetchSvmWindowKeyProof` and `prepareSvmWindowKeyProof`, which reads the
+  key's nonce, builds the bytes locally and refuses when the node's copy
+  differs. Checked against the chain's vectors for nonces 0, 1 and
+  18446744073709551615.
+- **`MsgSolanaTransaction`** composer (`msg.svm.solanaTransaction`).
+- **QCB bridge, user side**: `qcbWithdrawMsg`, `qcbCancelWithdrawalMsg`,
+  `toQcbHex32`, and REST reads for QCB params, routes, assets, deposits and
+  withdrawals.
+- **EVM window scope lists** in the window status: `validators`,
+  `stakingValidators`, `ibcReceivers`.
+- **REST reads** for xQORE totals and params, the QCA pool of a validator, the
+  suggested rollup profile, Babylon positions (paginated) and the fair-ordering
+  config.
+- **`@qorechain/svm`**: `readSvmFeeQuote` reads the gateway's least priority
+  price from a refused send (`data.computeUnitPrice`, `computeUnitLimit`);
+  `computeBudgetFromQuote` sets both the unit limit and the price from it;
+  `isRetryableSvmError` (-32020 node starting, -32005 busy or over quota);
+  `sendSvmTransactionRaw` keeps the gateway's error code and data.
+
+### Changed
+
+- `signAndBroadcast` refuses SVM writes (Solana transactions, SVM windows,
+  program calls) on mainnet before signing: the SVM lane is not open there.
+
 ## [Unreleased]
 
 ### Changed

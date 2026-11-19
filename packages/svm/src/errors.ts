@@ -112,3 +112,92 @@ export function decodeSvmError(error: unknown): DecodedSvmError {
     logs,
   };
 }
+
+/** Gateway JSON-RPC: the node is starting and has no committed state yet; retry shortly. */
+export const SVM_RPC_NODE_STARTING = -32020;
+/** Gateway JSON-RPC: node busy, or the fee payer's / client's share of the relay quota is used; retry later. */
+export const SVM_RPC_BUSY = -32005;
+/** Gateway JSON-RPC: the transaction's priority price does not cover its carrier fee (`data` carries the quote). */
+export const SVM_RPC_INSUFFICIENT_PRIORITY_FEE = -32002;
+
+/**
+ * A JSON-RPC error from the SVM gateway with its `code` and `data` kept
+ * (`@solana/web3.js` keeps only the message and the logs of a failed send).
+ */
+export class SvmRpcError extends Error {
+  readonly code: number;
+  readonly data: unknown;
+  constructor(code: number, message: string, data?: unknown) {
+    super(message);
+    this.name = "SvmRpcError";
+    this.code = code;
+    this.data = data;
+  }
+}
+
+/** The least priority price the gateway will relay a transaction at. */
+export interface SvmFeeQuote {
+  /** Micro-lamports per compute unit; set it with `setComputeUnitPrice`. */
+  computeUnitPrice: bigint;
+  /** The compute-unit limit the quote assumes; set it with `setComputeUnitLimit`. */
+  computeUnitLimit?: number;
+  /** The carrier fee in lamports. */
+  carrierFeeLamports?: bigint;
+  /** The whole fee in lamports. */
+  feeLamports?: bigint;
+}
+
+function errorObjects(err: unknown): Record<string, unknown>[] {
+  const out: Record<string, unknown>[] = [];
+  let cur: unknown = err;
+  for (let i = 0; i < 4 && cur && typeof cur === "object"; i++) {
+    const o = cur as Record<string, unknown>;
+    out.push(o);
+    if (o.error && typeof o.error === "object") out.push(o.error as Record<string, unknown>);
+    cur = o.cause;
+  }
+  return out;
+}
+
+function toBigInt(v: unknown): bigint | undefined {
+  if (typeof v === "bigint") return v;
+  if (typeof v === "number" && Number.isFinite(v)) return BigInt(Math.trunc(v));
+  if (typeof v === "string" && /^\d+$/.test(v.trim())) return BigInt(v.trim());
+  return undefined;
+}
+
+/** The JSON-RPC error code of a gateway error, when it carries one. */
+export function svmRpcErrorCode(err: unknown): number | undefined {
+  for (const o of errorObjects(err)) {
+    if (typeof o.code === "number") return o.code;
+  }
+  return undefined;
+}
+
+/** Whether retrying later may succeed: the node is starting (-32020) or busy / over quota (-32005). */
+export function isRetryableSvmError(err: unknown): boolean {
+  const code = svmRpcErrorCode(err);
+  return code === SVM_RPC_NODE_STARTING || code === SVM_RPC_BUSY;
+}
+
+/**
+ * Read the gateway's fee quote from a refused send (`data.computeUnitPrice`
+ * and friends). Read the structured data, never the message text. Returns
+ * `undefined` when the error carries no quote.
+ */
+export function readSvmFeeQuote(err: unknown): SvmFeeQuote | undefined {
+  for (const o of errorObjects(err)) {
+    const data = o.data as Record<string, unknown> | undefined;
+    if (!data || typeof data !== "object") continue;
+    const price = toBigInt(data.computeUnitPrice);
+    if (price === undefined) continue;
+    const limit = toBigInt(data.computeUnitLimit);
+    return {
+      computeUnitPrice: price,
+      computeUnitLimit: limit === undefined ? undefined : Number(limit),
+      carrierFeeLamports: toBigInt(data.carrierFeeLamports),
+      feeLamports: toBigInt(data.feeLamports),
+    };
+  }
+  return undefined;
+}

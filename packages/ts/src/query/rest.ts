@@ -213,6 +213,84 @@ export class RestClient {
     return this.get<T>("/qorechain/inflation/v1/rate");
   }
 
+  /** xQORE totals: total locked and xQORE supply (`/qorechain/xqore/v1/totals`, chain v3.2.9). */
+  getXqoreTotals<T = Record<string, unknown>>(): Promise<T> {
+    return this.get<T>("/qorechain/xqore/v1/totals");
+  }
+
+  /** xQORE module parameters (`/qorechain/xqore/v1/params`, chain v3.2.9). */
+  getXqoreParams<T = Record<string, unknown>>(): Promise<T> {
+    return this.get<T>("/qorechain/xqore/v1/params");
+  }
+
+  /** A validator's QCA pool classification (`/qorechain/qca/v1/pool/{validator}`, chain v3.2.9). */
+  getQcaPool<T = Record<string, unknown>>(validatorAddress: string): Promise<T> {
+    return this.get<T>(`/qorechain/qca/v1/pool/${encodeURIComponent(validatorAddress)}`);
+  }
+
+  /**
+   * A suggested rollup profile for a use case
+   * (`/qorechain/rdk/v1/suggest_profile/{use_case}`, chain v3.2.9).
+   */
+  getSuggestedRollupProfile<T = Record<string, unknown>>(useCase: string): Promise<T> {
+    return this.get<T>(`/qorechain/rdk/v1/suggest_profile/${encodeURIComponent(useCase)}`);
+  }
+
+  /**
+   * An address's Babylon staking positions, paginated at most 100 per page
+   * (`/qorechain/babylon/v1/positions/{address}`, chain v3.2.9). Pass
+   * `pagination.key` from the previous page to continue.
+   */
+  getBabylonPositions<T = Record<string, unknown>>(
+    address: string,
+    page?: { key?: string; limit?: number },
+  ): Promise<T> {
+    return this.get<T>(`/qorechain/babylon/v1/positions/${encodeURIComponent(address)}`, {
+      "pagination.key": page?.key,
+      "pagination.limit": page?.limit,
+    });
+  }
+
+  /** Fair-ordering configuration (`/qorechain/fairblock/v1/config`, chain v3.2.9). */
+  getFairblockConfig<T = Record<string, unknown>>(): Promise<T> {
+    return this.get<T>("/qorechain/fairblock/v1/config");
+  }
+
+  // --- QCB bridge (chain v3.2.9) --------------------------------------------
+
+  /** QCB parameters (`/qorechain/bridge/v1/qcb/params`). */
+  getQcbParams<T = Record<string, unknown>>(): Promise<T> {
+    return this.get<T>("/qorechain/bridge/v1/qcb/params");
+  }
+
+  /** QCB routes and their state (`/qorechain/bridge/v1/qcb/routes`). */
+  getQcbRoutes<T = Record<string, unknown>>(): Promise<T> {
+    return this.get<T>("/qorechain/bridge/v1/qcb/routes");
+  }
+
+  /** The assets of one QCB route (`/qorechain/bridge/v1/qcb/assets/{route}`). */
+  getQcbAssets<T = Record<string, unknown>>(route: string): Promise<T> {
+    return this.get<T>(`/qorechain/bridge/v1/qcb/assets/${encodeURIComponent(route)}`);
+  }
+
+  /** One QCB deposit by id (`/qorechain/bridge/v1/qcb/deposit/{id}`). */
+  getQcbDeposit<T = Record<string, unknown>>(id: string): Promise<T> {
+    return this.get<T>(`/qorechain/bridge/v1/qcb/deposit/${encodeURIComponent(id)}`);
+  }
+
+  /** One QCB withdrawal by id (`/qorechain/bridge/v1/qcb/withdrawal/{id}`). */
+  getQcbWithdrawal<T = Record<string, unknown>>(id: string): Promise<T> {
+    return this.get<T>(`/qorechain/bridge/v1/qcb/withdrawal/${encodeURIComponent(id)}`);
+  }
+
+  /** The withdrawals of one QCB route (`/qorechain/bridge/v1/qcb/withdrawals/{route}`). */
+  getQcbWithdrawals<T = Record<string, unknown>>(route: string, page?: { key?: string; limit?: number }): Promise<T> {
+    return this.get<T>(`/qorechain/bridge/v1/qcb/withdrawals/${encodeURIComponent(route)}`, {
+      "pagination.key": page?.key,
+      "pagination.limit": page?.limit,
+    });
+  }
+
   // --- Abstract-account authenticator lanes (v3.1.85) ----------------------
 
   /**

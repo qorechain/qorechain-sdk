@@ -119,6 +119,9 @@ describe("fetchEvmWindow", () => {
       // Absent before chain v3.2.3: an unscoped window.
       nativeOnly: false,
       allowedTargets: [],
+      validators: [],
+      stakingValidators: [],
+      ibcReceivers: [],
     });
     expect(f).toHaveBeenCalledWith(`${REST}/qorechain/pqc/v1/evm_window/${SENDER}`);
   });
