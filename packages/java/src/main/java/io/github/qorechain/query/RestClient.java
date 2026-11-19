@@ -28,6 +28,11 @@ public final class RestClient {
         this.options = options;
     }
 
+    /** The REST endpoint this client reads. */
+    public String baseUrl() {
+        return baseUrl;
+    }
+
     private static String enc(String s) {
         return URLEncoder.encode(s, StandardCharsets.UTF_8);
     }
@@ -164,6 +169,152 @@ public final class RestClient {
     /** {@code /qorechain/inflation/v1/rate}. */
     public JsonNode getInflationRate() {
         return get("/qorechain/inflation/v1/rate");
+    }
+
+    // ---- chain v3.2.9 ----
+
+    /**
+     * {@code /qorechain/pqc/v1/svm_window/{address}} - the account's SVM window
+     * (chain v3.2.9), raw. Answers {@code found:false} when there is none.
+     */
+    public JsonNode getSvmWindow(String address) {
+        return get(io.github.qorechain.pqc.SvmWindow.WINDOW_PATH + enc(address));
+    }
+
+    /** The same route, decoded into {@link io.github.qorechain.pqc.SvmWindowStatus}. */
+    public io.github.qorechain.pqc.SvmWindowStatus svmWindow(String address) {
+        return io.github.qorechain.pqc.SvmWindowStatus.of(getSvmWindow(address));
+    }
+
+    /**
+     * {@code /qorechain/pqc/v1/svm_window_by_key/{base58 key}} - the SVM window bound
+     * to one Solana key (chain v3.2.9), raw.
+     */
+    public JsonNode getSvmWindowByKey(String svmPubkeyBase58) {
+        return get(io.github.qorechain.pqc.SvmWindow.WINDOW_BY_KEY_PATH
+                + io.github.qorechain.pqc.SvmWindow.svmPubkeyBase58(svmPubkeyBase58));
+    }
+
+    /** The same route, decoded into {@link io.github.qorechain.pqc.SvmWindowStatus}. */
+    public io.github.qorechain.pqc.SvmWindowStatus svmWindowByKey(String svmPubkeyBase58) {
+        return io.github.qorechain.pqc.SvmWindowStatus.of(getSvmWindowByKey(svmPubkeyBase58));
+    }
+
+    /**
+     * {@code /qorechain/pqc/v1/svm_window_key_proof/{base58 key}?sender=} - a key's
+     * next window-proof nonce (chain v3.2.9), raw. {@code sender} may be {@code null}.
+     * Use {@link io.github.qorechain.pqc.SvmWindow#prepareKeyProof} to build the
+     * bytes to sign.
+     */
+    public JsonNode getSvmWindowKeyProof(String svmPubkeyBase58, String sender) {
+        Map<String, String> q = Http.query();
+        if (sender != null && !sender.isEmpty()) {
+            q.put("sender", sender);
+        }
+        return get(io.github.qorechain.pqc.SvmWindow.KEY_PROOF_PATH
+                + io.github.qorechain.pqc.SvmWindow.svmPubkeyBase58(svmPubkeyBase58), q);
+    }
+
+    /**
+     * The SVM flat fee in uqor, {@code max(1, compute_budget_max / 1000)}, from
+     * {@code /qorechain/svm/v1/params}.
+     */
+    public java.math.BigInteger svmFlatFee() {
+        return io.github.qorechain.pqc.SvmWindow.fetchFlatFee(this);
+    }
+
+    /** xQORE totals: total locked and xQORE supply ({@code /qorechain/xqore/v1/totals}, chain v3.2.9). */
+    public JsonNode getXqoreTotals() {
+        return get("/qorechain/xqore/v1/totals");
+    }
+
+    /** xQORE module parameters ({@code /qorechain/xqore/v1/params}, chain v3.2.9). */
+    public JsonNode getXqoreParams() {
+        return get("/qorechain/xqore/v1/params");
+    }
+
+    /** A validator's QCA pool classification ({@code /qorechain/qca/v1/pool/{validator}}, chain v3.2.9). */
+    public JsonNode getQcaPool(String validatorAddress) {
+        return get("/qorechain/qca/v1/pool/" + enc(validatorAddress));
+    }
+
+    /**
+     * A suggested rollup profile for a use case
+     * ({@code /qorechain/rdk/v1/suggest_profile/{use_case}}, chain v3.2.9).
+     */
+    public JsonNode getSuggestedRollupProfile(String useCase) {
+        return get("/qorechain/rdk/v1/suggest_profile/" + enc(useCase));
+    }
+
+    /**
+     * An address's Babylon staking positions, paginated at most 100 per page
+     * ({@code /qorechain/babylon/v1/positions/{address}}, chain v3.2.9). Pass
+     * {@code pagination.next_key} of the previous page as {@code key} to continue;
+     * {@code key} and {@code limit} may be {@code null}.
+     */
+    public JsonNode getBabylonPositions(String address, String key, Integer limit) {
+        return get("/qorechain/babylon/v1/positions/" + enc(address), page(key, limit));
+    }
+
+    /** The first page of {@link #getBabylonPositions(String, String, Integer)}. */
+    public JsonNode getBabylonPositions(String address) {
+        return getBabylonPositions(address, null, null);
+    }
+
+    /** Fair-ordering configuration ({@code /qorechain/fairblock/v1/config}, chain v3.2.9). */
+    public JsonNode getFairblockConfig() {
+        return get("/qorechain/fairblock/v1/config");
+    }
+
+    // ---- QCB bridge (chain v3.2.9) ----
+
+    /** QCB parameters ({@code /qorechain/bridge/v1/qcb/params}). */
+    public JsonNode getQcbParams() {
+        return get("/qorechain/bridge/v1/qcb/params");
+    }
+
+    /** QCB routes and their state ({@code /qorechain/bridge/v1/qcb/routes}). */
+    public JsonNode getQcbRoutes() {
+        return get("/qorechain/bridge/v1/qcb/routes");
+    }
+
+    /** The assets of one QCB route ({@code /qorechain/bridge/v1/qcb/assets/{route}}). */
+    public JsonNode getQcbAssets(String route) {
+        return get("/qorechain/bridge/v1/qcb/assets/" + enc(route));
+    }
+
+    /** One QCB deposit by id ({@code /qorechain/bridge/v1/qcb/deposit/{id}}). */
+    public JsonNode getQcbDeposit(String id) {
+        return get("/qorechain/bridge/v1/qcb/deposit/" + enc(id));
+    }
+
+    /** One QCB withdrawal by id ({@code /qorechain/bridge/v1/qcb/withdrawal/{id}}). */
+    public JsonNode getQcbWithdrawal(String id) {
+        return get("/qorechain/bridge/v1/qcb/withdrawal/" + enc(id));
+    }
+
+    /**
+     * The withdrawals of one QCB route ({@code /qorechain/bridge/v1/qcb/withdrawals/{route}});
+     * {@code key} and {@code limit} may be {@code null}.
+     */
+    public JsonNode getQcbWithdrawals(String route, String key, Integer limit) {
+        return get("/qorechain/bridge/v1/qcb/withdrawals/" + enc(route), page(key, limit));
+    }
+
+    /** The first page of {@link #getQcbWithdrawals(String, String, Integer)}. */
+    public JsonNode getQcbWithdrawals(String route) {
+        return getQcbWithdrawals(route, null, null);
+    }
+
+    private static Map<String, String> page(String key, Integer limit) {
+        Map<String, String> q = Http.query();
+        if (key != null) {
+            q.put("pagination.key", key);
+        }
+        if (limit != null) {
+            q.put("pagination.limit", String.valueOf(limit));
+        }
+        return q;
     }
 
     // ---- tx / block lookup + search ----

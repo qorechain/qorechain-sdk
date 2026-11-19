@@ -96,6 +96,26 @@ public final class QorechainMessages {
                 qorechain.bridge.v1.Tx.MsgUpdateCircuitBreakerLimits m) {
             return new TypedMessage("/qorechain.bridge.v1.MsgUpdateCircuitBreakerLimits", m);
         }
+
+        /**
+         * {@code MsgQCBWithdraw} (chain v3.2.9): escrows {@code amount} plus the route
+         * fee and queues the release to {@code recipient} (hex32) on the counterparty
+         * chain. {@code token} is the asset's hex32 id from the route's asset list.
+         * Needs the sender's hybrid signature and a canonical bech32 sender. Prefer
+         * {@link io.github.qorechain.bridge.Qcb#withdraw}, which checks the formats.
+         */
+        public static TypedMessage qcbWithdraw(qorechain.bridge.v1.Qcb.MsgQCBWithdraw m) {
+            return new TypedMessage("/qorechain.bridge.v1.MsgQCBWithdraw", m);
+        }
+
+        /**
+         * {@code MsgQCBCancelWithdrawal} (chain v3.2.9): cancel a QCB withdrawal that has
+         * not been released; {@code subject} is the withdrawal's hex32 digest. The
+         * escrow is refunded.
+         */
+        public static TypedMessage qcbCancelWithdrawal(qorechain.bridge.v1.Qcb.MsgQCBCancelWithdrawal m) {
+            return new TypedMessage("/qorechain.bridge.v1.MsgQCBCancelWithdrawal", m);
+        }
     }
 
     /** RDK (rollup development kit) module composers. */
@@ -316,6 +336,21 @@ public final class QorechainMessages {
         }
 
         /**
+         * {@code MsgOpenSVMWindow} (chain v3.2.9): let one ed25519 (Solana) key sign
+         * Solana transactions for the account, bounded by blocks, count and native
+         * outflow. Prefer {@link io.github.qorechain.pqc.SvmWindow#open}, which checks
+         * the bounds and the key proof first.
+         */
+        public static TypedMessage openSvmWindow(qorechain.pqc.v1.Tx.MsgOpenSVMWindow m) {
+            return new TypedMessage("/qorechain.pqc.v1.MsgOpenSVMWindow", m);
+        }
+
+        /** {@code MsgCloseSVMWindow} (chain v3.2.9) - revokes the sender's SVM window at once. */
+        public static TypedMessage closeSvmWindow(qorechain.pqc.v1.Tx.MsgCloseSVMWindow m) {
+            return new TypedMessage("/qorechain.pqc.v1.MsgCloseSVMWindow", m);
+        }
+
+        /**
          * {@code MsgAuthorizeEVMDelegation} (chain v3.2.2) - the sender's
          * post-quantum consent to one EIP-7702 delegation of its own account. Use
          * {@link io.github.qorechain.evm.EvmDelegation#authorize} to get the bounds
@@ -369,6 +404,16 @@ public final class QorechainMessages {
 
         public static TypedMessage registerSvmPqcKey(qorechain.svm.v1.Tx.MsgRegisterSVMPQCKey m) {
             return new TypedMessage("/qorechain.svm.v1.MsgRegisterSVMPQCKey", m);
+        }
+
+        /**
+         * {@code MsgSolanaTransaction} (chain v3.2.9): carry one Solana wire-format
+         * transaction (legacy or v0, signed) through consensus. The relayer signs the
+         * Cosmos envelope and pays its gas; the ed25519 signatures inside authorise the
+         * transaction. Top-level only: refused under authz or from a contract.
+         */
+        public static TypedMessage solanaTransaction(qorechain.svm.v1.Tx.MsgSolanaTransaction m) {
+            return new TypedMessage("/qorechain.svm.v1.MsgSolanaTransaction", m);
         }
 
         /**

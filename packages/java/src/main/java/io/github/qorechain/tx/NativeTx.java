@@ -71,6 +71,8 @@ public final class NativeTx {
 
     /** Build and sign a native transaction (SIGN_MODE_DIRECT, secp256k1). */
     public static Built buildAndSign(Options opts) {
+        // Chain v3.2.9: the SVM lane is off on mainnet; refuse SVM writes before signing.
+        io.github.qorechain.pqc.SvmWindow.assertNoSvmWritesOnDisabledChain(opts.chainId, opts.messages);
         cosmos.tx.v1beta1.TxOuterClass.TxBody.Builder body =
                 cosmos.tx.v1beta1.TxOuterClass.TxBody.newBuilder().setMemo(opts.memo);
         if (opts.timeoutHeight != 0L) {

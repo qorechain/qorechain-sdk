@@ -49,6 +49,18 @@ public final class EvmWindowStatus {
     public final boolean nativeOnly;
     /** The recipients the window is narrowed to; empty = any (chain v3.2.3). */
     public final java.util.List<String> allowedTargets;
+    /**
+     * The window's scope lists as opened (chain v3.2.9 reports them; empty before):
+     * contracts that may check the account's signature ({@code validators}, field 14),
+     * validators staking precompile calls may name ({@code staking_validators}, 15)
+     * and {@code "<channel>/<receiver>"} pairs ICS-20 transfers may use
+     * ({@code ibc_receivers}, 16).
+     */
+    public final java.util.List<String> validators;
+    /** See {@link #validators}. */
+    public final java.util.List<String> stakingValidators;
+    /** See {@link #validators}. */
+    public final java.util.List<String> ibcReceivers;
 
     public EvmWindowStatus(
             boolean found,
@@ -80,8 +92,33 @@ public final class EvmWindowStatus {
             BigInteger remainingValue,
             boolean nativeOnly,
             java.util.List<String> allowedTargets) {
+        this(found, live, openedHeight, expiryHeight, maxTxs, usedTxs, maxValue, usedValue,
+                remainingBlocks, remainingTxs, remainingValue, nativeOnly, allowedTargets,
+                java.util.List.of(), java.util.List.of(), java.util.List.of());
+    }
+
+    public EvmWindowStatus(
+            boolean found,
+            boolean live,
+            long openedHeight,
+            long expiryHeight,
+            long maxTxs,
+            long usedTxs,
+            BigInteger maxValue,
+            BigInteger usedValue,
+            long remainingBlocks,
+            long remainingTxs,
+            BigInteger remainingValue,
+            boolean nativeOnly,
+            java.util.List<String> allowedTargets,
+            java.util.List<String> validators,
+            java.util.List<String> stakingValidators,
+            java.util.List<String> ibcReceivers) {
         this.nativeOnly = nativeOnly;
         this.allowedTargets = java.util.List.copyOf(allowedTargets);
+        this.validators = java.util.List.copyOf(validators);
+        this.stakingValidators = java.util.List.copyOf(stakingValidators);
+        this.ibcReceivers = java.util.List.copyOf(ibcReceivers);
         this.found = found;
         this.live = live;
         this.openedHeight = openedHeight;
@@ -122,7 +159,10 @@ public final class EvmWindowStatus {
                 number(node, "remaining_txs"),
                 amount(node, "remaining_value"),
                 bool(node, "native_only"),
-                targets(node));
+                strings(node, "allowed_targets"),
+                strings(node, "validators"),
+                strings(node, "staking_validators"),
+                strings(node, "ibc_receivers"));
     }
 
     /** Decode a REST body supplied as a JSON string. */
@@ -147,11 +187,16 @@ public final class EvmWindowStatus {
                 bigInteger("used_value", res.getUsedValue()),
                 res.getRemainingBlocks(),
                 res.getRemainingTxs(),
-                bigInteger("remaining_value", res.getRemainingValue()));
+                bigInteger("remaining_value", res.getRemainingValue()),
+                res.getNativeOnly(),
+                res.getAllowedTargetsList(),
+                res.getValidatorsList(),
+                res.getStakingValidatorsList(),
+                res.getIbcReceiversList());
     }
 
-    private static java.util.List<String> targets(JsonNode node) {
-        JsonNode a = node.get("allowed_targets");
+    private static java.util.List<String> strings(JsonNode node, String field) {
+        JsonNode a = node.get(field);
         java.util.List<String> out = new java.util.ArrayList<>();
         if (a != null && a.isArray()) {
             for (JsonNode t : a) {

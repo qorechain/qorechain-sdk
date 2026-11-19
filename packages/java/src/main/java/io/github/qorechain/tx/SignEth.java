@@ -143,6 +143,8 @@ public final class SignEth {
 
     /** Build a {@code TxBody} from messages/memo/timeout, optionally with the PQC extension. */
     private static cosmos.tx.v1beta1.TxOuterClass.TxBody buildBody(Options opts, Any pqcExtension) {
+        // Chain v3.2.9: the SVM lane is off on mainnet; refuse SVM writes before signing.
+        io.github.qorechain.pqc.SvmWindow.assertNoSvmWritesOnDisabledChain(opts.chainId, opts.messages);
         cosmos.tx.v1beta1.TxOuterClass.TxBody.Builder body =
                 cosmos.tx.v1beta1.TxOuterClass.TxBody.newBuilder().setMemo(opts.memo);
         if (opts.timeoutHeight != 0L) {

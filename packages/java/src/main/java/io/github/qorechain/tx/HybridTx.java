@@ -236,6 +236,8 @@ public final class HybridTx {
      *     the chain id is a legacy network (the form cannot be known offline).
      */
     public static Built buildHybridTx(Options opts) {
+        // Chain v3.2.9: the SVM lane is off on mainnet; refuse SVM writes before signing.
+        io.github.qorechain.pqc.SvmWindow.assertNoSvmWritesOnDisabledChain(opts.chainId, opts.messages);
         SignBytes.Version version = SignBytes.requireVersion(opts.chainId, opts.signBytesVersion);
 
         // 1. B0 - body WITHOUT the PQC extension.

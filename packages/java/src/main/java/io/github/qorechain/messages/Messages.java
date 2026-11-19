@@ -14,7 +14,7 @@ import java.util.Set;
  * The QoreChain message registry: a {@code typeUrl → protobuf Parser} map plus
  * Native {@link Any} pack/unpack.
  *
- * <p>Covers all 75 QoreChain custom-module {@code Msg} types (amm, bridge, rdk,
+ * <p>Covers all 80 QoreChain custom-module {@code Msg} types (amm, bridge, rdk,
  * multilayer, pqc, svm, lightnode, license, abstractaccount, crossvm,
  * rlconsensus, stakingtier) and the standard Native messages exposed by {@link CosmosMessages}.
  *
@@ -48,6 +48,9 @@ public final class Messages {
         // ---- bridge (8) ----
         m.put("/qorechain.bridge.v1.MsgBridgeDeposit", qorechain.bridge.v1.Tx.MsgBridgeDeposit.parser());
         m.put("/qorechain.bridge.v1.MsgBridgeWithdraw", qorechain.bridge.v1.Tx.MsgBridgeWithdraw.parser());
+        // QCB user side (chain v3.2.9).
+        m.put("/qorechain.bridge.v1.MsgQCBWithdraw", qorechain.bridge.v1.Qcb.MsgQCBWithdraw.parser());
+        m.put("/qorechain.bridge.v1.MsgQCBCancelWithdrawal", qorechain.bridge.v1.Qcb.MsgQCBCancelWithdrawal.parser());
         m.put("/qorechain.bridge.v1.MsgRegisterBridgeValidator", qorechain.bridge.v1.Tx.MsgRegisterBridgeValidator.parser());
         m.put("/qorechain.bridge.v1.MsgBridgeAttestation", qorechain.bridge.v1.Tx.MsgBridgeAttestation.parser());
         m.put("/qorechain.bridge.v1.MsgUpdateEthLightClient", qorechain.bridge.v1.Tx.MsgUpdateEthLightClient.parser());
@@ -84,6 +87,9 @@ public final class Messages {
         // The EVM authorisation window (chain v3.2.0): ordinary Cosmos-lane messages.
         m.put("/qorechain.pqc.v1.MsgOpenEVMWindow", qorechain.pqc.v1.Tx.MsgOpenEVMWindow.parser());
         m.put("/qorechain.pqc.v1.MsgCloseEVMWindow", qorechain.pqc.v1.Tx.MsgCloseEVMWindow.parser());
+        // The SVM authorisation window (chain v3.2.9).
+        m.put("/qorechain.pqc.v1.MsgOpenSVMWindow", qorechain.pqc.v1.Tx.MsgOpenSVMWindow.parser());
+        m.put("/qorechain.pqc.v1.MsgCloseSVMWindow", qorechain.pqc.v1.Tx.MsgCloseSVMWindow.parser());
         // EIP-7702 delegation consent (chain v3.2.2).
         m.put("/qorechain.pqc.v1.MsgAuthorizeEVMDelegation", qorechain.pqc.v1.Tx.MsgAuthorizeEVMDelegation.parser());
         m.put("/qorechain.pqc.v1.MsgClearEVMDelegation", qorechain.pqc.v1.Tx.MsgClearEVMDelegation.parser());
@@ -93,6 +99,8 @@ public final class Messages {
         m.put("/qorechain.svm.v1.MsgCreateAccount", qorechain.svm.v1.Tx.MsgCreateAccount.parser());
         m.put("/qorechain.svm.v1.MsgExecuteProgram", qorechain.svm.v1.Tx.MsgExecuteProgram.parser());
         m.put("/qorechain.svm.v1.MsgRegisterSVMPQCKey", qorechain.svm.v1.Tx.MsgRegisterSVMPQCKey.parser());
+        // Solana wire-format transaction carrier (chain v3.2.9).
+        m.put("/qorechain.svm.v1.MsgSolanaTransaction", qorechain.svm.v1.Tx.MsgSolanaTransaction.parser());
         // Governance: replaces the SVM runtime params wholesale (incl. `enabled`).
         m.put("/qorechain.svm.v1.MsgUpdateParams", qorechain.svm.v1.Tx.MsgUpdateParams.parser());
 
