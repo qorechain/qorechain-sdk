@@ -17,7 +17,7 @@ import (
 )
 
 // allCustomTypeURLs is every custom QoreChain Msg type URL the registry must
-// resolve. The 75 entries match the chain's tx services across all 13 modules.
+// resolve. The 80 entries match the chain's tx services across all 13 modules.
 var allCustomTypeURLs = []string{
 	// amm (7)
 	"/qorechain.amm.v1.MsgCreatePool",
@@ -29,6 +29,8 @@ var allCustomTypeURLs = []string{
 	"/qorechain.amm.v1.MsgResumePool",
 	// bridge (7)
 	"/qorechain.bridge.v1.MsgBridgeDeposit",
+	"/qorechain.bridge.v1.MsgQCBWithdraw",
+	"/qorechain.bridge.v1.MsgQCBCancelWithdrawal",
 	"/qorechain.bridge.v1.MsgBridgeWithdraw",
 	"/qorechain.bridge.v1.MsgRegisterBridgeValidator",
 	"/qorechain.bridge.v1.MsgBridgeAttestation",
@@ -67,11 +69,14 @@ var allCustomTypeURLs = []string{
 	"/qorechain.pqc.v1.MsgClearEVMDelegation",
 	"/qorechain.pqc.v1.MsgRegisterKEMKey",
 	"/qorechain.pqc.v1.MsgRemoveKEMKey",
+	"/qorechain.pqc.v1.MsgOpenSVMWindow",
+	"/qorechain.pqc.v1.MsgCloseSVMWindow",
 	// svm (5)
 	"/qorechain.svm.v1.MsgDeployProgram",
 	"/qorechain.svm.v1.MsgCreateAccount",
 	"/qorechain.svm.v1.MsgExecuteProgram",
 	"/qorechain.svm.v1.MsgRegisterSVMPQCKey",
+	"/qorechain.svm.v1.MsgSolanaTransaction",
 	"/qorechain.svm.v1.MsgUpdateParams",
 	// lightnode (4)
 	"/qorechain.lightnode.v1.MsgRegisterLightNode",
@@ -109,8 +114,8 @@ var allCustomTypeURLs = []string{
 }
 
 func TestAllCustomTypeURLsCount(t *testing.T) {
-	if got := len(allCustomTypeURLs); got != 75 {
-		t.Fatalf("expected 75 custom type URLs, got %d", got)
+	if got := len(allCustomTypeURLs); got != 80 {
+		t.Fatalf("expected 80 custom type URLs, got %d", got)
 	}
 }
 

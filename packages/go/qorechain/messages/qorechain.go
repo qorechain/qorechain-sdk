@@ -81,6 +81,21 @@ func (BridgeComposers) Deposit(sender, sourceChain, sourceTxHash, asset, amount 
 	return &bridgev1.MsgBridgeDeposit{Sender: sender, SourceChain: sourceChain, SourceTxHash: sourceTxHash, Asset: asset, Amount: amount, BridgeValidatorSigs: validatorSigs, PQCCommitment: pqcCommitment}
 }
 
+// QCBWithdraw builds MsgQCBWithdraw (chain v3.2.9) without checks: it escrows
+// amount plus the route fee and queues the release to recipient (hex32) on the
+// counterparty chain. token is the asset's hex32 id from the route's asset
+// list. Use NewQCBWithdraw, which checks the formats first.
+func (BridgeComposers) QCBWithdraw(sender, route, token, recipient, amount string) *bridgev1.MsgQCBWithdraw {
+	return &bridgev1.MsgQCBWithdraw{Sender: sender, Route: route, Token: token, Recipient: recipient, Amount: amount}
+}
+
+// QCBCancelWithdrawal builds MsgQCBCancelWithdrawal (chain v3.2.9) without
+// checks; subject is the withdrawal's hex32 digest. Use
+// NewQCBCancelWithdrawal.
+func (BridgeComposers) QCBCancelWithdrawal(signer, subject string) *bridgev1.MsgQCBCancelWithdrawal {
+	return &bridgev1.MsgQCBCancelWithdrawal{Signer: signer, Subject: subject}
+}
+
 // Withdraw builds MsgBridgeWithdraw.
 func (BridgeComposers) Withdraw(sender, destinationChain, destinationAddress, asset, amount string) *bridgev1.MsgBridgeWithdraw {
 	return &bridgev1.MsgBridgeWithdraw{Sender: sender, DestinationChain: destinationChain, DestinationAddress: destinationAddress, Asset: asset, Amount: amount}
@@ -286,6 +301,19 @@ func (PqcComposers) CloseEVMWindow(sender string) *pqcv1.MsgCloseEVMWindow {
 	return &pqcv1.MsgCloseEVMWindow{Sender: sender}
 }
 
+// OpenSVMWindow builds MsgOpenSVMWindow (chain v3.2.9) without checks; the
+// on-behalf budget (fields 8 and 9) is left unset. Use NewOpenSVMWindow, which
+// checks the bounds and the key proof first.
+func (PqcComposers) OpenSVMWindow(sender string, svmPubkey []byte, blocks, maxTxs uint64, maxValue math.Int, allowedPrograms []string, svmKeyProof []byte) *pqcv1.MsgOpenSVMWindow {
+	return &pqcv1.MsgOpenSVMWindow{Sender: sender, SVMPubkey: svmPubkey, Blocks: blocks, MaxTxs: maxTxs, MaxValue: maxValue, AllowedPrograms: allowedPrograms, SVMKeyProof: svmKeyProof}
+}
+
+// CloseSVMWindow builds MsgCloseSVMWindow (chain v3.2.9), which revokes the
+// sender's SVM window at once.
+func (PqcComposers) CloseSVMWindow(sender string) *pqcv1.MsgCloseSVMWindow {
+	return &pqcv1.MsgCloseSVMWindow{Sender: sender}
+}
+
 // AuthorizeEVMDelegation builds MsgAuthorizeEVMDelegation (chain v3.2.2): the
 // sender's post-quantum consent to one EIP-7702 delegation of its own account.
 // Use NewAuthorizeEVMDelegation for the same message with the bounds checked.
@@ -338,6 +366,15 @@ func (SvmComposers) ExecuteProgram(sender string, programID svmv1.Bytes32, accou
 // RegisterPQCKey builds MsgRegisterSVMPQCKey.
 func (SvmComposers) RegisterPQCKey(sender string, svmAddr svmv1.Bytes32, pqcPubKey []byte) *svmv1.MsgRegisterSVMPQCKey {
 	return &svmv1.MsgRegisterSVMPQCKey{Sender: sender, SVMAddr: svmAddr, PQCPubKey: pqcPubKey}
+}
+
+// SolanaTransaction builds MsgSolanaTransaction (chain v3.2.9): it carries one
+// Solana wire-format transaction (legacy or v0, signed) through consensus. The
+// relayer signs the Cosmos envelope and pays its gas; the ed25519 signatures
+// inside authorise the transaction. Top-level only: refused under authz or
+// from a contract.
+func (SvmComposers) SolanaTransaction(relayer string, transaction []byte) *svmv1.MsgSolanaTransaction {
+	return &svmv1.MsgSolanaTransaction{Relayer: relayer, Transaction: transaction}
 }
 
 // ---- lightnode ----

@@ -50,6 +50,13 @@ type EVMWindowStatus struct {
 	// (chain v3.2.3); false / empty before, which is an unscoped window.
 	NativeOnly     bool
 	AllowedTargets []string
+	// Validators, StakingValidators and IBCReceivers are the window's scope
+	// lists as opened (chain v3.2.9 reports them; empty before): contracts that
+	// may check the account's signature, validators staking precompile calls
+	// may name, and "<channel>/<receiver>" pairs ICS-20 transfers may use.
+	Validators        []string
+	StakingValidators []string
+	IBCReceivers      []string
 }
 
 // Exhausted reports whether a found window has run out of transactions, value
@@ -98,6 +105,10 @@ type evmWindowBody struct {
 	RemainingValue  json.RawMessage `json:"remaining_value"`
 	NativeOnly      json.RawMessage `json:"native_only"`
 	AllowedTargets  []string        `json:"allowed_targets"`
+	// chain v3.2.9 (fields 14..16)
+	Validators        []string `json:"validators"`
+	StakingValidators []string `json:"staking_validators"`
+	IBCReceivers      []string `json:"ibc_receivers"`
 }
 
 // ParseEVMWindowStatus decodes an evm_window REST body. It accepts both shapes
@@ -121,6 +132,9 @@ func ParseEVMWindowStatus(raw []byte) (*EVMWindowStatus, error) {
 		return nil, err
 	}
 	out.AllowedTargets = body.AllowedTargets
+	out.Validators = body.Validators
+	out.StakingValidators = body.StakingValidators
+	out.IBCReceivers = body.IBCReceivers
 	for _, f := range []struct {
 		raw  json.RawMessage
 		name string

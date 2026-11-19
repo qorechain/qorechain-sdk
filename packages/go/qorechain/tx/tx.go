@@ -311,6 +311,9 @@ type BuildHybridTxParams struct {
 // The returned BuiltTx exposes PQCSignedMessage, PQCSignature and
 // SignBytesVersion so the contract can be asserted/audited.
 func BuildHybridTx(params BuildHybridTxParams) (*BuiltTx, error) {
+	if err := RequireSVMWritesAllowed(params.ChainID, messageTypeURLs(params.Messages)); err != nil {
+		return nil, err
+	}
 	version, err := signbytes.ResolveOffline(params.ChainID, params.SignBytesVersion)
 	if err != nil {
 		return nil, fmt.Errorf("BuildHybridTx: %w", err)

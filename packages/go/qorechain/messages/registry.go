@@ -1,7 +1,7 @@
 // Package messages provides the interface registry, codec, and typed message
 // composers for every transaction QoreChain supports.
 //
-// The registry registers all 75 custom QoreChain Msg implementations (across the
+// The registry registers all 80 custom QoreChain Msg implementations (across the
 // 13 custom modules) plus the standard Native modules under their type URLs,
 // so a custom Msg can be packed into a tx Any and decoded back through the codec
 // exactly like the chain does. RegisterInterfaces mirrors each module's
@@ -45,7 +45,7 @@ func RegisterInterfaces(reg codectypes.InterfaceRegistry) {
 	registerCosmosInterfaces(reg)
 }
 
-// registerQoreChainInterfaces registers all 75 custom QoreChain Msg
+// registerQoreChainInterfaces registers all 80 custom QoreChain Msg
 // implementations under the sdk.Msg interface.
 func registerQoreChainInterfaces(reg codectypes.InterfaceRegistry) {
 	reg.RegisterImplementations((*sdk.Msg)(nil),
@@ -57,8 +57,10 @@ func registerQoreChainInterfaces(reg codectypes.InterfaceRegistry) {
 		&ammv1.MsgSwapExactOut{},
 		&ammv1.MsgPausePool{},
 		&ammv1.MsgResumePool{},
-		// bridge (8)
+		// bridge (10)
 		&bridgev1.MsgBridgeDeposit{},
+		&bridgev1.MsgQCBWithdraw{},         // chain v3.2.9
+		&bridgev1.MsgQCBCancelWithdrawal{}, // chain v3.2.9
 		&bridgev1.MsgBridgeWithdraw{},
 		&bridgev1.MsgRegisterBridgeValidator{},
 		&bridgev1.MsgBridgeAttestation{},
@@ -84,7 +86,7 @@ func registerQoreChainInterfaces(reg codectypes.InterfaceRegistry) {
 		&multilayerv1.MsgUpdateLayerStatus{},
 		&multilayerv1.MsgChallengeAnchor{},
 		&multilayerv1.MsgUpdateParams{},
-		// pqc (12)
+		// pqc (14)
 		&pqcv1.MsgRegisterPQCKey{},
 		&pqcv1.MsgRegisterPQCKeyV2{},
 		&pqcv1.MsgMigratePQCKey{},
@@ -97,11 +99,14 @@ func registerQoreChainInterfaces(reg codectypes.InterfaceRegistry) {
 		&pqcv1.MsgClearEVMDelegation{},
 		&pqcv1.MsgRegisterKEMKey{}, // chain v3.2.5
 		&pqcv1.MsgRemoveKEMKey{},   // chain v3.2.5
-		// svm (5)
+		&pqcv1.MsgOpenSVMWindow{},  // chain v3.2.9
+		&pqcv1.MsgCloseSVMWindow{}, // chain v3.2.9
+		// svm (6)
 		&svmv1.MsgDeployProgram{},
 		&svmv1.MsgCreateAccount{},
 		&svmv1.MsgExecuteProgram{},
 		&svmv1.MsgRegisterSVMPQCKey{},
+		&svmv1.MsgSolanaTransaction{}, // chain v3.2.9
 		&svmv1.MsgUpdateParams{},
 		// lightnode (4)
 		&lightnodev1.MsgRegisterLightNode{},

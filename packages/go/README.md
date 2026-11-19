@@ -3,7 +3,7 @@
 Idiomatic Go SDK for QoreChain - network presets, denomination/address utilities,
 HD account derivation (native / EVM / SVM), post-quantum (ML-DSA-87) signing, read
 clients for the REST (LCD) and `qor_*` JSON-RPC surfaces, the full native-chain
-message set (75 custom messages across 13 modules + the standard Native modules),
+message set (80 custom messages across 13 modules + the standard Native modules),
 typed gRPC query clients, complete transaction lifecycle (auto-gas, error
 decoding, tracking, search), utilities, and WebSocket subscriptions.
 
@@ -37,7 +37,7 @@ Requires Go 1.23+.
 | `qorechain/pqc` | ML-DSA-87 (FIPS 204) keygen / sign / verify + hybrid extension. |
 | `qorechain/query` | REST client, JSON-RPC client, `qor_*` typed client, typed gRPC query clients. |
 | `qorechain/client` | `CreateClient` factory composing the read clients + fees. |
-| `qorechain/messages` | Interface registry/codec + typed composers for all 75 custom messages and the standard Native modules. |
+| `qorechain/messages` | Interface registry/codec + typed composers for all 80 custom messages and the standard Native modules. |
 | `qorechain/tx` | Build/sign/broadcast (classical + hybrid PQC), auto-gas, error decoding, tracking/retry, tx & block search. |
 | `qorechain/proto` | Generated gogoproto Go types for every chain module (committed; regenerate with `scripts/codegen-go.sh`). |
 | `qorechain/utils` | Hashing (sha256/keccak256/ripemd160), unit conversion, EVM/SVM address validation + EIP-55. |

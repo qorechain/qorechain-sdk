@@ -96,6 +96,11 @@ func BroadcastHybridAndWait(params BroadcastHybridParams) (*HybridBroadcastResul
 	requested := params.Build.SignBytesVersion
 	chainID := params.Build.ChainID
 
+	// SVM writes are refused on a network whose SVM lane is off (mainnet),
+	// before anything is simulated or signed.
+	if err := RequireSVMWritesAllowed(chainID, sdkTypeURLs(params.Build.Messages)); err != nil {
+		return nil, err
+	}
 	if !params.SkipFeatureCheck {
 		if err := RequireCrossVMAsyncSupport(ctx, params.RestURL, params.Build.Messages, params.HTTPClient); err != nil {
 			return nil, err

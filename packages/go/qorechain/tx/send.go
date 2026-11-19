@@ -54,6 +54,9 @@ type SendMessagesParams struct {
 // For a hybrid (classical + ML-DSA-87) transaction over the same messages use BuildHybridMessages,
 // which preserves the B0 exclude-extension contract.
 func SendMessages(params SendMessagesParams) (*BuiltTx, error) {
+	if err := RequireSVMWritesAllowed(params.ChainID, sdkTypeURLs(params.Messages)); err != nil {
+		return nil, err
+	}
 	encoded, err := encodeMessages(MessagesFromSDK(params.Messages))
 	if err != nil {
 		return nil, err
