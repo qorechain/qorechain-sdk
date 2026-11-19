@@ -12,6 +12,12 @@ applies v3.2.9; mainnet keeps the SVM lane off.
 
 ### Added
 
+- **The same v3.2.9 support in Go, Python, Java and Rust**: SVM window
+  builders and key proof (same chain vectors), `MsgSolanaTransaction`, QCB
+  withdraw and cancel, the new REST reads, the EVM window scope lists, and
+  the local refusal of SVM writes on mainnet in every signing path. (The
+  gateway fee quote helpers are in `@qorechain/svm` only: the other SDKs have
+  no SVM JSON-RPC client.)
 - **Protobuf bindings for chain v3.2.9** in all five SDKs (bridge with QCB,
   pqc, qca, rdk, svm).
 - **SVM authorisation window** (TypeScript: `openSvmWindowMsg`,
