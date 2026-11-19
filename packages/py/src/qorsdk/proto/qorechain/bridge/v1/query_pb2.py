@@ -23,9 +23,10 @@ _sym_db = _symbol_database.Default()
 
 
 from google.api import annotations_pb2 as google_dot_api_dot_annotations__pb2
+from qorsdk.proto.qorechain.bridge.v1 import qcb_pb2 as qorechain_dot_bridge_dot_v1_dot_qcb__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1fqorechain/bridge/v1/query.proto\x12\x13qorechain.bridge.v1\x1a\x1cgoogle/api/annotations.proto\"\xf6\x01\n\x10\x42ridgeConfigView\x12%\n\x0emin_validators\x18\x01 \x01(\x05R\rminValidators\x12\x33\n\x15\x61ttestation_threshold\x18\x02 \x01(\x05R\x14\x61ttestationThreshold\x12\x32\n\x15\x63hallenge_period_secs\x18\x03 \x01(\x03R\x13\x63hallengePeriodSecs\x12\x38\n\x18large_transfer_threshold\x18\x04 \x01(\tR\x16largeTransferThreshold\x12\x18\n\x07\x65nabled\x18\x05 \x01(\x08R\x07\x65nabled\"\xb7\x02\n\x0f\x43hainConfigView\x12\x19\n\x08\x63hain_id\x18\x01 \x01(\tR\x07\x63hainId\x12\x12\n\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n\nchain_type\x18\x03 \x01(\tR\tchainType\x12\'\n\x0f\x62ridge_contract\x18\x04 \x01(\tR\x0e\x62ridgeContract\x12\x16\n\x06status\x18\x05 \x01(\tR\x06status\x12+\n\x11min_confirmations\x18\x06 \x01(\x05R\x10minConfirmations\x12\"\n\x0c\x61rchitecture\x18\x07 \x01(\tR\x0c\x61rchitecture\x12$\n\x0eibc_channel_id\x18\x08 \x01(\tR\x0cibcChannelId\x12\x1e\n\x0bibc_port_id\x18\t \x01(\tR\tibcPortId\"\xb7\x01\n\x13\x42ridgeValidatorView\x12\x18\n\x07\x61\x64\x64ress\x18\x01 \x01(\tR\x07\x61\x64\x64ress\x12)\n\x10supported_chains\x18\x02 \x03(\tR\x0fsupportedChains\x12\x1e\n\nreputation\x18\x03 \x01(\tR\nreputation\x12\x16\n\x06\x61\x63tive\x18\x04 \x01(\x08R\x06\x61\x63tive\x12#\n\rregistered_at\x18\x05 \x01(\x03R\x0cregisteredAt\"\x9b\x02\n\x13\x42ridgeOperationView\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n\x04type\x18\x02 \x01(\tR\x04type\x12!\n\x0csource_chain\x18\x03 \x01(\tR\x0bsourceChain\x12\x1d\n\ndest_chain\x18\x04 \x01(\tR\tdestChain\x12\x16\n\x06sender\x18\x05 \x01(\tR\x06sender\x12\x1a\n\x08receiver\x18\x06 \x01(\tR\x08receiver\x12\x14\n\x05\x61sset\x18\x07 \x01(\tR\x05\x61sset\x12\x16\n\x06\x61mount\x18\x08 \x01(\tR\x06\x61mount\x12$\n\x0esource_tx_hash\x18\t \x01(\tR\x0csourceTxHash\x12\x16\n\x06status\x18\n \x01(\tR\x06status\"\x14\n\x12QueryConfigRequest\"T\n\x13QueryConfigResponse\x12=\n\x06\x63onfig\x18\x01 \x01(\x0b\x32%.qorechain.bridge.v1.BridgeConfigViewR\x06\x63onfig\"4\n\x17QueryChainConfigRequest\x12\x19\n\x08\x63hain_id\x18\x01 \x01(\tR\x07\x63hainId\"V\n\x18QueryChainConfigResponse\x12:\n\x05\x63hain\x18\x01 \x01(\x0b\x32$.qorechain.bridge.v1.ChainConfigViewR\x05\x63hain\"\x1a\n\x18QueryChainConfigsRequest\"Y\n\x19QueryChainConfigsResponse\x12<\n\x06\x63hains\x18\x01 \x03(\x0b\x32$.qorechain.bridge.v1.ChainConfigViewR\x06\x63hains\"1\n\x15QueryValidatorRequest\x12\x18\n\x07\x61\x64\x64ress\x18\x01 \x01(\tR\x07\x61\x64\x64ress\"`\n\x16QueryValidatorResponse\x12\x46\n\tvalidator\x18\x01 \x01(\x0b\x32(.qorechain.bridge.v1.BridgeValidatorViewR\tvalidator\"\x18\n\x16QueryValidatorsRequest\"c\n\x17QueryValidatorsResponse\x12H\n\nvalidators\x18\x01 \x03(\x0b\x32(.qorechain.bridge.v1.BridgeValidatorViewR\nvalidators\"\'\n\x15QueryOperationRequest\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\"`\n\x16QueryOperationResponse\x12\x46\n\toperation\x18\x01 \x01(\x0b\x32(.qorechain.bridge.v1.BridgeOperationViewR\toperation\"\x18\n\x16QueryOperationsRequest\"c\n\x17QueryOperationsResponse\x12H\n\noperations\x18\x01 \x03(\x0b\x32(.qorechain.bridge.v1.BridgeOperationViewR\noperations2\x91\x08\n\x05Query\x12\x80\x01\n\x06\x43onfig\x12\'.qorechain.bridge.v1.QueryConfigRequest\x1a(.qorechain.bridge.v1.QueryConfigResponse\"#\x82\xd3\xe4\x93\x02\x1d\x12\x1b/qorechain/bridge/v1/config\x12\x9a\x01\n\x0b\x43hainConfig\x12,.qorechain.bridge.v1.QueryChainConfigRequest\x1a-.qorechain.bridge.v1.QueryChainConfigResponse\".\x82\xd3\xe4\x93\x02(\x12&/qorechain/bridge/v1/chains/{chain_id}\x12\x92\x01\n\x0c\x43hainConfigs\x12-.qorechain.bridge.v1.QueryChainConfigsRequest\x1a..qorechain.bridge.v1.QueryChainConfigsResponse\"#\x82\xd3\xe4\x93\x02\x1d\x12\x1b/qorechain/bridge/v1/chains\x12\x97\x01\n\tValidator\x12*.qorechain.bridge.v1.QueryValidatorRequest\x1a+.qorechain.bridge.v1.QueryValidatorResponse\"1\x82\xd3\xe4\x93\x02+\x12)/qorechain/bridge/v1/validators/{address}\x12\x90\x01\n\nValidators\x12+.qorechain.bridge.v1.QueryValidatorsRequest\x1a,.qorechain.bridge.v1.QueryValidatorsResponse\"\'\x82\xd3\xe4\x93\x02!\x12\x1f/qorechain/bridge/v1/validators\x12\x92\x01\n\tOperation\x12*.qorechain.bridge.v1.QueryOperationRequest\x1a+.qorechain.bridge.v1.QueryOperationResponse\",\x82\xd3\xe4\x93\x02&\x12$/qorechain/bridge/v1/operations/{id}\x12\x90\x01\n\nOperations\x12+.qorechain.bridge.v1.QueryOperationsRequest\x1a,.qorechain.bridge.v1.QueryOperationsResponse\"\'\x82\xd3\xe4\x93\x02!\x12\x1f/qorechain/bridge/v1/operationsB\xc7\x01\n\x17\x63om.qorechain.bridge.v1B\nQueryProtoP\x01Z2github.com/qorechain/qorechain-core/x/bridge/types\xa2\x02\x03QBX\xaa\x02\x13Qorechain.Bridge.V1\xca\x02\x13Qorechain\\Bridge\\V1\xe2\x02\x1fQorechain\\Bridge\\V1\\GPBMetadata\xea\x02\x15Qorechain::Bridge::V1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1fqorechain/bridge/v1/query.proto\x12\x13qorechain.bridge.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1dqorechain/bridge/v1/qcb.proto\"\xf6\x01\n\x10\x42ridgeConfigView\x12%\n\x0emin_validators\x18\x01 \x01(\x05R\rminValidators\x12\x33\n\x15\x61ttestation_threshold\x18\x02 \x01(\x05R\x14\x61ttestationThreshold\x12\x32\n\x15\x63hallenge_period_secs\x18\x03 \x01(\x03R\x13\x63hallengePeriodSecs\x12\x38\n\x18large_transfer_threshold\x18\x04 \x01(\tR\x16largeTransferThreshold\x12\x18\n\x07\x65nabled\x18\x05 \x01(\x08R\x07\x65nabled\"\xb7\x02\n\x0f\x43hainConfigView\x12\x19\n\x08\x63hain_id\x18\x01 \x01(\tR\x07\x63hainId\x12\x12\n\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n\nchain_type\x18\x03 \x01(\tR\tchainType\x12\'\n\x0f\x62ridge_contract\x18\x04 \x01(\tR\x0e\x62ridgeContract\x12\x16\n\x06status\x18\x05 \x01(\tR\x06status\x12+\n\x11min_confirmations\x18\x06 \x01(\x05R\x10minConfirmations\x12\"\n\x0c\x61rchitecture\x18\x07 \x01(\tR\x0c\x61rchitecture\x12$\n\x0eibc_channel_id\x18\x08 \x01(\tR\x0cibcChannelId\x12\x1e\n\x0bibc_port_id\x18\t \x01(\tR\tibcPortId\"\xd6\x01\n\x13\x42ridgeValidatorView\x12\x18\n\x07\x61\x64\x64ress\x18\x01 \x01(\tR\x07\x61\x64\x64ress\x12)\n\x10supported_chains\x18\x02 \x03(\tR\x0fsupportedChains\x12\x1e\n\nreputation\x18\x03 \x01(\tR\nreputation\x12\x16\n\x06\x61\x63tive\x18\x04 \x01(\x08R\x06\x61\x63tive\x12#\n\rregistered_at\x18\x05 \x01(\x03R\x0cregisteredAt\x12\x1d\n\npqc_pubkey\x18\x06 \x01(\x0cR\tpqcPubkey\"\x9b\x02\n\x13\x42ridgeOperationView\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n\x04type\x18\x02 \x01(\tR\x04type\x12!\n\x0csource_chain\x18\x03 \x01(\tR\x0bsourceChain\x12\x1d\n\ndest_chain\x18\x04 \x01(\tR\tdestChain\x12\x16\n\x06sender\x18\x05 \x01(\tR\x06sender\x12\x1a\n\x08receiver\x18\x06 \x01(\tR\x08receiver\x12\x14\n\x05\x61sset\x18\x07 \x01(\tR\x05\x61sset\x12\x16\n\x06\x61mount\x18\x08 \x01(\tR\x06\x61mount\x12$\n\x0esource_tx_hash\x18\t \x01(\tR\x0csourceTxHash\x12\x16\n\x06status\x18\n \x01(\tR\x06status\"\x14\n\x12QueryConfigRequest\"T\n\x13QueryConfigResponse\x12=\n\x06\x63onfig\x18\x01 \x01(\x0b\x32%.qorechain.bridge.v1.BridgeConfigViewR\x06\x63onfig\"4\n\x17QueryChainConfigRequest\x12\x19\n\x08\x63hain_id\x18\x01 \x01(\tR\x07\x63hainId\"V\n\x18QueryChainConfigResponse\x12:\n\x05\x63hain\x18\x01 \x01(\x0b\x32$.qorechain.bridge.v1.ChainConfigViewR\x05\x63hain\"\x1a\n\x18QueryChainConfigsRequest\"Y\n\x19QueryChainConfigsResponse\x12<\n\x06\x63hains\x18\x01 \x03(\x0b\x32$.qorechain.bridge.v1.ChainConfigViewR\x06\x63hains\"1\n\x15QueryValidatorRequest\x12\x18\n\x07\x61\x64\x64ress\x18\x01 \x01(\tR\x07\x61\x64\x64ress\"`\n\x16QueryValidatorResponse\x12\x46\n\tvalidator\x18\x01 \x01(\x0b\x32(.qorechain.bridge.v1.BridgeValidatorViewR\tvalidator\"\x18\n\x16QueryValidatorsRequest\"c\n\x17QueryValidatorsResponse\x12H\n\nvalidators\x18\x01 \x03(\x0b\x32(.qorechain.bridge.v1.BridgeValidatorViewR\nvalidators\"\'\n\x15QueryOperationRequest\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\"`\n\x16QueryOperationResponse\x12\x46\n\toperation\x18\x01 \x01(\x0b\x32(.qorechain.bridge.v1.BridgeOperationViewR\toperation\"\x18\n\x16QueryOperationsRequest\"c\n\x17QueryOperationsResponse\x12H\n\noperations\x18\x01 \x03(\x0b\x32(.qorechain.bridge.v1.BridgeOperationViewR\noperations2\x96\x12\n\x05Query\x12\x80\x01\n\x06\x43onfig\x12\'.qorechain.bridge.v1.QueryConfigRequest\x1a(.qorechain.bridge.v1.QueryConfigResponse\"#\x82\xd3\xe4\x93\x02\x1d\x12\x1b/qorechain/bridge/v1/config\x12\x9a\x01\n\x0b\x43hainConfig\x12,.qorechain.bridge.v1.QueryChainConfigRequest\x1a-.qorechain.bridge.v1.QueryChainConfigResponse\".\x82\xd3\xe4\x93\x02(\x12&/qorechain/bridge/v1/chains/{chain_id}\x12\x92\x01\n\x0c\x43hainConfigs\x12-.qorechain.bridge.v1.QueryChainConfigsRequest\x1a..qorechain.bridge.v1.QueryChainConfigsResponse\"#\x82\xd3\xe4\x93\x02\x1d\x12\x1b/qorechain/bridge/v1/chains\x12\x97\x01\n\tValidator\x12*.qorechain.bridge.v1.QueryValidatorRequest\x1a+.qorechain.bridge.v1.QueryValidatorResponse\"1\x82\xd3\xe4\x93\x02+\x12)/qorechain/bridge/v1/validators/{address}\x12\x90\x01\n\nValidators\x12+.qorechain.bridge.v1.QueryValidatorsRequest\x1a,.qorechain.bridge.v1.QueryValidatorsResponse\"\'\x82\xd3\xe4\x93\x02!\x12\x1f/qorechain/bridge/v1/validators\x12\x92\x01\n\tOperation\x12*.qorechain.bridge.v1.QueryOperationRequest\x1a+.qorechain.bridge.v1.QueryOperationResponse\",\x82\xd3\xe4\x93\x02&\x12$/qorechain/bridge/v1/operations/{id}\x12\x90\x01\n\nOperations\x12+.qorechain.bridge.v1.QueryOperationsRequest\x1a,.qorechain.bridge.v1.QueryOperationsResponse\"\'\x82\xd3\xe4\x93\x02!\x12\x1f/qorechain/bridge/v1/operations\x12\x8d\x01\n\tQCBParams\x12*.qorechain.bridge.v1.QueryQCBParamsRequest\x1a+.qorechain.bridge.v1.QueryQCBParamsResponse\"\'\x82\xd3\xe4\x93\x02!\x12\x1f/qorechain/bridge/v1/qcb/params\x12\x8d\x01\n\tQCBRoutes\x12*.qorechain.bridge.v1.QueryQCBRoutesRequest\x1a+.qorechain.bridge.v1.QueryQCBRoutesResponse\"\'\x82\xd3\xe4\x93\x02!\x12\x1f/qorechain/bridge/v1/qcb/routes\x12\x95\x01\n\tQCBAssets\x12*.qorechain.bridge.v1.QueryQCBAssetsRequest\x1a+.qorechain.bridge.v1.QueryQCBAssetsResponse\"/\x82\xd3\xe4\x93\x02)\x12\'/qorechain/bridge/v1/qcb/assets/{route}\x12\x96\x01\n\nQCBDeposit\x12+.qorechain.bridge.v1.QueryQCBDepositRequest\x1a,.qorechain.bridge.v1.QueryQCBDepositResponse\"-\x82\xd3\xe4\x93\x02\'\x12%/qorechain/bridge/v1/qcb/deposit/{id}\x12\xa2\x01\n\rQCBWithdrawal\x12..qorechain.bridge.v1.QueryQCBWithdrawalRequest\x1a/.qorechain.bridge.v1.QueryQCBWithdrawalResponse\"0\x82\xd3\xe4\x93\x02*\x12(/qorechain/bridge/v1/qcb/withdrawal/{id}\x12\xa9\x01\n\x0eQCBWithdrawals\x12/.qorechain.bridge.v1.QueryQCBWithdrawalsRequest\x1a\x30.qorechain.bridge.v1.QueryQCBWithdrawalsResponse\"4\x82\xd3\xe4\x93\x02.\x12,/qorechain/bridge/v1/qcb/withdrawals/{route}\x12\xaf\x01\n\x11QCBEthLightClient\x12\x32.qorechain.bridge.v1.QueryQCBEthLightClientRequest\x1a\x33.qorechain.bridge.v1.QueryQCBEthLightClientResponse\"1\x82\xd3\xe4\x93\x02+\x12)/qorechain/bridge/v1/qcb/eth_light_client\x12\xae\x01\n\x11QCBPendingChanges\x12\x32.qorechain.bridge.v1.QueryQCBPendingChangesRequest\x1a\x33.qorechain.bridge.v1.QueryQCBPendingChangesResponse\"0\x82\xd3\xe4\x93\x02*\x12(/qorechain/bridge/v1/qcb/pending_changesB\xc7\x01\n\x17\x63om.qorechain.bridge.v1B\nQueryProtoP\x01Z2github.com/qorechain/qorechain-core/x/bridge/types\xa2\x02\x03QBX\xaa\x02\x13Qorechain.Bridge.V1\xca\x02\x13Qorechain\\Bridge\\V1\xe2\x02\x1fQorechain\\Bridge\\V1\\GPBMetadata\xea\x02\x15Qorechain::Bridge::V1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -47,42 +48,58 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_QUERY'].methods_by_name['Operation']._serialized_options = b'\202\323\344\223\002&\022$/qorechain/bridge/v1/operations/{id}'
   _globals['_QUERY'].methods_by_name['Operations']._loaded_options = None
   _globals['_QUERY'].methods_by_name['Operations']._serialized_options = b'\202\323\344\223\002!\022\037/qorechain/bridge/v1/operations'
-  _globals['_BRIDGECONFIGVIEW']._serialized_start=87
-  _globals['_BRIDGECONFIGVIEW']._serialized_end=333
-  _globals['_CHAINCONFIGVIEW']._serialized_start=336
-  _globals['_CHAINCONFIGVIEW']._serialized_end=647
-  _globals['_BRIDGEVALIDATORVIEW']._serialized_start=650
-  _globals['_BRIDGEVALIDATORVIEW']._serialized_end=833
-  _globals['_BRIDGEOPERATIONVIEW']._serialized_start=836
-  _globals['_BRIDGEOPERATIONVIEW']._serialized_end=1119
-  _globals['_QUERYCONFIGREQUEST']._serialized_start=1121
-  _globals['_QUERYCONFIGREQUEST']._serialized_end=1141
-  _globals['_QUERYCONFIGRESPONSE']._serialized_start=1143
-  _globals['_QUERYCONFIGRESPONSE']._serialized_end=1227
-  _globals['_QUERYCHAINCONFIGREQUEST']._serialized_start=1229
-  _globals['_QUERYCHAINCONFIGREQUEST']._serialized_end=1281
-  _globals['_QUERYCHAINCONFIGRESPONSE']._serialized_start=1283
-  _globals['_QUERYCHAINCONFIGRESPONSE']._serialized_end=1369
-  _globals['_QUERYCHAINCONFIGSREQUEST']._serialized_start=1371
-  _globals['_QUERYCHAINCONFIGSREQUEST']._serialized_end=1397
-  _globals['_QUERYCHAINCONFIGSRESPONSE']._serialized_start=1399
-  _globals['_QUERYCHAINCONFIGSRESPONSE']._serialized_end=1488
-  _globals['_QUERYVALIDATORREQUEST']._serialized_start=1490
-  _globals['_QUERYVALIDATORREQUEST']._serialized_end=1539
-  _globals['_QUERYVALIDATORRESPONSE']._serialized_start=1541
-  _globals['_QUERYVALIDATORRESPONSE']._serialized_end=1637
-  _globals['_QUERYVALIDATORSREQUEST']._serialized_start=1639
-  _globals['_QUERYVALIDATORSREQUEST']._serialized_end=1663
-  _globals['_QUERYVALIDATORSRESPONSE']._serialized_start=1665
-  _globals['_QUERYVALIDATORSRESPONSE']._serialized_end=1764
-  _globals['_QUERYOPERATIONREQUEST']._serialized_start=1766
-  _globals['_QUERYOPERATIONREQUEST']._serialized_end=1805
-  _globals['_QUERYOPERATIONRESPONSE']._serialized_start=1807
-  _globals['_QUERYOPERATIONRESPONSE']._serialized_end=1903
-  _globals['_QUERYOPERATIONSREQUEST']._serialized_start=1905
-  _globals['_QUERYOPERATIONSREQUEST']._serialized_end=1929
-  _globals['_QUERYOPERATIONSRESPONSE']._serialized_start=1931
-  _globals['_QUERYOPERATIONSRESPONSE']._serialized_end=2030
-  _globals['_QUERY']._serialized_start=2033
-  _globals['_QUERY']._serialized_end=3074
+  _globals['_QUERY'].methods_by_name['QCBParams']._loaded_options = None
+  _globals['_QUERY'].methods_by_name['QCBParams']._serialized_options = b'\202\323\344\223\002!\022\037/qorechain/bridge/v1/qcb/params'
+  _globals['_QUERY'].methods_by_name['QCBRoutes']._loaded_options = None
+  _globals['_QUERY'].methods_by_name['QCBRoutes']._serialized_options = b'\202\323\344\223\002!\022\037/qorechain/bridge/v1/qcb/routes'
+  _globals['_QUERY'].methods_by_name['QCBAssets']._loaded_options = None
+  _globals['_QUERY'].methods_by_name['QCBAssets']._serialized_options = b'\202\323\344\223\002)\022\'/qorechain/bridge/v1/qcb/assets/{route}'
+  _globals['_QUERY'].methods_by_name['QCBDeposit']._loaded_options = None
+  _globals['_QUERY'].methods_by_name['QCBDeposit']._serialized_options = b'\202\323\344\223\002\'\022%/qorechain/bridge/v1/qcb/deposit/{id}'
+  _globals['_QUERY'].methods_by_name['QCBWithdrawal']._loaded_options = None
+  _globals['_QUERY'].methods_by_name['QCBWithdrawal']._serialized_options = b'\202\323\344\223\002*\022(/qorechain/bridge/v1/qcb/withdrawal/{id}'
+  _globals['_QUERY'].methods_by_name['QCBWithdrawals']._loaded_options = None
+  _globals['_QUERY'].methods_by_name['QCBWithdrawals']._serialized_options = b'\202\323\344\223\002.\022,/qorechain/bridge/v1/qcb/withdrawals/{route}'
+  _globals['_QUERY'].methods_by_name['QCBEthLightClient']._loaded_options = None
+  _globals['_QUERY'].methods_by_name['QCBEthLightClient']._serialized_options = b'\202\323\344\223\002+\022)/qorechain/bridge/v1/qcb/eth_light_client'
+  _globals['_QUERY'].methods_by_name['QCBPendingChanges']._loaded_options = None
+  _globals['_QUERY'].methods_by_name['QCBPendingChanges']._serialized_options = b'\202\323\344\223\002*\022(/qorechain/bridge/v1/qcb/pending_changes'
+  _globals['_BRIDGECONFIGVIEW']._serialized_start=118
+  _globals['_BRIDGECONFIGVIEW']._serialized_end=364
+  _globals['_CHAINCONFIGVIEW']._serialized_start=367
+  _globals['_CHAINCONFIGVIEW']._serialized_end=678
+  _globals['_BRIDGEVALIDATORVIEW']._serialized_start=681
+  _globals['_BRIDGEVALIDATORVIEW']._serialized_end=895
+  _globals['_BRIDGEOPERATIONVIEW']._serialized_start=898
+  _globals['_BRIDGEOPERATIONVIEW']._serialized_end=1181
+  _globals['_QUERYCONFIGREQUEST']._serialized_start=1183
+  _globals['_QUERYCONFIGREQUEST']._serialized_end=1203
+  _globals['_QUERYCONFIGRESPONSE']._serialized_start=1205
+  _globals['_QUERYCONFIGRESPONSE']._serialized_end=1289
+  _globals['_QUERYCHAINCONFIGREQUEST']._serialized_start=1291
+  _globals['_QUERYCHAINCONFIGREQUEST']._serialized_end=1343
+  _globals['_QUERYCHAINCONFIGRESPONSE']._serialized_start=1345
+  _globals['_QUERYCHAINCONFIGRESPONSE']._serialized_end=1431
+  _globals['_QUERYCHAINCONFIGSREQUEST']._serialized_start=1433
+  _globals['_QUERYCHAINCONFIGSREQUEST']._serialized_end=1459
+  _globals['_QUERYCHAINCONFIGSRESPONSE']._serialized_start=1461
+  _globals['_QUERYCHAINCONFIGSRESPONSE']._serialized_end=1550
+  _globals['_QUERYVALIDATORREQUEST']._serialized_start=1552
+  _globals['_QUERYVALIDATORREQUEST']._serialized_end=1601
+  _globals['_QUERYVALIDATORRESPONSE']._serialized_start=1603
+  _globals['_QUERYVALIDATORRESPONSE']._serialized_end=1699
+  _globals['_QUERYVALIDATORSREQUEST']._serialized_start=1701
+  _globals['_QUERYVALIDATORSREQUEST']._serialized_end=1725
+  _globals['_QUERYVALIDATORSRESPONSE']._serialized_start=1727
+  _globals['_QUERYVALIDATORSRESPONSE']._serialized_end=1826
+  _globals['_QUERYOPERATIONREQUEST']._serialized_start=1828
+  _globals['_QUERYOPERATIONREQUEST']._serialized_end=1867
+  _globals['_QUERYOPERATIONRESPONSE']._serialized_start=1869
+  _globals['_QUERYOPERATIONRESPONSE']._serialized_end=1965
+  _globals['_QUERYOPERATIONSREQUEST']._serialized_start=1967
+  _globals['_QUERYOPERATIONSREQUEST']._serialized_end=1991
+  _globals['_QUERYOPERATIONSRESPONSE']._serialized_start=1993
+  _globals['_QUERYOPERATIONSRESPONSE']._serialized_end=2092
+  _globals['_QUERY']._serialized_start=2095
+  _globals['_QUERY']._serialized_end=4421
 # @@protoc_insertion_point(module_scope)

@@ -14510,102 +14510,144 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
       "\n\034qorechain/bridge/v1/tx.proto\022\023qorechai" +
       "n.bridge.v1\032\027cosmos/msg/v1/msg.proto\032\031co" +
       "smos_proto/cosmos.proto\032\024gogoproto/gogo." +
-      "proto\"\313\002\n\024MsgUpdateChainConfig\022.\n\005admin\030" +
+      "proto\032\035qorechain/bridge/v1/qcb.proto\"\313\002\n" +
+      "\024MsgUpdateChainConfig\022.\n\005admin\030\001 \001(\tB\030\322\264" +
+      "-\024cosmos.AddressStringR\005admin\022\031\n\010chain_i" +
+      "d\030\002 \001(\tR\007chainId\022\'\n\017bridge_contract\030\003 \001(" +
+      "\tR\016bridgeContract\0225\n\026confirmations_requi" +
+      "red\030\004 \001(\rR\025confirmationsRequired\022\"\n\014arch" +
+      "itecture\030\005 \001(\tR\014architecture\022\026\n\006status\030\006" +
+      " \001(\tR\006status\022\032\n\010verifier\030\007 \001(\tR\010verifier" +
+      "\022$\n\016lock_event_sig\030\010 \001(\tR\014lockEventSig:\n" +
+      "\202\347\260*\005admin\"\036\n\034MsgUpdateChainConfigRespon" +
+      "se\"\240\003\n\027MsgSetVerifierBootstrap\022.\n\005admin\030" +
       "\001 \001(\tB\030\322\264-\024cosmos.AddressStringR\005admin\022\031" +
-      "\n\010chain_id\030\002 \001(\tR\007chainId\022\'\n\017bridge_cont" +
-      "ract\030\003 \001(\tR\016bridgeContract\0225\n\026confirmati" +
-      "ons_required\030\004 \001(\rR\025confirmationsRequire" +
-      "d\022\"\n\014architecture\030\005 \001(\tR\014architecture\022\026\n" +
-      "\006status\030\006 \001(\tR\006status\022\032\n\010verifier\030\007 \001(\tR" +
-      "\010verifier\022$\n\016lock_event_sig\030\010 \001(\tR\014lockE" +
-      "ventSig:\n\202\347\260*\005admin\"\036\n\034MsgUpdateChainCon" +
-      "figResponse\"\240\003\n\027MsgSetVerifierBootstrap\022" +
-      ".\n\005admin\030\001 \001(\tB\030\322\264-\024cosmos.AddressString" +
-      "R\005admin\022\031\n\010chain_id\030\002 \001(\tR\007chainId\022D\n\010wo" +
-      "rmhole\030\003 \001(\0132(.qorechain.bridge.v1.Wormh" +
-      "oleGuardianSetR\010wormhole\022>\n\007ed25519\030\004 \001(" +
-      "\0132$.qorechain.bridge.v1.ValidatorQuorumR" +
-      "\007ed25519\0226\n\003bls\030\005 \001(\0132$.qorechain.bridge" +
-      ".v1.ValidatorQuorumR\003bls\022@\n\007bitcoin\030\006 \001(" +
-      "\0132&.qorechain.bridge.v1.BitcoinCheckpoin" +
-      "tR\007bitcoin\022.\n\023starknet_state_root\030\007 \001(\014R" +
-      "\021starknetStateRoot:\n\202\347\260*\005admin\"!\n\037MsgSet" +
-      "VerifierBootstrapResponse\"K\n\023WormholeGua" +
-      "rdianSet\022\034\n\taddresses\030\001 \003(\014R\taddresses\022\026" +
-      "\n\006quorum\030\002 \001(\rR\006quorum\"I\n\017ValidatorQuoru" +
-      "m\022\030\n\007pubkeys\030\001 \003(\014R\007pubkeys\022\034\n\tthreshold" +
-      "\030\002 \001(\rR\tthreshold\"O\n\021BitcoinCheckpoint\022\035" +
-      "\n\nblock_hash\030\001 \001(\014R\tblockHash\022\033\n\tmin_con" +
-      "fs\030\002 \001(\rR\010minConfs\"\266\002\n\020MsgBridgeDeposit\022" +
-      "0\n\006sender\030\001 \001(\tB\030\322\264-\024cosmos.AddressStrin" +
-      "gR\006sender\022!\n\014source_chain\030\002 \001(\tR\013sourceC" +
-      "hain\022$\n\016source_tx_hash\030\003 \001(\tR\014sourceTxHa" +
-      "sh\022\024\n\005asset\030\004 \001(\tR\005asset\022\026\n\006amount\030\005 \001(\t" +
-      "R\006amount\0222\n\025bridge_validator_sigs\030\006 \001(\014R" +
-      "\023bridgeValidatorSigs\0228\n\016pqc_commitment\030\007" +
-      " \001(\014B\021\342\336\037\rPQCCommitmentR\rpqcCommitment:\013" +
-      "\202\347\260*\006sender\"\032\n\030MsgBridgeDepositResponse\"" +
-      "\336\001\n\021MsgBridgeWithdraw\0220\n\006sender\030\001 \001(\tB\030\322" +
-      "\264-\024cosmos.AddressStringR\006sender\022+\n\021desti" +
-      "nation_chain\030\002 \001(\tR\020destinationChain\022/\n\023" +
-      "destination_address\030\003 \001(\tR\022destinationAd" +
-      "dress\022\024\n\005asset\030\004 \001(\tR\005asset\022\026\n\006amount\030\005 " +
-      "\001(\tR\006amount:\013\202\347\260*\006sender\"\033\n\031MsgBridgeWit" +
-      "hdrawResponse\"\204\002\n\032MsgRegisterBridgeValid" +
-      "ator\022E\n\021validator_address\030\001 \001(\tB\030\322\264-\024cos" +
-      "mos.AddressStringR\020validatorAddress\022,\n\np" +
-      "qc_pubkey\030\002 \001(\014B\r\342\336\037\tPQCPubkeyR\tpqcPubke" +
-      "y\022)\n\020supported_chains\030\003 \003(\tR\017supportedCh" +
-      "ains\022.\n\023proof_of_possession\030\004 \001(\014R\021proof" +
-      "OfPossession:\026\202\347\260*\021validator_address\"$\n\"" +
-      "MsgRegisterBridgeValidatorResponse\"\372\002\n\024M" +
-      "sgBridgeAttestation\0226\n\tvalidator\030\001 \001(\tB\030" +
-      "\322\264-\024cosmos.AddressStringR\tvalidator\022\024\n\005c" +
-      "hain\030\002 \001(\tR\005chain\022\035\n\nevent_type\030\003 \001(\tR\te" +
-      "ventType\0222\n\014operation_id\030\004 \001(\tB\017\342\336\037\013Oper" +
-      "ationIDR\013operationId\022\027\n\007tx_hash\030\005 \001(\tR\006t" +
-      "xHash\0225\n\006amount\030\006 \001(\tB\035\310\336\037\000\332\336\037\025cosmossdk" +
-      ".io/math.IntR\006amount\022\024\n\005asset\030\007 \001(\tR\005ass" +
-      "et\022\024\n\005proof\030\010 \001(\014R\005proof\0225\n\rpqc_signatur" +
-      "e\030\t \001(\014B\020\342\336\037\014PQCSignatureR\014pqcSignature:" +
-      "\016\202\347\260*\tvalidator\"\036\n\034MsgBridgeAttestationR" +
-      "esponse\"s\n\027MsgUpdateEthLightClient\0222\n\007re" +
-      "layer\030\001 \001(\tB\030\322\264-\024cosmos.AddressStringR\007r" +
-      "elayer\022\026\n\006update\030\002 \001(\014R\006update:\014\202\347\260*\007rel" +
-      "ayer\"!\n\037MsgUpdateEthLightClientResponse\"" +
-      "\307\001\n\035MsgUpdateCircuitBreakerLimits\022.\n\005adm" +
-      "in\030\001 \001(\tB\030\322\264-\024cosmos.AddressStringR\005admi" +
-      "n\022\031\n\010chain_id\030\002 \001(\tR\007chainId\022.\n\023max_sing" +
-      "le_transfer\030\003 \001(\tR\021maxSingleTransfer\022\037\n\013" +
-      "daily_limit\030\004 \001(\tR\ndailyLimit:\n\202\347\260*\005admi" +
-      "n\"\'\n%MsgUpdateCircuitBreakerLimitsRespon" +
-      "se2\320\007\n\003Msg\022e\n\rBridgeDeposit\022%.qorechain." +
-      "bridge.v1.MsgBridgeDeposit\032-.qorechain.b" +
-      "ridge.v1.MsgBridgeDepositResponse\022h\n\016Bri" +
-      "dgeWithdraw\022&.qorechain.bridge.v1.MsgBri" +
-      "dgeWithdraw\032..qorechain.bridge.v1.MsgBri" +
-      "dgeWithdrawResponse\022\203\001\n\027RegisterBridgeVa" +
-      "lidator\022/.qorechain.bridge.v1.MsgRegiste" +
-      "rBridgeValidator\0327.qorechain.bridge.v1.M" +
-      "sgRegisterBridgeValidatorResponse\022q\n\021Bri" +
-      "dgeAttestation\022).qorechain.bridge.v1.Msg" +
-      "BridgeAttestation\0321.qorechain.bridge.v1." +
-      "MsgBridgeAttestationResponse\022z\n\024UpdateEt" +
-      "hLightClient\022,.qorechain.bridge.v1.MsgUp" +
-      "dateEthLightClient\0324.qorechain.bridge.v1" +
-      ".MsgUpdateEthLightClientResponse\022q\n\021Upda" +
-      "teChainConfig\022).qorechain.bridge.v1.MsgU" +
-      "pdateChainConfig\0321.qorechain.bridge.v1.M" +
-      "sgUpdateChainConfigResponse\022z\n\024SetVerifi" +
-      "erBootstrap\022,.qorechain.bridge.v1.MsgSet" +
-      "VerifierBootstrap\0324.qorechain.bridge.v1." +
-      "MsgSetVerifierBootstrapResponse\022\214\001\n\032Upda" +
-      "teCircuitBreakerLimits\0222.qorechain.bridg" +
-      "e.v1.MsgUpdateCircuitBreakerLimits\032:.qor" +
-      "echain.bridge.v1.MsgUpdateCircuitBreaker" +
-      "LimitsResponse\032\005\200\347\260*\001B4Z2github.com/qore" +
-      "chain/qorechain-core/x/bridge/typesb\006pro" +
-      "to3"
+      "\n\010chain_id\030\002 \001(\tR\007chainId\022D\n\010wormhole\030\003 " +
+      "\001(\0132(.qorechain.bridge.v1.WormholeGuardi" +
+      "anSetR\010wormhole\022>\n\007ed25519\030\004 \001(\0132$.qorec" +
+      "hain.bridge.v1.ValidatorQuorumR\007ed25519\022" +
+      "6\n\003bls\030\005 \001(\0132$.qorechain.bridge.v1.Valid" +
+      "atorQuorumR\003bls\022@\n\007bitcoin\030\006 \001(\0132&.qorec" +
+      "hain.bridge.v1.BitcoinCheckpointR\007bitcoi" +
+      "n\022.\n\023starknet_state_root\030\007 \001(\014R\021starknet" +
+      "StateRoot:\n\202\347\260*\005admin\"!\n\037MsgSetVerifierB" +
+      "ootstrapResponse\"K\n\023WormholeGuardianSet\022" +
+      "\034\n\taddresses\030\001 \003(\014R\taddresses\022\026\n\006quorum\030" +
+      "\002 \001(\rR\006quorum\"I\n\017ValidatorQuorum\022\030\n\007pubk" +
+      "eys\030\001 \003(\014R\007pubkeys\022\034\n\tthreshold\030\002 \001(\rR\tt" +
+      "hreshold\"O\n\021BitcoinCheckpoint\022\035\n\nblock_h" +
+      "ash\030\001 \001(\014R\tblockHash\022\033\n\tmin_confs\030\002 \001(\rR" +
+      "\010minConfs\"\266\002\n\020MsgBridgeDeposit\0220\n\006sender" +
+      "\030\001 \001(\tB\030\322\264-\024cosmos.AddressStringR\006sender" +
+      "\022!\n\014source_chain\030\002 \001(\tR\013sourceChain\022$\n\016s" +
+      "ource_tx_hash\030\003 \001(\tR\014sourceTxHash\022\024\n\005ass" +
+      "et\030\004 \001(\tR\005asset\022\026\n\006amount\030\005 \001(\tR\006amount\022" +
+      "2\n\025bridge_validator_sigs\030\006 \001(\014R\023bridgeVa" +
+      "lidatorSigs\0228\n\016pqc_commitment\030\007 \001(\014B\021\342\336\037" +
+      "\rPQCCommitmentR\rpqcCommitment:\013\202\347\260*\006send" +
+      "er\"\032\n\030MsgBridgeDepositResponse\"\336\001\n\021MsgBr" +
+      "idgeWithdraw\0220\n\006sender\030\001 \001(\tB\030\322\264-\024cosmos" +
+      ".AddressStringR\006sender\022+\n\021destination_ch" +
+      "ain\030\002 \001(\tR\020destinationChain\022/\n\023destinati" +
+      "on_address\030\003 \001(\tR\022destinationAddress\022\024\n\005" +
+      "asset\030\004 \001(\tR\005asset\022\026\n\006amount\030\005 \001(\tR\006amou" +
+      "nt:\013\202\347\260*\006sender\"\033\n\031MsgBridgeWithdrawResp" +
+      "onse\"\204\002\n\032MsgRegisterBridgeValidator\022E\n\021v" +
+      "alidator_address\030\001 \001(\tB\030\322\264-\024cosmos.Addre" +
+      "ssStringR\020validatorAddress\022,\n\npqc_pubkey" +
+      "\030\002 \001(\014B\r\342\336\037\tPQCPubkeyR\tpqcPubkey\022)\n\020supp" +
+      "orted_chains\030\003 \003(\tR\017supportedChains\022.\n\023p" +
+      "roof_of_possession\030\004 \001(\014R\021proofOfPossess" +
+      "ion:\026\202\347\260*\021validator_address\"$\n\"MsgRegist" +
+      "erBridgeValidatorResponse\"\372\002\n\024MsgBridgeA" +
+      "ttestation\0226\n\tvalidator\030\001 \001(\tB\030\322\264-\024cosmo" +
+      "s.AddressStringR\tvalidator\022\024\n\005chain\030\002 \001(" +
+      "\tR\005chain\022\035\n\nevent_type\030\003 \001(\tR\teventType\022" +
+      "2\n\014operation_id\030\004 \001(\tB\017\342\336\037\013OperationIDR\013" +
+      "operationId\022\027\n\007tx_hash\030\005 \001(\tR\006txHash\0225\n\006" +
+      "amount\030\006 \001(\tB\035\310\336\037\000\332\336\037\025cosmossdk.io/math." +
+      "IntR\006amount\022\024\n\005asset\030\007 \001(\tR\005asset\022\024\n\005pro" +
+      "of\030\010 \001(\014R\005proof\0225\n\rpqc_signature\030\t \001(\014B\020" +
+      "\342\336\037\014PQCSignatureR\014pqcSignature:\016\202\347\260*\tval" +
+      "idator\"\036\n\034MsgBridgeAttestationResponse\"s" +
+      "\n\027MsgUpdateEthLightClient\0222\n\007relayer\030\001 \001" +
+      "(\tB\030\322\264-\024cosmos.AddressStringR\007relayer\022\026\n" +
+      "\006update\030\002 \001(\014R\006update:\014\202\347\260*\007relayer\"!\n\037M" +
+      "sgUpdateEthLightClientResponse\"\307\001\n\035MsgUp" +
+      "dateCircuitBreakerLimits\022.\n\005admin\030\001 \001(\tB" +
+      "\030\322\264-\024cosmos.AddressStringR\005admin\022\031\n\010chai" +
+      "n_id\030\002 \001(\tR\007chainId\022.\n\023max_single_transf" +
+      "er\030\003 \001(\tR\021maxSingleTransfer\022\037\n\013daily_lim" +
+      "it\030\004 \001(\tR\ndailyLimit:\n\202\347\260*\005admin\"\'\n%MsgU" +
+      "pdateCircuitBreakerLimitsResponse2\300\024\n\003Ms" +
+      "g\022e\n\rBridgeDeposit\022%.qorechain.bridge.v1" +
+      ".MsgBridgeDeposit\032-.qorechain.bridge.v1." +
+      "MsgBridgeDepositResponse\022h\n\016BridgeWithdr" +
+      "aw\022&.qorechain.bridge.v1.MsgBridgeWithdr" +
+      "aw\032..qorechain.bridge.v1.MsgBridgeWithdr" +
+      "awResponse\022\203\001\n\027RegisterBridgeValidator\022/" +
+      ".qorechain.bridge.v1.MsgRegisterBridgeVa" +
+      "lidator\0327.qorechain.bridge.v1.MsgRegiste" +
+      "rBridgeValidatorResponse\022q\n\021BridgeAttest" +
+      "ation\022).qorechain.bridge.v1.MsgBridgeAtt" +
+      "estation\0321.qorechain.bridge.v1.MsgBridge" +
+      "AttestationResponse\022z\n\024UpdateEthLightCli" +
+      "ent\022,.qorechain.bridge.v1.MsgUpdateEthLi" +
+      "ghtClient\0324.qorechain.bridge.v1.MsgUpdat" +
+      "eEthLightClientResponse\022q\n\021UpdateChainCo" +
+      "nfig\022).qorechain.bridge.v1.MsgUpdateChai" +
+      "nConfig\0321.qorechain.bridge.v1.MsgUpdateC" +
+      "hainConfigResponse\022z\n\024SetVerifierBootstr" +
+      "ap\022,.qorechain.bridge.v1.MsgSetVerifierB" +
+      "ootstrap\0324.qorechain.bridge.v1.MsgSetVer" +
+      "ifierBootstrapResponse\022\214\001\n\032UpdateCircuit" +
+      "BreakerLimits\0222.qorechain.bridge.v1.MsgU" +
+      "pdateCircuitBreakerLimits\032:.qorechain.br" +
+      "idge.v1.MsgUpdateCircuitBreakerLimitsRes" +
+      "ponse\022Y\n\tQCBAttest\022!.qorechain.bridge.v1" +
+      ".MsgQCBAttest\032).qorechain.bridge.v1.MsgQ" +
+      "CBAttestResponse\022_\n\013QCBWithdraw\022#.qorech" +
+      "ain.bridge.v1.MsgQCBWithdraw\032+.qorechain" +
+      ".bridge.v1.MsgQCBWithdrawResponse\022w\n\023QCB" +
+      "ReleaseSignature\022+.qorechain.bridge.v1.M" +
+      "sgQCBReleaseSignature\0323.qorechain.bridge" +
+      ".v1.MsgQCBReleaseSignatureResponse\022_\n\013QC" +
+      "BSetRoute\022#.qorechain.bridge.v1.MsgQCBSe" +
+      "tRoute\032+.qorechain.bridge.v1.MsgQCBSetRo" +
+      "uteResponse\022_\n\013QCBSetAsset\022#.qorechain.b" +
+      "ridge.v1.MsgQCBSetAsset\032+.qorechain.brid" +
+      "ge.v1.MsgQCBSetAssetResponse\022b\n\014QCBSetPa" +
+      "rams\022$.qorechain.bridge.v1.MsgQCBSetPara" +
+      "ms\032,.qorechain.bridge.v1.MsgQCBSetParams" +
+      "Response\022\200\001\n\026QCBCancelPendingChange\022..qo" +
+      "rechain.bridge.v1.MsgQCBCancelPendingCha" +
+      "nge\0326.qorechain.bridge.v1.MsgQCBCancelPe" +
+      "ndingChangeResponse\022q\n\021QCBGuardianAction" +
+      "\022).qorechain.bridge.v1.MsgQCBGuardianAct" +
+      "ion\0321.qorechain.bridge.v1.MsgQCBGuardian" +
+      "ActionResponse\022w\n\023QCBResolveChallenge\022+." +
+      "qorechain.bridge.v1.MsgQCBResolveChallen" +
+      "ge\0323.qorechain.bridge.v1.MsgQCBResolveCh" +
+      "allengeResponse\022k\n\017QCBProveDeposit\022\'.qor" +
+      "echain.bridge.v1.MsgQCBProveDeposit\032/.qo" +
+      "rechain.bridge.v1.MsgQCBProveDepositResp" +
+      "onse\022k\n\017QCBEthBootstrap\022\'.qorechain.brid" +
+      "ge.v1.MsgQCBEthBootstrap\032/.qorechain.bri" +
+      "dge.v1.MsgQCBEthBootstrapResponse\022w\n\023QCB" +
+      "CancelWithdrawal\022+.qorechain.bridge.v1.M" +
+      "sgQCBCancelWithdrawal\0323.qorechain.bridge" +
+      ".v1.MsgQCBCancelWithdrawalResponse\022w\n\023QC" +
+      "BProveNotReleased\022+.qorechain.bridge.v1." +
+      "MsgQCBProveNotReleased\0323.qorechain.bridg" +
+      "e.v1.MsgQCBProveNotReleasedResponse\022t\n\022Q" +
+      "CBFinaliseDeposit\022*.qorechain.bridge.v1." +
+      "MsgQCBFinaliseDeposit\0322.qorechain.bridge" +
+      ".v1.MsgQCBFinaliseDepositResponse\022b\n\014QCB" +
+      "SweepFees\022$.qorechain.bridge.v1.MsgQCBSw" +
+      "eepFees\032,.qorechain.bridge.v1.MsgQCBSwee" +
+      "pFeesResponse\032\005\200\347\260*\001B4Z2github.com/qorec" +
+      "hain/qorechain-core/x/bridge/typesb\006prot" +
+      "o3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -14613,6 +14655,7 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
           cosmos.msg.v1.Msg.getDescriptor(),
           cosmos_proto.Cosmos.getDescriptor(),
           com.google.protobuf.GoGoProtos.getDescriptor(),
+          qorechain.bridge.v1.Qcb.getDescriptor(),
         });
     internal_static_qorechain_bridge_v1_MsgUpdateChainConfig_descriptor =
       getDescriptor().getMessageType(0);
@@ -14732,6 +14775,7 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
     cosmos.msg.v1.Msg.getDescriptor();
     cosmos_proto.Cosmos.getDescriptor();
     com.google.protobuf.GoGoProtos.getDescriptor();
+    qorechain.bridge.v1.Qcb.getDescriptor();
     com.google.protobuf.ExtensionRegistry registry =
         com.google.protobuf.ExtensionRegistry.newInstance();
     registry.add(cosmos.msg.v1.Msg.service);

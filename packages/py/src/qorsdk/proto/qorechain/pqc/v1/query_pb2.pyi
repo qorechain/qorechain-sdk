@@ -119,7 +119,7 @@ class QueryEVMWindowRequest(_message.Message):
     def __init__(self, address: _Optional[str] = ...) -> None: ...
 
 class QueryEVMWindowResponse(_message.Message):
-    __slots__ = ("found", "live", "opened_height", "expiry_height", "max_txs", "used_txs", "max_value", "used_value", "remaining_blocks", "remaining_txs", "remaining_value", "native_only", "allowed_targets")
+    __slots__ = ("found", "live", "opened_height", "expiry_height", "max_txs", "used_txs", "max_value", "used_value", "remaining_blocks", "remaining_txs", "remaining_value", "native_only", "allowed_targets", "validators", "staking_validators", "ibc_receivers")
     FOUND_FIELD_NUMBER: _ClassVar[int]
     LIVE_FIELD_NUMBER: _ClassVar[int]
     OPENED_HEIGHT_FIELD_NUMBER: _ClassVar[int]
@@ -133,6 +133,9 @@ class QueryEVMWindowResponse(_message.Message):
     REMAINING_VALUE_FIELD_NUMBER: _ClassVar[int]
     NATIVE_ONLY_FIELD_NUMBER: _ClassVar[int]
     ALLOWED_TARGETS_FIELD_NUMBER: _ClassVar[int]
+    VALIDATORS_FIELD_NUMBER: _ClassVar[int]
+    STAKING_VALIDATORS_FIELD_NUMBER: _ClassVar[int]
+    IBC_RECEIVERS_FIELD_NUMBER: _ClassVar[int]
     found: bool
     live: bool
     opened_height: int
@@ -146,7 +149,84 @@ class QueryEVMWindowResponse(_message.Message):
     remaining_value: str
     native_only: bool
     allowed_targets: _containers.RepeatedScalarFieldContainer[str]
-    def __init__(self, found: bool = ..., live: bool = ..., opened_height: _Optional[int] = ..., expiry_height: _Optional[int] = ..., max_txs: _Optional[int] = ..., used_txs: _Optional[int] = ..., max_value: _Optional[str] = ..., used_value: _Optional[str] = ..., remaining_blocks: _Optional[int] = ..., remaining_txs: _Optional[int] = ..., remaining_value: _Optional[str] = ..., native_only: bool = ..., allowed_targets: _Optional[_Iterable[str]] = ...) -> None: ...
+    validators: _containers.RepeatedScalarFieldContainer[str]
+    staking_validators: _containers.RepeatedScalarFieldContainer[str]
+    ibc_receivers: _containers.RepeatedScalarFieldContainer[str]
+    def __init__(self, found: bool = ..., live: bool = ..., opened_height: _Optional[int] = ..., expiry_height: _Optional[int] = ..., max_txs: _Optional[int] = ..., used_txs: _Optional[int] = ..., max_value: _Optional[str] = ..., used_value: _Optional[str] = ..., remaining_blocks: _Optional[int] = ..., remaining_txs: _Optional[int] = ..., remaining_value: _Optional[str] = ..., native_only: bool = ..., allowed_targets: _Optional[_Iterable[str]] = ..., validators: _Optional[_Iterable[str]] = ..., staking_validators: _Optional[_Iterable[str]] = ..., ibc_receivers: _Optional[_Iterable[str]] = ...) -> None: ...
+
+class QuerySVMWindowRequest(_message.Message):
+    __slots__ = ("address",)
+    ADDRESS_FIELD_NUMBER: _ClassVar[int]
+    address: str
+    def __init__(self, address: _Optional[str] = ...) -> None: ...
+
+class QuerySVMWindowByKeyRequest(_message.Message):
+    __slots__ = ("svm_pubkey",)
+    SVM_PUBKEY_FIELD_NUMBER: _ClassVar[int]
+    svm_pubkey: str
+    def __init__(self, svm_pubkey: _Optional[str] = ...) -> None: ...
+
+class QuerySVMWindowResponse(_message.Message):
+    __slots__ = ("found", "address", "svm_pubkey", "live", "opened_height", "expiry_height", "max_txs", "used_txs", "max_value", "used_value", "remaining_blocks", "remaining_txs", "remaining_value", "allowed_programs", "key_proven", "key_proof_required", "key_usable", "key_proof_nonce")
+    FOUND_FIELD_NUMBER: _ClassVar[int]
+    ADDRESS_FIELD_NUMBER: _ClassVar[int]
+    SVM_PUBKEY_FIELD_NUMBER: _ClassVar[int]
+    LIVE_FIELD_NUMBER: _ClassVar[int]
+    OPENED_HEIGHT_FIELD_NUMBER: _ClassVar[int]
+    EXPIRY_HEIGHT_FIELD_NUMBER: _ClassVar[int]
+    MAX_TXS_FIELD_NUMBER: _ClassVar[int]
+    USED_TXS_FIELD_NUMBER: _ClassVar[int]
+    MAX_VALUE_FIELD_NUMBER: _ClassVar[int]
+    USED_VALUE_FIELD_NUMBER: _ClassVar[int]
+    REMAINING_BLOCKS_FIELD_NUMBER: _ClassVar[int]
+    REMAINING_TXS_FIELD_NUMBER: _ClassVar[int]
+    REMAINING_VALUE_FIELD_NUMBER: _ClassVar[int]
+    ALLOWED_PROGRAMS_FIELD_NUMBER: _ClassVar[int]
+    KEY_PROVEN_FIELD_NUMBER: _ClassVar[int]
+    KEY_PROOF_REQUIRED_FIELD_NUMBER: _ClassVar[int]
+    KEY_USABLE_FIELD_NUMBER: _ClassVar[int]
+    KEY_PROOF_NONCE_FIELD_NUMBER: _ClassVar[int]
+    found: bool
+    address: str
+    svm_pubkey: str
+    live: bool
+    opened_height: int
+    expiry_height: int
+    max_txs: int
+    used_txs: int
+    max_value: str
+    used_value: str
+    remaining_blocks: int
+    remaining_txs: int
+    remaining_value: str
+    allowed_programs: _containers.RepeatedScalarFieldContainer[str]
+    key_proven: bool
+    key_proof_required: bool
+    key_usable: bool
+    key_proof_nonce: int
+    def __init__(self, found: bool = ..., address: _Optional[str] = ..., svm_pubkey: _Optional[str] = ..., live: bool = ..., opened_height: _Optional[int] = ..., expiry_height: _Optional[int] = ..., max_txs: _Optional[int] = ..., used_txs: _Optional[int] = ..., max_value: _Optional[str] = ..., used_value: _Optional[str] = ..., remaining_blocks: _Optional[int] = ..., remaining_txs: _Optional[int] = ..., remaining_value: _Optional[str] = ..., allowed_programs: _Optional[_Iterable[str]] = ..., key_proven: bool = ..., key_proof_required: bool = ..., key_usable: bool = ..., key_proof_nonce: _Optional[int] = ...) -> None: ...
+
+class QuerySVMWindowKeyProofRequest(_message.Message):
+    __slots__ = ("svm_pubkey", "sender")
+    SVM_PUBKEY_FIELD_NUMBER: _ClassVar[int]
+    SENDER_FIELD_NUMBER: _ClassVar[int]
+    svm_pubkey: str
+    sender: str
+    def __init__(self, svm_pubkey: _Optional[str] = ..., sender: _Optional[str] = ...) -> None: ...
+
+class QuerySVMWindowKeyProofResponse(_message.Message):
+    __slots__ = ("svm_pubkey", "nonce", "key_proof_required", "sign_bytes", "chain_id")
+    SVM_PUBKEY_FIELD_NUMBER: _ClassVar[int]
+    NONCE_FIELD_NUMBER: _ClassVar[int]
+    KEY_PROOF_REQUIRED_FIELD_NUMBER: _ClassVar[int]
+    SIGN_BYTES_FIELD_NUMBER: _ClassVar[int]
+    CHAIN_ID_FIELD_NUMBER: _ClassVar[int]
+    svm_pubkey: str
+    nonce: int
+    key_proof_required: bool
+    sign_bytes: str
+    chain_id: str
+    def __init__(self, svm_pubkey: _Optional[str] = ..., nonce: _Optional[int] = ..., key_proof_required: bool = ..., sign_bytes: _Optional[str] = ..., chain_id: _Optional[str] = ...) -> None: ...
 
 class QueryAccountRequest(_message.Message):
     __slots__ = ("address",)

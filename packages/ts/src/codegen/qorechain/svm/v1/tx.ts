@@ -127,6 +127,26 @@ export interface MsgUpdateParams {
 export interface MsgUpdateParamsResponse {
 }
 
+/**
+ * MsgSolanaTransaction carries one Solana wire-format transaction, exactly the
+ * bytes a Solana client signs and submits (signatures followed by the
+ * message). The relayer signs the Cosmos envelope and pays its gas; it gains
+ * no authority over the transaction, whose every required ed25519 signature
+ * is verified on chain.
+ */
+export interface MsgSolanaTransaction {
+  relayer: string;
+  transaction: Uint8Array;
+}
+
+export interface MsgSolanaTransactionResponse {
+  /**
+   * signature is the transaction's first signature, base58, as Solana
+   * clients identify it.
+   */
+  signature: string;
+}
+
 function createBaseMsgDeployProgram(): MsgDeployProgram {
   return { sender: "", bytecode: new Uint8Array(0) };
 }
@@ -1391,6 +1411,140 @@ export const MsgUpdateParamsResponse: MessageFns<MsgUpdateParamsResponse> = {
   },
 };
 
+function createBaseMsgSolanaTransaction(): MsgSolanaTransaction {
+  return { relayer: "", transaction: new Uint8Array(0) };
+}
+
+export const MsgSolanaTransaction: MessageFns<MsgSolanaTransaction> = {
+  encode(message: MsgSolanaTransaction, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.relayer !== "") {
+      writer.uint32(10).string(message.relayer);
+    }
+    if (message.transaction.length !== 0) {
+      writer.uint32(18).bytes(message.transaction);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MsgSolanaTransaction {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgSolanaTransaction();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.relayer = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.transaction = reader.bytes();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): MsgSolanaTransaction {
+    return {
+      relayer: isSet(object.relayer) ? globalThis.String(object.relayer) : "",
+      transaction: isSet(object.transaction) ? bytesFromBase64(object.transaction) : new Uint8Array(0),
+    };
+  },
+
+  toJSON(message: MsgSolanaTransaction): unknown {
+    const obj: any = {};
+    if (message.relayer !== "") {
+      obj.relayer = message.relayer;
+    }
+    if (message.transaction.length !== 0) {
+      obj.transaction = base64FromBytes(message.transaction);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<MsgSolanaTransaction>): MsgSolanaTransaction {
+    return MsgSolanaTransaction.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<MsgSolanaTransaction>): MsgSolanaTransaction {
+    const message = createBaseMsgSolanaTransaction();
+    message.relayer = object.relayer ?? "";
+    message.transaction = object.transaction ?? new Uint8Array(0);
+    return message;
+  },
+};
+
+function createBaseMsgSolanaTransactionResponse(): MsgSolanaTransactionResponse {
+  return { signature: "" };
+}
+
+export const MsgSolanaTransactionResponse: MessageFns<MsgSolanaTransactionResponse> = {
+  encode(message: MsgSolanaTransactionResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.signature !== "") {
+      writer.uint32(10).string(message.signature);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MsgSolanaTransactionResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgSolanaTransactionResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.signature = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): MsgSolanaTransactionResponse {
+    return { signature: isSet(object.signature) ? globalThis.String(object.signature) : "" };
+  },
+
+  toJSON(message: MsgSolanaTransactionResponse): unknown {
+    const obj: any = {};
+    if (message.signature !== "") {
+      obj.signature = message.signature;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<MsgSolanaTransactionResponse>): MsgSolanaTransactionResponse {
+    return MsgSolanaTransactionResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<MsgSolanaTransactionResponse>): MsgSolanaTransactionResponse {
+    const message = createBaseMsgSolanaTransactionResponse();
+    message.signature = object.signature ?? "";
+    return message;
+  },
+};
+
 export type MsgDefinition = typeof MsgDefinition;
 export const MsgDefinition = {
   name: "Msg",
@@ -1433,6 +1587,20 @@ export const MsgDefinition = {
       requestType: MsgUpdateParams as typeof MsgUpdateParams,
       requestStream: false,
       responseType: MsgUpdateParamsResponse as typeof MsgUpdateParamsResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * SolanaTransaction executes a Solana wire-format transaction (legacy or
+     * v0) through consensus. The relayer only carries it and is reimbursed by
+     * the Solana fee payer; the ed25519 signatures inside authorise it
+     * (v3.2.9, svm-solana-wire-tx).
+     */
+    solanaTransaction: {
+      name: "SolanaTransaction",
+      requestType: MsgSolanaTransaction as typeof MsgSolanaTransaction,
+      requestStream: false,
+      responseType: MsgSolanaTransactionResponse as typeof MsgSolanaTransactionResponse,
       responseStream: false,
       options: {},
     },

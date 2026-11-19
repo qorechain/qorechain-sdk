@@ -22,9 +22,10 @@ _runtime_version.ValidateProtobufRuntimeVersion(
 _sym_db = _symbol_database.Default()
 
 
+from google.api import annotations_pb2 as google_dot_api_dot_annotations__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1cqorechain/qca/v1/query.proto\x12\x10qorechain.qca.v1\"\x14\n\x12QueryConfigRequest\"\xa6\x07\n\x13QueryConfigResponse\x12\x38\n\x18use_reputation_weighting\x18\x01 \x01(\x08R\x16useReputationWeighting\x12\x30\n\x14min_reputation_score\x18\x02 \x01(\x01R\x12minReputationScore\x12@\n\x1cpool_classification_interval\x18\x03 \x01(\x04R\x1apoolClassificationInterval\x12(\n\x10pool_weight_rpos\x18\x04 \x01(\tR\x0epoolWeightRpos\x12(\n\x10pool_weight_dpos\x18\x05 \x01(\tR\x0epoolWeightDpos\x12\x37\n\x18pool_min_delegation_dpos\x18\x06 \x01(\x04R\x15poolMinDelegationDpos\x12\x37\n\x18pool_rep_percentile_rpos\x18\x07 \x01(\x04R\x15poolRepPercentileRpos\x12#\n\rbonding_alpha\x18\x08 \x01(\tR\x0c\x62ondingAlpha\x12!\n\x0c\x62onding_beta\x18\t \x01(\tR\x0b\x62ondingBeta\x12\x38\n\x18\x62onding_phase_multiplier\x18\n \x01(\tR\x16\x62ondingPhaseMultiplier\x12,\n\x12slashing_base_rate\x18\x0b \x01(\tR\x10slashingBaseRate\x12<\n\x1aslashing_escalation_factor\x18\x0c \x01(\tR\x18slashingEscalationFactor\x12\x30\n\x14slashing_max_penalty\x18\r \x01(\tR\x12slashingMaxPenalty\x12\x36\n\x17slashing_decay_halflife\x18\x0e \x01(\x04R\x15slashingDecayHalflife\x12!\n\x0cqdrw_enabled\x18\x0f \x01(\x08R\x0bqdrwEnabled\x12\x32\n\x15qdrw_xqore_multiplier\x18\x10 \x01(\tR\x13qdrwXqoreMultiplier\x12\x35\n\x17qdrw_rep_min_multiplier\x18\x11 \x01(\tR\x14qdrwRepMinMultiplier\x12\x35\n\x17qdrw_rep_max_multiplier\x18\x12 \x01(\tR\x14qdrwRepMaxMultiplier2^\n\x05Query\x12U\n\x06\x43onfig\x12$.qorechain.qca.v1.QueryConfigRequest\x1a%.qorechain.qca.v1.QueryConfigResponseB\xb5\x01\n\x14\x63om.qorechain.qca.v1B\nQueryProtoP\x01Z/github.com/qorechain/qorechain-core/x/qca/types\xa2\x02\x03QQX\xaa\x02\x10Qorechain.Qca.V1\xca\x02\x10Qorechain\\Qca\\V1\xe2\x02\x1cQorechain\\Qca\\V1\\GPBMetadata\xea\x02\x12Qorechain::Qca::V1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1cqorechain/qca/v1/query.proto\x12\x10qorechain.qca.v1\x1a\x1cgoogle/api/annotations.proto\">\n\x1eQueryPoolClassificationRequest\x12\x1c\n\tvalidator\x18\x01 \x01(\tR\tvalidator\"\x8a\x01\n\x1fQueryPoolClassificationResponse\x12\x14\n\x05\x66ound\x18\x01 \x01(\x08R\x05\x66ound\x12\x1c\n\tvalidator\x18\x02 \x01(\tR\tvalidator\x12\x12\n\x04pool\x18\x03 \x01(\tR\x04pool\x12\x1f\n\x0b\x61ssigned_at\x18\x04 \x01(\x03R\nassignedAt\"\x14\n\x12QueryConfigRequest\"\xa6\x07\n\x13QueryConfigResponse\x12\x38\n\x18use_reputation_weighting\x18\x01 \x01(\x08R\x16useReputationWeighting\x12\x30\n\x14min_reputation_score\x18\x02 \x01(\x01R\x12minReputationScore\x12@\n\x1cpool_classification_interval\x18\x03 \x01(\x04R\x1apoolClassificationInterval\x12(\n\x10pool_weight_rpos\x18\x04 \x01(\tR\x0epoolWeightRpos\x12(\n\x10pool_weight_dpos\x18\x05 \x01(\tR\x0epoolWeightDpos\x12\x37\n\x18pool_min_delegation_dpos\x18\x06 \x01(\x04R\x15poolMinDelegationDpos\x12\x37\n\x18pool_rep_percentile_rpos\x18\x07 \x01(\x04R\x15poolRepPercentileRpos\x12#\n\rbonding_alpha\x18\x08 \x01(\tR\x0c\x62ondingAlpha\x12!\n\x0c\x62onding_beta\x18\t \x01(\tR\x0b\x62ondingBeta\x12\x38\n\x18\x62onding_phase_multiplier\x18\n \x01(\tR\x16\x62ondingPhaseMultiplier\x12,\n\x12slashing_base_rate\x18\x0b \x01(\tR\x10slashingBaseRate\x12<\n\x1aslashing_escalation_factor\x18\x0c \x01(\tR\x18slashingEscalationFactor\x12\x30\n\x14slashing_max_penalty\x18\r \x01(\tR\x12slashingMaxPenalty\x12\x36\n\x17slashing_decay_halflife\x18\x0e \x01(\x04R\x15slashingDecayHalflife\x12!\n\x0cqdrw_enabled\x18\x0f \x01(\x08R\x0bqdrwEnabled\x12\x32\n\x15qdrw_xqore_multiplier\x18\x10 \x01(\tR\x13qdrwXqoreMultiplier\x12\x35\n\x17qdrw_rep_min_multiplier\x18\x11 \x01(\tR\x14qdrwRepMinMultiplier\x12\x35\n\x17qdrw_rep_max_multiplier\x18\x12 \x01(\tR\x14qdrwRepMaxMultiplier2\x86\x02\n\x05Query\x12U\n\x06\x43onfig\x12$.qorechain.qca.v1.QueryConfigRequest\x1a%.qorechain.qca.v1.QueryConfigResponse\x12\xa5\x01\n\x12PoolClassification\x12\x30.qorechain.qca.v1.QueryPoolClassificationRequest\x1a\x31.qorechain.qca.v1.QueryPoolClassificationResponse\"*\x82\xd3\xe4\x93\x02$\x12\"/qorechain/qca/v1/pool/{validator}B\xb5\x01\n\x14\x63om.qorechain.qca.v1B\nQueryProtoP\x01Z/github.com/qorechain/qorechain-core/x/qca/types\xa2\x02\x03QQX\xaa\x02\x10Qorechain.Qca.V1\xca\x02\x10Qorechain\\Qca\\V1\xe2\x02\x1cQorechain\\Qca\\V1\\GPBMetadata\xea\x02\x12Qorechain::Qca::V1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -32,10 +33,16 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'qorechain.qca.v1.query_pb2'
 if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'\n\024com.qorechain.qca.v1B\nQueryProtoP\001Z/github.com/qorechain/qorechain-core/x/qca/types\242\002\003QQX\252\002\020Qorechain.Qca.V1\312\002\020Qorechain\\Qca\\V1\342\002\034Qorechain\\Qca\\V1\\GPBMetadata\352\002\022Qorechain::Qca::V1'
-  _globals['_QUERYCONFIGREQUEST']._serialized_start=50
-  _globals['_QUERYCONFIGREQUEST']._serialized_end=70
-  _globals['_QUERYCONFIGRESPONSE']._serialized_start=73
-  _globals['_QUERYCONFIGRESPONSE']._serialized_end=1007
-  _globals['_QUERY']._serialized_start=1009
-  _globals['_QUERY']._serialized_end=1103
+  _globals['_QUERY'].methods_by_name['PoolClassification']._loaded_options = None
+  _globals['_QUERY'].methods_by_name['PoolClassification']._serialized_options = b'\202\323\344\223\002$\022\"/qorechain/qca/v1/pool/{validator}'
+  _globals['_QUERYPOOLCLASSIFICATIONREQUEST']._serialized_start=80
+  _globals['_QUERYPOOLCLASSIFICATIONREQUEST']._serialized_end=142
+  _globals['_QUERYPOOLCLASSIFICATIONRESPONSE']._serialized_start=145
+  _globals['_QUERYPOOLCLASSIFICATIONRESPONSE']._serialized_end=283
+  _globals['_QUERYCONFIGREQUEST']._serialized_start=285
+  _globals['_QUERYCONFIGREQUEST']._serialized_end=305
+  _globals['_QUERYCONFIGRESPONSE']._serialized_start=308
+  _globals['_QUERYCONFIGRESPONSE']._serialized_end=1242
+  _globals['_QUERY']._serialized_start=1245
+  _globals['_QUERY']._serialized_end=1507
 # @@protoc_insertion_point(module_scope)

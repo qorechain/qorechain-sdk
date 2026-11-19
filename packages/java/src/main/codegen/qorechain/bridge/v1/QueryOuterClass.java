@@ -2526,6 +2526,17 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
      * @return The registeredAt.
      */
     long getRegisteredAt();
+
+    /**
+     * <pre>
+     * pqc_pubkey is the validator's registered ML-DSA-87 key (2592 bytes), so a
+     * watchtower can check attestations without pinned keys (QCB, v3.2.9).
+     * </pre>
+     *
+     * <code>bytes pqc_pubkey = 6 [json_name = "pqcPubkey"];</code>
+     * @return The pqcPubkey.
+     */
+    com.google.protobuf.ByteString getPqcPubkey();
   }
   /**
    * Protobuf type {@code qorechain.bridge.v1.BridgeValidatorView}
@@ -2553,6 +2564,7 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       supportedChains_ =
           com.google.protobuf.LazyStringArrayList.emptyList();
       reputation_ = "";
+      pqcPubkey_ = com.google.protobuf.ByteString.EMPTY;
     }
 
     public static final com.google.protobuf.Descriptors.Descriptor
@@ -2710,6 +2722,22 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       return registeredAt_;
     }
 
+    public static final int PQC_PUBKEY_FIELD_NUMBER = 6;
+    private com.google.protobuf.ByteString pqcPubkey_ = com.google.protobuf.ByteString.EMPTY;
+    /**
+     * <pre>
+     * pqc_pubkey is the validator's registered ML-DSA-87 key (2592 bytes), so a
+     * watchtower can check attestations without pinned keys (QCB, v3.2.9).
+     * </pre>
+     *
+     * <code>bytes pqc_pubkey = 6 [json_name = "pqcPubkey"];</code>
+     * @return The pqcPubkey.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getPqcPubkey() {
+      return pqcPubkey_;
+    }
+
     private byte memoizedIsInitialized = -1;
     @java.lang.Override
     public final boolean isInitialized() {
@@ -2739,6 +2767,9 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       if (registeredAt_ != 0L) {
         output.writeInt64(5, registeredAt_);
       }
+      if (!pqcPubkey_.isEmpty()) {
+        output.writeBytes(6, pqcPubkey_);
+      }
       getUnknownFields().writeTo(output);
     }
     private int computeSerializedSize_0() {
@@ -2764,6 +2795,10 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       if (registeredAt_ != 0L) {
         size += com.google.protobuf.CodedOutputStream
           .computeInt64Size(5, registeredAt_);
+      }
+      if (!pqcPubkey_.isEmpty()) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBytesSize(6, pqcPubkey_);
       }
       return size;
     }
@@ -2799,6 +2834,8 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
           != other.getActive()) return false;
       if (getRegisteredAt()
           != other.getRegisteredAt()) return false;
+      if (!getPqcPubkey()
+          .equals(other.getPqcPubkey())) return false;
       if (!getUnknownFields().equals(other.getUnknownFields())) return false;
       return true;
     }
@@ -2824,6 +2861,8 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       hash = (37 * hash) + REGISTERED_AT_FIELD_NUMBER;
       hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
           getRegisteredAt());
+      hash = (37 * hash) + PQC_PUBKEY_FIELD_NUMBER;
+      hash = (53 * hash) + getPqcPubkey().hashCode();
       hash = (29 * hash) + getUnknownFields().hashCode();
       memoizedHashCode = hash;
       return hash;
@@ -2961,6 +3000,7 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
         reputation_ = "";
         active_ = false;
         registeredAt_ = 0L;
+        pqcPubkey_ = com.google.protobuf.ByteString.EMPTY;
         return this;
       }
 
@@ -3010,6 +3050,9 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
         if (((from_bitField0_ & 0x00000010) != 0)) {
           result.registeredAt_ = registeredAt_;
         }
+        if (((from_bitField0_ & 0x00000020) != 0)) {
+          result.pqcPubkey_ = pqcPubkey_;
+        }
       }
 
       @java.lang.Override
@@ -3049,6 +3092,9 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
         }
         if (other.getRegisteredAt() != 0L) {
           setRegisteredAt(other.getRegisteredAt());
+        }
+        if (!other.getPqcPubkey().isEmpty()) {
+          setPqcPubkey(other.getPqcPubkey());
         }
         this.mergeUnknownFields(other.getUnknownFields());
         onChanged();
@@ -3101,6 +3147,11 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
                 bitField0_ |= 0x00000010;
                 break;
               } // case 40
+              case 50: {
+                pqcPubkey_ = input.readBytes();
+                bitField0_ |= 0x00000020;
+                break;
+              } // case 50
               default: {
                 if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                   done = true; // was an endgroup tag
@@ -3433,6 +3484,53 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       public Builder clearRegisteredAt() {
         bitField0_ = (bitField0_ & ~0x00000010);
         registeredAt_ = 0L;
+        onChanged();
+        return this;
+      }
+
+      private com.google.protobuf.ByteString pqcPubkey_ = com.google.protobuf.ByteString.EMPTY;
+      /**
+       * <pre>
+       * pqc_pubkey is the validator's registered ML-DSA-87 key (2592 bytes), so a
+       * watchtower can check attestations without pinned keys (QCB, v3.2.9).
+       * </pre>
+       *
+       * <code>bytes pqc_pubkey = 6 [json_name = "pqcPubkey"];</code>
+       * @return The pqcPubkey.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString getPqcPubkey() {
+        return pqcPubkey_;
+      }
+      /**
+       * <pre>
+       * pqc_pubkey is the validator's registered ML-DSA-87 key (2592 bytes), so a
+       * watchtower can check attestations without pinned keys (QCB, v3.2.9).
+       * </pre>
+       *
+       * <code>bytes pqc_pubkey = 6 [json_name = "pqcPubkey"];</code>
+       * @param value The pqcPubkey to set.
+       * @return This builder for chaining.
+       */
+      public Builder setPqcPubkey(com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        pqcPubkey_ = value;
+        bitField0_ |= 0x00000020;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * pqc_pubkey is the validator's registered ML-DSA-87 key (2592 bytes), so a
+       * watchtower can check attestations without pinned keys (QCB, v3.2.9).
+       * </pre>
+       *
+       * <code>bytes pqc_pubkey = 6 [json_name = "pqcPubkey"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearPqcPubkey() {
+        bitField0_ = (bitField0_ & ~0x00000020);
+        pqcPubkey_ = getDefaultInstance().getPqcPubkey();
         onChanged();
         return this;
       }
@@ -13011,88 +13109,123 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
     java.lang.String[] descriptorData = {
       "\n\037qorechain/bridge/v1/query.proto\022\023qorec" +
       "hain.bridge.v1\032\034google/api/annotations.p" +
-      "roto\"\366\001\n\020BridgeConfigView\022%\n\016min_validat" +
-      "ors\030\001 \001(\005R\rminValidators\0223\n\025attestation_" +
-      "threshold\030\002 \001(\005R\024attestationThreshold\0222\n" +
-      "\025challenge_period_secs\030\003 \001(\003R\023challengeP" +
-      "eriodSecs\0228\n\030large_transfer_threshold\030\004 " +
-      "\001(\tR\026largeTransferThreshold\022\030\n\007enabled\030\005" +
-      " \001(\010R\007enabled\"\267\002\n\017ChainConfigView\022\031\n\010cha" +
-      "in_id\030\001 \001(\tR\007chainId\022\022\n\004name\030\002 \001(\tR\004name" +
-      "\022\035\n\nchain_type\030\003 \001(\tR\tchainType\022\'\n\017bridg" +
-      "e_contract\030\004 \001(\tR\016bridgeContract\022\026\n\006stat" +
-      "us\030\005 \001(\tR\006status\022+\n\021min_confirmations\030\006 " +
-      "\001(\005R\020minConfirmations\022\"\n\014architecture\030\007 " +
-      "\001(\tR\014architecture\022$\n\016ibc_channel_id\030\010 \001(" +
-      "\tR\014ibcChannelId\022\036\n\013ibc_port_id\030\t \001(\tR\tib" +
-      "cPortId\"\267\001\n\023BridgeValidatorView\022\030\n\007addre" +
-      "ss\030\001 \001(\tR\007address\022)\n\020supported_chains\030\002 " +
-      "\003(\tR\017supportedChains\022\036\n\nreputation\030\003 \001(\t" +
-      "R\nreputation\022\026\n\006active\030\004 \001(\010R\006active\022#\n\r" +
-      "registered_at\030\005 \001(\003R\014registeredAt\"\233\002\n\023Br" +
-      "idgeOperationView\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004typ" +
-      "e\030\002 \001(\tR\004type\022!\n\014source_chain\030\003 \001(\tR\013sou" +
-      "rceChain\022\035\n\ndest_chain\030\004 \001(\tR\tdestChain\022" +
-      "\026\n\006sender\030\005 \001(\tR\006sender\022\032\n\010receiver\030\006 \001(" +
-      "\tR\010receiver\022\024\n\005asset\030\007 \001(\tR\005asset\022\026\n\006amo" +
-      "unt\030\010 \001(\tR\006amount\022$\n\016source_tx_hash\030\t \001(" +
-      "\tR\014sourceTxHash\022\026\n\006status\030\n \001(\tR\006status\"" +
-      "\024\n\022QueryConfigRequest\"T\n\023QueryConfigResp" +
-      "onse\022=\n\006config\030\001 \001(\0132%.qorechain.bridge." +
-      "v1.BridgeConfigViewR\006config\"4\n\027QueryChai" +
-      "nConfigRequest\022\031\n\010chain_id\030\001 \001(\tR\007chainI" +
-      "d\"V\n\030QueryChainConfigResponse\022:\n\005chain\030\001" +
-      " \001(\0132$.qorechain.bridge.v1.ChainConfigVi" +
-      "ewR\005chain\"\032\n\030QueryChainConfigsRequest\"Y\n" +
-      "\031QueryChainConfigsResponse\022<\n\006chains\030\001 \003" +
-      "(\0132$.qorechain.bridge.v1.ChainConfigView" +
-      "R\006chains\"1\n\025QueryValidatorRequest\022\030\n\007add" +
-      "ress\030\001 \001(\tR\007address\"`\n\026QueryValidatorRes" +
-      "ponse\022F\n\tvalidator\030\001 \001(\0132(.qorechain.bri" +
-      "dge.v1.BridgeValidatorViewR\tvalidator\"\030\n" +
-      "\026QueryValidatorsRequest\"c\n\027QueryValidato" +
-      "rsResponse\022H\n\nvalidators\030\001 \003(\0132(.qorecha" +
-      "in.bridge.v1.BridgeValidatorViewR\nvalida" +
-      "tors\"\'\n\025QueryOperationRequest\022\016\n\002id\030\001 \001(" +
-      "\tR\002id\"`\n\026QueryOperationResponse\022F\n\topera" +
-      "tion\030\001 \001(\0132(.qorechain.bridge.v1.BridgeO" +
-      "perationViewR\toperation\"\030\n\026QueryOperatio" +
-      "nsRequest\"c\n\027QueryOperationsResponse\022H\n\n" +
-      "operations\030\001 \003(\0132(.qorechain.bridge.v1.B" +
-      "ridgeOperationViewR\noperations2\221\010\n\005Query" +
-      "\022\200\001\n\006Config\022\'.qorechain.bridge.v1.QueryC" +
-      "onfigRequest\032(.qorechain.bridge.v1.Query" +
-      "ConfigResponse\"#\202\323\344\223\002\035\022\033/qorechain/bridg" +
-      "e/v1/config\022\232\001\n\013ChainConfig\022,.qorechain." +
-      "bridge.v1.QueryChainConfigRequest\032-.qore" +
-      "chain.bridge.v1.QueryChainConfigResponse" +
-      "\".\202\323\344\223\002(\022&/qorechain/bridge/v1/chains/{c" +
-      "hain_id}\022\222\001\n\014ChainConfigs\022-.qorechain.br" +
-      "idge.v1.QueryChainConfigsRequest\032..qorec" +
-      "hain.bridge.v1.QueryChainConfigsResponse" +
-      "\"#\202\323\344\223\002\035\022\033/qorechain/bridge/v1/chains\022\227\001" +
-      "\n\tValidator\022*.qorechain.bridge.v1.QueryV" +
-      "alidatorRequest\032+.qorechain.bridge.v1.Qu" +
-      "eryValidatorResponse\"1\202\323\344\223\002+\022)/qorechain" +
-      "/bridge/v1/validators/{address}\022\220\001\n\nVali" +
-      "dators\022+.qorechain.bridge.v1.QueryValida" +
-      "torsRequest\032,.qorechain.bridge.v1.QueryV" +
-      "alidatorsResponse\"\'\202\323\344\223\002!\022\037/qorechain/br" +
-      "idge/v1/validators\022\222\001\n\tOperation\022*.qorec" +
-      "hain.bridge.v1.QueryOperationRequest\032+.q" +
-      "orechain.bridge.v1.QueryOperationRespons" +
-      "e\",\202\323\344\223\002&\022$/qorechain/bridge/v1/operatio" +
-      "ns/{id}\022\220\001\n\nOperations\022+.qorechain.bridg" +
-      "e.v1.QueryOperationsRequest\032,.qorechain." +
-      "bridge.v1.QueryOperationsResponse\"\'\202\323\344\223\002" +
-      "!\022\037/qorechain/bridge/v1/operationsB4Z2gi" +
-      "thub.com/qorechain/qorechain-core/x/brid" +
-      "ge/typesb\006proto3"
+      "roto\032\035qorechain/bridge/v1/qcb.proto\"\366\001\n\020" +
+      "BridgeConfigView\022%\n\016min_validators\030\001 \001(\005" +
+      "R\rminValidators\0223\n\025attestation_threshold" +
+      "\030\002 \001(\005R\024attestationThreshold\0222\n\025challeng" +
+      "e_period_secs\030\003 \001(\003R\023challengePeriodSecs" +
+      "\0228\n\030large_transfer_threshold\030\004 \001(\tR\026larg" +
+      "eTransferThreshold\022\030\n\007enabled\030\005 \001(\010R\007ena" +
+      "bled\"\267\002\n\017ChainConfigView\022\031\n\010chain_id\030\001 \001" +
+      "(\tR\007chainId\022\022\n\004name\030\002 \001(\tR\004name\022\035\n\nchain" +
+      "_type\030\003 \001(\tR\tchainType\022\'\n\017bridge_contrac" +
+      "t\030\004 \001(\tR\016bridgeContract\022\026\n\006status\030\005 \001(\tR" +
+      "\006status\022+\n\021min_confirmations\030\006 \001(\005R\020minC" +
+      "onfirmations\022\"\n\014architecture\030\007 \001(\tR\014arch" +
+      "itecture\022$\n\016ibc_channel_id\030\010 \001(\tR\014ibcCha" +
+      "nnelId\022\036\n\013ibc_port_id\030\t \001(\tR\tibcPortId\"\326" +
+      "\001\n\023BridgeValidatorView\022\030\n\007address\030\001 \001(\tR" +
+      "\007address\022)\n\020supported_chains\030\002 \003(\tR\017supp" +
+      "ortedChains\022\036\n\nreputation\030\003 \001(\tR\nreputat" +
+      "ion\022\026\n\006active\030\004 \001(\010R\006active\022#\n\rregistere" +
+      "d_at\030\005 \001(\003R\014registeredAt\022\035\n\npqc_pubkey\030\006" +
+      " \001(\014R\tpqcPubkey\"\233\002\n\023BridgeOperationView\022" +
+      "\016\n\002id\030\001 \001(\tR\002id\022\022\n\004type\030\002 \001(\tR\004type\022!\n\014s" +
+      "ource_chain\030\003 \001(\tR\013sourceChain\022\035\n\ndest_c" +
+      "hain\030\004 \001(\tR\tdestChain\022\026\n\006sender\030\005 \001(\tR\006s" +
+      "ender\022\032\n\010receiver\030\006 \001(\tR\010receiver\022\024\n\005ass" +
+      "et\030\007 \001(\tR\005asset\022\026\n\006amount\030\010 \001(\tR\006amount\022" +
+      "$\n\016source_tx_hash\030\t \001(\tR\014sourceTxHash\022\026\n" +
+      "\006status\030\n \001(\tR\006status\"\024\n\022QueryConfigRequ" +
+      "est\"T\n\023QueryConfigResponse\022=\n\006config\030\001 \001" +
+      "(\0132%.qorechain.bridge.v1.BridgeConfigVie" +
+      "wR\006config\"4\n\027QueryChainConfigRequest\022\031\n\010" +
+      "chain_id\030\001 \001(\tR\007chainId\"V\n\030QueryChainCon" +
+      "figResponse\022:\n\005chain\030\001 \001(\0132$.qorechain.b" +
+      "ridge.v1.ChainConfigViewR\005chain\"\032\n\030Query" +
+      "ChainConfigsRequest\"Y\n\031QueryChainConfigs" +
+      "Response\022<\n\006chains\030\001 \003(\0132$.qorechain.bri" +
+      "dge.v1.ChainConfigViewR\006chains\"1\n\025QueryV" +
+      "alidatorRequest\022\030\n\007address\030\001 \001(\tR\007addres" +
+      "s\"`\n\026QueryValidatorResponse\022F\n\tvalidator" +
+      "\030\001 \001(\0132(.qorechain.bridge.v1.BridgeValid" +
+      "atorViewR\tvalidator\"\030\n\026QueryValidatorsRe" +
+      "quest\"c\n\027QueryValidatorsResponse\022H\n\nvali" +
+      "dators\030\001 \003(\0132(.qorechain.bridge.v1.Bridg" +
+      "eValidatorViewR\nvalidators\"\'\n\025QueryOpera" +
+      "tionRequest\022\016\n\002id\030\001 \001(\tR\002id\"`\n\026QueryOper" +
+      "ationResponse\022F\n\toperation\030\001 \001(\0132(.qorec" +
+      "hain.bridge.v1.BridgeOperationViewR\toper" +
+      "ation\"\030\n\026QueryOperationsRequest\"c\n\027Query" +
+      "OperationsResponse\022H\n\noperations\030\001 \003(\0132(" +
+      ".qorechain.bridge.v1.BridgeOperationView" +
+      "R\noperations2\226\022\n\005Query\022\200\001\n\006Config\022\'.qore" +
+      "chain.bridge.v1.QueryConfigRequest\032(.qor" +
+      "echain.bridge.v1.QueryConfigResponse\"#\202\323" +
+      "\344\223\002\035\022\033/qorechain/bridge/v1/config\022\232\001\n\013Ch" +
+      "ainConfig\022,.qorechain.bridge.v1.QueryCha" +
+      "inConfigRequest\032-.qorechain.bridge.v1.Qu" +
+      "eryChainConfigResponse\".\202\323\344\223\002(\022&/qorecha" +
+      "in/bridge/v1/chains/{chain_id}\022\222\001\n\014Chain" +
+      "Configs\022-.qorechain.bridge.v1.QueryChain" +
+      "ConfigsRequest\032..qorechain.bridge.v1.Que" +
+      "ryChainConfigsResponse\"#\202\323\344\223\002\035\022\033/qorecha" +
+      "in/bridge/v1/chains\022\227\001\n\tValidator\022*.qore" +
+      "chain.bridge.v1.QueryValidatorRequest\032+." +
+      "qorechain.bridge.v1.QueryValidatorRespon" +
+      "se\"1\202\323\344\223\002+\022)/qorechain/bridge/v1/validat" +
+      "ors/{address}\022\220\001\n\nValidators\022+.qorechain" +
+      ".bridge.v1.QueryValidatorsRequest\032,.qore" +
+      "chain.bridge.v1.QueryValidatorsResponse\"" +
+      "\'\202\323\344\223\002!\022\037/qorechain/bridge/v1/validators" +
+      "\022\222\001\n\tOperation\022*.qorechain.bridge.v1.Que" +
+      "ryOperationRequest\032+.qorechain.bridge.v1" +
+      ".QueryOperationResponse\",\202\323\344\223\002&\022$/qorech" +
+      "ain/bridge/v1/operations/{id}\022\220\001\n\nOperat" +
+      "ions\022+.qorechain.bridge.v1.QueryOperatio" +
+      "nsRequest\032,.qorechain.bridge.v1.QueryOpe" +
+      "rationsResponse\"\'\202\323\344\223\002!\022\037/qorechain/brid" +
+      "ge/v1/operations\022\215\001\n\tQCBParams\022*.qorecha" +
+      "in.bridge.v1.QueryQCBParamsRequest\032+.qor" +
+      "echain.bridge.v1.QueryQCBParamsResponse\"" +
+      "\'\202\323\344\223\002!\022\037/qorechain/bridge/v1/qcb/params" +
+      "\022\215\001\n\tQCBRoutes\022*.qorechain.bridge.v1.Que" +
+      "ryQCBRoutesRequest\032+.qorechain.bridge.v1" +
+      ".QueryQCBRoutesResponse\"\'\202\323\344\223\002!\022\037/qorech" +
+      "ain/bridge/v1/qcb/routes\022\225\001\n\tQCBAssets\022*" +
+      ".qorechain.bridge.v1.QueryQCBAssetsReque" +
+      "st\032+.qorechain.bridge.v1.QueryQCBAssetsR" +
+      "esponse\"/\202\323\344\223\002)\022\'/qorechain/bridge/v1/qc" +
+      "b/assets/{route}\022\226\001\n\nQCBDeposit\022+.qorech" +
+      "ain.bridge.v1.QueryQCBDepositRequest\032,.q" +
+      "orechain.bridge.v1.QueryQCBDepositRespon" +
+      "se\"-\202\323\344\223\002\'\022%/qorechain/bridge/v1/qcb/dep" +
+      "osit/{id}\022\242\001\n\rQCBWithdrawal\022..qorechain." +
+      "bridge.v1.QueryQCBWithdrawalRequest\032/.qo" +
+      "rechain.bridge.v1.QueryQCBWithdrawalResp" +
+      "onse\"0\202\323\344\223\002*\022(/qorechain/bridge/v1/qcb/w" +
+      "ithdrawal/{id}\022\251\001\n\016QCBWithdrawals\022/.qore" +
+      "chain.bridge.v1.QueryQCBWithdrawalsReque" +
+      "st\0320.qorechain.bridge.v1.QueryQCBWithdra" +
+      "walsResponse\"4\202\323\344\223\002.\022,/qorechain/bridge/" +
+      "v1/qcb/withdrawals/{route}\022\257\001\n\021QCBEthLig" +
+      "htClient\0222.qorechain.bridge.v1.QueryQCBE" +
+      "thLightClientRequest\0323.qorechain.bridge." +
+      "v1.QueryQCBEthLightClientResponse\"1\202\323\344\223\002" +
+      "+\022)/qorechain/bridge/v1/qcb/eth_light_cl" +
+      "ient\022\256\001\n\021QCBPendingChanges\0222.qorechain.b" +
+      "ridge.v1.QueryQCBPendingChangesRequest\0323" +
+      ".qorechain.bridge.v1.QueryQCBPendingChan" +
+      "gesResponse\"0\202\323\344\223\002*\022(/qorechain/bridge/v" +
+      "1/qcb/pending_changesB4Z2github.com/qore" +
+      "chain/qorechain-core/x/bridge/typesb\006pro" +
+      "to3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
         new com.google.protobuf.Descriptors.FileDescriptor[] {
           com.google.api.AnnotationsProto.getDescriptor(),
+          qorechain.bridge.v1.Qcb.getDescriptor(),
         });
     internal_static_qorechain_bridge_v1_BridgeConfigView_descriptor =
       getDescriptor().getMessageType(0);
@@ -13111,7 +13244,7 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
     internal_static_qorechain_bridge_v1_BridgeValidatorView_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_qorechain_bridge_v1_BridgeValidatorView_descriptor,
-        new java.lang.String[] { "Address", "SupportedChains", "Reputation", "Active", "RegisteredAt", });
+        new java.lang.String[] { "Address", "SupportedChains", "Reputation", "Active", "RegisteredAt", "PqcPubkey", });
     internal_static_qorechain_bridge_v1_BridgeOperationView_descriptor =
       getDescriptor().getMessageType(3);
     internal_static_qorechain_bridge_v1_BridgeOperationView_fieldAccessorTable = new
@@ -13204,6 +13337,7 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
         new java.lang.String[] { "Operations", });
     descriptor.resolveAllFeaturesImmutable();
     com.google.api.AnnotationsProto.getDescriptor();
+    qorechain.bridge.v1.Qcb.getDescriptor();
     com.google.protobuf.ExtensionRegistry registry =
         com.google.protobuf.ExtensionRegistry.newInstance();
     registry.add(com.google.api.AnnotationsProto.http);

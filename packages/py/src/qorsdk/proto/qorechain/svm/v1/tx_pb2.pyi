@@ -135,3 +135,17 @@ class MsgUpdateParams(_message.Message):
 class MsgUpdateParamsResponse(_message.Message):
     __slots__ = ()
     def __init__(self) -> None: ...
+
+class MsgSolanaTransaction(_message.Message):
+    __slots__ = ("relayer", "transaction")
+    RELAYER_FIELD_NUMBER: _ClassVar[int]
+    TRANSACTION_FIELD_NUMBER: _ClassVar[int]
+    relayer: str
+    transaction: bytes
+    def __init__(self, relayer: _Optional[str] = ..., transaction: _Optional[bytes] = ...) -> None: ...
+
+class MsgSolanaTransactionResponse(_message.Message):
+    __slots__ = ("signature",)
+    SIGNATURE_FIELD_NUMBER: _ClassVar[int]
+    signature: str
+    def __init__(self, signature: _Optional[str] = ...) -> None: ...

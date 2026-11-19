@@ -8986,6 +8986,1178 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
 
   }
 
+  public interface MsgSolanaTransactionOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:qorechain.svm.v1.MsgSolanaTransaction)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <code>string relayer = 1 [json_name = "relayer", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+     * @return The relayer.
+     */
+    java.lang.String getRelayer();
+    /**
+     * <code>string relayer = 1 [json_name = "relayer", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+     * @return The bytes for relayer.
+     */
+    com.google.protobuf.ByteString
+        getRelayerBytes();
+
+    /**
+     * <code>bytes transaction = 2 [json_name = "transaction"];</code>
+     * @return The transaction.
+     */
+    com.google.protobuf.ByteString getTransaction();
+  }
+  /**
+   * <pre>
+   * MsgSolanaTransaction carries one Solana wire-format transaction, exactly the
+   * bytes a Solana client signs and submits (signatures followed by the
+   * message). The relayer signs the Cosmos envelope and pays its gas; it gains
+   * no authority over the transaction, whose every required ed25519 signature
+   * is verified on chain.
+   * </pre>
+   *
+   * Protobuf type {@code qorechain.svm.v1.MsgSolanaTransaction}
+   */
+  public static final class MsgSolanaTransaction extends
+      com.google.protobuf.GeneratedMessage implements
+      // @@protoc_insertion_point(message_implements:qorechain.svm.v1.MsgSolanaTransaction)
+      MsgSolanaTransactionOrBuilder {
+  private static final long serialVersionUID = 0L;
+    static {
+      com.google.protobuf.RuntimeVersion.validateProtobufGencodeVersion(
+        com.google.protobuf.RuntimeVersion.RuntimeDomain.PUBLIC,
+        /* major= */ 4,
+        /* minor= */ 35,
+        /* patch= */ 1,
+        /* suffix= */ "",
+        "MsgSolanaTransaction");
+    }
+    // Use MsgSolanaTransaction.newBuilder() to construct.
+    private MsgSolanaTransaction(com.google.protobuf.GeneratedMessage.Builder<?> builder) {
+      super(builder);
+    }
+    private MsgSolanaTransaction() {
+      relayer_ = "";
+      transaction_ = com.google.protobuf.ByteString.EMPTY;
+    }
+
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return qorechain.svm.v1.Tx.internal_static_qorechain_svm_v1_MsgSolanaTransaction_descriptor;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Descriptors.Descriptor getDescriptorForType() {
+      return qorechain.svm.v1.Tx.internal_static_qorechain_svm_v1_MsgSolanaTransaction_descriptor;
+    }
+
+    @java.lang.Override
+    protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return qorechain.svm.v1.Tx.internal_static_qorechain_svm_v1_MsgSolanaTransaction_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              qorechain.svm.v1.Tx.MsgSolanaTransaction.class, qorechain.svm.v1.Tx.MsgSolanaTransaction.Builder.class);
+    }
+
+    public static final int RELAYER_FIELD_NUMBER = 1;
+    @SuppressWarnings("serial")
+    private volatile java.lang.Object relayer_ = "";
+    /**
+     * <code>string relayer = 1 [json_name = "relayer", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+     * @return The relayer.
+     */
+    @java.lang.Override
+    public java.lang.String getRelayer() {
+      java.lang.Object ref = relayer_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        relayer_ = s;
+        return s;
+      }
+    }
+    /**
+     * <code>string relayer = 1 [json_name = "relayer", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+     * @return The bytes for relayer.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getRelayerBytes() {
+      java.lang.Object ref = relayer_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        relayer_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    public static final int TRANSACTION_FIELD_NUMBER = 2;
+    private com.google.protobuf.ByteString transaction_ = com.google.protobuf.ByteString.EMPTY;
+    /**
+     * <code>bytes transaction = 2 [json_name = "transaction"];</code>
+     * @return The transaction.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getTransaction() {
+      return transaction_;
+    }
+
+    private byte memoizedIsInitialized = -1;
+    @java.lang.Override
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    @java.lang.Override
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(relayer_)) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 1, relayer_);
+      }
+      if (!transaction_.isEmpty()) {
+        output.writeBytes(2, transaction_);
+      }
+      getUnknownFields().writeTo(output);
+    }
+    private int computeSerializedSize_0() {
+      int size = 0;
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(relayer_)) {
+        size += com.google.protobuf.GeneratedMessage.computeStringSize(1, relayer_);
+      }
+      if (!transaction_.isEmpty()) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBytesSize(2, transaction_);
+      }
+      return size;
+    }
+    @java.lang.Override
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      size += computeSerializedSize_0();
+      size += getUnknownFields().getSerializedSize();
+      memoizedSize = size;
+      return size;
+    }
+
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof qorechain.svm.v1.Tx.MsgSolanaTransaction)) {
+        return super.equals(obj);
+      }
+      qorechain.svm.v1.Tx.MsgSolanaTransaction other = (qorechain.svm.v1.Tx.MsgSolanaTransaction) obj;
+
+      if (!getRelayer()
+          .equals(other.getRelayer())) return false;
+      if (!getTransaction()
+          .equals(other.getTransaction())) return false;
+      if (!getUnknownFields().equals(other.getUnknownFields())) return false;
+      return true;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptor().hashCode();
+      hash = (37 * hash) + RELAYER_FIELD_NUMBER;
+      hash = (53 * hash) + getRelayer().hashCode();
+      hash = (37 * hash) + TRANSACTION_FIELD_NUMBER;
+      hash = (53 * hash) + getTransaction().hashCode();
+      hash = (29 * hash) + getUnknownFields().hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static qorechain.svm.v1.Tx.MsgSolanaTransaction parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.svm.v1.Tx.MsgSolanaTransaction parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.svm.v1.Tx.MsgSolanaTransaction parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.svm.v1.Tx.MsgSolanaTransaction parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.svm.v1.Tx.MsgSolanaTransaction parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.svm.v1.Tx.MsgSolanaTransaction parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.svm.v1.Tx.MsgSolanaTransaction parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.svm.v1.Tx.MsgSolanaTransaction parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public static qorechain.svm.v1.Tx.MsgSolanaTransaction parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+
+    public static qorechain.svm.v1.Tx.MsgSolanaTransaction parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static qorechain.svm.v1.Tx.MsgSolanaTransaction parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.svm.v1.Tx.MsgSolanaTransaction parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    @java.lang.Override
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(qorechain.svm.v1.Tx.MsgSolanaTransaction prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    @java.lang.Override
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * <pre>
+     * MsgSolanaTransaction carries one Solana wire-format transaction, exactly the
+     * bytes a Solana client signs and submits (signatures followed by the
+     * message). The relayer signs the Cosmos envelope and pays its gas; it gains
+     * no authority over the transaction, whose every required ed25519 signature
+     * is verified on chain.
+     * </pre>
+     *
+     * Protobuf type {@code qorechain.svm.v1.MsgSolanaTransaction}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessage.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:qorechain.svm.v1.MsgSolanaTransaction)
+        qorechain.svm.v1.Tx.MsgSolanaTransactionOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return qorechain.svm.v1.Tx.internal_static_qorechain_svm_v1_MsgSolanaTransaction_descriptor;
+      }
+
+      @java.lang.Override
+      protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return qorechain.svm.v1.Tx.internal_static_qorechain_svm_v1_MsgSolanaTransaction_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                qorechain.svm.v1.Tx.MsgSolanaTransaction.class, qorechain.svm.v1.Tx.MsgSolanaTransaction.Builder.class);
+      }
+
+      // Construct using qorechain.svm.v1.Tx.MsgSolanaTransaction.newBuilder()
+      private Builder() {
+
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+        super(parent);
+
+      }
+      @java.lang.Override
+      public Builder clear() {
+        super.clear();
+        bitField0_ = 0;
+        relayer_ = "";
+        transaction_ = com.google.protobuf.ByteString.EMPTY;
+        return this;
+      }
+
+      @java.lang.Override
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return qorechain.svm.v1.Tx.internal_static_qorechain_svm_v1_MsgSolanaTransaction_descriptor;
+      }
+
+      @java.lang.Override
+      public qorechain.svm.v1.Tx.MsgSolanaTransaction getDefaultInstanceForType() {
+        return qorechain.svm.v1.Tx.MsgSolanaTransaction.getDefaultInstance();
+      }
+
+      @java.lang.Override
+      public qorechain.svm.v1.Tx.MsgSolanaTransaction build() {
+        qorechain.svm.v1.Tx.MsgSolanaTransaction result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      @java.lang.Override
+      public qorechain.svm.v1.Tx.MsgSolanaTransaction buildPartial() {
+        qorechain.svm.v1.Tx.MsgSolanaTransaction result = new qorechain.svm.v1.Tx.MsgSolanaTransaction(this);
+        if (bitField0_ != 0) { buildPartial0(result); }
+        onBuilt();
+        return result;
+      }
+
+      private void buildPartial0(qorechain.svm.v1.Tx.MsgSolanaTransaction result) {
+        int from_bitField0_ = bitField0_;
+        if (((from_bitField0_ & 0x00000001) != 0)) {
+          result.relayer_ = relayer_;
+        }
+        if (((from_bitField0_ & 0x00000002) != 0)) {
+          result.transaction_ = transaction_;
+        }
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof qorechain.svm.v1.Tx.MsgSolanaTransaction) {
+          return mergeFrom((qorechain.svm.v1.Tx.MsgSolanaTransaction)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(qorechain.svm.v1.Tx.MsgSolanaTransaction other) {
+        if (other == qorechain.svm.v1.Tx.MsgSolanaTransaction.getDefaultInstance()) return this;
+        if (!other.getRelayer().isEmpty()) {
+          relayer_ = other.relayer_;
+          bitField0_ |= 0x00000001;
+          onChanged();
+        }
+        if (!other.getTransaction().isEmpty()) {
+          setTransaction(other.getTransaction());
+        }
+        this.mergeUnknownFields(other.getUnknownFields());
+        onChanged();
+        return this;
+      }
+
+      @java.lang.Override
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        if (extensionRegistry == null) {
+          throw new java.lang.NullPointerException();
+        }
+        try {
+          boolean done = false;
+          while (!done) {
+            int tag = input.readTag();
+            switch (tag) {
+              case 0:
+                done = true;
+                break;
+              case 10: {
+                relayer_ = input.readStringRequireUtf8();
+                bitField0_ |= 0x00000001;
+                break;
+              } // case 10
+              case 18: {
+                transaction_ = input.readBytes();
+                bitField0_ |= 0x00000002;
+                break;
+              } // case 18
+              default: {
+                if (!super.parseUnknownField(input, extensionRegistry, tag)) {
+                  done = true; // was an endgroup tag
+                }
+                break;
+              } // default:
+            } // switch (tag)
+          } // while (!done)
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.unwrapIOException();
+        } finally {
+          onChanged();
+        } // finally
+        return this;
+      }
+      private int bitField0_;
+
+      private java.lang.Object relayer_ = "";
+      /**
+       * <code>string relayer = 1 [json_name = "relayer", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+       * @return The relayer.
+       */
+      public java.lang.String getRelayer() {
+        java.lang.Object ref = relayer_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          relayer_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>string relayer = 1 [json_name = "relayer", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+       * @return The bytes for relayer.
+       */
+      public com.google.protobuf.ByteString
+          getRelayerBytes() {
+        java.lang.Object ref = relayer_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          relayer_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>string relayer = 1 [json_name = "relayer", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+       * @param value The relayer to set.
+       * @return This builder for chaining.
+       */
+      public Builder setRelayer(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        relayer_ = value;
+        bitField0_ |= 0x00000001;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>string relayer = 1 [json_name = "relayer", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearRelayer() {
+        relayer_ = getDefaultInstance().getRelayer();
+        bitField0_ = (bitField0_ & ~0x00000001);
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>string relayer = 1 [json_name = "relayer", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+       * @param value The bytes for relayer to set.
+       * @return This builder for chaining.
+       */
+      public Builder setRelayerBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        relayer_ = value;
+        bitField0_ |= 0x00000001;
+        onChanged();
+        return this;
+      }
+
+      private com.google.protobuf.ByteString transaction_ = com.google.protobuf.ByteString.EMPTY;
+      /**
+       * <code>bytes transaction = 2 [json_name = "transaction"];</code>
+       * @return The transaction.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString getTransaction() {
+        return transaction_;
+      }
+      /**
+       * <code>bytes transaction = 2 [json_name = "transaction"];</code>
+       * @param value The transaction to set.
+       * @return This builder for chaining.
+       */
+      public Builder setTransaction(com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        transaction_ = value;
+        bitField0_ |= 0x00000002;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>bytes transaction = 2 [json_name = "transaction"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearTransaction() {
+        bitField0_ = (bitField0_ & ~0x00000002);
+        transaction_ = getDefaultInstance().getTransaction();
+        onChanged();
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:qorechain.svm.v1.MsgSolanaTransaction)
+    }
+
+    // @@protoc_insertion_point(class_scope:qorechain.svm.v1.MsgSolanaTransaction)
+    private static final qorechain.svm.v1.Tx.MsgSolanaTransaction DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new qorechain.svm.v1.Tx.MsgSolanaTransaction();
+    }
+
+    public static qorechain.svm.v1.Tx.MsgSolanaTransaction getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<MsgSolanaTransaction>
+        PARSER = new com.google.protobuf.AbstractParser<MsgSolanaTransaction>() {
+      @java.lang.Override
+      public MsgSolanaTransaction parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+        Builder builder = newBuilder();
+        try {
+          builder.mergeFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.setUnfinishedMessage(builder.buildPartial());
+        } catch (com.google.protobuf.UninitializedMessageException e) {
+          throw e.asInvalidProtocolBufferException().setUnfinishedMessage(builder.buildPartial());
+        } catch (java.io.IOException e) {
+          throw new com.google.protobuf.InvalidProtocolBufferException(e)
+              .setUnfinishedMessage(builder.buildPartial());
+        }
+        return builder.buildPartial();
+      }
+    };
+
+    public static com.google.protobuf.Parser<MsgSolanaTransaction> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<MsgSolanaTransaction> getParserForType() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public qorechain.svm.v1.Tx.MsgSolanaTransaction getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
+  public interface MsgSolanaTransactionResponseOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:qorechain.svm.v1.MsgSolanaTransactionResponse)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <pre>
+     * signature is the transaction's first signature, base58, as Solana
+     * clients identify it.
+     * </pre>
+     *
+     * <code>string signature = 1 [json_name = "signature"];</code>
+     * @return The signature.
+     */
+    java.lang.String getSignature();
+    /**
+     * <pre>
+     * signature is the transaction's first signature, base58, as Solana
+     * clients identify it.
+     * </pre>
+     *
+     * <code>string signature = 1 [json_name = "signature"];</code>
+     * @return The bytes for signature.
+     */
+    com.google.protobuf.ByteString
+        getSignatureBytes();
+  }
+  /**
+   * Protobuf type {@code qorechain.svm.v1.MsgSolanaTransactionResponse}
+   */
+  public static final class MsgSolanaTransactionResponse extends
+      com.google.protobuf.GeneratedMessage implements
+      // @@protoc_insertion_point(message_implements:qorechain.svm.v1.MsgSolanaTransactionResponse)
+      MsgSolanaTransactionResponseOrBuilder {
+  private static final long serialVersionUID = 0L;
+    static {
+      com.google.protobuf.RuntimeVersion.validateProtobufGencodeVersion(
+        com.google.protobuf.RuntimeVersion.RuntimeDomain.PUBLIC,
+        /* major= */ 4,
+        /* minor= */ 35,
+        /* patch= */ 1,
+        /* suffix= */ "",
+        "MsgSolanaTransactionResponse");
+    }
+    // Use MsgSolanaTransactionResponse.newBuilder() to construct.
+    private MsgSolanaTransactionResponse(com.google.protobuf.GeneratedMessage.Builder<?> builder) {
+      super(builder);
+    }
+    private MsgSolanaTransactionResponse() {
+      signature_ = "";
+    }
+
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return qorechain.svm.v1.Tx.internal_static_qorechain_svm_v1_MsgSolanaTransactionResponse_descriptor;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Descriptors.Descriptor getDescriptorForType() {
+      return qorechain.svm.v1.Tx.internal_static_qorechain_svm_v1_MsgSolanaTransactionResponse_descriptor;
+    }
+
+    @java.lang.Override
+    protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return qorechain.svm.v1.Tx.internal_static_qorechain_svm_v1_MsgSolanaTransactionResponse_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              qorechain.svm.v1.Tx.MsgSolanaTransactionResponse.class, qorechain.svm.v1.Tx.MsgSolanaTransactionResponse.Builder.class);
+    }
+
+    public static final int SIGNATURE_FIELD_NUMBER = 1;
+    @SuppressWarnings("serial")
+    private volatile java.lang.Object signature_ = "";
+    /**
+     * <pre>
+     * signature is the transaction's first signature, base58, as Solana
+     * clients identify it.
+     * </pre>
+     *
+     * <code>string signature = 1 [json_name = "signature"];</code>
+     * @return The signature.
+     */
+    @java.lang.Override
+    public java.lang.String getSignature() {
+      java.lang.Object ref = signature_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        signature_ = s;
+        return s;
+      }
+    }
+    /**
+     * <pre>
+     * signature is the transaction's first signature, base58, as Solana
+     * clients identify it.
+     * </pre>
+     *
+     * <code>string signature = 1 [json_name = "signature"];</code>
+     * @return The bytes for signature.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getSignatureBytes() {
+      java.lang.Object ref = signature_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        signature_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    private byte memoizedIsInitialized = -1;
+    @java.lang.Override
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    @java.lang.Override
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(signature_)) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 1, signature_);
+      }
+      getUnknownFields().writeTo(output);
+    }
+    private int computeSerializedSize_0() {
+      int size = 0;
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(signature_)) {
+        size += com.google.protobuf.GeneratedMessage.computeStringSize(1, signature_);
+      }
+      return size;
+    }
+    @java.lang.Override
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      size += computeSerializedSize_0();
+      size += getUnknownFields().getSerializedSize();
+      memoizedSize = size;
+      return size;
+    }
+
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof qorechain.svm.v1.Tx.MsgSolanaTransactionResponse)) {
+        return super.equals(obj);
+      }
+      qorechain.svm.v1.Tx.MsgSolanaTransactionResponse other = (qorechain.svm.v1.Tx.MsgSolanaTransactionResponse) obj;
+
+      if (!getSignature()
+          .equals(other.getSignature())) return false;
+      if (!getUnknownFields().equals(other.getUnknownFields())) return false;
+      return true;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptor().hashCode();
+      hash = (37 * hash) + SIGNATURE_FIELD_NUMBER;
+      hash = (53 * hash) + getSignature().hashCode();
+      hash = (29 * hash) + getUnknownFields().hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static qorechain.svm.v1.Tx.MsgSolanaTransactionResponse parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.svm.v1.Tx.MsgSolanaTransactionResponse parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.svm.v1.Tx.MsgSolanaTransactionResponse parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.svm.v1.Tx.MsgSolanaTransactionResponse parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.svm.v1.Tx.MsgSolanaTransactionResponse parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.svm.v1.Tx.MsgSolanaTransactionResponse parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.svm.v1.Tx.MsgSolanaTransactionResponse parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.svm.v1.Tx.MsgSolanaTransactionResponse parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public static qorechain.svm.v1.Tx.MsgSolanaTransactionResponse parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+
+    public static qorechain.svm.v1.Tx.MsgSolanaTransactionResponse parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static qorechain.svm.v1.Tx.MsgSolanaTransactionResponse parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.svm.v1.Tx.MsgSolanaTransactionResponse parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    @java.lang.Override
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(qorechain.svm.v1.Tx.MsgSolanaTransactionResponse prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    @java.lang.Override
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code qorechain.svm.v1.MsgSolanaTransactionResponse}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessage.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:qorechain.svm.v1.MsgSolanaTransactionResponse)
+        qorechain.svm.v1.Tx.MsgSolanaTransactionResponseOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return qorechain.svm.v1.Tx.internal_static_qorechain_svm_v1_MsgSolanaTransactionResponse_descriptor;
+      }
+
+      @java.lang.Override
+      protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return qorechain.svm.v1.Tx.internal_static_qorechain_svm_v1_MsgSolanaTransactionResponse_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                qorechain.svm.v1.Tx.MsgSolanaTransactionResponse.class, qorechain.svm.v1.Tx.MsgSolanaTransactionResponse.Builder.class);
+      }
+
+      // Construct using qorechain.svm.v1.Tx.MsgSolanaTransactionResponse.newBuilder()
+      private Builder() {
+
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+        super(parent);
+
+      }
+      @java.lang.Override
+      public Builder clear() {
+        super.clear();
+        bitField0_ = 0;
+        signature_ = "";
+        return this;
+      }
+
+      @java.lang.Override
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return qorechain.svm.v1.Tx.internal_static_qorechain_svm_v1_MsgSolanaTransactionResponse_descriptor;
+      }
+
+      @java.lang.Override
+      public qorechain.svm.v1.Tx.MsgSolanaTransactionResponse getDefaultInstanceForType() {
+        return qorechain.svm.v1.Tx.MsgSolanaTransactionResponse.getDefaultInstance();
+      }
+
+      @java.lang.Override
+      public qorechain.svm.v1.Tx.MsgSolanaTransactionResponse build() {
+        qorechain.svm.v1.Tx.MsgSolanaTransactionResponse result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      @java.lang.Override
+      public qorechain.svm.v1.Tx.MsgSolanaTransactionResponse buildPartial() {
+        qorechain.svm.v1.Tx.MsgSolanaTransactionResponse result = new qorechain.svm.v1.Tx.MsgSolanaTransactionResponse(this);
+        if (bitField0_ != 0) { buildPartial0(result); }
+        onBuilt();
+        return result;
+      }
+
+      private void buildPartial0(qorechain.svm.v1.Tx.MsgSolanaTransactionResponse result) {
+        int from_bitField0_ = bitField0_;
+        if (((from_bitField0_ & 0x00000001) != 0)) {
+          result.signature_ = signature_;
+        }
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof qorechain.svm.v1.Tx.MsgSolanaTransactionResponse) {
+          return mergeFrom((qorechain.svm.v1.Tx.MsgSolanaTransactionResponse)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(qorechain.svm.v1.Tx.MsgSolanaTransactionResponse other) {
+        if (other == qorechain.svm.v1.Tx.MsgSolanaTransactionResponse.getDefaultInstance()) return this;
+        if (!other.getSignature().isEmpty()) {
+          signature_ = other.signature_;
+          bitField0_ |= 0x00000001;
+          onChanged();
+        }
+        this.mergeUnknownFields(other.getUnknownFields());
+        onChanged();
+        return this;
+      }
+
+      @java.lang.Override
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        if (extensionRegistry == null) {
+          throw new java.lang.NullPointerException();
+        }
+        try {
+          boolean done = false;
+          while (!done) {
+            int tag = input.readTag();
+            switch (tag) {
+              case 0:
+                done = true;
+                break;
+              case 10: {
+                signature_ = input.readStringRequireUtf8();
+                bitField0_ |= 0x00000001;
+                break;
+              } // case 10
+              default: {
+                if (!super.parseUnknownField(input, extensionRegistry, tag)) {
+                  done = true; // was an endgroup tag
+                }
+                break;
+              } // default:
+            } // switch (tag)
+          } // while (!done)
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.unwrapIOException();
+        } finally {
+          onChanged();
+        } // finally
+        return this;
+      }
+      private int bitField0_;
+
+      private java.lang.Object signature_ = "";
+      /**
+       * <pre>
+       * signature is the transaction's first signature, base58, as Solana
+       * clients identify it.
+       * </pre>
+       *
+       * <code>string signature = 1 [json_name = "signature"];</code>
+       * @return The signature.
+       */
+      public java.lang.String getSignature() {
+        java.lang.Object ref = signature_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          signature_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <pre>
+       * signature is the transaction's first signature, base58, as Solana
+       * clients identify it.
+       * </pre>
+       *
+       * <code>string signature = 1 [json_name = "signature"];</code>
+       * @return The bytes for signature.
+       */
+      public com.google.protobuf.ByteString
+          getSignatureBytes() {
+        java.lang.Object ref = signature_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          signature_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <pre>
+       * signature is the transaction's first signature, base58, as Solana
+       * clients identify it.
+       * </pre>
+       *
+       * <code>string signature = 1 [json_name = "signature"];</code>
+       * @param value The signature to set.
+       * @return This builder for chaining.
+       */
+      public Builder setSignature(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        signature_ = value;
+        bitField0_ |= 0x00000001;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * signature is the transaction's first signature, base58, as Solana
+       * clients identify it.
+       * </pre>
+       *
+       * <code>string signature = 1 [json_name = "signature"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearSignature() {
+        signature_ = getDefaultInstance().getSignature();
+        bitField0_ = (bitField0_ & ~0x00000001);
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * signature is the transaction's first signature, base58, as Solana
+       * clients identify it.
+       * </pre>
+       *
+       * <code>string signature = 1 [json_name = "signature"];</code>
+       * @param value The bytes for signature to set.
+       * @return This builder for chaining.
+       */
+      public Builder setSignatureBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        signature_ = value;
+        bitField0_ |= 0x00000001;
+        onChanged();
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:qorechain.svm.v1.MsgSolanaTransactionResponse)
+    }
+
+    // @@protoc_insertion_point(class_scope:qorechain.svm.v1.MsgSolanaTransactionResponse)
+    private static final qorechain.svm.v1.Tx.MsgSolanaTransactionResponse DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new qorechain.svm.v1.Tx.MsgSolanaTransactionResponse();
+    }
+
+    public static qorechain.svm.v1.Tx.MsgSolanaTransactionResponse getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<MsgSolanaTransactionResponse>
+        PARSER = new com.google.protobuf.AbstractParser<MsgSolanaTransactionResponse>() {
+      @java.lang.Override
+      public MsgSolanaTransactionResponse parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+        Builder builder = newBuilder();
+        try {
+          builder.mergeFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.setUnfinishedMessage(builder.buildPartial());
+        } catch (com.google.protobuf.UninitializedMessageException e) {
+          throw e.asInvalidProtocolBufferException().setUnfinishedMessage(builder.buildPartial());
+        } catch (java.io.IOException e) {
+          throw new com.google.protobuf.InvalidProtocolBufferException(e)
+              .setUnfinishedMessage(builder.buildPartial());
+        }
+        return builder.buildPartial();
+      }
+    };
+
+    public static com.google.protobuf.Parser<MsgSolanaTransactionResponse> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<MsgSolanaTransactionResponse> getParserForType() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public qorechain.svm.v1.Tx.MsgSolanaTransactionResponse getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
   private static final com.google.protobuf.Descriptors.Descriptor
     internal_static_qorechain_svm_v1_MsgDeployProgram_descriptor;
   private static final 
@@ -9051,6 +10223,16 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
   private static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_qorechain_svm_v1_MsgUpdateParamsResponse_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_qorechain_svm_v1_MsgSolanaTransaction_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_qorechain_svm_v1_MsgSolanaTransaction_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_qorechain_svm_v1_MsgSolanaTransactionResponse_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_qorechain_svm_v1_MsgSolanaTransactionResponse_fieldAccessorTable;
 
   public static com.google.protobuf.Descriptors.FileDescriptor
       getDescriptor() {
@@ -9112,21 +10294,29 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
       "B\030\322\264-\024cosmos.AddressStringR\tauthority\0229\n" +
       "\006params\030\002 \001(\0132\033.qorechain.svm.v1.SVMPara" +
       "msB\004\310\336\037\000R\006params:\016\202\347\260*\tauthority\"\031\n\027MsgU" +
-      "pdateParamsResponse2\375\003\n\003Msg\022_\n\rDeployPro" +
-      "gram\022\".qorechain.svm.v1.MsgDeployProgram" +
-      "\032*.qorechain.svm.v1.MsgDeployProgramResp" +
-      "onse\022_\n\rCreateAccount\022\".qorechain.svm.v1" +
-      ".MsgCreateAccount\032*.qorechain.svm.v1.Msg" +
-      "CreateAccountResponse\022b\n\016ExecuteProgram\022" +
-      "#.qorechain.svm.v1.MsgExecuteProgram\032+.q" +
-      "orechain.svm.v1.MsgExecuteProgramRespons" +
-      "e\022k\n\021RegisterSVMPQCKey\022&.qorechain.svm.v" +
-      "1.MsgRegisterSVMPQCKey\032..qorechain.svm.v" +
-      "1.MsgRegisterSVMPQCKeyResponse\022\\\n\014Update" +
-      "Params\022!.qorechain.svm.v1.MsgUpdateParam" +
-      "s\032).qorechain.svm.v1.MsgUpdateParamsResp" +
-      "onse\032\005\200\347\260*\001B1Z/github.com/qorechain/qore" +
-      "chain-core/x/svm/typesb\006proto3"
+      "pdateParamsResponse\"z\n\024MsgSolanaTransact" +
+      "ion\0222\n\007relayer\030\001 \001(\tB\030\322\264-\024cosmos.Address" +
+      "StringR\007relayer\022 \n\013transaction\030\002 \001(\014R\013tr" +
+      "ansaction:\014\202\347\260*\007relayer\"<\n\034MsgSolanaTran" +
+      "sactionResponse\022\034\n\tsignature\030\001 \001(\tR\tsign" +
+      "ature2\352\004\n\003Msg\022_\n\rDeployProgram\022\".qorecha" +
+      "in.svm.v1.MsgDeployProgram\032*.qorechain.s" +
+      "vm.v1.MsgDeployProgramResponse\022_\n\rCreate" +
+      "Account\022\".qorechain.svm.v1.MsgCreateAcco" +
+      "unt\032*.qorechain.svm.v1.MsgCreateAccountR" +
+      "esponse\022b\n\016ExecuteProgram\022#.qorechain.sv" +
+      "m.v1.MsgExecuteProgram\032+.qorechain.svm.v" +
+      "1.MsgExecuteProgramResponse\022k\n\021RegisterS" +
+      "VMPQCKey\022&.qorechain.svm.v1.MsgRegisterS" +
+      "VMPQCKey\032..qorechain.svm.v1.MsgRegisterS" +
+      "VMPQCKeyResponse\022\\\n\014UpdateParams\022!.qorec" +
+      "hain.svm.v1.MsgUpdateParams\032).qorechain." +
+      "svm.v1.MsgUpdateParamsResponse\022k\n\021Solana" +
+      "Transaction\022&.qorechain.svm.v1.MsgSolana" +
+      "Transaction\032..qorechain.svm.v1.MsgSolana" +
+      "TransactionResponse\032\005\200\347\260*\001B1Z/github.com" +
+      "/qorechain/qorechain-core/x/svm/typesb\006p" +
+      "roto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -9213,6 +10403,18 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_qorechain_svm_v1_MsgUpdateParamsResponse_descriptor,
         new java.lang.String[] { });
+    internal_static_qorechain_svm_v1_MsgSolanaTransaction_descriptor =
+      getDescriptor().getMessageType(13);
+    internal_static_qorechain_svm_v1_MsgSolanaTransaction_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_qorechain_svm_v1_MsgSolanaTransaction_descriptor,
+        new java.lang.String[] { "Relayer", "Transaction", });
+    internal_static_qorechain_svm_v1_MsgSolanaTransactionResponse_descriptor =
+      getDescriptor().getMessageType(14);
+    internal_static_qorechain_svm_v1_MsgSolanaTransactionResponse_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_qorechain_svm_v1_MsgSolanaTransactionResponse_descriptor,
+        new java.lang.String[] { "Signature", });
     descriptor.resolveAllFeaturesImmutable();
     cosmos.msg.v1.Msg.getDescriptor();
     cosmos_proto.Cosmos.getDescriptor();

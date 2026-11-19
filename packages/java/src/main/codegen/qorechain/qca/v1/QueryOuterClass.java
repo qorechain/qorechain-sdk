@@ -26,6 +26,1430 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
     registerAllExtensions(
         (com.google.protobuf.ExtensionRegistryLite) registry);
   }
+  public interface QueryPoolClassificationRequestOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:qorechain.qca.v1.QueryPoolClassificationRequest)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <pre>
+     * validator is the operator address (qorvaloper...).
+     * </pre>
+     *
+     * <code>string validator = 1 [json_name = "validator"];</code>
+     * @return The validator.
+     */
+    java.lang.String getValidator();
+    /**
+     * <pre>
+     * validator is the operator address (qorvaloper...).
+     * </pre>
+     *
+     * <code>string validator = 1 [json_name = "validator"];</code>
+     * @return The bytes for validator.
+     */
+    com.google.protobuf.ByteString
+        getValidatorBytes();
+  }
+  /**
+   * Protobuf type {@code qorechain.qca.v1.QueryPoolClassificationRequest}
+   */
+  public static final class QueryPoolClassificationRequest extends
+      com.google.protobuf.GeneratedMessage implements
+      // @@protoc_insertion_point(message_implements:qorechain.qca.v1.QueryPoolClassificationRequest)
+      QueryPoolClassificationRequestOrBuilder {
+  private static final long serialVersionUID = 0L;
+    static {
+      com.google.protobuf.RuntimeVersion.validateProtobufGencodeVersion(
+        com.google.protobuf.RuntimeVersion.RuntimeDomain.PUBLIC,
+        /* major= */ 4,
+        /* minor= */ 35,
+        /* patch= */ 1,
+        /* suffix= */ "",
+        "QueryPoolClassificationRequest");
+    }
+    // Use QueryPoolClassificationRequest.newBuilder() to construct.
+    private QueryPoolClassificationRequest(com.google.protobuf.GeneratedMessage.Builder<?> builder) {
+      super(builder);
+    }
+    private QueryPoolClassificationRequest() {
+      validator_ = "";
+    }
+
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return qorechain.qca.v1.QueryOuterClass.internal_static_qorechain_qca_v1_QueryPoolClassificationRequest_descriptor;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Descriptors.Descriptor getDescriptorForType() {
+      return qorechain.qca.v1.QueryOuterClass.internal_static_qorechain_qca_v1_QueryPoolClassificationRequest_descriptor;
+    }
+
+    @java.lang.Override
+    protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return qorechain.qca.v1.QueryOuterClass.internal_static_qorechain_qca_v1_QueryPoolClassificationRequest_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest.class, qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest.Builder.class);
+    }
+
+    public static final int VALIDATOR_FIELD_NUMBER = 1;
+    @SuppressWarnings("serial")
+    private volatile java.lang.Object validator_ = "";
+    /**
+     * <pre>
+     * validator is the operator address (qorvaloper...).
+     * </pre>
+     *
+     * <code>string validator = 1 [json_name = "validator"];</code>
+     * @return The validator.
+     */
+    @java.lang.Override
+    public java.lang.String getValidator() {
+      java.lang.Object ref = validator_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        validator_ = s;
+        return s;
+      }
+    }
+    /**
+     * <pre>
+     * validator is the operator address (qorvaloper...).
+     * </pre>
+     *
+     * <code>string validator = 1 [json_name = "validator"];</code>
+     * @return The bytes for validator.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getValidatorBytes() {
+      java.lang.Object ref = validator_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        validator_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    private byte memoizedIsInitialized = -1;
+    @java.lang.Override
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    @java.lang.Override
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(validator_)) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 1, validator_);
+      }
+      getUnknownFields().writeTo(output);
+    }
+    private int computeSerializedSize_0() {
+      int size = 0;
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(validator_)) {
+        size += com.google.protobuf.GeneratedMessage.computeStringSize(1, validator_);
+      }
+      return size;
+    }
+    @java.lang.Override
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      size += computeSerializedSize_0();
+      size += getUnknownFields().getSerializedSize();
+      memoizedSize = size;
+      return size;
+    }
+
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest)) {
+        return super.equals(obj);
+      }
+      qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest other = (qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest) obj;
+
+      if (!getValidator()
+          .equals(other.getValidator())) return false;
+      if (!getUnknownFields().equals(other.getUnknownFields())) return false;
+      return true;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptor().hashCode();
+      hash = (37 * hash) + VALIDATOR_FIELD_NUMBER;
+      hash = (53 * hash) + getValidator().hashCode();
+      hash = (29 * hash) + getUnknownFields().hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    @java.lang.Override
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    @java.lang.Override
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code qorechain.qca.v1.QueryPoolClassificationRequest}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessage.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:qorechain.qca.v1.QueryPoolClassificationRequest)
+        qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequestOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return qorechain.qca.v1.QueryOuterClass.internal_static_qorechain_qca_v1_QueryPoolClassificationRequest_descriptor;
+      }
+
+      @java.lang.Override
+      protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return qorechain.qca.v1.QueryOuterClass.internal_static_qorechain_qca_v1_QueryPoolClassificationRequest_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest.class, qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest.Builder.class);
+      }
+
+      // Construct using qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest.newBuilder()
+      private Builder() {
+
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+        super(parent);
+
+      }
+      @java.lang.Override
+      public Builder clear() {
+        super.clear();
+        bitField0_ = 0;
+        validator_ = "";
+        return this;
+      }
+
+      @java.lang.Override
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return qorechain.qca.v1.QueryOuterClass.internal_static_qorechain_qca_v1_QueryPoolClassificationRequest_descriptor;
+      }
+
+      @java.lang.Override
+      public qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest getDefaultInstanceForType() {
+        return qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest.getDefaultInstance();
+      }
+
+      @java.lang.Override
+      public qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest build() {
+        qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      @java.lang.Override
+      public qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest buildPartial() {
+        qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest result = new qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest(this);
+        if (bitField0_ != 0) { buildPartial0(result); }
+        onBuilt();
+        return result;
+      }
+
+      private void buildPartial0(qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest result) {
+        int from_bitField0_ = bitField0_;
+        if (((from_bitField0_ & 0x00000001) != 0)) {
+          result.validator_ = validator_;
+        }
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest) {
+          return mergeFrom((qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest other) {
+        if (other == qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest.getDefaultInstance()) return this;
+        if (!other.getValidator().isEmpty()) {
+          validator_ = other.validator_;
+          bitField0_ |= 0x00000001;
+          onChanged();
+        }
+        this.mergeUnknownFields(other.getUnknownFields());
+        onChanged();
+        return this;
+      }
+
+      @java.lang.Override
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        if (extensionRegistry == null) {
+          throw new java.lang.NullPointerException();
+        }
+        try {
+          boolean done = false;
+          while (!done) {
+            int tag = input.readTag();
+            switch (tag) {
+              case 0:
+                done = true;
+                break;
+              case 10: {
+                validator_ = input.readStringRequireUtf8();
+                bitField0_ |= 0x00000001;
+                break;
+              } // case 10
+              default: {
+                if (!super.parseUnknownField(input, extensionRegistry, tag)) {
+                  done = true; // was an endgroup tag
+                }
+                break;
+              } // default:
+            } // switch (tag)
+          } // while (!done)
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.unwrapIOException();
+        } finally {
+          onChanged();
+        } // finally
+        return this;
+      }
+      private int bitField0_;
+
+      private java.lang.Object validator_ = "";
+      /**
+       * <pre>
+       * validator is the operator address (qorvaloper...).
+       * </pre>
+       *
+       * <code>string validator = 1 [json_name = "validator"];</code>
+       * @return The validator.
+       */
+      public java.lang.String getValidator() {
+        java.lang.Object ref = validator_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          validator_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <pre>
+       * validator is the operator address (qorvaloper...).
+       * </pre>
+       *
+       * <code>string validator = 1 [json_name = "validator"];</code>
+       * @return The bytes for validator.
+       */
+      public com.google.protobuf.ByteString
+          getValidatorBytes() {
+        java.lang.Object ref = validator_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          validator_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <pre>
+       * validator is the operator address (qorvaloper...).
+       * </pre>
+       *
+       * <code>string validator = 1 [json_name = "validator"];</code>
+       * @param value The validator to set.
+       * @return This builder for chaining.
+       */
+      public Builder setValidator(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        validator_ = value;
+        bitField0_ |= 0x00000001;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * validator is the operator address (qorvaloper...).
+       * </pre>
+       *
+       * <code>string validator = 1 [json_name = "validator"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearValidator() {
+        validator_ = getDefaultInstance().getValidator();
+        bitField0_ = (bitField0_ & ~0x00000001);
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * validator is the operator address (qorvaloper...).
+       * </pre>
+       *
+       * <code>string validator = 1 [json_name = "validator"];</code>
+       * @param value The bytes for validator to set.
+       * @return This builder for chaining.
+       */
+      public Builder setValidatorBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        validator_ = value;
+        bitField0_ |= 0x00000001;
+        onChanged();
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:qorechain.qca.v1.QueryPoolClassificationRequest)
+    }
+
+    // @@protoc_insertion_point(class_scope:qorechain.qca.v1.QueryPoolClassificationRequest)
+    private static final qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest();
+    }
+
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<QueryPoolClassificationRequest>
+        PARSER = new com.google.protobuf.AbstractParser<QueryPoolClassificationRequest>() {
+      @java.lang.Override
+      public QueryPoolClassificationRequest parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+        Builder builder = newBuilder();
+        try {
+          builder.mergeFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.setUnfinishedMessage(builder.buildPartial());
+        } catch (com.google.protobuf.UninitializedMessageException e) {
+          throw e.asInvalidProtocolBufferException().setUnfinishedMessage(builder.buildPartial());
+        } catch (java.io.IOException e) {
+          throw new com.google.protobuf.InvalidProtocolBufferException(e)
+              .setUnfinishedMessage(builder.buildPartial());
+        }
+        return builder.buildPartial();
+      }
+    };
+
+    public static com.google.protobuf.Parser<QueryPoolClassificationRequest> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<QueryPoolClassificationRequest> getParserForType() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationRequest getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
+  public interface QueryPoolClassificationResponseOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:qorechain.qca.v1.QueryPoolClassificationResponse)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <code>bool found = 1 [json_name = "found"];</code>
+     * @return The found.
+     */
+    boolean getFound();
+
+    /**
+     * <code>string validator = 2 [json_name = "validator"];</code>
+     * @return The validator.
+     */
+    java.lang.String getValidator();
+    /**
+     * <code>string validator = 2 [json_name = "validator"];</code>
+     * @return The bytes for validator.
+     */
+    com.google.protobuf.ByteString
+        getValidatorBytes();
+
+    /**
+     * <pre>
+     * pool is "rpos", "dpos" or "pos".
+     * </pre>
+     *
+     * <code>string pool = 3 [json_name = "pool"];</code>
+     * @return The pool.
+     */
+    java.lang.String getPool();
+    /**
+     * <pre>
+     * pool is "rpos", "dpos" or "pos".
+     * </pre>
+     *
+     * <code>string pool = 3 [json_name = "pool"];</code>
+     * @return The bytes for pool.
+     */
+    com.google.protobuf.ByteString
+        getPoolBytes();
+
+    /**
+     * <pre>
+     * assigned_at is the height the classification was made at.
+     * </pre>
+     *
+     * <code>int64 assigned_at = 4 [json_name = "assignedAt"];</code>
+     * @return The assignedAt.
+     */
+    long getAssignedAt();
+  }
+  /**
+   * Protobuf type {@code qorechain.qca.v1.QueryPoolClassificationResponse}
+   */
+  public static final class QueryPoolClassificationResponse extends
+      com.google.protobuf.GeneratedMessage implements
+      // @@protoc_insertion_point(message_implements:qorechain.qca.v1.QueryPoolClassificationResponse)
+      QueryPoolClassificationResponseOrBuilder {
+  private static final long serialVersionUID = 0L;
+    static {
+      com.google.protobuf.RuntimeVersion.validateProtobufGencodeVersion(
+        com.google.protobuf.RuntimeVersion.RuntimeDomain.PUBLIC,
+        /* major= */ 4,
+        /* minor= */ 35,
+        /* patch= */ 1,
+        /* suffix= */ "",
+        "QueryPoolClassificationResponse");
+    }
+    // Use QueryPoolClassificationResponse.newBuilder() to construct.
+    private QueryPoolClassificationResponse(com.google.protobuf.GeneratedMessage.Builder<?> builder) {
+      super(builder);
+    }
+    private QueryPoolClassificationResponse() {
+      validator_ = "";
+      pool_ = "";
+    }
+
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return qorechain.qca.v1.QueryOuterClass.internal_static_qorechain_qca_v1_QueryPoolClassificationResponse_descriptor;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Descriptors.Descriptor getDescriptorForType() {
+      return qorechain.qca.v1.QueryOuterClass.internal_static_qorechain_qca_v1_QueryPoolClassificationResponse_descriptor;
+    }
+
+    @java.lang.Override
+    protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return qorechain.qca.v1.QueryOuterClass.internal_static_qorechain_qca_v1_QueryPoolClassificationResponse_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse.class, qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse.Builder.class);
+    }
+
+    public static final int FOUND_FIELD_NUMBER = 1;
+    private boolean found_ = false;
+    /**
+     * <code>bool found = 1 [json_name = "found"];</code>
+     * @return The found.
+     */
+    @java.lang.Override
+    public boolean getFound() {
+      return found_;
+    }
+
+    public static final int VALIDATOR_FIELD_NUMBER = 2;
+    @SuppressWarnings("serial")
+    private volatile java.lang.Object validator_ = "";
+    /**
+     * <code>string validator = 2 [json_name = "validator"];</code>
+     * @return The validator.
+     */
+    @java.lang.Override
+    public java.lang.String getValidator() {
+      java.lang.Object ref = validator_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        validator_ = s;
+        return s;
+      }
+    }
+    /**
+     * <code>string validator = 2 [json_name = "validator"];</code>
+     * @return The bytes for validator.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getValidatorBytes() {
+      java.lang.Object ref = validator_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        validator_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    public static final int POOL_FIELD_NUMBER = 3;
+    @SuppressWarnings("serial")
+    private volatile java.lang.Object pool_ = "";
+    /**
+     * <pre>
+     * pool is "rpos", "dpos" or "pos".
+     * </pre>
+     *
+     * <code>string pool = 3 [json_name = "pool"];</code>
+     * @return The pool.
+     */
+    @java.lang.Override
+    public java.lang.String getPool() {
+      java.lang.Object ref = pool_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        pool_ = s;
+        return s;
+      }
+    }
+    /**
+     * <pre>
+     * pool is "rpos", "dpos" or "pos".
+     * </pre>
+     *
+     * <code>string pool = 3 [json_name = "pool"];</code>
+     * @return The bytes for pool.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getPoolBytes() {
+      java.lang.Object ref = pool_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        pool_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    public static final int ASSIGNED_AT_FIELD_NUMBER = 4;
+    private long assignedAt_ = 0L;
+    /**
+     * <pre>
+     * assigned_at is the height the classification was made at.
+     * </pre>
+     *
+     * <code>int64 assigned_at = 4 [json_name = "assignedAt"];</code>
+     * @return The assignedAt.
+     */
+    @java.lang.Override
+    public long getAssignedAt() {
+      return assignedAt_;
+    }
+
+    private byte memoizedIsInitialized = -1;
+    @java.lang.Override
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    @java.lang.Override
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      if (found_ != false) {
+        output.writeBool(1, found_);
+      }
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(validator_)) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 2, validator_);
+      }
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(pool_)) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 3, pool_);
+      }
+      if (assignedAt_ != 0L) {
+        output.writeInt64(4, assignedAt_);
+      }
+      getUnknownFields().writeTo(output);
+    }
+    private int computeSerializedSize_0() {
+      int size = 0;
+      if (found_ != false) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBoolSize(1, found_);
+      }
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(validator_)) {
+        size += com.google.protobuf.GeneratedMessage.computeStringSize(2, validator_);
+      }
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(pool_)) {
+        size += com.google.protobuf.GeneratedMessage.computeStringSize(3, pool_);
+      }
+      if (assignedAt_ != 0L) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeInt64Size(4, assignedAt_);
+      }
+      return size;
+    }
+    @java.lang.Override
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      size += computeSerializedSize_0();
+      size += getUnknownFields().getSerializedSize();
+      memoizedSize = size;
+      return size;
+    }
+
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse)) {
+        return super.equals(obj);
+      }
+      qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse other = (qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse) obj;
+
+      if (getFound()
+          != other.getFound()) return false;
+      if (!getValidator()
+          .equals(other.getValidator())) return false;
+      if (!getPool()
+          .equals(other.getPool())) return false;
+      if (getAssignedAt()
+          != other.getAssignedAt()) return false;
+      if (!getUnknownFields().equals(other.getUnknownFields())) return false;
+      return true;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptor().hashCode();
+      hash = (37 * hash) + FOUND_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getFound());
+      hash = (37 * hash) + VALIDATOR_FIELD_NUMBER;
+      hash = (53 * hash) + getValidator().hashCode();
+      hash = (37 * hash) + POOL_FIELD_NUMBER;
+      hash = (53 * hash) + getPool().hashCode();
+      hash = (37 * hash) + ASSIGNED_AT_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
+          getAssignedAt());
+      hash = (29 * hash) + getUnknownFields().hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    @java.lang.Override
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    @java.lang.Override
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code qorechain.qca.v1.QueryPoolClassificationResponse}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessage.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:qorechain.qca.v1.QueryPoolClassificationResponse)
+        qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponseOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return qorechain.qca.v1.QueryOuterClass.internal_static_qorechain_qca_v1_QueryPoolClassificationResponse_descriptor;
+      }
+
+      @java.lang.Override
+      protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return qorechain.qca.v1.QueryOuterClass.internal_static_qorechain_qca_v1_QueryPoolClassificationResponse_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse.class, qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse.Builder.class);
+      }
+
+      // Construct using qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse.newBuilder()
+      private Builder() {
+
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+        super(parent);
+
+      }
+      @java.lang.Override
+      public Builder clear() {
+        super.clear();
+        bitField0_ = 0;
+        found_ = false;
+        validator_ = "";
+        pool_ = "";
+        assignedAt_ = 0L;
+        return this;
+      }
+
+      @java.lang.Override
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return qorechain.qca.v1.QueryOuterClass.internal_static_qorechain_qca_v1_QueryPoolClassificationResponse_descriptor;
+      }
+
+      @java.lang.Override
+      public qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse getDefaultInstanceForType() {
+        return qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse.getDefaultInstance();
+      }
+
+      @java.lang.Override
+      public qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse build() {
+        qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      @java.lang.Override
+      public qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse buildPartial() {
+        qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse result = new qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse(this);
+        if (bitField0_ != 0) { buildPartial0(result); }
+        onBuilt();
+        return result;
+      }
+
+      private void buildPartial0(qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse result) {
+        int from_bitField0_ = bitField0_;
+        if (((from_bitField0_ & 0x00000001) != 0)) {
+          result.found_ = found_;
+        }
+        if (((from_bitField0_ & 0x00000002) != 0)) {
+          result.validator_ = validator_;
+        }
+        if (((from_bitField0_ & 0x00000004) != 0)) {
+          result.pool_ = pool_;
+        }
+        if (((from_bitField0_ & 0x00000008) != 0)) {
+          result.assignedAt_ = assignedAt_;
+        }
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse) {
+          return mergeFrom((qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse other) {
+        if (other == qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse.getDefaultInstance()) return this;
+        if (other.getFound() != false) {
+          setFound(other.getFound());
+        }
+        if (!other.getValidator().isEmpty()) {
+          validator_ = other.validator_;
+          bitField0_ |= 0x00000002;
+          onChanged();
+        }
+        if (!other.getPool().isEmpty()) {
+          pool_ = other.pool_;
+          bitField0_ |= 0x00000004;
+          onChanged();
+        }
+        if (other.getAssignedAt() != 0L) {
+          setAssignedAt(other.getAssignedAt());
+        }
+        this.mergeUnknownFields(other.getUnknownFields());
+        onChanged();
+        return this;
+      }
+
+      @java.lang.Override
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        if (extensionRegistry == null) {
+          throw new java.lang.NullPointerException();
+        }
+        try {
+          boolean done = false;
+          while (!done) {
+            int tag = input.readTag();
+            switch (tag) {
+              case 0:
+                done = true;
+                break;
+              case 8: {
+                found_ = input.readBool();
+                bitField0_ |= 0x00000001;
+                break;
+              } // case 8
+              case 18: {
+                validator_ = input.readStringRequireUtf8();
+                bitField0_ |= 0x00000002;
+                break;
+              } // case 18
+              case 26: {
+                pool_ = input.readStringRequireUtf8();
+                bitField0_ |= 0x00000004;
+                break;
+              } // case 26
+              case 32: {
+                assignedAt_ = input.readInt64();
+                bitField0_ |= 0x00000008;
+                break;
+              } // case 32
+              default: {
+                if (!super.parseUnknownField(input, extensionRegistry, tag)) {
+                  done = true; // was an endgroup tag
+                }
+                break;
+              } // default:
+            } // switch (tag)
+          } // while (!done)
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.unwrapIOException();
+        } finally {
+          onChanged();
+        } // finally
+        return this;
+      }
+      private int bitField0_;
+
+      private boolean found_ ;
+      /**
+       * <code>bool found = 1 [json_name = "found"];</code>
+       * @return The found.
+       */
+      @java.lang.Override
+      public boolean getFound() {
+        return found_;
+      }
+      /**
+       * <code>bool found = 1 [json_name = "found"];</code>
+       * @param value The found to set.
+       * @return This builder for chaining.
+       */
+      public Builder setFound(boolean value) {
+
+        found_ = value;
+        bitField0_ |= 0x00000001;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>bool found = 1 [json_name = "found"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearFound() {
+        bitField0_ = (bitField0_ & ~0x00000001);
+        found_ = false;
+        onChanged();
+        return this;
+      }
+
+      private java.lang.Object validator_ = "";
+      /**
+       * <code>string validator = 2 [json_name = "validator"];</code>
+       * @return The validator.
+       */
+      public java.lang.String getValidator() {
+        java.lang.Object ref = validator_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          validator_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>string validator = 2 [json_name = "validator"];</code>
+       * @return The bytes for validator.
+       */
+      public com.google.protobuf.ByteString
+          getValidatorBytes() {
+        java.lang.Object ref = validator_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          validator_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>string validator = 2 [json_name = "validator"];</code>
+       * @param value The validator to set.
+       * @return This builder for chaining.
+       */
+      public Builder setValidator(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        validator_ = value;
+        bitField0_ |= 0x00000002;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>string validator = 2 [json_name = "validator"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearValidator() {
+        validator_ = getDefaultInstance().getValidator();
+        bitField0_ = (bitField0_ & ~0x00000002);
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>string validator = 2 [json_name = "validator"];</code>
+       * @param value The bytes for validator to set.
+       * @return This builder for chaining.
+       */
+      public Builder setValidatorBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        validator_ = value;
+        bitField0_ |= 0x00000002;
+        onChanged();
+        return this;
+      }
+
+      private java.lang.Object pool_ = "";
+      /**
+       * <pre>
+       * pool is "rpos", "dpos" or "pos".
+       * </pre>
+       *
+       * <code>string pool = 3 [json_name = "pool"];</code>
+       * @return The pool.
+       */
+      public java.lang.String getPool() {
+        java.lang.Object ref = pool_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          pool_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <pre>
+       * pool is "rpos", "dpos" or "pos".
+       * </pre>
+       *
+       * <code>string pool = 3 [json_name = "pool"];</code>
+       * @return The bytes for pool.
+       */
+      public com.google.protobuf.ByteString
+          getPoolBytes() {
+        java.lang.Object ref = pool_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          pool_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <pre>
+       * pool is "rpos", "dpos" or "pos".
+       * </pre>
+       *
+       * <code>string pool = 3 [json_name = "pool"];</code>
+       * @param value The pool to set.
+       * @return This builder for chaining.
+       */
+      public Builder setPool(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        pool_ = value;
+        bitField0_ |= 0x00000004;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * pool is "rpos", "dpos" or "pos".
+       * </pre>
+       *
+       * <code>string pool = 3 [json_name = "pool"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearPool() {
+        pool_ = getDefaultInstance().getPool();
+        bitField0_ = (bitField0_ & ~0x00000004);
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * pool is "rpos", "dpos" or "pos".
+       * </pre>
+       *
+       * <code>string pool = 3 [json_name = "pool"];</code>
+       * @param value The bytes for pool to set.
+       * @return This builder for chaining.
+       */
+      public Builder setPoolBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        pool_ = value;
+        bitField0_ |= 0x00000004;
+        onChanged();
+        return this;
+      }
+
+      private long assignedAt_ ;
+      /**
+       * <pre>
+       * assigned_at is the height the classification was made at.
+       * </pre>
+       *
+       * <code>int64 assigned_at = 4 [json_name = "assignedAt"];</code>
+       * @return The assignedAt.
+       */
+      @java.lang.Override
+      public long getAssignedAt() {
+        return assignedAt_;
+      }
+      /**
+       * <pre>
+       * assigned_at is the height the classification was made at.
+       * </pre>
+       *
+       * <code>int64 assigned_at = 4 [json_name = "assignedAt"];</code>
+       * @param value The assignedAt to set.
+       * @return This builder for chaining.
+       */
+      public Builder setAssignedAt(long value) {
+
+        assignedAt_ = value;
+        bitField0_ |= 0x00000008;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * assigned_at is the height the classification was made at.
+       * </pre>
+       *
+       * <code>int64 assigned_at = 4 [json_name = "assignedAt"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearAssignedAt() {
+        bitField0_ = (bitField0_ & ~0x00000008);
+        assignedAt_ = 0L;
+        onChanged();
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:qorechain.qca.v1.QueryPoolClassificationResponse)
+    }
+
+    // @@protoc_insertion_point(class_scope:qorechain.qca.v1.QueryPoolClassificationResponse)
+    private static final qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse();
+    }
+
+    public static qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<QueryPoolClassificationResponse>
+        PARSER = new com.google.protobuf.AbstractParser<QueryPoolClassificationResponse>() {
+      @java.lang.Override
+      public QueryPoolClassificationResponse parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+        Builder builder = newBuilder();
+        try {
+          builder.mergeFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.setUnfinishedMessage(builder.buildPartial());
+        } catch (com.google.protobuf.UninitializedMessageException e) {
+          throw e.asInvalidProtocolBufferException().setUnfinishedMessage(builder.buildPartial());
+        } catch (java.io.IOException e) {
+          throw new com.google.protobuf.InvalidProtocolBufferException(e)
+              .setUnfinishedMessage(builder.buildPartial());
+        }
+        return builder.buildPartial();
+      }
+    };
+
+    public static com.google.protobuf.Parser<QueryPoolClassificationResponse> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<QueryPoolClassificationResponse> getParserForType() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public qorechain.qca.v1.QueryOuterClass.QueryPoolClassificationResponse getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
   public interface QueryConfigRequestOrBuilder extends
       // @@protoc_insertion_point(interface_extends:qorechain.qca.v1.QueryConfigRequest)
       com.google.protobuf.MessageOrBuilder {
@@ -3009,6 +4433,16 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
   }
 
   private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_qorechain_qca_v1_QueryPoolClassificationRequest_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_qorechain_qca_v1_QueryPoolClassificationRequest_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_qorechain_qca_v1_QueryPoolClassificationResponse_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_qorechain_qca_v1_QueryPoolClassificationResponse_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
     internal_static_qorechain_qca_v1_QueryConfigRequest_descriptor;
   private static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
@@ -3028,53 +4462,82 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
   static {
     java.lang.String[] descriptorData = {
       "\n\034qorechain/qca/v1/query.proto\022\020qorechai" +
-      "n.qca.v1\"\024\n\022QueryConfigRequest\"\246\007\n\023Query" +
-      "ConfigResponse\0228\n\030use_reputation_weighti" +
-      "ng\030\001 \001(\010R\026useReputationWeighting\0220\n\024min_" +
-      "reputation_score\030\002 \001(\001R\022minReputationSco" +
-      "re\022@\n\034pool_classification_interval\030\003 \001(\004" +
-      "R\032poolClassificationInterval\022(\n\020pool_wei" +
-      "ght_rpos\030\004 \001(\tR\016poolWeightRpos\022(\n\020pool_w" +
-      "eight_dpos\030\005 \001(\tR\016poolWeightDpos\0227\n\030pool" +
-      "_min_delegation_dpos\030\006 \001(\004R\025poolMinDeleg" +
-      "ationDpos\0227\n\030pool_rep_percentile_rpos\030\007 " +
-      "\001(\004R\025poolRepPercentileRpos\022#\n\rbonding_al" +
-      "pha\030\010 \001(\tR\014bondingAlpha\022!\n\014bonding_beta\030" +
-      "\t \001(\tR\013bondingBeta\0228\n\030bonding_phase_mult" +
-      "iplier\030\n \001(\tR\026bondingPhaseMultiplier\022,\n\022" +
-      "slashing_base_rate\030\013 \001(\tR\020slashingBaseRa" +
-      "te\022<\n\032slashing_escalation_factor\030\014 \001(\tR\030" +
-      "slashingEscalationFactor\0220\n\024slashing_max" +
-      "_penalty\030\r \001(\tR\022slashingMaxPenalty\0226\n\027sl" +
-      "ashing_decay_halflife\030\016 \001(\004R\025slashingDec" +
-      "ayHalflife\022!\n\014qdrw_enabled\030\017 \001(\010R\013qdrwEn" +
-      "abled\0222\n\025qdrw_xqore_multiplier\030\020 \001(\tR\023qd" +
-      "rwXqoreMultiplier\0225\n\027qdrw_rep_min_multip" +
-      "lier\030\021 \001(\tR\024qdrwRepMinMultiplier\0225\n\027qdrw" +
-      "_rep_max_multiplier\030\022 \001(\tR\024qdrwRepMaxMul" +
-      "tiplier2^\n\005Query\022U\n\006Config\022$.qorechain.q" +
-      "ca.v1.QueryConfigRequest\032%.qorechain.qca" +
-      ".v1.QueryConfigResponseB1Z/github.com/qo" +
-      "rechain/qorechain-core/x/qca/typesb\006prot" +
-      "o3"
+      "n.qca.v1\032\034google/api/annotations.proto\">" +
+      "\n\036QueryPoolClassificationRequest\022\034\n\tvali" +
+      "dator\030\001 \001(\tR\tvalidator\"\212\001\n\037QueryPoolClas" +
+      "sificationResponse\022\024\n\005found\030\001 \001(\010R\005found" +
+      "\022\034\n\tvalidator\030\002 \001(\tR\tvalidator\022\022\n\004pool\030\003" +
+      " \001(\tR\004pool\022\037\n\013assigned_at\030\004 \001(\003R\nassigne" +
+      "dAt\"\024\n\022QueryConfigRequest\"\246\007\n\023QueryConfi" +
+      "gResponse\0228\n\030use_reputation_weighting\030\001 " +
+      "\001(\010R\026useReputationWeighting\0220\n\024min_reput" +
+      "ation_score\030\002 \001(\001R\022minReputationScore\022@\n" +
+      "\034pool_classification_interval\030\003 \001(\004R\032poo" +
+      "lClassificationInterval\022(\n\020pool_weight_r" +
+      "pos\030\004 \001(\tR\016poolWeightRpos\022(\n\020pool_weight" +
+      "_dpos\030\005 \001(\tR\016poolWeightDpos\0227\n\030pool_min_" +
+      "delegation_dpos\030\006 \001(\004R\025poolMinDelegation" +
+      "Dpos\0227\n\030pool_rep_percentile_rpos\030\007 \001(\004R\025" +
+      "poolRepPercentileRpos\022#\n\rbonding_alpha\030\010" +
+      " \001(\tR\014bondingAlpha\022!\n\014bonding_beta\030\t \001(\t" +
+      "R\013bondingBeta\0228\n\030bonding_phase_multiplie" +
+      "r\030\n \001(\tR\026bondingPhaseMultiplier\022,\n\022slash" +
+      "ing_base_rate\030\013 \001(\tR\020slashingBaseRate\022<\n" +
+      "\032slashing_escalation_factor\030\014 \001(\tR\030slash" +
+      "ingEscalationFactor\0220\n\024slashing_max_pena" +
+      "lty\030\r \001(\tR\022slashingMaxPenalty\0226\n\027slashin" +
+      "g_decay_halflife\030\016 \001(\004R\025slashingDecayHal" +
+      "flife\022!\n\014qdrw_enabled\030\017 \001(\010R\013qdrwEnabled" +
+      "\0222\n\025qdrw_xqore_multiplier\030\020 \001(\tR\023qdrwXqo" +
+      "reMultiplier\0225\n\027qdrw_rep_min_multiplier\030" +
+      "\021 \001(\tR\024qdrwRepMinMultiplier\0225\n\027qdrw_rep_" +
+      "max_multiplier\030\022 \001(\tR\024qdrwRepMaxMultipli" +
+      "er2\206\002\n\005Query\022U\n\006Config\022$.qorechain.qca.v" +
+      "1.QueryConfigRequest\032%.qorechain.qca.v1." +
+      "QueryConfigResponse\022\245\001\n\022PoolClassificati" +
+      "on\0220.qorechain.qca.v1.QueryPoolClassific" +
+      "ationRequest\0321.qorechain.qca.v1.QueryPoo" +
+      "lClassificationResponse\"*\202\323\344\223\002$\022\"/qorech" +
+      "ain/qca/v1/pool/{validator}B1Z/github.co" +
+      "m/qorechain/qorechain-core/x/qca/typesb\006" +
+      "proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
         new com.google.protobuf.Descriptors.FileDescriptor[] {
+          com.google.api.AnnotationsProto.getDescriptor(),
         });
-    internal_static_qorechain_qca_v1_QueryConfigRequest_descriptor =
+    internal_static_qorechain_qca_v1_QueryPoolClassificationRequest_descriptor =
       getDescriptor().getMessageType(0);
+    internal_static_qorechain_qca_v1_QueryPoolClassificationRequest_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_qorechain_qca_v1_QueryPoolClassificationRequest_descriptor,
+        new java.lang.String[] { "Validator", });
+    internal_static_qorechain_qca_v1_QueryPoolClassificationResponse_descriptor =
+      getDescriptor().getMessageType(1);
+    internal_static_qorechain_qca_v1_QueryPoolClassificationResponse_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_qorechain_qca_v1_QueryPoolClassificationResponse_descriptor,
+        new java.lang.String[] { "Found", "Validator", "Pool", "AssignedAt", });
+    internal_static_qorechain_qca_v1_QueryConfigRequest_descriptor =
+      getDescriptor().getMessageType(2);
     internal_static_qorechain_qca_v1_QueryConfigRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_qorechain_qca_v1_QueryConfigRequest_descriptor,
         new java.lang.String[] { });
     internal_static_qorechain_qca_v1_QueryConfigResponse_descriptor =
-      getDescriptor().getMessageType(1);
+      getDescriptor().getMessageType(3);
     internal_static_qorechain_qca_v1_QueryConfigResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_qorechain_qca_v1_QueryConfigResponse_descriptor,
         new java.lang.String[] { "UseReputationWeighting", "MinReputationScore", "PoolClassificationInterval", "PoolWeightRpos", "PoolWeightDpos", "PoolMinDelegationDpos", "PoolRepPercentileRpos", "BondingAlpha", "BondingBeta", "BondingPhaseMultiplier", "SlashingBaseRate", "SlashingEscalationFactor", "SlashingMaxPenalty", "SlashingDecayHalflife", "QdrwEnabled", "QdrwXqoreMultiplier", "QdrwRepMinMultiplier", "QdrwRepMaxMultiplier", });
     descriptor.resolveAllFeaturesImmutable();
+    com.google.api.AnnotationsProto.getDescriptor();
+    com.google.protobuf.ExtensionRegistry registry =
+        com.google.protobuf.ExtensionRegistry.newInstance();
+    registry.add(com.google.api.AnnotationsProto.http);
+    com.google.protobuf.Descriptors.FileDescriptor
+        .internalUpdateFileDescriptor(descriptor, registry);
   }
 
   // @@protoc_insertion_point(outer_class_scope)

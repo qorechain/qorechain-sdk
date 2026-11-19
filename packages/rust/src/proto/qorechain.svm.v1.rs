@@ -144,6 +144,25 @@ pub struct MsgUpdateParams {
 #[derive(Clone, Copy, PartialEq, ::prost::Message)]
 pub struct MsgUpdateParamsResponse {
 }
+/// MsgSolanaTransaction carries one Solana wire-format transaction, exactly the
+/// bytes a Solana client signs and submits (signatures followed by the
+/// message). The relayer signs the Cosmos envelope and pays its gas; it gains
+/// no authority over the transaction, whose every required ed25519 signature
+/// is verified on chain.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MsgSolanaTransaction {
+    #[prost(string, tag="1")]
+    pub relayer: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="2")]
+    pub transaction: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MsgSolanaTransactionResponse {
+    /// signature is the transaction's first signature, base58, as Solana
+    /// clients identify it.
+    #[prost(string, tag="1")]
+    pub signature: ::prost::alloc::string::String,
+}
 #[derive(Clone, Copy, PartialEq, ::prost::Message)]
 pub struct QuerySlotRequest {
 }

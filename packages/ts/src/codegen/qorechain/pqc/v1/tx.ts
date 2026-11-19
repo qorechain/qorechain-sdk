@@ -237,6 +237,113 @@ export interface MsgRemoveKEMKey {
 export interface MsgRemoveKEMKeyResponse {
 }
 
+/**
+ * MsgOpenSVMWindow authorises Solana-format transactions signed by one
+ * ed25519 key for the sender's account, bounded like the EVM window by
+ * blocks, transaction count and total outflow (value plus fees, in uqor),
+ * optionally narrowed to listed programs. Opening replaces any existing SVM
+ * window of the sender.
+ */
+export interface MsgOpenSVMWindow {
+  sender: string;
+  /**
+   * svm_pubkey is the 32-byte ed25519 public key (a Solana keypair's
+   * address) whose signatures the window admits for the sender's account.
+   */
+  svmPubkey: Uint8Array;
+  /**
+   * blocks is how long the window stays open, counted from the block that
+   * opens it. Bounded by the module's maximum.
+   */
+  blocks: string;
+  /** max_txs is how many Solana transactions the window admits. */
+  maxTxs: string;
+  /**
+   * max_value is the total outflow the window admits, in uqor, native QOR
+   * only (lamports): from svm-window-gross-outflow the larger of the gross
+   * lamports leaving the accounts the admitted transactions name (less what
+   * returns to the account) and the loader / controlled-account rule (the
+   * account's native decrease plus what the accounts it controls send or
+   * hand to others), fees included. Token amounts are NOT counted: with an
+   * empty allowed_programs the key may transfer and burn the account's
+   * tokens; lasting grants (delegates, token account owner or close
+   * authority, mint or freeze authority) need allowed_programs to name the
+   * token program.
+   */
+  maxValue: string;
+  /**
+   * allowed_programs, when non-empty, narrows the window to transactions
+   * whose every instruction calls one of these programs (base58 ids).
+   */
+  allowedPrograms: string[];
+  /**
+   * svm_key_proof is the 64-byte ed25519 signature (RFC 8032, pure Ed25519,
+   * no prehash, no context), by the svm_pubkey key, over the sign bytes
+   * below, encoded as UTF-8 (all characters are ASCII). The sign bytes name
+   * the key's window-proof nonce N: how many windows have been opened with a
+   * proof for this svm_pubkey so far (by any account). Query it with
+   * Query/SVMWindowKeyProof (REST GET
+   * /qorechain/pqc/v1/svm_window_key_proof/{svm_pubkey}?sender=...), which
+   * also returns the exact sign bytes for a sender. A proof opens exactly one
+   * window: the next open of the same key needs N+1.
+   *
+   * N = 0 (the key's first window; unchanged from the first v3.2.9 text):
+   *   "qorechain-svm-window-key-v1|" + chain_id + "|" + sender + "|" + base58(svm_pubkey)
+   * N > 0:
+   *   "qorechain-svm-window-key-v1|" + chain_id + "|" + sender + "|" + base58(svm_pubkey) + "|" + decimal(N)
+   *
+   * That is: the literal prefix "qorechain-svm-window-key-v1", then the
+   * chain id exactly as in the transaction (e.g. "qorechain-diana"), the
+   * sender exactly as in the sender field (bech32, lower case), svm_pubkey in
+   * Bitcoin-alphabet base58 (as Solana prints addresses) and, for N > 0 only,
+   * N in decimal ASCII with no sign and no leading zeros (1, 2, ...,
+   * 18446744073709551615), each separated by one "|" (0x7c), with no spaces,
+   * no length prefix and no trailing newline. It proves that the account
+   * opening the window holds the Solana key it binds. Required from
+   * pqc-svm-window-key-proof (v3.2.9); a Solana public key is public, so
+   * without it any account could bind someone else's key. A proof over the
+   * wrong N is refused with the expected nonce in the error. Test vectors
+   * (N = 0, 1 and 18446744073709551615): handoff SVM-E2E.md "svm_key_proof
+   * test vector", TestSVMWindowKeyProofVector and
+   * TestSVMWindowKeyProofVectorNonces.
+   */
+  svmKeyProof: Uint8Array;
+  /**
+   * on_behalf_max_txs is how many MsgExecuteProgram the window admits that
+   * the account did not send itself (an authz grant of MsgExecuteProgram,
+   * exercised by a person or a contract), counting MsgCreateAccount,
+   * MsgDeployProgram and relayed MsgExecuteProgram sent on its behalf too. Zero (the default) admits none:
+   * such a grant is refused. This budget is separate from max_txs, which
+   * only the authorised ed25519 key spends (v3.2.9,
+   * svm-execute-on-behalf-window).
+   * Field 7 is svm_key_proof (fix/v329-test-native, announced to the SDK);
+   * the on-behalf budget takes 8 and 9.
+   */
+  onBehalfMaxTxs: string;
+  /**
+   * on_behalf_max_value is the total outflow, in uqor, those executions may
+   * cause (gross lamports leaving the accounts they touch, the lamports of a
+   * nested MsgCreateAccount, the rent of a nested MsgDeployProgram, and the
+   * SVM flat fee each nested execute or deploy makes the account pay),
+   * separate from max_value. It must be at least on_behalf_max_txs times the
+   * flat fee; zero refuses every on-behalf execution.
+   * Nullable, so a window opened without an on-behalf budget encodes exactly
+   * as before this field existed (the field is omitted).
+   */
+  onBehalfMaxValue: string;
+}
+
+export interface MsgOpenSVMWindowResponse {
+  expiryHeight: string;
+}
+
+export interface MsgCloseSVMWindow {
+  sender: string;
+}
+
+export interface MsgCloseSVMWindowResponse {
+}
+
 function createBaseMsgRegisterPQCKey(): MsgRegisterPQCKey {
   return { sender: "", dilithiumPubkey: new Uint8Array(0), ecdsaPubkey: new Uint8Array(0), keyType: "" };
 }
@@ -2216,6 +2323,397 @@ export const MsgRemoveKEMKeyResponse: MessageFns<MsgRemoveKEMKeyResponse> = {
   },
 };
 
+function createBaseMsgOpenSVMWindow(): MsgOpenSVMWindow {
+  return {
+    sender: "",
+    svmPubkey: new Uint8Array(0),
+    blocks: "0",
+    maxTxs: "0",
+    maxValue: "",
+    allowedPrograms: [],
+    svmKeyProof: new Uint8Array(0),
+    onBehalfMaxTxs: "0",
+    onBehalfMaxValue: "",
+  };
+}
+
+export const MsgOpenSVMWindow: MessageFns<MsgOpenSVMWindow> = {
+  encode(message: MsgOpenSVMWindow, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.sender !== "") {
+      writer.uint32(10).string(message.sender);
+    }
+    if (message.svmPubkey.length !== 0) {
+      writer.uint32(18).bytes(message.svmPubkey);
+    }
+    if (message.blocks !== "0") {
+      writer.uint32(24).uint64(message.blocks);
+    }
+    if (message.maxTxs !== "0") {
+      writer.uint32(32).uint64(message.maxTxs);
+    }
+    if (message.maxValue !== "") {
+      writer.uint32(42).string(message.maxValue);
+    }
+    for (const v of message.allowedPrograms) {
+      writer.uint32(50).string(v!);
+    }
+    if (message.svmKeyProof.length !== 0) {
+      writer.uint32(58).bytes(message.svmKeyProof);
+    }
+    if (message.onBehalfMaxTxs !== "0") {
+      writer.uint32(64).uint64(message.onBehalfMaxTxs);
+    }
+    if (message.onBehalfMaxValue !== "") {
+      writer.uint32(74).string(message.onBehalfMaxValue);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MsgOpenSVMWindow {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgOpenSVMWindow();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.sender = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.svmPubkey = reader.bytes();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.blocks = reader.uint64().toString();
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.maxTxs = reader.uint64().toString();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.maxValue = reader.string();
+          continue;
+        }
+        case 6: {
+          if (tag !== 50) {
+            break;
+          }
+
+          message.allowedPrograms.push(reader.string());
+          continue;
+        }
+        case 7: {
+          if (tag !== 58) {
+            break;
+          }
+
+          message.svmKeyProof = reader.bytes();
+          continue;
+        }
+        case 8: {
+          if (tag !== 64) {
+            break;
+          }
+
+          message.onBehalfMaxTxs = reader.uint64().toString();
+          continue;
+        }
+        case 9: {
+          if (tag !== 74) {
+            break;
+          }
+
+          message.onBehalfMaxValue = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): MsgOpenSVMWindow {
+    return {
+      sender: isSet(object.sender) ? globalThis.String(object.sender) : "",
+      svmPubkey: isSet(object.svmPubkey)
+        ? bytesFromBase64(object.svmPubkey)
+        : isSet(object.svm_pubkey)
+        ? bytesFromBase64(object.svm_pubkey)
+        : new Uint8Array(0),
+      blocks: isSet(object.blocks) ? globalThis.String(object.blocks) : "0",
+      maxTxs: isSet(object.maxTxs)
+        ? globalThis.String(object.maxTxs)
+        : isSet(object.max_txs)
+        ? globalThis.String(object.max_txs)
+        : "0",
+      maxValue: isSet(object.maxValue)
+        ? globalThis.String(object.maxValue)
+        : isSet(object.max_value)
+        ? globalThis.String(object.max_value)
+        : "",
+      allowedPrograms: globalThis.Array.isArray(object?.allowedPrograms)
+        ? object.allowedPrograms.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.allowed_programs)
+        ? object.allowed_programs.map((e: any) => globalThis.String(e))
+        : [],
+      svmKeyProof: isSet(object.svmKeyProof)
+        ? bytesFromBase64(object.svmKeyProof)
+        : isSet(object.svm_key_proof)
+        ? bytesFromBase64(object.svm_key_proof)
+        : new Uint8Array(0),
+      onBehalfMaxTxs: isSet(object.onBehalfMaxTxs)
+        ? globalThis.String(object.onBehalfMaxTxs)
+        : isSet(object.on_behalf_max_txs)
+        ? globalThis.String(object.on_behalf_max_txs)
+        : "0",
+      onBehalfMaxValue: isSet(object.onBehalfMaxValue)
+        ? globalThis.String(object.onBehalfMaxValue)
+        : isSet(object.on_behalf_max_value)
+        ? globalThis.String(object.on_behalf_max_value)
+        : "",
+    };
+  },
+
+  toJSON(message: MsgOpenSVMWindow): unknown {
+    const obj: any = {};
+    if (message.sender !== "") {
+      obj.sender = message.sender;
+    }
+    if (message.svmPubkey.length !== 0) {
+      obj.svmPubkey = base64FromBytes(message.svmPubkey);
+    }
+    if (message.blocks !== "0") {
+      obj.blocks = message.blocks;
+    }
+    if (message.maxTxs !== "0") {
+      obj.maxTxs = message.maxTxs;
+    }
+    if (message.maxValue !== "") {
+      obj.maxValue = message.maxValue;
+    }
+    if (message.allowedPrograms?.length) {
+      obj.allowedPrograms = message.allowedPrograms;
+    }
+    if (message.svmKeyProof.length !== 0) {
+      obj.svmKeyProof = base64FromBytes(message.svmKeyProof);
+    }
+    if (message.onBehalfMaxTxs !== "0") {
+      obj.onBehalfMaxTxs = message.onBehalfMaxTxs;
+    }
+    if (message.onBehalfMaxValue !== "") {
+      obj.onBehalfMaxValue = message.onBehalfMaxValue;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<MsgOpenSVMWindow>): MsgOpenSVMWindow {
+    return MsgOpenSVMWindow.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<MsgOpenSVMWindow>): MsgOpenSVMWindow {
+    const message = createBaseMsgOpenSVMWindow();
+    message.sender = object.sender ?? "";
+    message.svmPubkey = object.svmPubkey ?? new Uint8Array(0);
+    message.blocks = object.blocks ?? "0";
+    message.maxTxs = object.maxTxs ?? "0";
+    message.maxValue = object.maxValue ?? "";
+    message.allowedPrograms = object.allowedPrograms?.map((e) => e) || [];
+    message.svmKeyProof = object.svmKeyProof ?? new Uint8Array(0);
+    message.onBehalfMaxTxs = object.onBehalfMaxTxs ?? "0";
+    message.onBehalfMaxValue = object.onBehalfMaxValue ?? "";
+    return message;
+  },
+};
+
+function createBaseMsgOpenSVMWindowResponse(): MsgOpenSVMWindowResponse {
+  return { expiryHeight: "0" };
+}
+
+export const MsgOpenSVMWindowResponse: MessageFns<MsgOpenSVMWindowResponse> = {
+  encode(message: MsgOpenSVMWindowResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.expiryHeight !== "0") {
+      writer.uint32(8).uint64(message.expiryHeight);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MsgOpenSVMWindowResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgOpenSVMWindowResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.expiryHeight = reader.uint64().toString();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): MsgOpenSVMWindowResponse {
+    return {
+      expiryHeight: isSet(object.expiryHeight)
+        ? globalThis.String(object.expiryHeight)
+        : isSet(object.expiry_height)
+        ? globalThis.String(object.expiry_height)
+        : "0",
+    };
+  },
+
+  toJSON(message: MsgOpenSVMWindowResponse): unknown {
+    const obj: any = {};
+    if (message.expiryHeight !== "0") {
+      obj.expiryHeight = message.expiryHeight;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<MsgOpenSVMWindowResponse>): MsgOpenSVMWindowResponse {
+    return MsgOpenSVMWindowResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<MsgOpenSVMWindowResponse>): MsgOpenSVMWindowResponse {
+    const message = createBaseMsgOpenSVMWindowResponse();
+    message.expiryHeight = object.expiryHeight ?? "0";
+    return message;
+  },
+};
+
+function createBaseMsgCloseSVMWindow(): MsgCloseSVMWindow {
+  return { sender: "" };
+}
+
+export const MsgCloseSVMWindow: MessageFns<MsgCloseSVMWindow> = {
+  encode(message: MsgCloseSVMWindow, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.sender !== "") {
+      writer.uint32(10).string(message.sender);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MsgCloseSVMWindow {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgCloseSVMWindow();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.sender = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): MsgCloseSVMWindow {
+    return { sender: isSet(object.sender) ? globalThis.String(object.sender) : "" };
+  },
+
+  toJSON(message: MsgCloseSVMWindow): unknown {
+    const obj: any = {};
+    if (message.sender !== "") {
+      obj.sender = message.sender;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<MsgCloseSVMWindow>): MsgCloseSVMWindow {
+    return MsgCloseSVMWindow.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<MsgCloseSVMWindow>): MsgCloseSVMWindow {
+    const message = createBaseMsgCloseSVMWindow();
+    message.sender = object.sender ?? "";
+    return message;
+  },
+};
+
+function createBaseMsgCloseSVMWindowResponse(): MsgCloseSVMWindowResponse {
+  return {};
+}
+
+export const MsgCloseSVMWindowResponse: MessageFns<MsgCloseSVMWindowResponse> = {
+  encode(_: MsgCloseSVMWindowResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MsgCloseSVMWindowResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgCloseSVMWindowResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): MsgCloseSVMWindowResponse {
+    return {};
+  },
+
+  toJSON(_: MsgCloseSVMWindowResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<MsgCloseSVMWindowResponse>): MsgCloseSVMWindowResponse {
+    return MsgCloseSVMWindowResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<MsgCloseSVMWindowResponse>): MsgCloseSVMWindowResponse {
+    const message = createBaseMsgCloseSVMWindowResponse();
+    return message;
+  },
+};
+
 /** Msg defines the PQC module's transaction service. */
 export type MsgDefinition = typeof MsgDefinition;
 export const MsgDefinition = {
@@ -2359,6 +2857,31 @@ export const MsgDefinition = {
       requestType: MsgRemoveKEMKey as typeof MsgRemoveKEMKey,
       requestStream: false,
       responseType: MsgRemoveKEMKeyResponse as typeof MsgRemoveKEMKeyResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * OpenSVMWindow authorises one ed25519 (Solana) key to sign Solana-format
+     * transactions for the sender's account, for a bounded number of blocks,
+     * transactions and total outflow, optionally only towards listed programs.
+     * It is the SVM counterpart of OpenEVMWindow and, like it, is a Cosmos-lane
+     * message: opening a window needs the account's post-quantum signature
+     * (v3.2.9, svm-pqc-authorisation-window).
+     */
+    openSVMWindow: {
+      name: "OpenSVMWindow",
+      requestType: MsgOpenSVMWindow as typeof MsgOpenSVMWindow,
+      requestStream: false,
+      responseType: MsgOpenSVMWindowResponse as typeof MsgOpenSVMWindowResponse,
+      responseStream: false,
+      options: {},
+    },
+    /** CloseSVMWindow revokes the sender's SVM window immediately (v3.2.9). */
+    closeSVMWindow: {
+      name: "CloseSVMWindow",
+      requestType: MsgCloseSVMWindow as typeof MsgCloseSVMWindow,
+      requestStream: false,
+      responseType: MsgCloseSVMWindowResponse as typeof MsgCloseSVMWindowResponse,
       responseStream: false,
       options: {},
     },

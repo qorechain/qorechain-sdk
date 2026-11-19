@@ -319,3 +319,15 @@ class QuerySubmitterBondResponse(_message.Message):
     unbond_after: int
     pending: int
     def __init__(self, amount: _Optional[int] = ..., last_submit_time: _Optional[int] = ..., unbond_after: _Optional[int] = ..., pending: _Optional[int] = ...) -> None: ...
+
+class QuerySuggestProfileRequest(_message.Message):
+    __slots__ = ("use_case",)
+    USE_CASE_FIELD_NUMBER: _ClassVar[int]
+    use_case: str
+    def __init__(self, use_case: _Optional[str] = ...) -> None: ...
+
+class QuerySuggestProfileResponse(_message.Message):
+    __slots__ = ("profile",)
+    PROFILE_FIELD_NUMBER: _ClassVar[int]
+    profile: str
+    def __init__(self, profile: _Optional[str] = ...) -> None: ...

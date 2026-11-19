@@ -6,6 +6,24 @@
 
 /* eslint-disable */
 import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
+import {
+  QueryQCBAssetsRequest,
+  QueryQCBAssetsResponse,
+  QueryQCBDepositRequest,
+  QueryQCBDepositResponse,
+  QueryQCBEthLightClientRequest,
+  QueryQCBEthLightClientResponse,
+  QueryQCBParamsRequest,
+  QueryQCBParamsResponse,
+  QueryQCBPendingChangesRequest,
+  QueryQCBPendingChangesResponse,
+  QueryQCBRoutesRequest,
+  QueryQCBRoutesResponse,
+  QueryQCBWithdrawalRequest,
+  QueryQCBWithdrawalResponse,
+  QueryQCBWithdrawalsRequest,
+  QueryQCBWithdrawalsResponse,
+} from "./qcb";
 
 export const protobufPackage = "qorechain.bridge.v1";
 
@@ -35,6 +53,11 @@ export interface BridgeValidatorView {
   reputation: string;
   active: boolean;
   registeredAt: string;
+  /**
+   * pqc_pubkey is the validator's registered ML-DSA-87 key (2592 bytes), so a
+   * watchtower can check attestations without pinned keys (QCB, v3.2.9).
+   */
+  pqcPubkey: Uint8Array;
 }
 
 export interface BridgeOperationView {
@@ -471,7 +494,14 @@ export const ChainConfigView: MessageFns<ChainConfigView> = {
 };
 
 function createBaseBridgeValidatorView(): BridgeValidatorView {
-  return { address: "", supportedChains: [], reputation: "", active: false, registeredAt: "0" };
+  return {
+    address: "",
+    supportedChains: [],
+    reputation: "",
+    active: false,
+    registeredAt: "0",
+    pqcPubkey: new Uint8Array(0),
+  };
 }
 
 export const BridgeValidatorView: MessageFns<BridgeValidatorView> = {
@@ -490,6 +520,9 @@ export const BridgeValidatorView: MessageFns<BridgeValidatorView> = {
     }
     if (message.registeredAt !== "0") {
       writer.uint32(40).int64(message.registeredAt);
+    }
+    if (message.pqcPubkey.length !== 0) {
+      writer.uint32(50).bytes(message.pqcPubkey);
     }
     return writer;
   },
@@ -541,6 +574,14 @@ export const BridgeValidatorView: MessageFns<BridgeValidatorView> = {
           message.registeredAt = reader.int64().toString();
           continue;
         }
+        case 6: {
+          if (tag !== 50) {
+            break;
+          }
+
+          message.pqcPubkey = reader.bytes();
+          continue;
+        }
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -565,6 +606,11 @@ export const BridgeValidatorView: MessageFns<BridgeValidatorView> = {
         : isSet(object.registered_at)
         ? globalThis.String(object.registered_at)
         : "0",
+      pqcPubkey: isSet(object.pqcPubkey)
+        ? bytesFromBase64(object.pqcPubkey)
+        : isSet(object.pqc_pubkey)
+        ? bytesFromBase64(object.pqc_pubkey)
+        : new Uint8Array(0),
     };
   },
 
@@ -585,6 +631,9 @@ export const BridgeValidatorView: MessageFns<BridgeValidatorView> = {
     if (message.registeredAt !== "0") {
       obj.registeredAt = message.registeredAt;
     }
+    if (message.pqcPubkey.length !== 0) {
+      obj.pqcPubkey = base64FromBytes(message.pqcPubkey);
+    }
     return obj;
   },
 
@@ -598,6 +647,7 @@ export const BridgeValidatorView: MessageFns<BridgeValidatorView> = {
     message.reputation = object.reputation ?? "";
     message.active = object.active ?? false;
     message.registeredAt = object.registeredAt ?? "0";
+    message.pqcPubkey = object.pqcPubkey ?? new Uint8Array(0);
     return message;
   },
 };
@@ -1977,8 +2027,481 @@ export const QueryDefinition = {
         },
       },
     },
+    /** QCB v3.2.9. */
+    qCBParams: {
+      name: "QCBParams",
+      requestType: QueryQCBParamsRequest as typeof QueryQCBParamsRequest,
+      requestStream: false,
+      responseType: QueryQCBParamsResponse as typeof QueryQCBParamsResponse,
+      responseStream: false,
+      options: {
+        _unknownFields: {
+          578365826: [
+            new Uint8Array([
+              33,
+              18,
+              31,
+              47,
+              113,
+              111,
+              114,
+              101,
+              99,
+              104,
+              97,
+              105,
+              110,
+              47,
+              98,
+              114,
+              105,
+              100,
+              103,
+              101,
+              47,
+              118,
+              49,
+              47,
+              113,
+              99,
+              98,
+              47,
+              112,
+              97,
+              114,
+              97,
+              109,
+              115,
+            ]) as Uint8Array,
+          ],
+        },
+      },
+    },
+    qCBRoutes: {
+      name: "QCBRoutes",
+      requestType: QueryQCBRoutesRequest as typeof QueryQCBRoutesRequest,
+      requestStream: false,
+      responseType: QueryQCBRoutesResponse as typeof QueryQCBRoutesResponse,
+      responseStream: false,
+      options: {
+        _unknownFields: {
+          578365826: [
+            new Uint8Array([
+              33,
+              18,
+              31,
+              47,
+              113,
+              111,
+              114,
+              101,
+              99,
+              104,
+              97,
+              105,
+              110,
+              47,
+              98,
+              114,
+              105,
+              100,
+              103,
+              101,
+              47,
+              118,
+              49,
+              47,
+              113,
+              99,
+              98,
+              47,
+              114,
+              111,
+              117,
+              116,
+              101,
+              115,
+            ]) as Uint8Array,
+          ],
+        },
+      },
+    },
+    qCBAssets: {
+      name: "QCBAssets",
+      requestType: QueryQCBAssetsRequest as typeof QueryQCBAssetsRequest,
+      requestStream: false,
+      responseType: QueryQCBAssetsResponse as typeof QueryQCBAssetsResponse,
+      responseStream: false,
+      options: {
+        _unknownFields: {
+          578365826: [
+            new Uint8Array([
+              41,
+              18,
+              39,
+              47,
+              113,
+              111,
+              114,
+              101,
+              99,
+              104,
+              97,
+              105,
+              110,
+              47,
+              98,
+              114,
+              105,
+              100,
+              103,
+              101,
+              47,
+              118,
+              49,
+              47,
+              113,
+              99,
+              98,
+              47,
+              97,
+              115,
+              115,
+              101,
+              116,
+              115,
+              47,
+              123,
+              114,
+              111,
+              117,
+              116,
+              101,
+              125,
+            ]) as Uint8Array,
+          ],
+        },
+      },
+    },
+    qCBDeposit: {
+      name: "QCBDeposit",
+      requestType: QueryQCBDepositRequest as typeof QueryQCBDepositRequest,
+      requestStream: false,
+      responseType: QueryQCBDepositResponse as typeof QueryQCBDepositResponse,
+      responseStream: false,
+      options: {
+        _unknownFields: {
+          578365826: [
+            new Uint8Array([
+              39,
+              18,
+              37,
+              47,
+              113,
+              111,
+              114,
+              101,
+              99,
+              104,
+              97,
+              105,
+              110,
+              47,
+              98,
+              114,
+              105,
+              100,
+              103,
+              101,
+              47,
+              118,
+              49,
+              47,
+              113,
+              99,
+              98,
+              47,
+              100,
+              101,
+              112,
+              111,
+              115,
+              105,
+              116,
+              47,
+              123,
+              105,
+              100,
+              125,
+            ]) as Uint8Array,
+          ],
+        },
+      },
+    },
+    qCBWithdrawal: {
+      name: "QCBWithdrawal",
+      requestType: QueryQCBWithdrawalRequest as typeof QueryQCBWithdrawalRequest,
+      requestStream: false,
+      responseType: QueryQCBWithdrawalResponse as typeof QueryQCBWithdrawalResponse,
+      responseStream: false,
+      options: {
+        _unknownFields: {
+          578365826: [
+            new Uint8Array([
+              42,
+              18,
+              40,
+              47,
+              113,
+              111,
+              114,
+              101,
+              99,
+              104,
+              97,
+              105,
+              110,
+              47,
+              98,
+              114,
+              105,
+              100,
+              103,
+              101,
+              47,
+              118,
+              49,
+              47,
+              113,
+              99,
+              98,
+              47,
+              119,
+              105,
+              116,
+              104,
+              100,
+              114,
+              97,
+              119,
+              97,
+              108,
+              47,
+              123,
+              105,
+              100,
+              125,
+            ]) as Uint8Array,
+          ],
+        },
+      },
+    },
+    qCBWithdrawals: {
+      name: "QCBWithdrawals",
+      requestType: QueryQCBWithdrawalsRequest as typeof QueryQCBWithdrawalsRequest,
+      requestStream: false,
+      responseType: QueryQCBWithdrawalsResponse as typeof QueryQCBWithdrawalsResponse,
+      responseStream: false,
+      options: {
+        _unknownFields: {
+          578365826: [
+            new Uint8Array([
+              46,
+              18,
+              44,
+              47,
+              113,
+              111,
+              114,
+              101,
+              99,
+              104,
+              97,
+              105,
+              110,
+              47,
+              98,
+              114,
+              105,
+              100,
+              103,
+              101,
+              47,
+              118,
+              49,
+              47,
+              113,
+              99,
+              98,
+              47,
+              119,
+              105,
+              116,
+              104,
+              100,
+              114,
+              97,
+              119,
+              97,
+              108,
+              115,
+              47,
+              123,
+              114,
+              111,
+              117,
+              116,
+              101,
+              125,
+            ]) as Uint8Array,
+          ],
+        },
+      },
+    },
+    qCBEthLightClient: {
+      name: "QCBEthLightClient",
+      requestType: QueryQCBEthLightClientRequest as typeof QueryQCBEthLightClientRequest,
+      requestStream: false,
+      responseType: QueryQCBEthLightClientResponse as typeof QueryQCBEthLightClientResponse,
+      responseStream: false,
+      options: {
+        _unknownFields: {
+          578365826: [
+            new Uint8Array([
+              43,
+              18,
+              41,
+              47,
+              113,
+              111,
+              114,
+              101,
+              99,
+              104,
+              97,
+              105,
+              110,
+              47,
+              98,
+              114,
+              105,
+              100,
+              103,
+              101,
+              47,
+              118,
+              49,
+              47,
+              113,
+              99,
+              98,
+              47,
+              101,
+              116,
+              104,
+              95,
+              108,
+              105,
+              103,
+              104,
+              116,
+              95,
+              99,
+              108,
+              105,
+              101,
+              110,
+              116,
+            ]) as Uint8Array,
+          ],
+        },
+      },
+    },
+    qCBPendingChanges: {
+      name: "QCBPendingChanges",
+      requestType: QueryQCBPendingChangesRequest as typeof QueryQCBPendingChangesRequest,
+      requestStream: false,
+      responseType: QueryQCBPendingChangesResponse as typeof QueryQCBPendingChangesResponse,
+      responseStream: false,
+      options: {
+        _unknownFields: {
+          578365826: [
+            new Uint8Array([
+              42,
+              18,
+              40,
+              47,
+              113,
+              111,
+              114,
+              101,
+              99,
+              104,
+              97,
+              105,
+              110,
+              47,
+              98,
+              114,
+              105,
+              100,
+              103,
+              101,
+              47,
+              118,
+              49,
+              47,
+              113,
+              99,
+              98,
+              47,
+              112,
+              101,
+              110,
+              100,
+              105,
+              110,
+              103,
+              95,
+              99,
+              104,
+              97,
+              110,
+              103,
+              101,
+              115,
+            ]) as Uint8Array,
+          ],
+        },
+      },
+    },
   },
 } as const;
+
+function bytesFromBase64(b64: string): Uint8Array {
+  if ((globalThis as any).Buffer) {
+    return Uint8Array.from((globalThis as any).Buffer.from(b64, "base64"));
+  } else {
+    const bin = globalThis.atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; ++i) {
+      arr[i] = bin.charCodeAt(i);
+    }
+    return arr;
+  }
+}
+
+function base64FromBytes(arr: Uint8Array): string {
+  if ((globalThis as any).Buffer) {
+    return (globalThis as any).Buffer.from(arr).toString("base64");
+  } else {
+    const bin: string[] = [];
+    arr.forEach((byte) => {
+      bin.push(globalThis.String.fromCharCode(byte));
+    });
+    return globalThis.btoa(bin.join(""));
+  }
+}
 
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 

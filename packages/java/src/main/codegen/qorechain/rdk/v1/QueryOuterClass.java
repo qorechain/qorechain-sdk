@@ -23070,6 +23070,1044 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
 
   }
 
+  public interface QuerySuggestProfileRequestOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:qorechain.rdk.v1.QuerySuggestProfileRequest)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <code>string use_case = 1 [json_name = "useCase"];</code>
+     * @return The useCase.
+     */
+    java.lang.String getUseCase();
+    /**
+     * <code>string use_case = 1 [json_name = "useCase"];</code>
+     * @return The bytes for useCase.
+     */
+    com.google.protobuf.ByteString
+        getUseCaseBytes();
+  }
+  /**
+   * Protobuf type {@code qorechain.rdk.v1.QuerySuggestProfileRequest}
+   */
+  public static final class QuerySuggestProfileRequest extends
+      com.google.protobuf.GeneratedMessage implements
+      // @@protoc_insertion_point(message_implements:qorechain.rdk.v1.QuerySuggestProfileRequest)
+      QuerySuggestProfileRequestOrBuilder {
+  private static final long serialVersionUID = 0L;
+    static {
+      com.google.protobuf.RuntimeVersion.validateProtobufGencodeVersion(
+        com.google.protobuf.RuntimeVersion.RuntimeDomain.PUBLIC,
+        /* major= */ 4,
+        /* minor= */ 35,
+        /* patch= */ 1,
+        /* suffix= */ "",
+        "QuerySuggestProfileRequest");
+    }
+    // Use QuerySuggestProfileRequest.newBuilder() to construct.
+    private QuerySuggestProfileRequest(com.google.protobuf.GeneratedMessage.Builder<?> builder) {
+      super(builder);
+    }
+    private QuerySuggestProfileRequest() {
+      useCase_ = "";
+    }
+
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return qorechain.rdk.v1.QueryOuterClass.internal_static_qorechain_rdk_v1_QuerySuggestProfileRequest_descriptor;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Descriptors.Descriptor getDescriptorForType() {
+      return qorechain.rdk.v1.QueryOuterClass.internal_static_qorechain_rdk_v1_QuerySuggestProfileRequest_descriptor;
+    }
+
+    @java.lang.Override
+    protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return qorechain.rdk.v1.QueryOuterClass.internal_static_qorechain_rdk_v1_QuerySuggestProfileRequest_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest.class, qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest.Builder.class);
+    }
+
+    public static final int USE_CASE_FIELD_NUMBER = 1;
+    @SuppressWarnings("serial")
+    private volatile java.lang.Object useCase_ = "";
+    /**
+     * <code>string use_case = 1 [json_name = "useCase"];</code>
+     * @return The useCase.
+     */
+    @java.lang.Override
+    public java.lang.String getUseCase() {
+      java.lang.Object ref = useCase_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        useCase_ = s;
+        return s;
+      }
+    }
+    /**
+     * <code>string use_case = 1 [json_name = "useCase"];</code>
+     * @return The bytes for useCase.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getUseCaseBytes() {
+      java.lang.Object ref = useCase_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        useCase_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    private byte memoizedIsInitialized = -1;
+    @java.lang.Override
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    @java.lang.Override
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(useCase_)) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 1, useCase_);
+      }
+      getUnknownFields().writeTo(output);
+    }
+    private int computeSerializedSize_0() {
+      int size = 0;
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(useCase_)) {
+        size += com.google.protobuf.GeneratedMessage.computeStringSize(1, useCase_);
+      }
+      return size;
+    }
+    @java.lang.Override
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      size += computeSerializedSize_0();
+      size += getUnknownFields().getSerializedSize();
+      memoizedSize = size;
+      return size;
+    }
+
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest)) {
+        return super.equals(obj);
+      }
+      qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest other = (qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest) obj;
+
+      if (!getUseCase()
+          .equals(other.getUseCase())) return false;
+      if (!getUnknownFields().equals(other.getUnknownFields())) return false;
+      return true;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptor().hashCode();
+      hash = (37 * hash) + USE_CASE_FIELD_NUMBER;
+      hash = (53 * hash) + getUseCase().hashCode();
+      hash = (29 * hash) + getUnknownFields().hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    @java.lang.Override
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    @java.lang.Override
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code qorechain.rdk.v1.QuerySuggestProfileRequest}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessage.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:qorechain.rdk.v1.QuerySuggestProfileRequest)
+        qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequestOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return qorechain.rdk.v1.QueryOuterClass.internal_static_qorechain_rdk_v1_QuerySuggestProfileRequest_descriptor;
+      }
+
+      @java.lang.Override
+      protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return qorechain.rdk.v1.QueryOuterClass.internal_static_qorechain_rdk_v1_QuerySuggestProfileRequest_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest.class, qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest.Builder.class);
+      }
+
+      // Construct using qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest.newBuilder()
+      private Builder() {
+
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+        super(parent);
+
+      }
+      @java.lang.Override
+      public Builder clear() {
+        super.clear();
+        bitField0_ = 0;
+        useCase_ = "";
+        return this;
+      }
+
+      @java.lang.Override
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return qorechain.rdk.v1.QueryOuterClass.internal_static_qorechain_rdk_v1_QuerySuggestProfileRequest_descriptor;
+      }
+
+      @java.lang.Override
+      public qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest getDefaultInstanceForType() {
+        return qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest.getDefaultInstance();
+      }
+
+      @java.lang.Override
+      public qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest build() {
+        qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      @java.lang.Override
+      public qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest buildPartial() {
+        qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest result = new qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest(this);
+        if (bitField0_ != 0) { buildPartial0(result); }
+        onBuilt();
+        return result;
+      }
+
+      private void buildPartial0(qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest result) {
+        int from_bitField0_ = bitField0_;
+        if (((from_bitField0_ & 0x00000001) != 0)) {
+          result.useCase_ = useCase_;
+        }
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest) {
+          return mergeFrom((qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest other) {
+        if (other == qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest.getDefaultInstance()) return this;
+        if (!other.getUseCase().isEmpty()) {
+          useCase_ = other.useCase_;
+          bitField0_ |= 0x00000001;
+          onChanged();
+        }
+        this.mergeUnknownFields(other.getUnknownFields());
+        onChanged();
+        return this;
+      }
+
+      @java.lang.Override
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        if (extensionRegistry == null) {
+          throw new java.lang.NullPointerException();
+        }
+        try {
+          boolean done = false;
+          while (!done) {
+            int tag = input.readTag();
+            switch (tag) {
+              case 0:
+                done = true;
+                break;
+              case 10: {
+                useCase_ = input.readStringRequireUtf8();
+                bitField0_ |= 0x00000001;
+                break;
+              } // case 10
+              default: {
+                if (!super.parseUnknownField(input, extensionRegistry, tag)) {
+                  done = true; // was an endgroup tag
+                }
+                break;
+              } // default:
+            } // switch (tag)
+          } // while (!done)
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.unwrapIOException();
+        } finally {
+          onChanged();
+        } // finally
+        return this;
+      }
+      private int bitField0_;
+
+      private java.lang.Object useCase_ = "";
+      /**
+       * <code>string use_case = 1 [json_name = "useCase"];</code>
+       * @return The useCase.
+       */
+      public java.lang.String getUseCase() {
+        java.lang.Object ref = useCase_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          useCase_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>string use_case = 1 [json_name = "useCase"];</code>
+       * @return The bytes for useCase.
+       */
+      public com.google.protobuf.ByteString
+          getUseCaseBytes() {
+        java.lang.Object ref = useCase_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          useCase_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>string use_case = 1 [json_name = "useCase"];</code>
+       * @param value The useCase to set.
+       * @return This builder for chaining.
+       */
+      public Builder setUseCase(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        useCase_ = value;
+        bitField0_ |= 0x00000001;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>string use_case = 1 [json_name = "useCase"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearUseCase() {
+        useCase_ = getDefaultInstance().getUseCase();
+        bitField0_ = (bitField0_ & ~0x00000001);
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>string use_case = 1 [json_name = "useCase"];</code>
+       * @param value The bytes for useCase to set.
+       * @return This builder for chaining.
+       */
+      public Builder setUseCaseBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        useCase_ = value;
+        bitField0_ |= 0x00000001;
+        onChanged();
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:qorechain.rdk.v1.QuerySuggestProfileRequest)
+    }
+
+    // @@protoc_insertion_point(class_scope:qorechain.rdk.v1.QuerySuggestProfileRequest)
+    private static final qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest();
+    }
+
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<QuerySuggestProfileRequest>
+        PARSER = new com.google.protobuf.AbstractParser<QuerySuggestProfileRequest>() {
+      @java.lang.Override
+      public QuerySuggestProfileRequest parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+        Builder builder = newBuilder();
+        try {
+          builder.mergeFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.setUnfinishedMessage(builder.buildPartial());
+        } catch (com.google.protobuf.UninitializedMessageException e) {
+          throw e.asInvalidProtocolBufferException().setUnfinishedMessage(builder.buildPartial());
+        } catch (java.io.IOException e) {
+          throw new com.google.protobuf.InvalidProtocolBufferException(e)
+              .setUnfinishedMessage(builder.buildPartial());
+        }
+        return builder.buildPartial();
+      }
+    };
+
+    public static com.google.protobuf.Parser<QuerySuggestProfileRequest> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<QuerySuggestProfileRequest> getParserForType() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileRequest getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
+  public interface QuerySuggestProfileResponseOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:qorechain.rdk.v1.QuerySuggestProfileResponse)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <code>string profile = 1 [json_name = "profile"];</code>
+     * @return The profile.
+     */
+    java.lang.String getProfile();
+    /**
+     * <code>string profile = 1 [json_name = "profile"];</code>
+     * @return The bytes for profile.
+     */
+    com.google.protobuf.ByteString
+        getProfileBytes();
+  }
+  /**
+   * Protobuf type {@code qorechain.rdk.v1.QuerySuggestProfileResponse}
+   */
+  public static final class QuerySuggestProfileResponse extends
+      com.google.protobuf.GeneratedMessage implements
+      // @@protoc_insertion_point(message_implements:qorechain.rdk.v1.QuerySuggestProfileResponse)
+      QuerySuggestProfileResponseOrBuilder {
+  private static final long serialVersionUID = 0L;
+    static {
+      com.google.protobuf.RuntimeVersion.validateProtobufGencodeVersion(
+        com.google.protobuf.RuntimeVersion.RuntimeDomain.PUBLIC,
+        /* major= */ 4,
+        /* minor= */ 35,
+        /* patch= */ 1,
+        /* suffix= */ "",
+        "QuerySuggestProfileResponse");
+    }
+    // Use QuerySuggestProfileResponse.newBuilder() to construct.
+    private QuerySuggestProfileResponse(com.google.protobuf.GeneratedMessage.Builder<?> builder) {
+      super(builder);
+    }
+    private QuerySuggestProfileResponse() {
+      profile_ = "";
+    }
+
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return qorechain.rdk.v1.QueryOuterClass.internal_static_qorechain_rdk_v1_QuerySuggestProfileResponse_descriptor;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Descriptors.Descriptor getDescriptorForType() {
+      return qorechain.rdk.v1.QueryOuterClass.internal_static_qorechain_rdk_v1_QuerySuggestProfileResponse_descriptor;
+    }
+
+    @java.lang.Override
+    protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return qorechain.rdk.v1.QueryOuterClass.internal_static_qorechain_rdk_v1_QuerySuggestProfileResponse_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse.class, qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse.Builder.class);
+    }
+
+    public static final int PROFILE_FIELD_NUMBER = 1;
+    @SuppressWarnings("serial")
+    private volatile java.lang.Object profile_ = "";
+    /**
+     * <code>string profile = 1 [json_name = "profile"];</code>
+     * @return The profile.
+     */
+    @java.lang.Override
+    public java.lang.String getProfile() {
+      java.lang.Object ref = profile_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        profile_ = s;
+        return s;
+      }
+    }
+    /**
+     * <code>string profile = 1 [json_name = "profile"];</code>
+     * @return The bytes for profile.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getProfileBytes() {
+      java.lang.Object ref = profile_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        profile_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    private byte memoizedIsInitialized = -1;
+    @java.lang.Override
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    @java.lang.Override
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(profile_)) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 1, profile_);
+      }
+      getUnknownFields().writeTo(output);
+    }
+    private int computeSerializedSize_0() {
+      int size = 0;
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(profile_)) {
+        size += com.google.protobuf.GeneratedMessage.computeStringSize(1, profile_);
+      }
+      return size;
+    }
+    @java.lang.Override
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      size += computeSerializedSize_0();
+      size += getUnknownFields().getSerializedSize();
+      memoizedSize = size;
+      return size;
+    }
+
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse)) {
+        return super.equals(obj);
+      }
+      qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse other = (qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse) obj;
+
+      if (!getProfile()
+          .equals(other.getProfile())) return false;
+      if (!getUnknownFields().equals(other.getUnknownFields())) return false;
+      return true;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptor().hashCode();
+      hash = (37 * hash) + PROFILE_FIELD_NUMBER;
+      hash = (53 * hash) + getProfile().hashCode();
+      hash = (29 * hash) + getUnknownFields().hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    @java.lang.Override
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    @java.lang.Override
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code qorechain.rdk.v1.QuerySuggestProfileResponse}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessage.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:qorechain.rdk.v1.QuerySuggestProfileResponse)
+        qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponseOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return qorechain.rdk.v1.QueryOuterClass.internal_static_qorechain_rdk_v1_QuerySuggestProfileResponse_descriptor;
+      }
+
+      @java.lang.Override
+      protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return qorechain.rdk.v1.QueryOuterClass.internal_static_qorechain_rdk_v1_QuerySuggestProfileResponse_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse.class, qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse.Builder.class);
+      }
+
+      // Construct using qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse.newBuilder()
+      private Builder() {
+
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+        super(parent);
+
+      }
+      @java.lang.Override
+      public Builder clear() {
+        super.clear();
+        bitField0_ = 0;
+        profile_ = "";
+        return this;
+      }
+
+      @java.lang.Override
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return qorechain.rdk.v1.QueryOuterClass.internal_static_qorechain_rdk_v1_QuerySuggestProfileResponse_descriptor;
+      }
+
+      @java.lang.Override
+      public qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse getDefaultInstanceForType() {
+        return qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse.getDefaultInstance();
+      }
+
+      @java.lang.Override
+      public qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse build() {
+        qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      @java.lang.Override
+      public qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse buildPartial() {
+        qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse result = new qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse(this);
+        if (bitField0_ != 0) { buildPartial0(result); }
+        onBuilt();
+        return result;
+      }
+
+      private void buildPartial0(qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse result) {
+        int from_bitField0_ = bitField0_;
+        if (((from_bitField0_ & 0x00000001) != 0)) {
+          result.profile_ = profile_;
+        }
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse) {
+          return mergeFrom((qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse other) {
+        if (other == qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse.getDefaultInstance()) return this;
+        if (!other.getProfile().isEmpty()) {
+          profile_ = other.profile_;
+          bitField0_ |= 0x00000001;
+          onChanged();
+        }
+        this.mergeUnknownFields(other.getUnknownFields());
+        onChanged();
+        return this;
+      }
+
+      @java.lang.Override
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        if (extensionRegistry == null) {
+          throw new java.lang.NullPointerException();
+        }
+        try {
+          boolean done = false;
+          while (!done) {
+            int tag = input.readTag();
+            switch (tag) {
+              case 0:
+                done = true;
+                break;
+              case 10: {
+                profile_ = input.readStringRequireUtf8();
+                bitField0_ |= 0x00000001;
+                break;
+              } // case 10
+              default: {
+                if (!super.parseUnknownField(input, extensionRegistry, tag)) {
+                  done = true; // was an endgroup tag
+                }
+                break;
+              } // default:
+            } // switch (tag)
+          } // while (!done)
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.unwrapIOException();
+        } finally {
+          onChanged();
+        } // finally
+        return this;
+      }
+      private int bitField0_;
+
+      private java.lang.Object profile_ = "";
+      /**
+       * <code>string profile = 1 [json_name = "profile"];</code>
+       * @return The profile.
+       */
+      public java.lang.String getProfile() {
+        java.lang.Object ref = profile_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          profile_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>string profile = 1 [json_name = "profile"];</code>
+       * @return The bytes for profile.
+       */
+      public com.google.protobuf.ByteString
+          getProfileBytes() {
+        java.lang.Object ref = profile_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          profile_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>string profile = 1 [json_name = "profile"];</code>
+       * @param value The profile to set.
+       * @return This builder for chaining.
+       */
+      public Builder setProfile(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        profile_ = value;
+        bitField0_ |= 0x00000001;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>string profile = 1 [json_name = "profile"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearProfile() {
+        profile_ = getDefaultInstance().getProfile();
+        bitField0_ = (bitField0_ & ~0x00000001);
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>string profile = 1 [json_name = "profile"];</code>
+       * @param value The bytes for profile to set.
+       * @return This builder for chaining.
+       */
+      public Builder setProfileBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        profile_ = value;
+        bitField0_ |= 0x00000001;
+        onChanged();
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:qorechain.rdk.v1.QuerySuggestProfileResponse)
+    }
+
+    // @@protoc_insertion_point(class_scope:qorechain.rdk.v1.QuerySuggestProfileResponse)
+    private static final qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse();
+    }
+
+    public static qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<QuerySuggestProfileResponse>
+        PARSER = new com.google.protobuf.AbstractParser<QuerySuggestProfileResponse>() {
+      @java.lang.Override
+      public QuerySuggestProfileResponse parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+        Builder builder = newBuilder();
+        try {
+          builder.mergeFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.setUnfinishedMessage(builder.buildPartial());
+        } catch (com.google.protobuf.UninitializedMessageException e) {
+          throw e.asInvalidProtocolBufferException().setUnfinishedMessage(builder.buildPartial());
+        } catch (java.io.IOException e) {
+          throw new com.google.protobuf.InvalidProtocolBufferException(e)
+              .setUnfinishedMessage(builder.buildPartial());
+        }
+        return builder.buildPartial();
+      }
+    };
+
+    public static com.google.protobuf.Parser<QuerySuggestProfileResponse> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<QuerySuggestProfileResponse> getParserForType() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public qorechain.rdk.v1.QueryOuterClass.QuerySuggestProfileResponse getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
   private static final com.google.protobuf.Descriptors.Descriptor
     internal_static_qorechain_rdk_v1_ParamsView_descriptor;
   private static final 
@@ -23200,6 +24238,16 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
   private static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_qorechain_rdk_v1_QuerySubmitterBondResponse_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_qorechain_rdk_v1_QuerySuggestProfileRequest_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_qorechain_rdk_v1_QuerySuggestProfileRequest_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_qorechain_rdk_v1_QuerySuggestProfileResponse_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_qorechain_rdk_v1_QuerySuggestProfileResponse_fieldAccessorTable;
 
   public static com.google.protobuf.Descriptors.FileDescriptor
       getDescriptor() {
@@ -23322,42 +24370,49 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       "ount\030\001 \001(\004R\006amount\022(\n\020last_submit_time\030\002" +
       " \001(\003R\016lastSubmitTime\022!\n\014unbond_after\030\003 \001" +
       "(\003R\013unbondAfter\022\030\n\007pending\030\004 \001(\004R\007pendin" +
-      "g2\225\013\n\005Query\022w\n\006Params\022$.qorechain.rdk.v1" +
-      ".QueryParamsRequest\032%.qorechain.rdk.v1.Q" +
-      "ueryParamsResponse\" \202\323\344\223\002\032\022\030/qorechain/r" +
-      "dk/v1/params\022\203\001\n\006Rollup\022$.qorechain.rdk." +
-      "v1.QueryRollupRequest\032%.qorechain.rdk.v1" +
-      ".QueryRollupResponse\",\202\323\344\223\002&\022$/qorechain" +
-      "/rdk/v1/rollup/{rollup_id}\022{\n\007Rollups\022%." +
-      "qorechain.rdk.v1.QueryRollupsRequest\032&.q" +
-      "orechain.rdk.v1.QueryRollupsResponse\"!\202\323" +
-      "\344\223\002\033\022\031/qorechain/rdk/v1/rollups\022\215\001\n\005Batc" +
-      "h\022#.qorechain.rdk.v1.QueryBatchRequest\032$" +
-      ".qorechain.rdk.v1.QueryBatchResponse\"9\202\323" +
-      "\344\223\0023\0221/qorechain/rdk/v1/batch/{rollup_id" +
-      "}/{batch_index}\022\230\001\n\013LatestBatch\022).qorech" +
-      "ain.rdk.v1.QueryLatestBatchRequest\032*.qor" +
-      "echain.rdk.v1.QueryLatestBatchResponse\"2" +
-      "\202\323\344\223\002,\022*/qorechain/rdk/v1/latest_batch/{" +
-      "rollup_id}\022\207\001\n\007Batches\022%.qorechain.rdk.v" +
-      "1.QueryBatchesRequest\032&.qorechain.rdk.v1" +
-      ".QueryBatchesResponse\"-\202\323\344\223\002\'\022%/qorechai" +
-      "n/rdk/v1/batches/{rollup_id}\022\210\001\n\004Blob\022\"." +
-      "qorechain.rdk.v1.QueryBlobRequest\032#.qore" +
-      "chain.rdk.v1.QueryBlobResponse\"7\202\323\344\223\0021\022/" +
-      "/qorechain/rdk/v1/blob/{rollup_id}/{blob" +
-      "_index}\022\237\001\n\nPostedData\022(.qorechain.rdk.v" +
-      "1.QueryPostedDataRequest\032).qorechain.rdk" +
-      ".v1.QueryPostedDataResponse\"<\202\323\344\223\0026\0224/qo" +
-      "rechain/rdk/v1/posted_data/{rollup_id}/{" +
-      "sequence}\022\177\n\005Inbox\022#.qorechain.rdk.v1.Qu" +
-      "eryInboxRequest\032$.qorechain.rdk.v1.Query" +
-      "InboxResponse\"+\202\323\344\223\002%\022#/qorechain/rdk/v1" +
-      "/inbox/{rollup_id}\022\254\001\n\rSubmitterBond\022+.q" +
-      "orechain.rdk.v1.QuerySubmitterBondReques" +
-      "t\032,.qorechain.rdk.v1.QuerySubmitterBondR" +
-      "esponse\"@\202\323\344\223\002:\0228/qorechain/rdk/v1/submi" +
-      "tter_bond/{rollup_id}/{submitter}B1Z/git" +
+      "g\"7\n\032QuerySuggestProfileRequest\022\031\n\010use_c" +
+      "ase\030\001 \001(\tR\007useCase\"7\n\033QuerySuggestProfil" +
+      "eResponse\022\030\n\007profile\030\001 \001(\tR\007profile2\273\014\n\005" +
+      "Query\022w\n\006Params\022$.qorechain.rdk.v1.Query" +
+      "ParamsRequest\032%.qorechain.rdk.v1.QueryPa" +
+      "ramsResponse\" \202\323\344\223\002\032\022\030/qorechain/rdk/v1/" +
+      "params\022\203\001\n\006Rollup\022$.qorechain.rdk.v1.Que" +
+      "ryRollupRequest\032%.qorechain.rdk.v1.Query" +
+      "RollupResponse\",\202\323\344\223\002&\022$/qorechain/rdk/v" +
+      "1/rollup/{rollup_id}\022{\n\007Rollups\022%.qorech" +
+      "ain.rdk.v1.QueryRollupsRequest\032&.qorecha" +
+      "in.rdk.v1.QueryRollupsResponse\"!\202\323\344\223\002\033\022\031" +
+      "/qorechain/rdk/v1/rollups\022\215\001\n\005Batch\022#.qo" +
+      "rechain.rdk.v1.QueryBatchRequest\032$.qorec" +
+      "hain.rdk.v1.QueryBatchResponse\"9\202\323\344\223\0023\0221" +
+      "/qorechain/rdk/v1/batch/{rollup_id}/{bat" +
+      "ch_index}\022\230\001\n\013LatestBatch\022).qorechain.rd" +
+      "k.v1.QueryLatestBatchRequest\032*.qorechain" +
+      ".rdk.v1.QueryLatestBatchResponse\"2\202\323\344\223\002," +
+      "\022*/qorechain/rdk/v1/latest_batch/{rollup" +
+      "_id}\022\207\001\n\007Batches\022%.qorechain.rdk.v1.Quer" +
+      "yBatchesRequest\032&.qorechain.rdk.v1.Query" +
+      "BatchesResponse\"-\202\323\344\223\002\'\022%/qorechain/rdk/" +
+      "v1/batches/{rollup_id}\022\210\001\n\004Blob\022\".qorech" +
+      "ain.rdk.v1.QueryBlobRequest\032#.qorechain." +
+      "rdk.v1.QueryBlobResponse\"7\202\323\344\223\0021\022//qorec" +
+      "hain/rdk/v1/blob/{rollup_id}/{blob_index" +
+      "}\022\237\001\n\nPostedData\022(.qorechain.rdk.v1.Quer" +
+      "yPostedDataRequest\032).qorechain.rdk.v1.Qu" +
+      "eryPostedDataResponse\"<\202\323\344\223\0026\0224/qorechai" +
+      "n/rdk/v1/posted_data/{rollup_id}/{sequen" +
+      "ce}\022\177\n\005Inbox\022#.qorechain.rdk.v1.QueryInb" +
+      "oxRequest\032$.qorechain.rdk.v1.QueryInboxR" +
+      "esponse\"+\202\323\344\223\002%\022#/qorechain/rdk/v1/inbox" +
+      "/{rollup_id}\022\254\001\n\rSubmitterBond\022+.qorecha" +
+      "in.rdk.v1.QuerySubmitterBondRequest\032,.qo" +
+      "rechain.rdk.v1.QuerySubmitterBondRespons" +
+      "e\"@\202\323\344\223\002:\0228/qorechain/rdk/v1/submitter_b" +
+      "ond/{rollup_id}/{submitter}\022\243\001\n\016SuggestP" +
+      "rofile\022,.qorechain.rdk.v1.QuerySuggestPr" +
+      "ofileRequest\032-.qorechain.rdk.v1.QuerySug" +
+      "gestProfileResponse\"4\202\323\344\223\002.\022,/qorechain/" +
+      "rdk/v1/suggest_profile/{use_case}B1Z/git" +
       "hub.com/qorechain/qorechain-core/x/rdk/t" +
       "ypesb\006proto3"
     };
@@ -23522,6 +24577,18 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_qorechain_rdk_v1_QuerySubmitterBondResponse_descriptor,
         new java.lang.String[] { "Amount", "LastSubmitTime", "UnbondAfter", "Pending", });
+    internal_static_qorechain_rdk_v1_QuerySuggestProfileRequest_descriptor =
+      getDescriptor().getMessageType(26);
+    internal_static_qorechain_rdk_v1_QuerySuggestProfileRequest_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_qorechain_rdk_v1_QuerySuggestProfileRequest_descriptor,
+        new java.lang.String[] { "UseCase", });
+    internal_static_qorechain_rdk_v1_QuerySuggestProfileResponse_descriptor =
+      getDescriptor().getMessageType(27);
+    internal_static_qorechain_rdk_v1_QuerySuggestProfileResponse_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_qorechain_rdk_v1_QuerySuggestProfileResponse_descriptor,
+        new java.lang.String[] { "Profile", });
     descriptor.resolveAllFeaturesImmutable();
     com.google.api.AnnotationsProto.getDescriptor();
     com.google.protobuf.ExtensionRegistry registry =

@@ -324,6 +324,113 @@ pub struct QueryEvmWindowResponse {
     pub native_only: bool,
     #[prost(string, repeated, tag="13")]
     pub allowed_targets: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// validators, staking_validators and ibc_receivers report the rest of the
+    /// window's scope, as opened (QSR-2026-0826): the contracts whose signature
+    /// check counts for the account, the validators its stake may be delegated
+    /// or redelegated to through the window (empty refuses both), and the IBC
+    /// destinations "<source channel>/<receiver>" native QOR may be sent to
+    /// with the ICS-20 precompile (empty refuses it).
+    #[prost(string, repeated, tag="14")]
+    pub validators: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, repeated, tag="15")]
+    pub staking_validators: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, repeated, tag="16")]
+    pub ibc_receivers: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct QuerySvmWindowRequest {
+    #[prost(string, tag="1")]
+    pub address: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct QuerySvmWindowByKeyRequest {
+    /// svm_pubkey is the Solana key, base58.
+    #[prost(string, tag="1")]
+    pub svm_pubkey: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct QuerySvmWindowResponse {
+    /// found reports whether a window is stored. A stored window may still be
+    /// exhausted or expired; check live.
+    #[prost(bool, tag="1")]
+    pub found: bool,
+    /// address is the account the window acts for.
+    #[prost(string, tag="2")]
+    pub address: ::prost::alloc::string::String,
+    /// svm_pubkey is the Solana key the window binds, base58.
+    #[prost(string, tag="3")]
+    pub svm_pubkey: ::prost::alloc::string::String,
+    /// live reports whether the window admits at least one more transaction of
+    /// zero value at the current height (and, from svm-window-key-usable-each-use,
+    /// whether the account still holds a usable post-quantum key).
+    #[prost(bool, tag="4")]
+    pub live: bool,
+    #[prost(uint64, tag="5")]
+    pub opened_height: u64,
+    #[prost(uint64, tag="6")]
+    pub expiry_height: u64,
+    #[prost(uint64, tag="7")]
+    pub max_txs: u64,
+    #[prost(uint64, tag="8")]
+    pub used_txs: u64,
+    #[prost(string, tag="9")]
+    pub max_value: ::prost::alloc::string::String,
+    #[prost(string, tag="10")]
+    pub used_value: ::prost::alloc::string::String,
+    #[prost(uint64, tag="11")]
+    pub remaining_blocks: u64,
+    #[prost(uint64, tag="12")]
+    pub remaining_txs: u64,
+    #[prost(string, tag="13")]
+    pub remaining_value: ::prost::alloc::string::String,
+    /// allowed_programs is the window's scope, as opened (empty admits any).
+    #[prost(string, repeated, tag="14")]
+    pub allowed_programs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// key_proven reports that the window was opened with svm_key_proof, the
+    /// Solana key's own signature (pqc-svm-window-key-proof).
+    #[prost(bool, tag="15")]
+    pub key_proven: bool,
+    /// key_proof_required reports whether this chain requires the proof to open
+    /// a window now.
+    #[prost(bool, tag="16")]
+    pub key_proof_required: bool,
+    /// key_usable reports whether the account still holds a usable post-quantum
+    /// key, which the window needs on every use from
+    /// svm-window-key-usable-each-use.
+    #[prost(bool, tag="17")]
+    pub key_usable: bool,
+    /// key_proof_nonce is the nonce the NEXT svm_key_proof for svm_pubkey must
+    /// sign (MsgOpenSVMWindow; set when found).
+    #[prost(uint64, tag="18")]
+    pub key_proof_nonce: u64,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct QuerySvmWindowKeyProofRequest {
+    /// svm_pubkey is the Solana key, base58.
+    #[prost(string, tag="1")]
+    pub svm_pubkey: ::prost::alloc::string::String,
+    /// sender, optional: the account that will open the window (bech32); with
+    /// it the response carries the exact sign bytes.
+    #[prost(string, tag="2")]
+    pub sender: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct QuerySvmWindowKeyProofResponse {
+    /// svm_pubkey is the key, base58 (canonical).
+    #[prost(string, tag="1")]
+    pub svm_pubkey: ::prost::alloc::string::String,
+    /// nonce is the window-proof nonce the next svm_key_proof signs.
+    #[prost(uint64, tag="2")]
+    pub nonce: u64,
+    /// key_proof_required reports whether this chain requires the proof now.
+    #[prost(bool, tag="3")]
+    pub key_proof_required: bool,
+    /// sign_bytes is the exact UTF-8 text to sign (empty without sender).
+    #[prost(string, tag="4")]
+    pub sign_bytes: ::prost::alloc::string::String,
+    /// chain_id is the chain id the sign bytes name.
+    #[prost(string, tag="5")]
+    pub chain_id: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct QueryAccountRequest {
@@ -678,5 +785,107 @@ pub struct MsgRemoveKemKey {
 }
 #[derive(Clone, Copy, PartialEq, ::prost::Message)]
 pub struct MsgRemoveKemKeyResponse {
+}
+/// MsgOpenSVMWindow authorises Solana-format transactions signed by one
+/// ed25519 key for the sender's account, bounded like the EVM window by
+/// blocks, transaction count and total outflow (value plus fees, in uqor),
+/// optionally narrowed to listed programs. Opening replaces any existing SVM
+/// window of the sender.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MsgOpenSvmWindow {
+    #[prost(string, tag="1")]
+    pub sender: ::prost::alloc::string::String,
+    /// svm_pubkey is the 32-byte ed25519 public key (a Solana keypair's
+    /// address) whose signatures the window admits for the sender's account.
+    #[prost(bytes="vec", tag="2")]
+    pub svm_pubkey: ::prost::alloc::vec::Vec<u8>,
+    /// blocks is how long the window stays open, counted from the block that
+    /// opens it. Bounded by the module's maximum.
+    #[prost(uint64, tag="3")]
+    pub blocks: u64,
+    /// max_txs is how many Solana transactions the window admits.
+    #[prost(uint64, tag="4")]
+    pub max_txs: u64,
+    /// max_value is the total outflow the window admits, in uqor, native QOR
+    /// only (lamports): from svm-window-gross-outflow the larger of the gross
+    /// lamports leaving the accounts the admitted transactions name (less what
+    /// returns to the account) and the loader / controlled-account rule (the
+    /// account's native decrease plus what the accounts it controls send or
+    /// hand to others), fees included. Token amounts are NOT counted: with an
+    /// empty allowed_programs the key may transfer and burn the account's
+    /// tokens; lasting grants (delegates, token account owner or close
+    /// authority, mint or freeze authority) need allowed_programs to name the
+    /// token program.
+    #[prost(string, tag="5")]
+    pub max_value: ::prost::alloc::string::String,
+    /// allowed_programs, when non-empty, narrows the window to transactions
+    /// whose every instruction calls one of these programs (base58 ids).
+    #[prost(string, repeated, tag="6")]
+    pub allowed_programs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// svm_key_proof is the 64-byte ed25519 signature (RFC 8032, pure Ed25519,
+    /// no prehash, no context), by the svm_pubkey key, over the sign bytes
+    /// below, encoded as UTF-8 (all characters are ASCII). The sign bytes name
+    /// the key's window-proof nonce N: how many windows have been opened with a
+    /// proof for this svm_pubkey so far (by any account). Query it with
+    /// Query/SVMWindowKeyProof (REST GET
+    /// /qorechain/pqc/v1/svm_window_key_proof/{svm_pubkey}?sender=...), which
+    /// also returns the exact sign bytes for a sender. A proof opens exactly one
+    /// window: the next open of the same key needs N+1.
+    ///
+    /// N = 0 (the key's first window; unchanged from the first v3.2.9 text):
+    ///    "qorechain-svm-window-key-v1|" + chain_id + "|" + sender + "|" + base58(svm_pubkey)
+    /// N > 0:
+    ///    "qorechain-svm-window-key-v1|" + chain_id + "|" + sender + "|" + base58(svm_pubkey) + "|" + decimal(N)
+    ///
+    /// That is: the literal prefix "qorechain-svm-window-key-v1", then the
+    /// chain id exactly as in the transaction (e.g. "qorechain-diana"), the
+    /// sender exactly as in the sender field (bech32, lower case), svm_pubkey in
+    /// Bitcoin-alphabet base58 (as Solana prints addresses) and, for N > 0 only,
+    /// N in decimal ASCII with no sign and no leading zeros (1, 2, ...,
+    /// 18446744073709551615), each separated by one "|" (0x7c), with no spaces,
+    /// no length prefix and no trailing newline. It proves that the account
+    /// opening the window holds the Solana key it binds. Required from
+    /// pqc-svm-window-key-proof (v3.2.9); a Solana public key is public, so
+    /// without it any account could bind someone else's key. A proof over the
+    /// wrong N is refused with the expected nonce in the error. Test vectors
+    /// (N = 0, 1 and 18446744073709551615): handoff SVM-E2E.md "svm_key_proof
+    /// test vector", TestSVMWindowKeyProofVector and
+    /// TestSVMWindowKeyProofVectorNonces.
+    #[prost(bytes="vec", tag="7")]
+    pub svm_key_proof: ::prost::alloc::vec::Vec<u8>,
+    /// on_behalf_max_txs is how many MsgExecuteProgram the window admits that
+    /// the account did not send itself (an authz grant of MsgExecuteProgram,
+    /// exercised by a person or a contract), counting MsgCreateAccount,
+    /// MsgDeployProgram and relayed MsgExecuteProgram sent on its behalf too. Zero (the default) admits none:
+    /// such a grant is refused. This budget is separate from max_txs, which
+    /// only the authorised ed25519 key spends (v3.2.9,
+    /// svm-execute-on-behalf-window).
+    /// Field 7 is svm_key_proof (fix/v329-test-native, announced to the SDK);
+    /// the on-behalf budget takes 8 and 9.
+    #[prost(uint64, tag="8")]
+    pub on_behalf_max_txs: u64,
+    /// on_behalf_max_value is the total outflow, in uqor, those executions may
+    /// cause (gross lamports leaving the accounts they touch, the lamports of a
+    /// nested MsgCreateAccount, the rent of a nested MsgDeployProgram, and the
+    /// SVM flat fee each nested execute or deploy makes the account pay),
+    /// separate from max_value. It must be at least on_behalf_max_txs times the
+    /// flat fee; zero refuses every on-behalf execution.
+    /// Nullable, so a window opened without an on-behalf budget encodes exactly
+    /// as before this field existed (the field is omitted).
+    #[prost(string, tag="9")]
+    pub on_behalf_max_value: ::prost::alloc::string::String,
+}
+#[derive(Clone, Copy, PartialEq, ::prost::Message)]
+pub struct MsgOpenSvmWindowResponse {
+    #[prost(uint64, tag="1")]
+    pub expiry_height: u64,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MsgCloseSvmWindow {
+    #[prost(string, tag="1")]
+    pub sender: ::prost::alloc::string::String,
+}
+#[derive(Clone, Copy, PartialEq, ::prost::Message)]
+pub struct MsgCloseSvmWindowResponse {
 }
 // @@protoc_insertion_point(module)

@@ -1,4 +1,5 @@
 from google.api import annotations_pb2 as _annotations_pb2
+from qorsdk.proto.qorechain.bridge.v1 import qcb_pb2 as _qcb_pb2
 from google.protobuf.internal import containers as _containers
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
@@ -43,18 +44,20 @@ class ChainConfigView(_message.Message):
     def __init__(self, chain_id: _Optional[str] = ..., name: _Optional[str] = ..., chain_type: _Optional[str] = ..., bridge_contract: _Optional[str] = ..., status: _Optional[str] = ..., min_confirmations: _Optional[int] = ..., architecture: _Optional[str] = ..., ibc_channel_id: _Optional[str] = ..., ibc_port_id: _Optional[str] = ...) -> None: ...
 
 class BridgeValidatorView(_message.Message):
-    __slots__ = ("address", "supported_chains", "reputation", "active", "registered_at")
+    __slots__ = ("address", "supported_chains", "reputation", "active", "registered_at", "pqc_pubkey")
     ADDRESS_FIELD_NUMBER: _ClassVar[int]
     SUPPORTED_CHAINS_FIELD_NUMBER: _ClassVar[int]
     REPUTATION_FIELD_NUMBER: _ClassVar[int]
     ACTIVE_FIELD_NUMBER: _ClassVar[int]
     REGISTERED_AT_FIELD_NUMBER: _ClassVar[int]
+    PQC_PUBKEY_FIELD_NUMBER: _ClassVar[int]
     address: str
     supported_chains: _containers.RepeatedScalarFieldContainer[str]
     reputation: str
     active: bool
     registered_at: int
-    def __init__(self, address: _Optional[str] = ..., supported_chains: _Optional[_Iterable[str]] = ..., reputation: _Optional[str] = ..., active: bool = ..., registered_at: _Optional[int] = ...) -> None: ...
+    pqc_pubkey: bytes
+    def __init__(self, address: _Optional[str] = ..., supported_chains: _Optional[_Iterable[str]] = ..., reputation: _Optional[str] = ..., active: bool = ..., registered_at: _Optional[int] = ..., pqc_pubkey: _Optional[bytes] = ...) -> None: ...
 
 class BridgeOperationView(_message.Message):
     __slots__ = ("id", "type", "source_chain", "dest_chain", "sender", "receiver", "asset", "amount", "source_tx_hash", "status")

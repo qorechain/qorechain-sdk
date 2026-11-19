@@ -766,6 +766,15 @@ type QueryEVMWindowResponse struct {
 	// native_only and allowed_targets report the window's scope, as opened.
 	NativeOnly     bool     `protobuf:"varint,12,opt,name=native_only,json=nativeOnly,proto3" json:"native_only,omitempty"`
 	AllowedTargets []string `protobuf:"bytes,13,rep,name=allowed_targets,json=allowedTargets,proto3" json:"allowed_targets,omitempty"`
+	// validators, staking_validators and ibc_receivers report the rest of the
+	// window's scope, as opened (QSR-2026-0826): the contracts whose signature
+	// check counts for the account, the validators its stake may be delegated
+	// or redelegated to through the window (empty refuses both), and the IBC
+	// destinations "<source channel>/<receiver>" native QOR may be sent to
+	// with the ICS-20 precompile (empty refuses it).
+	Validators        []string `protobuf:"bytes,14,rep,name=validators,proto3" json:"validators,omitempty"`
+	StakingValidators []string `protobuf:"bytes,15,rep,name=staking_validators,json=stakingValidators,proto3" json:"staking_validators,omitempty"`
+	IbcReceivers      []string `protobuf:"bytes,16,rep,name=ibc_receivers,json=ibcReceivers,proto3" json:"ibc_receivers,omitempty"`
 }
 
 func (m *QueryEVMWindowResponse) Reset()         { *m = QueryEVMWindowResponse{} }
@@ -892,6 +901,449 @@ func (m *QueryEVMWindowResponse) GetAllowedTargets() []string {
 	return nil
 }
 
+func (m *QueryEVMWindowResponse) GetValidators() []string {
+	if m != nil {
+		return m.Validators
+	}
+	return nil
+}
+
+func (m *QueryEVMWindowResponse) GetStakingValidators() []string {
+	if m != nil {
+		return m.StakingValidators
+	}
+	return nil
+}
+
+func (m *QueryEVMWindowResponse) GetIbcReceivers() []string {
+	if m != nil {
+		return m.IbcReceivers
+	}
+	return nil
+}
+
+type QuerySVMWindowRequest struct {
+	Address string `protobuf:"bytes,1,opt,name=address,proto3" json:"address,omitempty"`
+}
+
+func (m *QuerySVMWindowRequest) Reset()         { *m = QuerySVMWindowRequest{} }
+func (m *QuerySVMWindowRequest) String() string { return proto.CompactTextString(m) }
+func (*QuerySVMWindowRequest) ProtoMessage()    {}
+func (*QuerySVMWindowRequest) Descriptor() ([]byte, []int) {
+	return fileDescriptor_0f221b60dbf809b5, []int{13}
+}
+func (m *QuerySVMWindowRequest) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QuerySVMWindowRequest) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QuerySVMWindowRequest.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QuerySVMWindowRequest) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QuerySVMWindowRequest.Merge(m, src)
+}
+func (m *QuerySVMWindowRequest) XXX_Size() int {
+	return m.Size()
+}
+func (m *QuerySVMWindowRequest) XXX_DiscardUnknown() {
+	xxx_messageInfo_QuerySVMWindowRequest.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QuerySVMWindowRequest proto.InternalMessageInfo
+
+func (m *QuerySVMWindowRequest) GetAddress() string {
+	if m != nil {
+		return m.Address
+	}
+	return ""
+}
+
+type QuerySVMWindowByKeyRequest struct {
+	// svm_pubkey is the Solana key, base58.
+	SvmPubkey string `protobuf:"bytes,1,opt,name=svm_pubkey,json=svmPubkey,proto3" json:"svm_pubkey,omitempty"`
+}
+
+func (m *QuerySVMWindowByKeyRequest) Reset()         { *m = QuerySVMWindowByKeyRequest{} }
+func (m *QuerySVMWindowByKeyRequest) String() string { return proto.CompactTextString(m) }
+func (*QuerySVMWindowByKeyRequest) ProtoMessage()    {}
+func (*QuerySVMWindowByKeyRequest) Descriptor() ([]byte, []int) {
+	return fileDescriptor_0f221b60dbf809b5, []int{14}
+}
+func (m *QuerySVMWindowByKeyRequest) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QuerySVMWindowByKeyRequest) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QuerySVMWindowByKeyRequest.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QuerySVMWindowByKeyRequest) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QuerySVMWindowByKeyRequest.Merge(m, src)
+}
+func (m *QuerySVMWindowByKeyRequest) XXX_Size() int {
+	return m.Size()
+}
+func (m *QuerySVMWindowByKeyRequest) XXX_DiscardUnknown() {
+	xxx_messageInfo_QuerySVMWindowByKeyRequest.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QuerySVMWindowByKeyRequest proto.InternalMessageInfo
+
+func (m *QuerySVMWindowByKeyRequest) GetSvmPubkey() string {
+	if m != nil {
+		return m.SvmPubkey
+	}
+	return ""
+}
+
+type QuerySVMWindowResponse struct {
+	// found reports whether a window is stored. A stored window may still be
+	// exhausted or expired; check live.
+	Found bool `protobuf:"varint,1,opt,name=found,proto3" json:"found,omitempty"`
+	// address is the account the window acts for.
+	Address string `protobuf:"bytes,2,opt,name=address,proto3" json:"address,omitempty"`
+	// svm_pubkey is the Solana key the window binds, base58.
+	SvmPubkey string `protobuf:"bytes,3,opt,name=svm_pubkey,json=svmPubkey,proto3" json:"svm_pubkey,omitempty"`
+	// live reports whether the window admits at least one more transaction of
+	// zero value at the current height (and, from svm-window-key-usable-each-use,
+	// whether the account still holds a usable post-quantum key).
+	Live            bool   `protobuf:"varint,4,opt,name=live,proto3" json:"live,omitempty"`
+	OpenedHeight    uint64 `protobuf:"varint,5,opt,name=opened_height,json=openedHeight,proto3" json:"opened_height,omitempty"`
+	ExpiryHeight    uint64 `protobuf:"varint,6,opt,name=expiry_height,json=expiryHeight,proto3" json:"expiry_height,omitempty"`
+	MaxTxs          uint64 `protobuf:"varint,7,opt,name=max_txs,json=maxTxs,proto3" json:"max_txs,omitempty"`
+	UsedTxs         uint64 `protobuf:"varint,8,opt,name=used_txs,json=usedTxs,proto3" json:"used_txs,omitempty"`
+	MaxValue        string `protobuf:"bytes,9,opt,name=max_value,json=maxValue,proto3" json:"max_value,omitempty"`
+	UsedValue       string `protobuf:"bytes,10,opt,name=used_value,json=usedValue,proto3" json:"used_value,omitempty"`
+	RemainingBlocks uint64 `protobuf:"varint,11,opt,name=remaining_blocks,json=remainingBlocks,proto3" json:"remaining_blocks,omitempty"`
+	RemainingTxs    uint64 `protobuf:"varint,12,opt,name=remaining_txs,json=remainingTxs,proto3" json:"remaining_txs,omitempty"`
+	RemainingValue  string `protobuf:"bytes,13,opt,name=remaining_value,json=remainingValue,proto3" json:"remaining_value,omitempty"`
+	// allowed_programs is the window's scope, as opened (empty admits any).
+	AllowedPrograms []string `protobuf:"bytes,14,rep,name=allowed_programs,json=allowedPrograms,proto3" json:"allowed_programs,omitempty"`
+	// key_proven reports that the window was opened with svm_key_proof, the
+	// Solana key's own signature (pqc-svm-window-key-proof).
+	KeyProven bool `protobuf:"varint,15,opt,name=key_proven,json=keyProven,proto3" json:"key_proven,omitempty"`
+	// key_proof_required reports whether this chain requires the proof to open
+	// a window now.
+	KeyProofRequired bool `protobuf:"varint,16,opt,name=key_proof_required,json=keyProofRequired,proto3" json:"key_proof_required,omitempty"`
+	// key_usable reports whether the account still holds a usable post-quantum
+	// key, which the window needs on every use from
+	// svm-window-key-usable-each-use.
+	KeyUsable bool `protobuf:"varint,17,opt,name=key_usable,json=keyUsable,proto3" json:"key_usable,omitempty"`
+	// key_proof_nonce is the nonce the NEXT svm_key_proof for svm_pubkey must
+	// sign (MsgOpenSVMWindow; set when found).
+	KeyProofNonce uint64 `protobuf:"varint,18,opt,name=key_proof_nonce,json=keyProofNonce,proto3" json:"key_proof_nonce,omitempty"`
+}
+
+func (m *QuerySVMWindowResponse) Reset()         { *m = QuerySVMWindowResponse{} }
+func (m *QuerySVMWindowResponse) String() string { return proto.CompactTextString(m) }
+func (*QuerySVMWindowResponse) ProtoMessage()    {}
+func (*QuerySVMWindowResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_0f221b60dbf809b5, []int{15}
+}
+func (m *QuerySVMWindowResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QuerySVMWindowResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QuerySVMWindowResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QuerySVMWindowResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QuerySVMWindowResponse.Merge(m, src)
+}
+func (m *QuerySVMWindowResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *QuerySVMWindowResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_QuerySVMWindowResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QuerySVMWindowResponse proto.InternalMessageInfo
+
+func (m *QuerySVMWindowResponse) GetFound() bool {
+	if m != nil {
+		return m.Found
+	}
+	return false
+}
+
+func (m *QuerySVMWindowResponse) GetAddress() string {
+	if m != nil {
+		return m.Address
+	}
+	return ""
+}
+
+func (m *QuerySVMWindowResponse) GetSvmPubkey() string {
+	if m != nil {
+		return m.SvmPubkey
+	}
+	return ""
+}
+
+func (m *QuerySVMWindowResponse) GetLive() bool {
+	if m != nil {
+		return m.Live
+	}
+	return false
+}
+
+func (m *QuerySVMWindowResponse) GetOpenedHeight() uint64 {
+	if m != nil {
+		return m.OpenedHeight
+	}
+	return 0
+}
+
+func (m *QuerySVMWindowResponse) GetExpiryHeight() uint64 {
+	if m != nil {
+		return m.ExpiryHeight
+	}
+	return 0
+}
+
+func (m *QuerySVMWindowResponse) GetMaxTxs() uint64 {
+	if m != nil {
+		return m.MaxTxs
+	}
+	return 0
+}
+
+func (m *QuerySVMWindowResponse) GetUsedTxs() uint64 {
+	if m != nil {
+		return m.UsedTxs
+	}
+	return 0
+}
+
+func (m *QuerySVMWindowResponse) GetMaxValue() string {
+	if m != nil {
+		return m.MaxValue
+	}
+	return ""
+}
+
+func (m *QuerySVMWindowResponse) GetUsedValue() string {
+	if m != nil {
+		return m.UsedValue
+	}
+	return ""
+}
+
+func (m *QuerySVMWindowResponse) GetRemainingBlocks() uint64 {
+	if m != nil {
+		return m.RemainingBlocks
+	}
+	return 0
+}
+
+func (m *QuerySVMWindowResponse) GetRemainingTxs() uint64 {
+	if m != nil {
+		return m.RemainingTxs
+	}
+	return 0
+}
+
+func (m *QuerySVMWindowResponse) GetRemainingValue() string {
+	if m != nil {
+		return m.RemainingValue
+	}
+	return ""
+}
+
+func (m *QuerySVMWindowResponse) GetAllowedPrograms() []string {
+	if m != nil {
+		return m.AllowedPrograms
+	}
+	return nil
+}
+
+func (m *QuerySVMWindowResponse) GetKeyProven() bool {
+	if m != nil {
+		return m.KeyProven
+	}
+	return false
+}
+
+func (m *QuerySVMWindowResponse) GetKeyProofRequired() bool {
+	if m != nil {
+		return m.KeyProofRequired
+	}
+	return false
+}
+
+func (m *QuerySVMWindowResponse) GetKeyUsable() bool {
+	if m != nil {
+		return m.KeyUsable
+	}
+	return false
+}
+
+func (m *QuerySVMWindowResponse) GetKeyProofNonce() uint64 {
+	if m != nil {
+		return m.KeyProofNonce
+	}
+	return 0
+}
+
+type QuerySVMWindowKeyProofRequest struct {
+	// svm_pubkey is the Solana key, base58.
+	SvmPubkey string `protobuf:"bytes,1,opt,name=svm_pubkey,json=svmPubkey,proto3" json:"svm_pubkey,omitempty"`
+	// sender, optional: the account that will open the window (bech32); with
+	// it the response carries the exact sign bytes.
+	Sender string `protobuf:"bytes,2,opt,name=sender,proto3" json:"sender,omitempty"`
+}
+
+func (m *QuerySVMWindowKeyProofRequest) Reset()         { *m = QuerySVMWindowKeyProofRequest{} }
+func (m *QuerySVMWindowKeyProofRequest) String() string { return proto.CompactTextString(m) }
+func (*QuerySVMWindowKeyProofRequest) ProtoMessage()    {}
+func (*QuerySVMWindowKeyProofRequest) Descriptor() ([]byte, []int) {
+	return fileDescriptor_0f221b60dbf809b5, []int{16}
+}
+func (m *QuerySVMWindowKeyProofRequest) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QuerySVMWindowKeyProofRequest) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QuerySVMWindowKeyProofRequest.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QuerySVMWindowKeyProofRequest) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QuerySVMWindowKeyProofRequest.Merge(m, src)
+}
+func (m *QuerySVMWindowKeyProofRequest) XXX_Size() int {
+	return m.Size()
+}
+func (m *QuerySVMWindowKeyProofRequest) XXX_DiscardUnknown() {
+	xxx_messageInfo_QuerySVMWindowKeyProofRequest.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QuerySVMWindowKeyProofRequest proto.InternalMessageInfo
+
+func (m *QuerySVMWindowKeyProofRequest) GetSvmPubkey() string {
+	if m != nil {
+		return m.SvmPubkey
+	}
+	return ""
+}
+
+func (m *QuerySVMWindowKeyProofRequest) GetSender() string {
+	if m != nil {
+		return m.Sender
+	}
+	return ""
+}
+
+type QuerySVMWindowKeyProofResponse struct {
+	// svm_pubkey is the key, base58 (canonical).
+	SvmPubkey string `protobuf:"bytes,1,opt,name=svm_pubkey,json=svmPubkey,proto3" json:"svm_pubkey,omitempty"`
+	// nonce is the window-proof nonce the next svm_key_proof signs.
+	Nonce uint64 `protobuf:"varint,2,opt,name=nonce,proto3" json:"nonce,omitempty"`
+	// key_proof_required reports whether this chain requires the proof now.
+	KeyProofRequired bool `protobuf:"varint,3,opt,name=key_proof_required,json=keyProofRequired,proto3" json:"key_proof_required,omitempty"`
+	// sign_bytes is the exact UTF-8 text to sign (empty without sender).
+	SignBytes string `protobuf:"bytes,4,opt,name=sign_bytes,json=signBytes,proto3" json:"sign_bytes,omitempty"`
+	// chain_id is the chain id the sign bytes name.
+	ChainId string `protobuf:"bytes,5,opt,name=chain_id,json=chainId,proto3" json:"chain_id,omitempty"`
+}
+
+func (m *QuerySVMWindowKeyProofResponse) Reset()         { *m = QuerySVMWindowKeyProofResponse{} }
+func (m *QuerySVMWindowKeyProofResponse) String() string { return proto.CompactTextString(m) }
+func (*QuerySVMWindowKeyProofResponse) ProtoMessage()    {}
+func (*QuerySVMWindowKeyProofResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_0f221b60dbf809b5, []int{17}
+}
+func (m *QuerySVMWindowKeyProofResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QuerySVMWindowKeyProofResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QuerySVMWindowKeyProofResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QuerySVMWindowKeyProofResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QuerySVMWindowKeyProofResponse.Merge(m, src)
+}
+func (m *QuerySVMWindowKeyProofResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *QuerySVMWindowKeyProofResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_QuerySVMWindowKeyProofResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QuerySVMWindowKeyProofResponse proto.InternalMessageInfo
+
+func (m *QuerySVMWindowKeyProofResponse) GetSvmPubkey() string {
+	if m != nil {
+		return m.SvmPubkey
+	}
+	return ""
+}
+
+func (m *QuerySVMWindowKeyProofResponse) GetNonce() uint64 {
+	if m != nil {
+		return m.Nonce
+	}
+	return 0
+}
+
+func (m *QuerySVMWindowKeyProofResponse) GetKeyProofRequired() bool {
+	if m != nil {
+		return m.KeyProofRequired
+	}
+	return false
+}
+
+func (m *QuerySVMWindowKeyProofResponse) GetSignBytes() string {
+	if m != nil {
+		return m.SignBytes
+	}
+	return ""
+}
+
+func (m *QuerySVMWindowKeyProofResponse) GetChainId() string {
+	if m != nil {
+		return m.ChainId
+	}
+	return ""
+}
+
 type QueryAccountRequest struct {
 	// address is the bech32 account address whose PQC key is requested.
 	Address string `protobuf:"bytes,1,opt,name=address,proto3" json:"address,omitempty"`
@@ -901,7 +1353,7 @@ func (m *QueryAccountRequest) Reset()         { *m = QueryAccountRequest{} }
 func (m *QueryAccountRequest) String() string { return proto.CompactTextString(m) }
 func (*QueryAccountRequest) ProtoMessage()    {}
 func (*QueryAccountRequest) Descriptor() ([]byte, []int) {
-	return fileDescriptor_0f221b60dbf809b5, []int{13}
+	return fileDescriptor_0f221b60dbf809b5, []int{18}
 }
 func (m *QueryAccountRequest) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -947,7 +1399,7 @@ func (m *QueryAccountResponse) Reset()         { *m = QueryAccountResponse{} }
 func (m *QueryAccountResponse) String() string { return proto.CompactTextString(m) }
 func (*QueryAccountResponse) ProtoMessage()    {}
 func (*QueryAccountResponse) Descriptor() ([]byte, []int) {
-	return fileDescriptor_0f221b60dbf809b5, []int{14}
+	return fileDescriptor_0f221b60dbf809b5, []int{19}
 }
 func (m *QueryAccountResponse) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -1017,7 +1469,7 @@ func (m *PQCAccountView) Reset()         { *m = PQCAccountView{} }
 func (m *PQCAccountView) String() string { return proto.CompactTextString(m) }
 func (*PQCAccountView) ProtoMessage()    {}
 func (*PQCAccountView) Descriptor() ([]byte, []int) {
-	return fileDescriptor_0f221b60dbf809b5, []int{15}
+	return fileDescriptor_0f221b60dbf809b5, []int{20}
 }
 func (m *PQCAccountView) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -1137,6 +1589,11 @@ func init() {
 	proto.RegisterType((*QueryEVMDelegationConsentResponse)(nil), "qorechain.pqc.v1.QueryEVMDelegationConsentResponse")
 	proto.RegisterType((*QueryEVMWindowRequest)(nil), "qorechain.pqc.v1.QueryEVMWindowRequest")
 	proto.RegisterType((*QueryEVMWindowResponse)(nil), "qorechain.pqc.v1.QueryEVMWindowResponse")
+	proto.RegisterType((*QuerySVMWindowRequest)(nil), "qorechain.pqc.v1.QuerySVMWindowRequest")
+	proto.RegisterType((*QuerySVMWindowByKeyRequest)(nil), "qorechain.pqc.v1.QuerySVMWindowByKeyRequest")
+	proto.RegisterType((*QuerySVMWindowResponse)(nil), "qorechain.pqc.v1.QuerySVMWindowResponse")
+	proto.RegisterType((*QuerySVMWindowKeyProofRequest)(nil), "qorechain.pqc.v1.QuerySVMWindowKeyProofRequest")
+	proto.RegisterType((*QuerySVMWindowKeyProofResponse)(nil), "qorechain.pqc.v1.QuerySVMWindowKeyProofResponse")
 	proto.RegisterType((*QueryAccountRequest)(nil), "qorechain.pqc.v1.QueryAccountRequest")
 	proto.RegisterType((*QueryAccountResponse)(nil), "qorechain.pqc.v1.QueryAccountResponse")
 	proto.RegisterType((*PQCAccountView)(nil), "qorechain.pqc.v1.PQCAccountView")
@@ -1145,101 +1602,125 @@ func init() {
 func init() { proto.RegisterFile("qorechain/pqc/v1/query.proto", fileDescriptor_0f221b60dbf809b5) }
 
 var fileDescriptor_0f221b60dbf809b5 = []byte{
-	// 1493 bytes of a gzipped FileDescriptorProto
-	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x94, 0x57, 0xcb, 0x6f, 0x1b, 0xd5,
-	0x17, 0xee, 0xd8, 0x8e, 0x1f, 0x27, 0x71, 0xeb, 0xde, 0xba, 0xa9, 0x7f, 0x6e, 0x9a, 0x3a, 0xce,
-	0x2f, 0x8d, 0x4b, 0xc1, 0x6e, 0xd2, 0x2c, 0x50, 0x0a, 0x8b, 0x24, 0x6d, 0x01, 0x85, 0x80, 0x33,
-	0x29, 0x01, 0x41, 0xa5, 0xd1, 0xf5, 0xcc, 0xcd, 0x64, 0xe4, 0x79, 0x79, 0x1e, 0x4e, 0x46, 0x3c,
-	0x16, 0x48, 0x6c, 0x11, 0x12, 0xff, 0x00, 0x62, 0xc9, 0x9e, 0x15, 0x48, 0x6c, 0x58, 0x20, 0x56,
-	0x95, 0xd8, 0xb0, 0x44, 0x29, 0x2b, 0xb6, 0x48, 0x2c, 0x58, 0xa1, 0xfb, 0xf0, 0xf8, 0x11, 0x3b,
-	0x69, 0x77, 0xbe, 0xdf, 0x77, 0xce, 0xfd, 0xce, 0x3d, 0xf7, 0x9c, 0x33, 0xd7, 0x30, 0xd7, 0x71,
-	0x3c, 0xa2, 0x1e, 0x62, 0xc3, 0x6e, 0xb8, 0x1d, 0xb5, 0xd1, 0x5d, 0x69, 0x74, 0x42, 0xe2, 0x45,
-	0x75, 0xd7, 0x73, 0x02, 0x07, 0x15, 0x62, 0xb6, 0xee, 0x76, 0xd4, 0x7a, 0x77, 0xa5, 0x3c, 0xa7,
-	0x3b, 0x8e, 0x6e, 0x92, 0x06, 0x76, 0x8d, 0x06, 0xb6, 0x6d, 0x27, 0xc0, 0x81, 0xe1, 0xd8, 0x3e,
-	0xb7, 0xaf, 0x16, 0x01, 0xed, 0x52, 0xf7, 0x26, 0xf6, 0xb0, 0xe5, 0xcb, 0xa4, 0x13, 0x12, 0x3f,
-	0xa8, 0x6e, 0xc3, 0x95, 0x21, 0xd4, 0x77, 0x1d, 0xdb, 0x27, 0x68, 0x0d, 0xd2, 0x2e, 0x43, 0x4a,
-	0x52, 0x45, 0xaa, 0x4d, 0xaf, 0xce, 0xd5, 0x47, 0xd5, 0xea, 0xdc, 0x63, 0xdf, 0x20, 0x47, 0xb2,
-	0xb0, 0xad, 0x7e, 0x9f, 0x04, 0xe8, 0xc3, 0xe8, 0x26, 0x4c, 0xbb, 0x1d, 0x55, 0x71, 0x3d, 0xc3,
-	0xc2, 0x5e, 0xc4, 0x76, 0xca, 0xca, 0xe0, 0x76, 0xd4, 0x26, 0x47, 0xd0, 0xab, 0x50, 0xc2, 0xa6,
-	0xe9, 0x1c, 0x29, 0xaa, 0x89, 0x7d, 0xdf, 0x50, 0xb1, 0xa9, 0x1c, 0x60, 0xd3, 0x6c, 0x61, 0xb5,
-	0x5d, 0x4a, 0x30, 0xeb, 0x59, 0xc6, 0x6f, 0xf5, 0xe8, 0x47, 0x82, 0x45, 0x2f, 0x03, 0xb2, 0x0c,
-	0x5b, 0xf1, 0x89, 0x1a, 0x7a, 0x46, 0x10, 0x29, 0x26, 0xe9, 0x12, 0xb3, 0x94, 0xac, 0x48, 0xb5,
-	0x29, 0xb9, 0x60, 0x19, 0xf6, 0x9e, 0x20, 0xde, 0xa6, 0x38, 0xd5, 0xd1, 0xc8, 0x01, 0x0e, 0xcd,
-	0x40, 0xb1, 0x0c, 0xdd, 0x63, 0x69, 0x51, 0x5a, 0xa6, 0xa3, 0xb6, 0xfd, 0x52, 0xaa, 0x22, 0xd5,
-	0x92, 0xf2, 0xac, 0xe0, 0x77, 0x7a, 0xf4, 0x26, 0x63, 0xd1, 0x1a, 0xf4, 0x18, 0xc5, 0x37, 0x74,
-	0x1b, 0x07, 0xa1, 0x47, 0x14, 0x6c, 0xea, 0x4e, 0x69, 0xaa, 0x22, 0xd5, 0xf2, 0x72, 0x51, 0xb0,
-	0x7b, 0x3d, 0x72, 0xc3, 0xd4, 0x1d, 0xf4, 0x3a, 0x5c, 0x1f, 0xef, 0xa5, 0xd8, 0xd8, 0x22, 0xa5,
-	0x74, 0x45, 0xaa, 0xe5, 0xe4, 0xd2, 0x38, 0xd7, 0x77, 0xb0, 0x45, 0xd0, 0x2a, 0x5c, 0x3d, 0x8c,
-	0x5a, 0x9e, 0xa1, 0x0d, 0x78, 0x5b, 0x8e, 0x46, 0x4a, 0x19, 0xa6, 0x79, 0x85, 0x93, 0xb1, 0xdf,
-	0x8e, 0xa3, 0x11, 0x74, 0x1f, 0xca, 0x63, 0x7d, 0xb8, 0x62, 0x96, 0x29, 0x5e, 0x1b, 0xe3, 0x48,
-	0x05, 0xab, 0x75, 0x51, 0x1a, 0xdb, 0x0f, 0x77, 0xb6, 0x49, 0x24, 0x4a, 0x03, 0x95, 0x20, 0x83,
-	0x35, 0xcd, 0x23, 0x3e, 0x2f, 0x82, 0x9c, 0xdc, 0x5b, 0x56, 0x3f, 0x12, 0x45, 0xd3, 0xb3, 0x17,
-	0x45, 0x53, 0x84, 0xa9, 0x03, 0x27, 0xb4, 0x35, 0x71, 0xd3, 0x7c, 0x81, 0xea, 0x90, 0x6c, 0x93,
-	0x88, 0xdd, 0xe7, 0xd8, 0x3a, 0xe2, 0x9b, 0xb0, 0x3a, 0xa2, 0x86, 0xd5, 0x1f, 0x25, 0x80, 0x3e,
-	0x36, 0x39, 0x0a, 0xb4, 0x00, 0x33, 0x34, 0xa7, 0x9e, 0x11, 0x1c, 0x5a, 0x8a, 0xa1, 0x31, 0x85,
-	0xbc, 0x3c, 0x1d, 0x63, 0x6f, 0x69, 0x68, 0x09, 0x2e, 0xf6, 0x4d, 0x58, 0x26, 0x92, 0x6c, 0x8f,
-	0x7c, 0x8c, 0xb2, 0x84, 0xdf, 0x00, 0x70, 0xc3, 0x96, 0x69, 0xa8, 0x0a, 0x8d, 0x94, 0x56, 0xc4,
-	0x8c, 0x9c, 0xe3, 0xc8, 0x36, 0x89, 0xd0, 0x1d, 0xb8, 0xec, 0x11, 0xdd, 0xf0, 0x03, 0xe2, 0x11,
-	0x4d, 0x39, 0x24, 0x86, 0x7e, 0x18, 0xb0, 0xfb, 0x4f, 0xca, 0x85, 0x3e, 0xf1, 0x26, 0xc3, 0xab,
-	0xf3, 0x30, 0xc7, 0x1b, 0x8a, 0x36, 0x9d, 0xea, 0x98, 0x8f, 0x08, 0xcb, 0x75, 0xdc, 0x70, 0x3e,
-	0x5c, 0x1d, 0xa1, 0xf6, 0x02, 0x1c, 0x84, 0x3e, 0x42, 0x90, 0x62, 0x11, 0xf2, 0x53, 0xb2, 0xdf,
-	0xf4, 0xf0, 0xc4, 0xc6, 0x2d, 0x93, 0x68, 0xa2, 0x1f, 0x7a, 0x4b, 0x9a, 0xeb, 0xb6, 0xed, 0x1c,
-	0xd9, 0xec, 0x40, 0x59, 0x99, 0x2f, 0xd0, 0x2c, 0xa4, 0xfd, 0x00, 0xeb, 0x44, 0x63, 0x87, 0xc8,
-	0xca, 0x62, 0x55, 0xfd, 0x04, 0x6e, 0x4c, 0x08, 0x4a, 0x5c, 0xdd, 0x16, 0x64, 0x0f, 0x04, 0x56,
-	0x92, 0x2a, 0xc9, 0xda, 0xf4, 0xea, 0xf2, 0x98, 0x8e, 0x1f, 0x17, 0xb7, 0x1c, 0x3b, 0x52, 0x75,
-	0x91, 0x9c, 0x04, 0x4b, 0x8e, 0x58, 0x55, 0x5f, 0x83, 0x0a, 0x53, 0x7f, 0xb8, 0xbf, 0xf3, 0x80,
-	0x98, 0x44, 0x67, 0x0d, 0xb6, 0x45, 0x75, 0xed, 0xe0, 0xfc, 0x62, 0xfb, 0x47, 0x82, 0x85, 0x33,
-	0xdc, 0xcf, 0xac, 0x3d, 0x04, 0x29, 0xd3, 0xe8, 0x12, 0x91, 0x3c, 0xf6, 0x1b, 0x95, 0x21, 0xab,
-	0xf1, 0x6d, 0x7a, 0xd5, 0x10, 0xaf, 0x69, 0xbd, 0xe8, 0x1e, 0xb6, 0x83, 0xfe, 0x35, 0xd3, 0x3c,
-	0xa6, 0xe4, 0xbc, 0x40, 0xf9, 0x1d, 0xa3, 0x45, 0xc8, 0x93, 0x63, 0xd7, 0xf0, 0xa2, 0xc1, 0x62,
-	0x48, 0xc9, 0x33, 0x1c, 0x14, 0x46, 0xb7, 0xa1, 0xa0, 0x86, 0x9e, 0x47, 0xec, 0x40, 0x89, 0xf5,
-	0x78, 0xe7, 0x5f, 0x12, 0xf8, 0x83, 0x9e, 0x6c, 0x11, 0xa6, 0x6c, 0xc7, 0x56, 0x79, 0x83, 0xa7,
-	0x64, 0xbe, 0xa8, 0xae, 0xc0, 0xd5, 0xde, 0xb9, 0xdf, 0x37, 0x6c, 0xcd, 0x39, 0x3a, 0x3f, 0x57,
-	0x3f, 0x25, 0x61, 0x76, 0xd4, 0xe7, 0x85, 0x13, 0xb4, 0x08, 0x79, 0xc7, 0x25, 0x76, 0x3f, 0x07,
-	0x49, 0x7e, 0x3a, 0x0e, 0x4e, 0x4a, 0x41, 0x6a, 0x4c, 0x0a, 0xae, 0x41, 0xc6, 0xc2, 0xc7, 0x4a,
-	0x70, 0xec, 0x8b, 0x0c, 0xa5, 0x2d, 0x7c, 0xfc, 0xf8, 0xd8, 0x47, 0xff, 0x83, 0x6c, 0xe8, 0x13,
-	0x8d, 0x31, 0x69, 0xc6, 0x64, 0xe8, 0x9a, 0x52, 0xd7, 0x21, 0x47, 0x7d, 0xba, 0xd8, 0x0c, 0x79,
-	0x3e, 0x72, 0x72, 0xd6, 0xc2, 0xc7, 0xfb, 0x74, 0x4d, 0x1b, 0x95, 0xf9, 0x71, 0x96, 0x4f, 0xb5,
-	0x1c, 0x45, 0x38, 0x7d, 0x1b, 0x0a, 0x1e, 0xb1, 0xb0, 0x61, 0x1b, 0xb6, 0xde, 0x9b, 0xef, 0x39,
-	0xb6, 0xfd, 0xa5, 0x18, 0x17, 0x83, 0x7d, 0x11, 0xf2, 0x7d, 0x53, 0x1a, 0x06, 0xf0, 0xf8, 0x63,
-	0x90, 0xc6, 0xb2, 0x0c, 0x7d, 0x3f, 0xa1, 0x39, 0xcd, 0x34, 0x2f, 0xc6, 0x30, 0x17, 0xbe, 0x09,
-	0xd3, 0x36, 0x0e, 0x8c, 0x2e, 0x51, 0x1c, 0xdb, 0x8c, 0x4a, 0x33, 0xfc, 0x4b, 0xc7, 0xa1, 0x77,
-	0x6d, 0x33, 0xa2, 0x3b, 0xb1, 0x2f, 0x19, 0x3d, 0x33, 0xf6, 0x74, 0x12, 0xf8, 0xa5, 0x7c, 0x25,
-	0x49, 0x77, 0x12, 0xf0, 0x63, 0x8e, 0x56, 0x1b, 0x62, 0xb4, 0x6e, 0xa8, 0xaa, 0x13, 0x3e, 0x4f,
-	0x7b, 0x1c, 0x42, 0x71, 0xd8, 0xe1, 0xcc, 0xfb, 0x5e, 0x87, 0x0c, 0xe6, 0x86, 0x62, 0x20, 0x57,
-	0xc6, 0xb4, 0xf9, 0xee, 0x96, 0xd8, 0x8c, 0x0d, 0xe5, 0x9e, 0x43, 0xf5, 0xe7, 0x24, 0x5c, 0x1c,
-	0xe6, 0xce, 0x18, 0xce, 0xc3, 0x23, 0x35, 0x31, 0x3a, 0x52, 0x47, 0x67, 0x77, 0xf2, 0x79, 0x66,
-	0x77, 0x6a, 0xdc, 0xec, 0x5e, 0x80, 0x19, 0xa2, 0x6a, 0x3e, 0x56, 0xdc, 0xb0, 0x45, 0xa5, 0xa6,
-	0x98, 0xd4, 0x34, 0xc3, 0x9a, 0x0c, 0xa2, 0xd5, 0xd6, 0x26, 0x91, 0x12, 0x44, 0x6e, 0xaf, 0x03,
-	0x33, 0x6d, 0x12, 0x3d, 0x8e, 0x5c, 0x82, 0x5e, 0x82, 0xcb, 0xaa, 0x47, 0x30, 0x6d, 0x78, 0x1c,
-	0xf4, 0x4a, 0x39, 0xc3, 0xa6, 0xd7, 0x25, 0x41, 0x6c, 0x04, 0xa2, 0x9a, 0xef, 0x42, 0xb1, 0xff,
-	0x7a, 0x18, 0x38, 0x5c, 0x96, 0x29, 0xa2, 0x98, 0x6b, 0xc6, 0xa7, 0x5c, 0x83, 0xd9, 0xbe, 0xc7,
-	0xd0, 0x79, 0x73, 0xfc, 0xf5, 0x10, 0xb3, 0x1b, 0x03, 0x07, 0xbf, 0x0b, 0xc5, 0xfe, 0x7b, 0x88,
-	0x06, 0xee, 0x3b, 0xa1, 0xa7, 0x12, 0x56, 0xa1, 0x39, 0x19, 0xc5, 0xdc, 0x36, 0x89, 0xf6, 0x18,
-	0x43, 0x3f, 0x50, 0xae, 0xe3, 0xfb, 0xc4, 0xf7, 0x59, 0x68, 0x9e, 0xd3, 0x25, 0x36, 0xab, 0xd4,
-	0xac, 0x5c, 0xe8, 0x13, 0x4d, 0x86, 0xaf, 0xfe, 0x9b, 0x86, 0x29, 0x56, 0x31, 0xe8, 0x0b, 0x09,
-	0x32, 0xe2, 0x36, 0xd1, 0xd2, 0xe9, 0x3a, 0x18, 0x53, 0x87, 0xe5, 0x5b, 0xe7, 0x99, 0xf1, 0xea,
-	0xab, 0xde, 0xf9, 0xfc, 0xb7, 0x3f, 0xbf, 0x4e, 0x2c, 0xa1, 0xc5, 0xc6, 0xa9, 0x37, 0xac, 0x28,
-	0xa7, 0xc6, 0xc7, 0xa2, 0x54, 0x3e, 0x45, 0x5f, 0x4a, 0x90, 0x8b, 0x07, 0x16, 0x5a, 0x9e, 0x20,
-	0x31, 0x3a, 0x06, 0xcb, 0xb5, 0xf3, 0x0d, 0x45, 0x34, 0x75, 0x16, 0x4d, 0x0d, 0xdd, 0x3a, 0x1d,
-	0x0d, 0xe9, 0x5a, 0xca, 0x11, 0xb3, 0x1e, 0x08, 0xe8, 0x07, 0x09, 0x8a, 0xe3, 0xbe, 0x36, 0x68,
-	0x75, 0xb2, 0xe4, 0xa4, 0x2f, 0x5b, 0xf9, 0xde, 0x0b, 0xf9, 0x88, 0x88, 0xd7, 0x59, 0xc4, 0x6b,
-	0x68, 0x75, 0x7c, 0xc4, 0x5a, 0xec, 0xa8, 0xa8, 0xdc, 0x73, 0x20, 0xfa, 0x6f, 0x24, 0x28, 0x8c,
-	0x7e, 0xe8, 0x51, 0x7d, 0x42, 0x14, 0x13, 0x9e, 0x29, 0xe5, 0xc6, 0x73, 0xdb, 0x9f, 0x7f, 0xe3,
-	0xae, 0xf0, 0x51, 0xe2, 0x97, 0xc2, 0x67, 0x90, 0xe6, 0x4f, 0x3c, 0xf4, 0xff, 0x09, 0x3a, 0x43,
-	0x4f, 0xd1, 0xf2, 0xd2, 0x39, 0x56, 0x22, 0x86, 0x65, 0x16, 0xc3, 0x02, 0xba, 0x79, 0x3a, 0x86,
-	0x36, 0xb1, 0x06, 0x52, 0x74, 0x04, 0x69, 0xfe, 0x3f, 0x65, 0xa2, 0xfe, 0xd0, 0xbf, 0xa4, 0x89,
-	0xfa, 0xc3, 0xff, 0x9a, 0xaa, 0x15, 0xa6, 0x5f, 0x46, 0xa5, 0x31, 0x39, 0x60, 0x96, 0x9b, 0x7f,
-	0x4b, 0xbf, 0x9c, 0xcc, 0x4b, 0x4f, 0x4f, 0xe6, 0xa5, 0x3f, 0x4e, 0xe6, 0xa5, 0xaf, 0x9e, 0xcd,
-	0x5f, 0x78, 0xfa, 0x6c, 0xfe, 0xc2, 0xef, 0xcf, 0xe6, 0x2f, 0x40, 0x51, 0x75, 0xac, 0x53, 0x32,
-	0x9b, 0xd0, 0xcf, 0x7a, 0x53, 0xfa, 0xf0, 0x3d, 0xdd, 0x08, 0x0e, 0xc3, 0x56, 0x5d, 0x75, 0xac,
-	0x01, 0x89, 0xf8, 0xd7, 0x2b, 0xbe, 0xd6, 0x6e, 0xb8, 0x58, 0x6d, 0x63, 0x9d, 0xf8, 0x0d, 0xdd,
-	0x19, 0x0c, 0x83, 0xee, 0x70, 0x2a, 0xac, 0xfb, 0x6e, 0x47, 0xed, 0xae, 0x7c, 0x9b, 0x48, 0xee,
-	0x36, 0x3f, 0xf8, 0x2e, 0x51, 0xd8, 0x8d, 0xd5, 0x9b, 0x1d, 0xb5, 0xbe, 0xbf, 0xf2, 0xeb, 0x00,
-	0xf4, 0xa4, 0xd9, 0x51, 0x9f, 0xec, 0xaf, 0x9c, 0x24, 0xe6, 0x46, 0xa1, 0x27, 0x6f, 0x34, 0x37,
-	0x77, 0x48, 0x80, 0x35, 0x1c, 0xe0, 0xbf, 0x12, 0x28, 0xa6, 0xd7, 0xd7, 0x9b, 0x1d, 0x75, 0x7d,
-	0x7d, 0x7f, 0xa5, 0x95, 0x66, 0xea, 0xf7, 0xfe, 0x0b, 0x00, 0x00, 0xff, 0xff, 0x60, 0xbc, 0x4e,
-	0x94, 0xd1, 0x0e, 0x00, 0x00,
+	// 1879 bytes of a gzipped FileDescriptorProto
+	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x94, 0x58, 0xcb, 0x6f, 0x1b, 0xc7,
+	0x19, 0xf7, 0x92, 0x14, 0x1f, 0x1f, 0x45, 0x89, 0x9a, 0xd0, 0xca, 0x86, 0x91, 0x69, 0x9a, 0xaa,
+	0x6d, 0xb9, 0x49, 0x48, 0x4b, 0x76, 0x81, 0x40, 0x6e, 0x0f, 0x96, 0x93, 0xb4, 0x81, 0xaa, 0x94,
+	0x5e, 0x3a, 0x6a, 0xd1, 0x1a, 0x58, 0x0c, 0x77, 0x47, 0xab, 0x05, 0xf7, 0xc5, 0xdd, 0x25, 0xa5,
+	0x45, 0x9a, 0x1e, 0x0a, 0xf4, 0x5a, 0x14, 0xe8, 0x3f, 0x50, 0xe4, 0xd8, 0x6b, 0xd0, 0x53, 0xdb,
+	0x5b, 0x0f, 0x45, 0x4f, 0x06, 0x7a, 0xe9, 0xb1, 0xb0, 0x8b, 0x1e, 0x0a, 0xf4, 0x54, 0xa0, 0xe7,
+	0x60, 0x1e, 0xbb, 0x7c, 0x88, 0x2f, 0xdd, 0x76, 0xbe, 0xc7, 0x7c, 0xbf, 0xf9, 0xe6, 0x37, 0xdf,
+	0x7c, 0xb3, 0xb0, 0xd3, 0x77, 0x7d, 0xa2, 0x9d, 0x63, 0xd3, 0x69, 0x79, 0x7d, 0xad, 0x35, 0xdc,
+	0x6f, 0xf5, 0x07, 0xc4, 0x8f, 0x9a, 0x9e, 0xef, 0x86, 0x2e, 0x2a, 0x27, 0xda, 0xa6, 0xd7, 0xd7,
+	0x9a, 0xc3, 0xfd, 0xea, 0x8e, 0xe1, 0xba, 0x86, 0x45, 0x5a, 0xd8, 0x33, 0x5b, 0xd8, 0x71, 0xdc,
+	0x10, 0x87, 0xa6, 0xeb, 0x04, 0xdc, 0xbe, 0x51, 0x01, 0xf4, 0x9c, 0xba, 0xb7, 0xb1, 0x8f, 0xed,
+	0x40, 0x21, 0xfd, 0x01, 0x09, 0xc2, 0xc6, 0x31, 0xbc, 0x35, 0x21, 0x0d, 0x3c, 0xd7, 0x09, 0x08,
+	0x7a, 0x0c, 0x59, 0x8f, 0x49, 0x64, 0xa9, 0x2e, 0xed, 0x15, 0x0f, 0x76, 0x9a, 0xd3, 0xd1, 0x9a,
+	0xdc, 0xe3, 0xd4, 0x24, 0x17, 0x8a, 0xb0, 0x6d, 0xfc, 0x21, 0x0d, 0x30, 0x12, 0xa3, 0xdb, 0x50,
+	0xf4, 0xfa, 0x9a, 0xea, 0xf9, 0xa6, 0x8d, 0xfd, 0x88, 0xcd, 0x94, 0x57, 0xc0, 0xeb, 0x6b, 0x6d,
+	0x2e, 0x41, 0x1f, 0x82, 0x8c, 0x2d, 0xcb, 0xbd, 0x50, 0x35, 0x0b, 0x07, 0x81, 0xa9, 0x61, 0x4b,
+	0x3d, 0xc3, 0x96, 0xd5, 0xc5, 0x5a, 0x4f, 0x4e, 0x31, 0xeb, 0x6d, 0xa6, 0x7f, 0x16, 0xab, 0x3f,
+	0x11, 0x5a, 0xf4, 0x3e, 0x20, 0xdb, 0x74, 0xd4, 0x80, 0x68, 0x03, 0xdf, 0x0c, 0x23, 0xd5, 0x22,
+	0x43, 0x62, 0xc9, 0xe9, 0xba, 0xb4, 0xb7, 0xa6, 0x94, 0x6d, 0xd3, 0xe9, 0x08, 0xc5, 0x0f, 0xa9,
+	0x9c, 0xc6, 0xd1, 0xc9, 0x19, 0x1e, 0x58, 0xa1, 0x6a, 0x9b, 0x86, 0xcf, 0xd2, 0xa2, 0x76, 0x2d,
+	0x57, 0xeb, 0x05, 0x72, 0xa6, 0x2e, 0xed, 0xa5, 0x95, 0x6d, 0xa1, 0x3f, 0x89, 0xd5, 0x47, 0x4c,
+	0x8b, 0x1e, 0x43, 0xac, 0x51, 0x03, 0xd3, 0x70, 0x70, 0x38, 0xf0, 0x89, 0x8a, 0x2d, 0xc3, 0x95,
+	0xd7, 0xea, 0xd2, 0x5e, 0x49, 0xa9, 0x08, 0x6d, 0x27, 0x56, 0x3e, 0xb5, 0x0c, 0x17, 0x7d, 0x0f,
+	0xde, 0x9d, 0xed, 0xa5, 0x3a, 0xd8, 0x26, 0x72, 0xb6, 0x2e, 0xed, 0x15, 0x14, 0x79, 0x96, 0xeb,
+	0x67, 0xd8, 0x26, 0xe8, 0x00, 0x6e, 0x9e, 0x47, 0x5d, 0xdf, 0xd4, 0xc7, 0xbc, 0x6d, 0x57, 0x27,
+	0x72, 0x8e, 0xc5, 0x7c, 0x8b, 0x2b, 0x13, 0xbf, 0x13, 0x57, 0x27, 0xe8, 0x09, 0x54, 0x67, 0xfa,
+	0xf0, 0x88, 0x79, 0x16, 0xf1, 0xed, 0x19, 0x8e, 0x34, 0x60, 0xa3, 0x29, 0xa8, 0x71, 0xfc, 0xf1,
+	0xc9, 0x31, 0x89, 0x04, 0x35, 0x90, 0x0c, 0x39, 0xac, 0xeb, 0x3e, 0x09, 0x38, 0x09, 0x0a, 0x4a,
+	0x3c, 0x6c, 0xfc, 0x4c, 0x90, 0x26, 0xb6, 0x17, 0xa4, 0xa9, 0xc0, 0xda, 0x99, 0x3b, 0x70, 0x74,
+	0xb1, 0xd3, 0x7c, 0x80, 0x9a, 0x90, 0xee, 0x91, 0x88, 0xed, 0xe7, 0x4c, 0x1e, 0xf1, 0x49, 0x18,
+	0x8f, 0xa8, 0x61, 0xe3, 0x4f, 0x12, 0xc0, 0x48, 0x36, 0x1f, 0x05, 0xba, 0x03, 0xeb, 0x34, 0xa7,
+	0xbe, 0x19, 0x9e, 0xdb, 0xaa, 0xa9, 0xb3, 0x08, 0x25, 0xa5, 0x98, 0xc8, 0x3e, 0xd5, 0xd1, 0x5d,
+	0xd8, 0x18, 0x99, 0xb0, 0x4c, 0xa4, 0xd9, 0x1c, 0xa5, 0x44, 0xca, 0x12, 0x7e, 0x0b, 0xc0, 0x1b,
+	0x74, 0x2d, 0x53, 0x53, 0x29, 0x52, 0xca, 0x88, 0x75, 0xa5, 0xc0, 0x25, 0xc7, 0x24, 0x42, 0xef,
+	0xc1, 0x96, 0x4f, 0x0c, 0x33, 0x08, 0x89, 0x4f, 0x74, 0xf5, 0x9c, 0x98, 0xc6, 0x79, 0xc8, 0xf6,
+	0x3f, 0xad, 0x94, 0x47, 0x8a, 0x1f, 0x30, 0x79, 0xa3, 0x06, 0x3b, 0xfc, 0x40, 0xd1, 0x43, 0xa7,
+	0xb9, 0xd6, 0x27, 0x84, 0xe5, 0x3a, 0x39, 0x70, 0x01, 0xdc, 0x9c, 0x52, 0x75, 0x42, 0x1c, 0x0e,
+	0x02, 0x84, 0x20, 0xc3, 0x10, 0xf2, 0x55, 0xb2, 0x6f, 0xba, 0x78, 0xe2, 0xe0, 0xae, 0x45, 0x74,
+	0x71, 0x1e, 0xe2, 0x21, 0xcd, 0x75, 0xcf, 0x71, 0x2f, 0x1c, 0xb6, 0xa0, 0xbc, 0xc2, 0x07, 0x68,
+	0x1b, 0xb2, 0x41, 0x88, 0x0d, 0xa2, 0xb3, 0x45, 0xe4, 0x15, 0x31, 0x6a, 0xfc, 0x1c, 0x6e, 0xcd,
+	0x01, 0x25, 0xb6, 0xee, 0x19, 0xe4, 0xcf, 0x84, 0x4c, 0x96, 0xea, 0xe9, 0xbd, 0xe2, 0xc1, 0xfd,
+	0x19, 0x27, 0x7e, 0x16, 0x6e, 0x25, 0x71, 0xa4, 0xd1, 0x45, 0x72, 0x52, 0x2c, 0x39, 0x62, 0xd4,
+	0xf8, 0x2e, 0xd4, 0x59, 0xf4, 0x8f, 0x4f, 0x4f, 0x3e, 0x22, 0x16, 0x31, 0xd8, 0x01, 0x7b, 0x46,
+	0xe3, 0x3a, 0xe1, 0x72, 0xb2, 0xfd, 0x5f, 0x82, 0x3b, 0x0b, 0xdc, 0x17, 0x72, 0x0f, 0x41, 0xc6,
+	0x32, 0x87, 0x44, 0x24, 0x8f, 0x7d, 0xa3, 0x2a, 0xe4, 0x75, 0x3e, 0x4d, 0xcc, 0x86, 0x64, 0x4c,
+	0xf9, 0x62, 0xf8, 0xd8, 0x09, 0x47, 0xdb, 0x4c, 0xf3, 0x98, 0x51, 0x4a, 0x42, 0xca, 0xf7, 0x18,
+	0xed, 0x42, 0x89, 0x5c, 0x7a, 0xa6, 0x1f, 0x8d, 0x93, 0x21, 0xa3, 0xac, 0x73, 0xa1, 0x30, 0x7a,
+	0x00, 0x65, 0x6d, 0xe0, 0xfb, 0xc4, 0x09, 0xd5, 0x24, 0x1e, 0x3f, 0xf9, 0x9b, 0x42, 0xfe, 0x51,
+	0x1c, 0xb6, 0x02, 0x6b, 0x8e, 0xeb, 0x68, 0xfc, 0x80, 0x67, 0x14, 0x3e, 0x68, 0xec, 0xc3, 0xcd,
+	0x78, 0xdd, 0x3f, 0x36, 0x1d, 0xdd, 0xbd, 0x58, 0x9e, 0xab, 0xaf, 0x33, 0xb0, 0x3d, 0xed, 0x73,
+	0xed, 0x04, 0xed, 0x42, 0xc9, 0xf5, 0x88, 0x33, 0xca, 0x41, 0x9a, 0xaf, 0x8e, 0x0b, 0xe7, 0xa5,
+	0x20, 0x33, 0x23, 0x05, 0x6f, 0x43, 0xce, 0xc6, 0x97, 0x6a, 0x78, 0x19, 0x88, 0x0c, 0x65, 0x6d,
+	0x7c, 0xf9, 0xe2, 0x32, 0x40, 0xef, 0x40, 0x7e, 0x10, 0x10, 0x9d, 0x69, 0xb2, 0x4c, 0x93, 0xa3,
+	0x63, 0xaa, 0x7a, 0x17, 0x0a, 0xd4, 0x67, 0x88, 0xad, 0x01, 0xcf, 0x47, 0x41, 0xc9, 0xdb, 0xf8,
+	0xf2, 0x94, 0x8e, 0xe9, 0x41, 0x65, 0x7e, 0x5c, 0xcb, 0xab, 0x5a, 0x81, 0x4a, 0xb8, 0xfa, 0x01,
+	0x94, 0x7d, 0x62, 0x63, 0xd3, 0x31, 0x1d, 0x23, 0xae, 0xef, 0x05, 0x36, 0xfd, 0x66, 0x22, 0x17,
+	0x85, 0x7d, 0x17, 0x4a, 0x23, 0x53, 0x0a, 0x03, 0x38, 0xfe, 0x44, 0x48, 0xb1, 0xdc, 0x87, 0x91,
+	0x9f, 0x88, 0x59, 0x64, 0x31, 0x37, 0x12, 0x31, 0x0f, 0x7c, 0x1b, 0x8a, 0x0e, 0x0e, 0xcd, 0x21,
+	0x51, 0x5d, 0xc7, 0x8a, 0xe4, 0x75, 0x7e, 0xd3, 0x71, 0xd1, 0x8f, 0x1c, 0x2b, 0xa2, 0x33, 0xb1,
+	0x9b, 0x8c, 0xae, 0x19, 0xfb, 0x06, 0x09, 0x03, 0xb9, 0x54, 0x4f, 0xd3, 0x99, 0x84, 0xf8, 0x05,
+	0x97, 0xa2, 0x1a, 0xc0, 0x10, 0x5b, 0xa6, 0x8e, 0x43, 0xd7, 0x0f, 0xe4, 0x0d, 0x66, 0x33, 0x26,
+	0x41, 0x1f, 0x00, 0x0a, 0x42, 0xdc, 0x13, 0x80, 0x62, 0xbb, 0x4d, 0x66, 0xb7, 0x25, 0x34, 0xa7,
+	0x23, 0xf3, 0x5d, 0x28, 0x99, 0x5d, 0x4d, 0xf5, 0x89, 0x46, 0xcc, 0x21, 0xf1, 0x03, 0xb9, 0xcc,
+	0x2c, 0xd7, 0xcd, 0xae, 0xa6, 0xc4, 0xb2, 0x84, 0x68, 0x9d, 0xd5, 0x89, 0xf6, 0x04, 0xaa, 0x93,
+	0x2e, 0x47, 0xd1, 0xd8, 0xcd, 0x71, 0x0b, 0x20, 0x18, 0xda, 0xaa, 0x37, 0xe8, 0xd2, 0x7a, 0xca,
+	0x5d, 0x0b, 0xc1, 0xd0, 0x6e, 0x33, 0x41, 0xe3, 0xbf, 0x31, 0x4b, 0x3b, 0x2b, 0xb2, 0x74, 0x0c,
+	0x47, 0x6a, 0xf2, 0x0e, 0x98, 0x8c, 0x94, 0x9e, 0x8a, 0x94, 0xd0, 0x3b, 0xb3, 0x88, 0xde, 0x6b,
+	0xab, 0xd0, 0x3b, 0xbb, 0x98, 0xde, 0xb9, 0xb9, 0xf4, 0xce, 0x2f, 0xa0, 0x77, 0x61, 0x21, 0xbd,
+	0x61, 0x15, 0x7a, 0x17, 0x57, 0xa4, 0xf7, 0xfa, 0x6a, 0xf4, 0x2e, 0xcd, 0xa4, 0xf7, 0x03, 0x28,
+	0xc7, 0xec, 0xf5, 0x7c, 0xd7, 0x60, 0x7d, 0x21, 0xa7, 0x66, 0xcc, 0xea, 0xb6, 0x10, 0xd3, 0x25,
+	0xf4, 0x48, 0x44, 0xcd, 0x86, 0xc4, 0x91, 0x37, 0x59, 0xde, 0x0b, 0x3d, 0x42, 0x6f, 0x9e, 0x21,
+	0x71, 0x68, 0xdf, 0x26, 0xd4, 0xee, 0x99, 0xea, 0x93, 0xfe, 0xc0, 0xf4, 0x89, 0x2e, 0x97, 0x99,
+	0x59, 0x99, 0x9b, 0xb9, 0x67, 0x8a, 0x90, 0xc7, 0x93, 0x0d, 0x02, 0x7a, 0xe7, 0xc9, 0x5b, 0xc9,
+	0x64, 0x9f, 0x33, 0x01, 0xba, 0x07, 0x9b, 0xa3, 0xc9, 0x78, 0x01, 0x45, 0xbc, 0x5c, 0xc7, 0x33,
+	0x7d, 0xc6, 0x0a, 0xe9, 0xa9, 0xb8, 0xfd, 0x12, 0xba, 0x1d, 0x8f, 0x05, 0x5a, 0xce, 0x57, 0x76,
+	0xab, 0x12, 0x47, 0x27, 0xbe, 0x60, 0x9f, 0x18, 0x35, 0xfe, 0x2c, 0x41, 0x6d, 0xde, 0xc4, 0x82,
+	0xcf, 0x4b, 0x66, 0x4e, 0x0a, 0x7f, 0x6a, 0xac, 0xf0, 0xcf, 0x49, 0x52, 0x7a, 0x7e, 0x92, 0x68,
+	0xcb, 0xa7, 0x76, 0xa3, 0x90, 0xf0, 0x76, 0x96, 0x86, 0x30, 0x0d, 0xe7, 0x88, 0x0a, 0x28, 0x17,
+	0xd9, 0x25, 0x4e, 0x3b, 0xa4, 0x35, 0x7e, 0x78, 0xd8, 0xf8, 0x53, 0xbd, 0xd1, 0x12, 0x6d, 0xdc,
+	0x53, 0x4d, 0x73, 0x07, 0xab, 0x5c, 0xc5, 0xe7, 0x50, 0x99, 0x74, 0x58, 0x78, 0x6a, 0x0f, 0x21,
+	0x87, 0xb9, 0xa1, 0x68, 0xfe, 0xea, 0x33, 0x5a, 0x8a, 0xe7, 0xcf, 0xc4, 0x64, 0xac, 0x01, 0x8c,
+	0x1d, 0x1a, 0x7f, 0x49, 0xc3, 0xc6, 0xa4, 0x6e, 0x41, 0x23, 0x38, 0xd9, 0xbe, 0xa5, 0xa6, 0xdb,
+	0xb7, 0xe9, 0x3e, 0x31, 0xbd, 0x4a, 0x9f, 0x98, 0x99, 0xd5, 0x27, 0xde, 0x81, 0x75, 0xa2, 0xe9,
+	0x01, 0x8e, 0xf7, 0x73, 0x8d, 0x85, 0x2a, 0x32, 0x99, 0xd8, 0xd1, 0x77, 0x20, 0x4f, 0xf7, 0x2e,
+	0x8c, 0xbc, 0xf8, 0xb6, 0xcf, 0xf5, 0x48, 0xf4, 0x22, 0xf2, 0x08, 0xfa, 0x36, 0x6c, 0x69, 0x3e,
+	0xc1, 0xb4, 0xb9, 0xc0, 0x61, 0x5c, 0x57, 0x72, 0xac, 0x53, 0xda, 0x14, 0x8a, 0xa7, 0xa1, 0x28,
+	0x2d, 0x0f, 0xa1, 0x32, 0x7a, 0xa9, 0x8c, 0x2d, 0x2e, 0xcf, 0x22, 0xa2, 0x44, 0xd7, 0x4e, 0x56,
+	0xf9, 0x18, 0xb6, 0x47, 0x1e, 0x13, 0xeb, 0x2d, 0xf0, 0x97, 0x4a, 0xa2, 0x7d, 0x3a, 0xb6, 0xf0,
+	0x87, 0x50, 0x19, 0xbd, 0xbd, 0x28, 0xf0, 0xc0, 0x1d, 0xf8, 0x5a, 0x5c, 0x7b, 0x50, 0xa2, 0x3b,
+	0x26, 0x51, 0x87, 0x69, 0x68, 0x33, 0xec, 0xb9, 0x41, 0x40, 0x82, 0x80, 0x41, 0xe3, 0xe7, 0xbc,
+	0xc8, 0xb9, 0x39, 0x52, 0xf0, 0xe3, 0x7e, 0xf0, 0x6f, 0x80, 0x35, 0xc6, 0x18, 0xf4, 0x2b, 0x09,
+	0x72, 0x62, 0x37, 0xd1, 0xdd, 0xab, 0x3c, 0x98, 0xc1, 0xc3, 0xea, 0xbd, 0x65, 0x66, 0x9c, 0x7d,
+	0x8d, 0xf7, 0x7e, 0xf9, 0xf7, 0x7f, 0xfd, 0x36, 0x75, 0x17, 0xed, 0xb6, 0xae, 0xbc, 0x97, 0x05,
+	0x9d, 0x5a, 0x5f, 0x08, 0xaa, 0x7c, 0x89, 0x7e, 0x2d, 0x41, 0x21, 0x69, 0x8e, 0xd0, 0xfd, 0x39,
+	0x21, 0xa6, 0x5b, 0xae, 0xea, 0xde, 0x72, 0x43, 0x81, 0xa6, 0xc9, 0xd0, 0xec, 0xa1, 0x7b, 0x57,
+	0xd1, 0x90, 0xa1, 0xad, 0x5e, 0x30, 0xeb, 0x29, 0x40, 0x9d, 0xa5, 0x80, 0x3a, 0xab, 0x02, 0xea,
+	0x5c, 0x07, 0x50, 0x30, 0x0b, 0xd0, 0x57, 0x12, 0x6c, 0x4c, 0x5e, 0xeb, 0xe8, 0xfd, 0x65, 0xc1,
+	0xc6, 0x6f, 0xff, 0x6b, 0x40, 0xfb, 0x90, 0x41, 0x3b, 0x40, 0x0f, 0x17, 0x41, 0x53, 0xbb, 0x11,
+	0x65, 0x66, 0xeb, 0x8b, 0x51, 0x21, 0xfd, 0x12, 0x7d, 0x2d, 0xc1, 0xd6, 0x95, 0xaa, 0x8b, 0x5a,
+	0xcb, 0x22, 0x4f, 0x15, 0xfe, 0xea, 0xc3, 0xd5, 0x1d, 0x04, 0xe4, 0x27, 0x0c, 0xf2, 0x77, 0xd0,
+	0xa3, 0x85, 0x90, 0x93, 0xf2, 0x3d, 0x89, 0xfa, 0x8f, 0x12, 0x54, 0x66, 0xbd, 0x62, 0xd0, 0xc1,
+	0x7c, 0x7a, 0xcd, 0x7b, 0x31, 0x55, 0x1f, 0x5d, 0xcb, 0x47, 0xc0, 0x3f, 0x64, 0xf0, 0x1f, 0xa3,
+	0x83, 0xd9, 0xec, 0xd4, 0x13, 0x47, 0x55, 0xe3, 0x9e, 0x63, 0xc4, 0xf8, 0x9d, 0x04, 0xe5, 0xe9,
+	0x07, 0x24, 0x6a, 0xce, 0x41, 0x31, 0xe7, 0xf9, 0x5b, 0x6d, 0xad, 0x6c, 0xbf, 0xfc, 0x74, 0x7b,
+	0xc2, 0x47, 0x4d, 0x5e, 0xa0, 0xbf, 0x80, 0x2c, 0xff, 0x75, 0x80, 0xbe, 0x35, 0x27, 0xce, 0xc4,
+	0x2f, 0x8e, 0xea, 0xdd, 0x25, 0x56, 0x02, 0xc3, 0x7d, 0x86, 0xe1, 0x0e, 0xba, 0x7d, 0x15, 0x43,
+	0x8f, 0xd8, 0x63, 0x29, 0xba, 0x80, 0x2c, 0xff, 0xff, 0x35, 0x37, 0xfe, 0xc4, 0xdf, 0xb7, 0xb9,
+	0xf1, 0x27, 0xff, 0xc6, 0x35, 0xea, 0x2c, 0x7e, 0x15, 0xc9, 0x33, 0x72, 0xc0, 0x2c, 0x8f, 0xfe,
+	0x27, 0xfd, 0xf5, 0x75, 0x4d, 0x7a, 0xf5, 0xba, 0x26, 0xfd, 0xf3, 0x75, 0x4d, 0xfa, 0xcd, 0x9b,
+	0xda, 0x8d, 0x57, 0x6f, 0x6a, 0x37, 0xfe, 0xf1, 0xa6, 0x76, 0x03, 0x2a, 0x9a, 0x6b, 0x5f, 0x09,
+	0x73, 0x04, 0xa3, 0xac, 0xb7, 0xa5, 0x9f, 0x7e, 0x6e, 0x98, 0xe1, 0xf9, 0xa0, 0xdb, 0xd4, 0x5c,
+	0x7b, 0x2c, 0x44, 0xf2, 0xf5, 0x41, 0xa0, 0xf7, 0x5a, 0x1e, 0xd6, 0x7a, 0xd8, 0x20, 0x41, 0xcb,
+	0x70, 0xc7, 0x61, 0xd0, 0x19, 0xae, 0xc0, 0x7a, 0xe2, 0xf5, 0xb5, 0xe1, 0xfe, 0x57, 0xa9, 0xf4,
+	0xf3, 0xf6, 0x4f, 0x7e, 0x9f, 0x2a, 0x3f, 0x4f, 0xa2, 0xb7, 0xfb, 0x5a, 0xf3, 0x74, 0xff, 0x6f,
+	0x63, 0xa2, 0x97, 0xed, 0xbe, 0xf6, 0xf2, 0x74, 0xff, 0x75, 0x6a, 0x67, 0x5a, 0xf4, 0xf2, 0xfb,
+	0xed, 0xa3, 0x13, 0x12, 0x62, 0x1d, 0x87, 0xf8, 0x3f, 0x29, 0x94, 0xa8, 0x0f, 0x0f, 0xdb, 0x7d,
+	0xed, 0xf0, 0xf0, 0x74, 0xbf, 0x9b, 0x65, 0xd1, 0x1f, 0x7d, 0x13, 0x00, 0x00, 0xff, 0xff, 0x72,
+	0x9d, 0xde, 0x06, 0x29, 0x15, 0x00, 0x00,
 }
 
 // Reference imports to suppress errors if they are not otherwise used.
@@ -1259,6 +1740,17 @@ type QueryClient interface {
 	// EVMWindow returns an address's open EVM-lane authorisation window, if any,
 	// with what remains of it at the current height.
 	EVMWindow(ctx context.Context, in *QueryEVMWindowRequest, opts ...grpc.CallOption) (*QueryEVMWindowResponse, error)
+	// SVMWindow returns an address's SVM-lane authorisation window, if any, with
+	// what remains of it at the current height (v3.2.9).
+	SVMWindow(ctx context.Context, in *QuerySVMWindowRequest, opts ...grpc.CallOption) (*QuerySVMWindowResponse, error)
+	// SVMWindowByKey returns the window that binds a Solana key (base58), if
+	// any, and the account it acts for (v3.2.9).
+	SVMWindowByKey(ctx context.Context, in *QuerySVMWindowByKeyRequest, opts ...grpc.CallOption) (*QuerySVMWindowResponse, error)
+	// SVMWindowKeyProof returns what a client signs to open an SVM window for
+	// a Solana key (base58): the key's window-proof nonce (MsgOpenSVMWindow
+	// svm_key_proof) and, given the sender, the exact sign bytes at this
+	// chain (v3.2.9). Read-only.
+	SVMWindowKeyProof(ctx context.Context, in *QuerySVMWindowKeyProofRequest, opts ...grpc.CallOption) (*QuerySVMWindowKeyProofResponse, error)
 	// EVMDelegationConsent returns an address's EIP-7702 delegation consent, if
 	// any, together with what a client needs to sign the matching authorization
 	// tuple: the account's current delegation and EVM nonce.
@@ -1296,6 +1788,33 @@ func (c *queryClient) Account(ctx context.Context, in *QueryAccountRequest, opts
 func (c *queryClient) EVMWindow(ctx context.Context, in *QueryEVMWindowRequest, opts ...grpc.CallOption) (*QueryEVMWindowResponse, error) {
 	out := new(QueryEVMWindowResponse)
 	err := c.cc.Invoke(ctx, "/qorechain.pqc.v1.Query/EVMWindow", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *queryClient) SVMWindow(ctx context.Context, in *QuerySVMWindowRequest, opts ...grpc.CallOption) (*QuerySVMWindowResponse, error) {
+	out := new(QuerySVMWindowResponse)
+	err := c.cc.Invoke(ctx, "/qorechain.pqc.v1.Query/SVMWindow", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *queryClient) SVMWindowByKey(ctx context.Context, in *QuerySVMWindowByKeyRequest, opts ...grpc.CallOption) (*QuerySVMWindowResponse, error) {
+	out := new(QuerySVMWindowResponse)
+	err := c.cc.Invoke(ctx, "/qorechain.pqc.v1.Query/SVMWindowByKey", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *queryClient) SVMWindowKeyProof(ctx context.Context, in *QuerySVMWindowKeyProofRequest, opts ...grpc.CallOption) (*QuerySVMWindowKeyProofResponse, error) {
+	out := new(QuerySVMWindowKeyProofResponse)
+	err := c.cc.Invoke(ctx, "/qorechain.pqc.v1.Query/SVMWindowKeyProof", in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -1345,6 +1864,17 @@ type QueryServer interface {
 	// EVMWindow returns an address's open EVM-lane authorisation window, if any,
 	// with what remains of it at the current height.
 	EVMWindow(context.Context, *QueryEVMWindowRequest) (*QueryEVMWindowResponse, error)
+	// SVMWindow returns an address's SVM-lane authorisation window, if any, with
+	// what remains of it at the current height (v3.2.9).
+	SVMWindow(context.Context, *QuerySVMWindowRequest) (*QuerySVMWindowResponse, error)
+	// SVMWindowByKey returns the window that binds a Solana key (base58), if
+	// any, and the account it acts for (v3.2.9).
+	SVMWindowByKey(context.Context, *QuerySVMWindowByKeyRequest) (*QuerySVMWindowResponse, error)
+	// SVMWindowKeyProof returns what a client signs to open an SVM window for
+	// a Solana key (base58): the key's window-proof nonce (MsgOpenSVMWindow
+	// svm_key_proof) and, given the sender, the exact sign bytes at this
+	// chain (v3.2.9). Read-only.
+	SVMWindowKeyProof(context.Context, *QuerySVMWindowKeyProofRequest) (*QuerySVMWindowKeyProofResponse, error)
 	// EVMDelegationConsent returns an address's EIP-7702 delegation consent, if
 	// any, together with what a client needs to sign the matching authorization
 	// tuple: the account's current delegation and EVM nonce.
@@ -1371,6 +1901,15 @@ func (*UnimplementedQueryServer) Account(ctx context.Context, req *QueryAccountR
 }
 func (*UnimplementedQueryServer) EVMWindow(ctx context.Context, req *QueryEVMWindowRequest) (*QueryEVMWindowResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method EVMWindow not implemented")
+}
+func (*UnimplementedQueryServer) SVMWindow(ctx context.Context, req *QuerySVMWindowRequest) (*QuerySVMWindowResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SVMWindow not implemented")
+}
+func (*UnimplementedQueryServer) SVMWindowByKey(ctx context.Context, req *QuerySVMWindowByKeyRequest) (*QuerySVMWindowResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SVMWindowByKey not implemented")
+}
+func (*UnimplementedQueryServer) SVMWindowKeyProof(ctx context.Context, req *QuerySVMWindowKeyProofRequest) (*QuerySVMWindowKeyProofResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SVMWindowKeyProof not implemented")
 }
 func (*UnimplementedQueryServer) EVMDelegationConsent(ctx context.Context, req *QueryEVMDelegationConsentRequest) (*QueryEVMDelegationConsentResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method EVMDelegationConsent not implemented")
@@ -1421,6 +1960,60 @@ func _Query_EVMWindow_Handler(srv interface{}, ctx context.Context, dec func(int
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(QueryServer).EVMWindow(ctx, req.(*QueryEVMWindowRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Query_SVMWindow_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QuerySVMWindowRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).SVMWindow(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/qorechain.pqc.v1.Query/SVMWindow",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).SVMWindow(ctx, req.(*QuerySVMWindowRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Query_SVMWindowByKey_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QuerySVMWindowByKeyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).SVMWindowByKey(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/qorechain.pqc.v1.Query/SVMWindowByKey",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).SVMWindowByKey(ctx, req.(*QuerySVMWindowByKeyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Query_SVMWindowKeyProof_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QuerySVMWindowKeyProofRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).SVMWindowKeyProof(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/qorechain.pqc.v1.Query/SVMWindowKeyProof",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).SVMWindowKeyProof(ctx, req.(*QuerySVMWindowKeyProofRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1509,6 +2102,18 @@ var _Query_serviceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "EVMWindow",
 			Handler:    _Query_EVMWindow_Handler,
+		},
+		{
+			MethodName: "SVMWindow",
+			Handler:    _Query_SVMWindow_Handler,
+		},
+		{
+			MethodName: "SVMWindowByKey",
+			Handler:    _Query_SVMWindowByKey_Handler,
+		},
+		{
+			MethodName: "SVMWindowKeyProof",
+			Handler:    _Query_SVMWindowKeyProof_Handler,
 		},
 		{
 			MethodName: "EVMDelegationConsent",
@@ -2072,6 +2677,35 @@ func (m *QueryEVMWindowResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) 
 	_ = i
 	var l int
 	_ = l
+	if len(m.IbcReceivers) > 0 {
+		for iNdEx := len(m.IbcReceivers) - 1; iNdEx >= 0; iNdEx-- {
+			i -= len(m.IbcReceivers[iNdEx])
+			copy(dAtA[i:], m.IbcReceivers[iNdEx])
+			i = encodeVarintQuery(dAtA, i, uint64(len(m.IbcReceivers[iNdEx])))
+			i--
+			dAtA[i] = 0x1
+			i--
+			dAtA[i] = 0x82
+		}
+	}
+	if len(m.StakingValidators) > 0 {
+		for iNdEx := len(m.StakingValidators) - 1; iNdEx >= 0; iNdEx-- {
+			i -= len(m.StakingValidators[iNdEx])
+			copy(dAtA[i:], m.StakingValidators[iNdEx])
+			i = encodeVarintQuery(dAtA, i, uint64(len(m.StakingValidators[iNdEx])))
+			i--
+			dAtA[i] = 0x7a
+		}
+	}
+	if len(m.Validators) > 0 {
+		for iNdEx := len(m.Validators) - 1; iNdEx >= 0; iNdEx-- {
+			i -= len(m.Validators[iNdEx])
+			copy(dAtA[i:], m.Validators[iNdEx])
+			i = encodeVarintQuery(dAtA, i, uint64(len(m.Validators[iNdEx])))
+			i--
+			dAtA[i] = 0x72
+		}
+	}
 	if len(m.AllowedTargets) > 0 {
 		for iNdEx := len(m.AllowedTargets) - 1; iNdEx >= 0; iNdEx-- {
 			i -= len(m.AllowedTargets[iNdEx])
@@ -2161,6 +2795,320 @@ func (m *QueryEVMWindowResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) 
 		}
 		i--
 		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *QuerySVMWindowRequest) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QuerySVMWindowRequest) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QuerySVMWindowRequest) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if len(m.Address) > 0 {
+		i -= len(m.Address)
+		copy(dAtA[i:], m.Address)
+		i = encodeVarintQuery(dAtA, i, uint64(len(m.Address)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *QuerySVMWindowByKeyRequest) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QuerySVMWindowByKeyRequest) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QuerySVMWindowByKeyRequest) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if len(m.SvmPubkey) > 0 {
+		i -= len(m.SvmPubkey)
+		copy(dAtA[i:], m.SvmPubkey)
+		i = encodeVarintQuery(dAtA, i, uint64(len(m.SvmPubkey)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *QuerySVMWindowResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QuerySVMWindowResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QuerySVMWindowResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.KeyProofNonce != 0 {
+		i = encodeVarintQuery(dAtA, i, uint64(m.KeyProofNonce))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0x90
+	}
+	if m.KeyUsable {
+		i--
+		if m.KeyUsable {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0x88
+	}
+	if m.KeyProofRequired {
+		i--
+		if m.KeyProofRequired {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0x80
+	}
+	if m.KeyProven {
+		i--
+		if m.KeyProven {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x78
+	}
+	if len(m.AllowedPrograms) > 0 {
+		for iNdEx := len(m.AllowedPrograms) - 1; iNdEx >= 0; iNdEx-- {
+			i -= len(m.AllowedPrograms[iNdEx])
+			copy(dAtA[i:], m.AllowedPrograms[iNdEx])
+			i = encodeVarintQuery(dAtA, i, uint64(len(m.AllowedPrograms[iNdEx])))
+			i--
+			dAtA[i] = 0x72
+		}
+	}
+	if len(m.RemainingValue) > 0 {
+		i -= len(m.RemainingValue)
+		copy(dAtA[i:], m.RemainingValue)
+		i = encodeVarintQuery(dAtA, i, uint64(len(m.RemainingValue)))
+		i--
+		dAtA[i] = 0x6a
+	}
+	if m.RemainingTxs != 0 {
+		i = encodeVarintQuery(dAtA, i, uint64(m.RemainingTxs))
+		i--
+		dAtA[i] = 0x60
+	}
+	if m.RemainingBlocks != 0 {
+		i = encodeVarintQuery(dAtA, i, uint64(m.RemainingBlocks))
+		i--
+		dAtA[i] = 0x58
+	}
+	if len(m.UsedValue) > 0 {
+		i -= len(m.UsedValue)
+		copy(dAtA[i:], m.UsedValue)
+		i = encodeVarintQuery(dAtA, i, uint64(len(m.UsedValue)))
+		i--
+		dAtA[i] = 0x52
+	}
+	if len(m.MaxValue) > 0 {
+		i -= len(m.MaxValue)
+		copy(dAtA[i:], m.MaxValue)
+		i = encodeVarintQuery(dAtA, i, uint64(len(m.MaxValue)))
+		i--
+		dAtA[i] = 0x4a
+	}
+	if m.UsedTxs != 0 {
+		i = encodeVarintQuery(dAtA, i, uint64(m.UsedTxs))
+		i--
+		dAtA[i] = 0x40
+	}
+	if m.MaxTxs != 0 {
+		i = encodeVarintQuery(dAtA, i, uint64(m.MaxTxs))
+		i--
+		dAtA[i] = 0x38
+	}
+	if m.ExpiryHeight != 0 {
+		i = encodeVarintQuery(dAtA, i, uint64(m.ExpiryHeight))
+		i--
+		dAtA[i] = 0x30
+	}
+	if m.OpenedHeight != 0 {
+		i = encodeVarintQuery(dAtA, i, uint64(m.OpenedHeight))
+		i--
+		dAtA[i] = 0x28
+	}
+	if m.Live {
+		i--
+		if m.Live {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x20
+	}
+	if len(m.SvmPubkey) > 0 {
+		i -= len(m.SvmPubkey)
+		copy(dAtA[i:], m.SvmPubkey)
+		i = encodeVarintQuery(dAtA, i, uint64(len(m.SvmPubkey)))
+		i--
+		dAtA[i] = 0x1a
+	}
+	if len(m.Address) > 0 {
+		i -= len(m.Address)
+		copy(dAtA[i:], m.Address)
+		i = encodeVarintQuery(dAtA, i, uint64(len(m.Address)))
+		i--
+		dAtA[i] = 0x12
+	}
+	if m.Found {
+		i--
+		if m.Found {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *QuerySVMWindowKeyProofRequest) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QuerySVMWindowKeyProofRequest) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QuerySVMWindowKeyProofRequest) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if len(m.Sender) > 0 {
+		i -= len(m.Sender)
+		copy(dAtA[i:], m.Sender)
+		i = encodeVarintQuery(dAtA, i, uint64(len(m.Sender)))
+		i--
+		dAtA[i] = 0x12
+	}
+	if len(m.SvmPubkey) > 0 {
+		i -= len(m.SvmPubkey)
+		copy(dAtA[i:], m.SvmPubkey)
+		i = encodeVarintQuery(dAtA, i, uint64(len(m.SvmPubkey)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *QuerySVMWindowKeyProofResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QuerySVMWindowKeyProofResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QuerySVMWindowKeyProofResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if len(m.ChainId) > 0 {
+		i -= len(m.ChainId)
+		copy(dAtA[i:], m.ChainId)
+		i = encodeVarintQuery(dAtA, i, uint64(len(m.ChainId)))
+		i--
+		dAtA[i] = 0x2a
+	}
+	if len(m.SignBytes) > 0 {
+		i -= len(m.SignBytes)
+		copy(dAtA[i:], m.SignBytes)
+		i = encodeVarintQuery(dAtA, i, uint64(len(m.SignBytes)))
+		i--
+		dAtA[i] = 0x22
+	}
+	if m.KeyProofRequired {
+		i--
+		if m.KeyProofRequired {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x18
+	}
+	if m.Nonce != 0 {
+		i = encodeVarintQuery(dAtA, i, uint64(m.Nonce))
+		i--
+		dAtA[i] = 0x10
+	}
+	if len(m.SvmPubkey) > 0 {
+		i -= len(m.SvmPubkey)
+		copy(dAtA[i:], m.SvmPubkey)
+		i = encodeVarintQuery(dAtA, i, uint64(len(m.SvmPubkey)))
+		i--
+		dAtA[i] = 0xa
 	}
 	return len(dAtA) - i, nil
 }
@@ -2618,6 +3566,165 @@ func (m *QueryEVMWindowResponse) Size() (n int) {
 			l = len(s)
 			n += 1 + l + sovQuery(uint64(l))
 		}
+	}
+	if len(m.Validators) > 0 {
+		for _, s := range m.Validators {
+			l = len(s)
+			n += 1 + l + sovQuery(uint64(l))
+		}
+	}
+	if len(m.StakingValidators) > 0 {
+		for _, s := range m.StakingValidators {
+			l = len(s)
+			n += 1 + l + sovQuery(uint64(l))
+		}
+	}
+	if len(m.IbcReceivers) > 0 {
+		for _, s := range m.IbcReceivers {
+			l = len(s)
+			n += 2 + l + sovQuery(uint64(l))
+		}
+	}
+	return n
+}
+
+func (m *QuerySVMWindowRequest) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Address)
+	if l > 0 {
+		n += 1 + l + sovQuery(uint64(l))
+	}
+	return n
+}
+
+func (m *QuerySVMWindowByKeyRequest) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.SvmPubkey)
+	if l > 0 {
+		n += 1 + l + sovQuery(uint64(l))
+	}
+	return n
+}
+
+func (m *QuerySVMWindowResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.Found {
+		n += 2
+	}
+	l = len(m.Address)
+	if l > 0 {
+		n += 1 + l + sovQuery(uint64(l))
+	}
+	l = len(m.SvmPubkey)
+	if l > 0 {
+		n += 1 + l + sovQuery(uint64(l))
+	}
+	if m.Live {
+		n += 2
+	}
+	if m.OpenedHeight != 0 {
+		n += 1 + sovQuery(uint64(m.OpenedHeight))
+	}
+	if m.ExpiryHeight != 0 {
+		n += 1 + sovQuery(uint64(m.ExpiryHeight))
+	}
+	if m.MaxTxs != 0 {
+		n += 1 + sovQuery(uint64(m.MaxTxs))
+	}
+	if m.UsedTxs != 0 {
+		n += 1 + sovQuery(uint64(m.UsedTxs))
+	}
+	l = len(m.MaxValue)
+	if l > 0 {
+		n += 1 + l + sovQuery(uint64(l))
+	}
+	l = len(m.UsedValue)
+	if l > 0 {
+		n += 1 + l + sovQuery(uint64(l))
+	}
+	if m.RemainingBlocks != 0 {
+		n += 1 + sovQuery(uint64(m.RemainingBlocks))
+	}
+	if m.RemainingTxs != 0 {
+		n += 1 + sovQuery(uint64(m.RemainingTxs))
+	}
+	l = len(m.RemainingValue)
+	if l > 0 {
+		n += 1 + l + sovQuery(uint64(l))
+	}
+	if len(m.AllowedPrograms) > 0 {
+		for _, s := range m.AllowedPrograms {
+			l = len(s)
+			n += 1 + l + sovQuery(uint64(l))
+		}
+	}
+	if m.KeyProven {
+		n += 2
+	}
+	if m.KeyProofRequired {
+		n += 3
+	}
+	if m.KeyUsable {
+		n += 3
+	}
+	if m.KeyProofNonce != 0 {
+		n += 2 + sovQuery(uint64(m.KeyProofNonce))
+	}
+	return n
+}
+
+func (m *QuerySVMWindowKeyProofRequest) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.SvmPubkey)
+	if l > 0 {
+		n += 1 + l + sovQuery(uint64(l))
+	}
+	l = len(m.Sender)
+	if l > 0 {
+		n += 1 + l + sovQuery(uint64(l))
+	}
+	return n
+}
+
+func (m *QuerySVMWindowKeyProofResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.SvmPubkey)
+	if l > 0 {
+		n += 1 + l + sovQuery(uint64(l))
+	}
+	if m.Nonce != 0 {
+		n += 1 + sovQuery(uint64(m.Nonce))
+	}
+	if m.KeyProofRequired {
+		n += 2
+	}
+	l = len(m.SignBytes)
+	if l > 0 {
+		n += 1 + l + sovQuery(uint64(l))
+	}
+	l = len(m.ChainId)
+	if l > 0 {
+		n += 1 + l + sovQuery(uint64(l))
 	}
 	return n
 }
@@ -4446,6 +5553,1040 @@ func (m *QueryEVMWindowResponse) Unmarshal(dAtA []byte) error {
 				return io.ErrUnexpectedEOF
 			}
 			m.AllowedTargets = append(m.AllowedTargets, string(dAtA[iNdEx:postIndex]))
+			iNdEx = postIndex
+		case 14:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Validators", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Validators = append(m.Validators, string(dAtA[iNdEx:postIndex]))
+			iNdEx = postIndex
+		case 15:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field StakingValidators", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.StakingValidators = append(m.StakingValidators, string(dAtA[iNdEx:postIndex]))
+			iNdEx = postIndex
+		case 16:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field IbcReceivers", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.IbcReceivers = append(m.IbcReceivers, string(dAtA[iNdEx:postIndex]))
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QuerySVMWindowRequest) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QuerySVMWindowRequest: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QuerySVMWindowRequest: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Address", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Address = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QuerySVMWindowByKeyRequest) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QuerySVMWindowByKeyRequest: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QuerySVMWindowByKeyRequest: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SvmPubkey", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.SvmPubkey = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QuerySVMWindowResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QuerySVMWindowResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QuerySVMWindowResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Found", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Found = bool(v != 0)
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Address", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Address = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 3:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SvmPubkey", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.SvmPubkey = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 4:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Live", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Live = bool(v != 0)
+		case 5:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field OpenedHeight", wireType)
+			}
+			m.OpenedHeight = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.OpenedHeight |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 6:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ExpiryHeight", wireType)
+			}
+			m.ExpiryHeight = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.ExpiryHeight |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 7:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field MaxTxs", wireType)
+			}
+			m.MaxTxs = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.MaxTxs |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 8:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field UsedTxs", wireType)
+			}
+			m.UsedTxs = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.UsedTxs |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 9:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field MaxValue", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.MaxValue = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 10:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field UsedValue", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.UsedValue = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 11:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field RemainingBlocks", wireType)
+			}
+			m.RemainingBlocks = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.RemainingBlocks |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 12:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field RemainingTxs", wireType)
+			}
+			m.RemainingTxs = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.RemainingTxs |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 13:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field RemainingValue", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.RemainingValue = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 14:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field AllowedPrograms", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.AllowedPrograms = append(m.AllowedPrograms, string(dAtA[iNdEx:postIndex]))
+			iNdEx = postIndex
+		case 15:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field KeyProven", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.KeyProven = bool(v != 0)
+		case 16:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field KeyProofRequired", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.KeyProofRequired = bool(v != 0)
+		case 17:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field KeyUsable", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.KeyUsable = bool(v != 0)
+		case 18:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field KeyProofNonce", wireType)
+			}
+			m.KeyProofNonce = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.KeyProofNonce |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QuerySVMWindowKeyProofRequest) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QuerySVMWindowKeyProofRequest: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QuerySVMWindowKeyProofRequest: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SvmPubkey", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.SvmPubkey = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Sender", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Sender = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QuerySVMWindowKeyProofResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QuerySVMWindowKeyProofResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QuerySVMWindowKeyProofResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SvmPubkey", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.SvmPubkey = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Nonce", wireType)
+			}
+			m.Nonce = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Nonce |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field KeyProofRequired", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.KeyProofRequired = bool(v != 0)
+		case 4:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SignBytes", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.SignBytes = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 5:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ChainId", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.ChainId = string(dAtA[iNdEx:postIndex])
 			iNdEx = postIndex
 		default:
 			iNdEx = preIndex

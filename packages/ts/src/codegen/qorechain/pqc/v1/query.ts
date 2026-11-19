@@ -153,6 +153,99 @@ export interface QueryEVMWindowResponse {
   /** native_only and allowed_targets report the window's scope, as opened. */
   nativeOnly: boolean;
   allowedTargets: string[];
+  /**
+   * validators, staking_validators and ibc_receivers report the rest of the
+   * window's scope, as opened (QSR-2026-0826): the contracts whose signature
+   * check counts for the account, the validators its stake may be delegated
+   * or redelegated to through the window (empty refuses both), and the IBC
+   * destinations "<source channel>/<receiver>" native QOR may be sent to
+   * with the ICS-20 precompile (empty refuses it).
+   */
+  validators: string[];
+  stakingValidators: string[];
+  ibcReceivers: string[];
+}
+
+export interface QuerySVMWindowRequest {
+  address: string;
+}
+
+export interface QuerySVMWindowByKeyRequest {
+  /** svm_pubkey is the Solana key, base58. */
+  svmPubkey: string;
+}
+
+export interface QuerySVMWindowResponse {
+  /**
+   * found reports whether a window is stored. A stored window may still be
+   * exhausted or expired; check live.
+   */
+  found: boolean;
+  /** address is the account the window acts for. */
+  address: string;
+  /** svm_pubkey is the Solana key the window binds, base58. */
+  svmPubkey: string;
+  /**
+   * live reports whether the window admits at least one more transaction of
+   * zero value at the current height (and, from svm-window-key-usable-each-use,
+   * whether the account still holds a usable post-quantum key).
+   */
+  live: boolean;
+  openedHeight: string;
+  expiryHeight: string;
+  maxTxs: string;
+  usedTxs: string;
+  maxValue: string;
+  usedValue: string;
+  remainingBlocks: string;
+  remainingTxs: string;
+  remainingValue: string;
+  /** allowed_programs is the window's scope, as opened (empty admits any). */
+  allowedPrograms: string[];
+  /**
+   * key_proven reports that the window was opened with svm_key_proof, the
+   * Solana key's own signature (pqc-svm-window-key-proof).
+   */
+  keyProven: boolean;
+  /**
+   * key_proof_required reports whether this chain requires the proof to open
+   * a window now.
+   */
+  keyProofRequired: boolean;
+  /**
+   * key_usable reports whether the account still holds a usable post-quantum
+   * key, which the window needs on every use from
+   * svm-window-key-usable-each-use.
+   */
+  keyUsable: boolean;
+  /**
+   * key_proof_nonce is the nonce the NEXT svm_key_proof for svm_pubkey must
+   * sign (MsgOpenSVMWindow; set when found).
+   */
+  keyProofNonce: string;
+}
+
+export interface QuerySVMWindowKeyProofRequest {
+  /** svm_pubkey is the Solana key, base58. */
+  svmPubkey: string;
+  /**
+   * sender, optional: the account that will open the window (bech32); with
+   * it the response carries the exact sign bytes.
+   */
+  sender: string;
+}
+
+export interface QuerySVMWindowKeyProofResponse {
+  /** svm_pubkey is the key, base58 (canonical). */
+  svmPubkey: string;
+  /** nonce is the window-proof nonce the next svm_key_proof signs. */
+  nonce: string;
+  /** key_proof_required reports whether this chain requires the proof now. */
+  keyProofRequired: boolean;
+  /** sign_bytes is the exact UTF-8 text to sign (empty without sender). */
+  signBytes: string;
+  /** chain_id is the chain id the sign bytes name. */
+  chainId: string;
 }
 
 export interface QueryAccountRequest {
@@ -1319,6 +1412,9 @@ function createBaseQueryEVMWindowResponse(): QueryEVMWindowResponse {
     remainingValue: "",
     nativeOnly: false,
     allowedTargets: [],
+    validators: [],
+    stakingValidators: [],
+    ibcReceivers: [],
   };
 }
 
@@ -1362,6 +1458,15 @@ export const QueryEVMWindowResponse: MessageFns<QueryEVMWindowResponse> = {
     }
     for (const v of message.allowedTargets) {
       writer.uint32(106).string(v!);
+    }
+    for (const v of message.validators) {
+      writer.uint32(114).string(v!);
+    }
+    for (const v of message.stakingValidators) {
+      writer.uint32(122).string(v!);
+    }
+    for (const v of message.ibcReceivers) {
+      writer.uint32(130).string(v!);
     }
     return writer;
   },
@@ -1477,6 +1582,30 @@ export const QueryEVMWindowResponse: MessageFns<QueryEVMWindowResponse> = {
           message.allowedTargets.push(reader.string());
           continue;
         }
+        case 14: {
+          if (tag !== 114) {
+            break;
+          }
+
+          message.validators.push(reader.string());
+          continue;
+        }
+        case 15: {
+          if (tag !== 122) {
+            break;
+          }
+
+          message.stakingValidators.push(reader.string());
+          continue;
+        }
+        case 16: {
+          if (tag !== 130) {
+            break;
+          }
+
+          message.ibcReceivers.push(reader.string());
+          continue;
+        }
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -1545,6 +1674,19 @@ export const QueryEVMWindowResponse: MessageFns<QueryEVMWindowResponse> = {
         : globalThis.Array.isArray(object?.allowed_targets)
         ? object.allowed_targets.map((e: any) => globalThis.String(e))
         : [],
+      validators: globalThis.Array.isArray(object?.validators)
+        ? object.validators.map((e: any) => globalThis.String(e))
+        : [],
+      stakingValidators: globalThis.Array.isArray(object?.stakingValidators)
+        ? object.stakingValidators.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.staking_validators)
+        ? object.staking_validators.map((e: any) => globalThis.String(e))
+        : [],
+      ibcReceivers: globalThis.Array.isArray(object?.ibcReceivers)
+        ? object.ibcReceivers.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.ibc_receivers)
+        ? object.ibc_receivers.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -1589,6 +1731,15 @@ export const QueryEVMWindowResponse: MessageFns<QueryEVMWindowResponse> = {
     if (message.allowedTargets?.length) {
       obj.allowedTargets = message.allowedTargets;
     }
+    if (message.validators?.length) {
+      obj.validators = message.validators;
+    }
+    if (message.stakingValidators?.length) {
+      obj.stakingValidators = message.stakingValidators;
+    }
+    if (message.ibcReceivers?.length) {
+      obj.ibcReceivers = message.ibcReceivers;
+    }
     return obj;
   },
 
@@ -1610,6 +1761,762 @@ export const QueryEVMWindowResponse: MessageFns<QueryEVMWindowResponse> = {
     message.remainingValue = object.remainingValue ?? "";
     message.nativeOnly = object.nativeOnly ?? false;
     message.allowedTargets = object.allowedTargets?.map((e) => e) || [];
+    message.validators = object.validators?.map((e) => e) || [];
+    message.stakingValidators = object.stakingValidators?.map((e) => e) || [];
+    message.ibcReceivers = object.ibcReceivers?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseQuerySVMWindowRequest(): QuerySVMWindowRequest {
+  return { address: "" };
+}
+
+export const QuerySVMWindowRequest: MessageFns<QuerySVMWindowRequest> = {
+  encode(message: QuerySVMWindowRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.address !== "") {
+      writer.uint32(10).string(message.address);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): QuerySVMWindowRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQuerySVMWindowRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.address = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QuerySVMWindowRequest {
+    return { address: isSet(object.address) ? globalThis.String(object.address) : "" };
+  },
+
+  toJSON(message: QuerySVMWindowRequest): unknown {
+    const obj: any = {};
+    if (message.address !== "") {
+      obj.address = message.address;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<QuerySVMWindowRequest>): QuerySVMWindowRequest {
+    return QuerySVMWindowRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<QuerySVMWindowRequest>): QuerySVMWindowRequest {
+    const message = createBaseQuerySVMWindowRequest();
+    message.address = object.address ?? "";
+    return message;
+  },
+};
+
+function createBaseQuerySVMWindowByKeyRequest(): QuerySVMWindowByKeyRequest {
+  return { svmPubkey: "" };
+}
+
+export const QuerySVMWindowByKeyRequest: MessageFns<QuerySVMWindowByKeyRequest> = {
+  encode(message: QuerySVMWindowByKeyRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.svmPubkey !== "") {
+      writer.uint32(10).string(message.svmPubkey);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): QuerySVMWindowByKeyRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQuerySVMWindowByKeyRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.svmPubkey = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QuerySVMWindowByKeyRequest {
+    return {
+      svmPubkey: isSet(object.svmPubkey)
+        ? globalThis.String(object.svmPubkey)
+        : isSet(object.svm_pubkey)
+        ? globalThis.String(object.svm_pubkey)
+        : "",
+    };
+  },
+
+  toJSON(message: QuerySVMWindowByKeyRequest): unknown {
+    const obj: any = {};
+    if (message.svmPubkey !== "") {
+      obj.svmPubkey = message.svmPubkey;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<QuerySVMWindowByKeyRequest>): QuerySVMWindowByKeyRequest {
+    return QuerySVMWindowByKeyRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<QuerySVMWindowByKeyRequest>): QuerySVMWindowByKeyRequest {
+    const message = createBaseQuerySVMWindowByKeyRequest();
+    message.svmPubkey = object.svmPubkey ?? "";
+    return message;
+  },
+};
+
+function createBaseQuerySVMWindowResponse(): QuerySVMWindowResponse {
+  return {
+    found: false,
+    address: "",
+    svmPubkey: "",
+    live: false,
+    openedHeight: "0",
+    expiryHeight: "0",
+    maxTxs: "0",
+    usedTxs: "0",
+    maxValue: "",
+    usedValue: "",
+    remainingBlocks: "0",
+    remainingTxs: "0",
+    remainingValue: "",
+    allowedPrograms: [],
+    keyProven: false,
+    keyProofRequired: false,
+    keyUsable: false,
+    keyProofNonce: "0",
+  };
+}
+
+export const QuerySVMWindowResponse: MessageFns<QuerySVMWindowResponse> = {
+  encode(message: QuerySVMWindowResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.found !== false) {
+      writer.uint32(8).bool(message.found);
+    }
+    if (message.address !== "") {
+      writer.uint32(18).string(message.address);
+    }
+    if (message.svmPubkey !== "") {
+      writer.uint32(26).string(message.svmPubkey);
+    }
+    if (message.live !== false) {
+      writer.uint32(32).bool(message.live);
+    }
+    if (message.openedHeight !== "0") {
+      writer.uint32(40).uint64(message.openedHeight);
+    }
+    if (message.expiryHeight !== "0") {
+      writer.uint32(48).uint64(message.expiryHeight);
+    }
+    if (message.maxTxs !== "0") {
+      writer.uint32(56).uint64(message.maxTxs);
+    }
+    if (message.usedTxs !== "0") {
+      writer.uint32(64).uint64(message.usedTxs);
+    }
+    if (message.maxValue !== "") {
+      writer.uint32(74).string(message.maxValue);
+    }
+    if (message.usedValue !== "") {
+      writer.uint32(82).string(message.usedValue);
+    }
+    if (message.remainingBlocks !== "0") {
+      writer.uint32(88).uint64(message.remainingBlocks);
+    }
+    if (message.remainingTxs !== "0") {
+      writer.uint32(96).uint64(message.remainingTxs);
+    }
+    if (message.remainingValue !== "") {
+      writer.uint32(106).string(message.remainingValue);
+    }
+    for (const v of message.allowedPrograms) {
+      writer.uint32(114).string(v!);
+    }
+    if (message.keyProven !== false) {
+      writer.uint32(120).bool(message.keyProven);
+    }
+    if (message.keyProofRequired !== false) {
+      writer.uint32(128).bool(message.keyProofRequired);
+    }
+    if (message.keyUsable !== false) {
+      writer.uint32(136).bool(message.keyUsable);
+    }
+    if (message.keyProofNonce !== "0") {
+      writer.uint32(144).uint64(message.keyProofNonce);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): QuerySVMWindowResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQuerySVMWindowResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.found = reader.bool();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.address = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.svmPubkey = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.live = reader.bool();
+          continue;
+        }
+        case 5: {
+          if (tag !== 40) {
+            break;
+          }
+
+          message.openedHeight = reader.uint64().toString();
+          continue;
+        }
+        case 6: {
+          if (tag !== 48) {
+            break;
+          }
+
+          message.expiryHeight = reader.uint64().toString();
+          continue;
+        }
+        case 7: {
+          if (tag !== 56) {
+            break;
+          }
+
+          message.maxTxs = reader.uint64().toString();
+          continue;
+        }
+        case 8: {
+          if (tag !== 64) {
+            break;
+          }
+
+          message.usedTxs = reader.uint64().toString();
+          continue;
+        }
+        case 9: {
+          if (tag !== 74) {
+            break;
+          }
+
+          message.maxValue = reader.string();
+          continue;
+        }
+        case 10: {
+          if (tag !== 82) {
+            break;
+          }
+
+          message.usedValue = reader.string();
+          continue;
+        }
+        case 11: {
+          if (tag !== 88) {
+            break;
+          }
+
+          message.remainingBlocks = reader.uint64().toString();
+          continue;
+        }
+        case 12: {
+          if (tag !== 96) {
+            break;
+          }
+
+          message.remainingTxs = reader.uint64().toString();
+          continue;
+        }
+        case 13: {
+          if (tag !== 106) {
+            break;
+          }
+
+          message.remainingValue = reader.string();
+          continue;
+        }
+        case 14: {
+          if (tag !== 114) {
+            break;
+          }
+
+          message.allowedPrograms.push(reader.string());
+          continue;
+        }
+        case 15: {
+          if (tag !== 120) {
+            break;
+          }
+
+          message.keyProven = reader.bool();
+          continue;
+        }
+        case 16: {
+          if (tag !== 128) {
+            break;
+          }
+
+          message.keyProofRequired = reader.bool();
+          continue;
+        }
+        case 17: {
+          if (tag !== 136) {
+            break;
+          }
+
+          message.keyUsable = reader.bool();
+          continue;
+        }
+        case 18: {
+          if (tag !== 144) {
+            break;
+          }
+
+          message.keyProofNonce = reader.uint64().toString();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QuerySVMWindowResponse {
+    return {
+      found: isSet(object.found) ? globalThis.Boolean(object.found) : false,
+      address: isSet(object.address) ? globalThis.String(object.address) : "",
+      svmPubkey: isSet(object.svmPubkey)
+        ? globalThis.String(object.svmPubkey)
+        : isSet(object.svm_pubkey)
+        ? globalThis.String(object.svm_pubkey)
+        : "",
+      live: isSet(object.live) ? globalThis.Boolean(object.live) : false,
+      openedHeight: isSet(object.openedHeight)
+        ? globalThis.String(object.openedHeight)
+        : isSet(object.opened_height)
+        ? globalThis.String(object.opened_height)
+        : "0",
+      expiryHeight: isSet(object.expiryHeight)
+        ? globalThis.String(object.expiryHeight)
+        : isSet(object.expiry_height)
+        ? globalThis.String(object.expiry_height)
+        : "0",
+      maxTxs: isSet(object.maxTxs)
+        ? globalThis.String(object.maxTxs)
+        : isSet(object.max_txs)
+        ? globalThis.String(object.max_txs)
+        : "0",
+      usedTxs: isSet(object.usedTxs)
+        ? globalThis.String(object.usedTxs)
+        : isSet(object.used_txs)
+        ? globalThis.String(object.used_txs)
+        : "0",
+      maxValue: isSet(object.maxValue)
+        ? globalThis.String(object.maxValue)
+        : isSet(object.max_value)
+        ? globalThis.String(object.max_value)
+        : "",
+      usedValue: isSet(object.usedValue)
+        ? globalThis.String(object.usedValue)
+        : isSet(object.used_value)
+        ? globalThis.String(object.used_value)
+        : "",
+      remainingBlocks: isSet(object.remainingBlocks)
+        ? globalThis.String(object.remainingBlocks)
+        : isSet(object.remaining_blocks)
+        ? globalThis.String(object.remaining_blocks)
+        : "0",
+      remainingTxs: isSet(object.remainingTxs)
+        ? globalThis.String(object.remainingTxs)
+        : isSet(object.remaining_txs)
+        ? globalThis.String(object.remaining_txs)
+        : "0",
+      remainingValue: isSet(object.remainingValue)
+        ? globalThis.String(object.remainingValue)
+        : isSet(object.remaining_value)
+        ? globalThis.String(object.remaining_value)
+        : "",
+      allowedPrograms: globalThis.Array.isArray(object?.allowedPrograms)
+        ? object.allowedPrograms.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.allowed_programs)
+        ? object.allowed_programs.map((e: any) => globalThis.String(e))
+        : [],
+      keyProven: isSet(object.keyProven)
+        ? globalThis.Boolean(object.keyProven)
+        : isSet(object.key_proven)
+        ? globalThis.Boolean(object.key_proven)
+        : false,
+      keyProofRequired: isSet(object.keyProofRequired)
+        ? globalThis.Boolean(object.keyProofRequired)
+        : isSet(object.key_proof_required)
+        ? globalThis.Boolean(object.key_proof_required)
+        : false,
+      keyUsable: isSet(object.keyUsable)
+        ? globalThis.Boolean(object.keyUsable)
+        : isSet(object.key_usable)
+        ? globalThis.Boolean(object.key_usable)
+        : false,
+      keyProofNonce: isSet(object.keyProofNonce)
+        ? globalThis.String(object.keyProofNonce)
+        : isSet(object.key_proof_nonce)
+        ? globalThis.String(object.key_proof_nonce)
+        : "0",
+    };
+  },
+
+  toJSON(message: QuerySVMWindowResponse): unknown {
+    const obj: any = {};
+    if (message.found !== false) {
+      obj.found = message.found;
+    }
+    if (message.address !== "") {
+      obj.address = message.address;
+    }
+    if (message.svmPubkey !== "") {
+      obj.svmPubkey = message.svmPubkey;
+    }
+    if (message.live !== false) {
+      obj.live = message.live;
+    }
+    if (message.openedHeight !== "0") {
+      obj.openedHeight = message.openedHeight;
+    }
+    if (message.expiryHeight !== "0") {
+      obj.expiryHeight = message.expiryHeight;
+    }
+    if (message.maxTxs !== "0") {
+      obj.maxTxs = message.maxTxs;
+    }
+    if (message.usedTxs !== "0") {
+      obj.usedTxs = message.usedTxs;
+    }
+    if (message.maxValue !== "") {
+      obj.maxValue = message.maxValue;
+    }
+    if (message.usedValue !== "") {
+      obj.usedValue = message.usedValue;
+    }
+    if (message.remainingBlocks !== "0") {
+      obj.remainingBlocks = message.remainingBlocks;
+    }
+    if (message.remainingTxs !== "0") {
+      obj.remainingTxs = message.remainingTxs;
+    }
+    if (message.remainingValue !== "") {
+      obj.remainingValue = message.remainingValue;
+    }
+    if (message.allowedPrograms?.length) {
+      obj.allowedPrograms = message.allowedPrograms;
+    }
+    if (message.keyProven !== false) {
+      obj.keyProven = message.keyProven;
+    }
+    if (message.keyProofRequired !== false) {
+      obj.keyProofRequired = message.keyProofRequired;
+    }
+    if (message.keyUsable !== false) {
+      obj.keyUsable = message.keyUsable;
+    }
+    if (message.keyProofNonce !== "0") {
+      obj.keyProofNonce = message.keyProofNonce;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<QuerySVMWindowResponse>): QuerySVMWindowResponse {
+    return QuerySVMWindowResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<QuerySVMWindowResponse>): QuerySVMWindowResponse {
+    const message = createBaseQuerySVMWindowResponse();
+    message.found = object.found ?? false;
+    message.address = object.address ?? "";
+    message.svmPubkey = object.svmPubkey ?? "";
+    message.live = object.live ?? false;
+    message.openedHeight = object.openedHeight ?? "0";
+    message.expiryHeight = object.expiryHeight ?? "0";
+    message.maxTxs = object.maxTxs ?? "0";
+    message.usedTxs = object.usedTxs ?? "0";
+    message.maxValue = object.maxValue ?? "";
+    message.usedValue = object.usedValue ?? "";
+    message.remainingBlocks = object.remainingBlocks ?? "0";
+    message.remainingTxs = object.remainingTxs ?? "0";
+    message.remainingValue = object.remainingValue ?? "";
+    message.allowedPrograms = object.allowedPrograms?.map((e) => e) || [];
+    message.keyProven = object.keyProven ?? false;
+    message.keyProofRequired = object.keyProofRequired ?? false;
+    message.keyUsable = object.keyUsable ?? false;
+    message.keyProofNonce = object.keyProofNonce ?? "0";
+    return message;
+  },
+};
+
+function createBaseQuerySVMWindowKeyProofRequest(): QuerySVMWindowKeyProofRequest {
+  return { svmPubkey: "", sender: "" };
+}
+
+export const QuerySVMWindowKeyProofRequest: MessageFns<QuerySVMWindowKeyProofRequest> = {
+  encode(message: QuerySVMWindowKeyProofRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.svmPubkey !== "") {
+      writer.uint32(10).string(message.svmPubkey);
+    }
+    if (message.sender !== "") {
+      writer.uint32(18).string(message.sender);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): QuerySVMWindowKeyProofRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQuerySVMWindowKeyProofRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.svmPubkey = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.sender = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QuerySVMWindowKeyProofRequest {
+    return {
+      svmPubkey: isSet(object.svmPubkey)
+        ? globalThis.String(object.svmPubkey)
+        : isSet(object.svm_pubkey)
+        ? globalThis.String(object.svm_pubkey)
+        : "",
+      sender: isSet(object.sender) ? globalThis.String(object.sender) : "",
+    };
+  },
+
+  toJSON(message: QuerySVMWindowKeyProofRequest): unknown {
+    const obj: any = {};
+    if (message.svmPubkey !== "") {
+      obj.svmPubkey = message.svmPubkey;
+    }
+    if (message.sender !== "") {
+      obj.sender = message.sender;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<QuerySVMWindowKeyProofRequest>): QuerySVMWindowKeyProofRequest {
+    return QuerySVMWindowKeyProofRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<QuerySVMWindowKeyProofRequest>): QuerySVMWindowKeyProofRequest {
+    const message = createBaseQuerySVMWindowKeyProofRequest();
+    message.svmPubkey = object.svmPubkey ?? "";
+    message.sender = object.sender ?? "";
+    return message;
+  },
+};
+
+function createBaseQuerySVMWindowKeyProofResponse(): QuerySVMWindowKeyProofResponse {
+  return { svmPubkey: "", nonce: "0", keyProofRequired: false, signBytes: "", chainId: "" };
+}
+
+export const QuerySVMWindowKeyProofResponse: MessageFns<QuerySVMWindowKeyProofResponse> = {
+  encode(message: QuerySVMWindowKeyProofResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.svmPubkey !== "") {
+      writer.uint32(10).string(message.svmPubkey);
+    }
+    if (message.nonce !== "0") {
+      writer.uint32(16).uint64(message.nonce);
+    }
+    if (message.keyProofRequired !== false) {
+      writer.uint32(24).bool(message.keyProofRequired);
+    }
+    if (message.signBytes !== "") {
+      writer.uint32(34).string(message.signBytes);
+    }
+    if (message.chainId !== "") {
+      writer.uint32(42).string(message.chainId);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): QuerySVMWindowKeyProofResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQuerySVMWindowKeyProofResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.svmPubkey = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.nonce = reader.uint64().toString();
+          continue;
+        }
+        case 3: {
+          if (tag !== 24) {
+            break;
+          }
+
+          message.keyProofRequired = reader.bool();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.signBytes = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 42) {
+            break;
+          }
+
+          message.chainId = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QuerySVMWindowKeyProofResponse {
+    return {
+      svmPubkey: isSet(object.svmPubkey)
+        ? globalThis.String(object.svmPubkey)
+        : isSet(object.svm_pubkey)
+        ? globalThis.String(object.svm_pubkey)
+        : "",
+      nonce: isSet(object.nonce) ? globalThis.String(object.nonce) : "0",
+      keyProofRequired: isSet(object.keyProofRequired)
+        ? globalThis.Boolean(object.keyProofRequired)
+        : isSet(object.key_proof_required)
+        ? globalThis.Boolean(object.key_proof_required)
+        : false,
+      signBytes: isSet(object.signBytes)
+        ? globalThis.String(object.signBytes)
+        : isSet(object.sign_bytes)
+        ? globalThis.String(object.sign_bytes)
+        : "",
+      chainId: isSet(object.chainId)
+        ? globalThis.String(object.chainId)
+        : isSet(object.chain_id)
+        ? globalThis.String(object.chain_id)
+        : "",
+    };
+  },
+
+  toJSON(message: QuerySVMWindowKeyProofResponse): unknown {
+    const obj: any = {};
+    if (message.svmPubkey !== "") {
+      obj.svmPubkey = message.svmPubkey;
+    }
+    if (message.nonce !== "0") {
+      obj.nonce = message.nonce;
+    }
+    if (message.keyProofRequired !== false) {
+      obj.keyProofRequired = message.keyProofRequired;
+    }
+    if (message.signBytes !== "") {
+      obj.signBytes = message.signBytes;
+    }
+    if (message.chainId !== "") {
+      obj.chainId = message.chainId;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<QuerySVMWindowKeyProofResponse>): QuerySVMWindowKeyProofResponse {
+    return QuerySVMWindowKeyProofResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<QuerySVMWindowKeyProofResponse>): QuerySVMWindowKeyProofResponse {
+    const message = createBaseQuerySVMWindowKeyProofResponse();
+    message.svmPubkey = object.svmPubkey ?? "";
+    message.nonce = object.nonce ?? "0";
+    message.keyProofRequired = object.keyProofRequired ?? false;
+    message.signBytes = object.signBytes ?? "";
+    message.chainId = object.chainId ?? "";
     return message;
   },
 };
@@ -2136,6 +3043,211 @@ export const QueryDefinition = {
               101,
               115,
               115,
+              125,
+            ]) as Uint8Array,
+          ],
+        },
+      },
+    },
+    /**
+     * SVMWindow returns an address's SVM-lane authorisation window, if any, with
+     * what remains of it at the current height (v3.2.9).
+     */
+    sVMWindow: {
+      name: "SVMWindow",
+      requestType: QuerySVMWindowRequest as typeof QuerySVMWindowRequest,
+      requestStream: false,
+      responseType: QuerySVMWindowResponse as typeof QuerySVMWindowResponse,
+      responseStream: false,
+      options: {
+        _unknownFields: {
+          578365826: [
+            new Uint8Array([
+              40,
+              18,
+              38,
+              47,
+              113,
+              111,
+              114,
+              101,
+              99,
+              104,
+              97,
+              105,
+              110,
+              47,
+              112,
+              113,
+              99,
+              47,
+              118,
+              49,
+              47,
+              115,
+              118,
+              109,
+              95,
+              119,
+              105,
+              110,
+              100,
+              111,
+              119,
+              47,
+              123,
+              97,
+              100,
+              100,
+              114,
+              101,
+              115,
+              115,
+              125,
+            ]) as Uint8Array,
+          ],
+        },
+      },
+    },
+    /**
+     * SVMWindowByKey returns the window that binds a Solana key (base58), if
+     * any, and the account it acts for (v3.2.9).
+     */
+    sVMWindowByKey: {
+      name: "SVMWindowByKey",
+      requestType: QuerySVMWindowByKeyRequest as typeof QuerySVMWindowByKeyRequest,
+      requestStream: false,
+      responseType: QuerySVMWindowResponse as typeof QuerySVMWindowResponse,
+      responseStream: false,
+      options: {
+        _unknownFields: {
+          578365826: [
+            new Uint8Array([
+              50,
+              18,
+              48,
+              47,
+              113,
+              111,
+              114,
+              101,
+              99,
+              104,
+              97,
+              105,
+              110,
+              47,
+              112,
+              113,
+              99,
+              47,
+              118,
+              49,
+              47,
+              115,
+              118,
+              109,
+              95,
+              119,
+              105,
+              110,
+              100,
+              111,
+              119,
+              95,
+              98,
+              121,
+              95,
+              107,
+              101,
+              121,
+              47,
+              123,
+              115,
+              118,
+              109,
+              95,
+              112,
+              117,
+              98,
+              107,
+              101,
+              121,
+              125,
+            ]) as Uint8Array,
+          ],
+        },
+      },
+    },
+    /**
+     * SVMWindowKeyProof returns what a client signs to open an SVM window for
+     * a Solana key (base58): the key's window-proof nonce (MsgOpenSVMWindow
+     * svm_key_proof) and, given the sender, the exact sign bytes at this
+     * chain (v3.2.9). Read-only.
+     */
+    sVMWindowKeyProof: {
+      name: "SVMWindowKeyProof",
+      requestType: QuerySVMWindowKeyProofRequest as typeof QuerySVMWindowKeyProofRequest,
+      requestStream: false,
+      responseType: QuerySVMWindowKeyProofResponse as typeof QuerySVMWindowKeyProofResponse,
+      responseStream: false,
+      options: {
+        _unknownFields: {
+          578365826: [
+            new Uint8Array([
+              53,
+              18,
+              51,
+              47,
+              113,
+              111,
+              114,
+              101,
+              99,
+              104,
+              97,
+              105,
+              110,
+              47,
+              112,
+              113,
+              99,
+              47,
+              118,
+              49,
+              47,
+              115,
+              118,
+              109,
+              95,
+              119,
+              105,
+              110,
+              100,
+              111,
+              119,
+              95,
+              107,
+              101,
+              121,
+              95,
+              112,
+              114,
+              111,
+              111,
+              102,
+              47,
+              123,
+              115,
+              118,
+              109,
+              95,
+              112,
+              117,
+              98,
+              107,
+              101,
+              121,
               125,
             ]) as Uint8Array,
           ],

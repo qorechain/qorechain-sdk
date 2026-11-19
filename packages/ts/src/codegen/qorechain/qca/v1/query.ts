@@ -9,6 +9,20 @@ import { BinaryReader, BinaryWriter } from "@bufbuild/protobuf/wire";
 
 export const protobufPackage = "qorechain.qca.v1";
 
+export interface QueryPoolClassificationRequest {
+  /** validator is the operator address (qorvaloper...). */
+  validator: string;
+}
+
+export interface QueryPoolClassificationResponse {
+  found: boolean;
+  validator: string;
+  /** pool is "rpos", "dpos" or "pos". */
+  pool: string;
+  /** assigned_at is the height the classification was made at. */
+  assignedAt: string;
+}
+
 export interface QueryConfigRequest {
 }
 
@@ -36,6 +50,176 @@ export interface QueryConfigResponse {
   qdrwRepMinMultiplier: string;
   qdrwRepMaxMultiplier: string;
 }
+
+function createBaseQueryPoolClassificationRequest(): QueryPoolClassificationRequest {
+  return { validator: "" };
+}
+
+export const QueryPoolClassificationRequest: MessageFns<QueryPoolClassificationRequest> = {
+  encode(message: QueryPoolClassificationRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.validator !== "") {
+      writer.uint32(10).string(message.validator);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): QueryPoolClassificationRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryPoolClassificationRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.validator = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QueryPoolClassificationRequest {
+    return { validator: isSet(object.validator) ? globalThis.String(object.validator) : "" };
+  },
+
+  toJSON(message: QueryPoolClassificationRequest): unknown {
+    const obj: any = {};
+    if (message.validator !== "") {
+      obj.validator = message.validator;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<QueryPoolClassificationRequest>): QueryPoolClassificationRequest {
+    return QueryPoolClassificationRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<QueryPoolClassificationRequest>): QueryPoolClassificationRequest {
+    const message = createBaseQueryPoolClassificationRequest();
+    message.validator = object.validator ?? "";
+    return message;
+  },
+};
+
+function createBaseQueryPoolClassificationResponse(): QueryPoolClassificationResponse {
+  return { found: false, validator: "", pool: "", assignedAt: "0" };
+}
+
+export const QueryPoolClassificationResponse: MessageFns<QueryPoolClassificationResponse> = {
+  encode(message: QueryPoolClassificationResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.found !== false) {
+      writer.uint32(8).bool(message.found);
+    }
+    if (message.validator !== "") {
+      writer.uint32(18).string(message.validator);
+    }
+    if (message.pool !== "") {
+      writer.uint32(26).string(message.pool);
+    }
+    if (message.assignedAt !== "0") {
+      writer.uint32(32).int64(message.assignedAt);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): QueryPoolClassificationResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryPoolClassificationResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.found = reader.bool();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.validator = reader.string();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.pool = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 32) {
+            break;
+          }
+
+          message.assignedAt = reader.int64().toString();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QueryPoolClassificationResponse {
+    return {
+      found: isSet(object.found) ? globalThis.Boolean(object.found) : false,
+      validator: isSet(object.validator) ? globalThis.String(object.validator) : "",
+      pool: isSet(object.pool) ? globalThis.String(object.pool) : "",
+      assignedAt: isSet(object.assignedAt)
+        ? globalThis.String(object.assignedAt)
+        : isSet(object.assigned_at)
+        ? globalThis.String(object.assigned_at)
+        : "0",
+    };
+  },
+
+  toJSON(message: QueryPoolClassificationResponse): unknown {
+    const obj: any = {};
+    if (message.found !== false) {
+      obj.found = message.found;
+    }
+    if (message.validator !== "") {
+      obj.validator = message.validator;
+    }
+    if (message.pool !== "") {
+      obj.pool = message.pool;
+    }
+    if (message.assignedAt !== "0") {
+      obj.assignedAt = message.assignedAt;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<QueryPoolClassificationResponse>): QueryPoolClassificationResponse {
+    return QueryPoolClassificationResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<QueryPoolClassificationResponse>): QueryPoolClassificationResponse {
+    const message = createBaseQueryPoolClassificationResponse();
+    message.found = object.found ?? false;
+    message.validator = object.validator ?? "";
+    message.pool = object.pool ?? "";
+    message.assignedAt = object.assignedAt ?? "0";
+    return message;
+  },
+};
 
 function createBaseQueryConfigRequest(): QueryConfigRequest {
   return {};
@@ -520,6 +704,59 @@ export const QueryDefinition = {
       responseType: QueryConfigResponse as typeof QueryConfigResponse,
       responseStream: false,
       options: {},
+    },
+    /** PoolClassification returns the consensus pool a validator is assigned to. */
+    poolClassification: {
+      name: "PoolClassification",
+      requestType: QueryPoolClassificationRequest as typeof QueryPoolClassificationRequest,
+      requestStream: false,
+      responseType: QueryPoolClassificationResponse as typeof QueryPoolClassificationResponse,
+      responseStream: false,
+      options: {
+        _unknownFields: {
+          578365826: [
+            new Uint8Array([
+              36,
+              18,
+              34,
+              47,
+              113,
+              111,
+              114,
+              101,
+              99,
+              104,
+              97,
+              105,
+              110,
+              47,
+              113,
+              99,
+              97,
+              47,
+              118,
+              49,
+              47,
+              112,
+              111,
+              111,
+              108,
+              47,
+              123,
+              118,
+              97,
+              108,
+              105,
+              100,
+              97,
+              116,
+              111,
+              114,
+              125,
+            ]) as Uint8Array,
+          ],
+        },
+      },
     },
   },
 } as const;

@@ -201,3 +201,41 @@ class MsgRemoveKEMKey(_message.Message):
 class MsgRemoveKEMKeyResponse(_message.Message):
     __slots__ = ()
     def __init__(self) -> None: ...
+
+class MsgOpenSVMWindow(_message.Message):
+    __slots__ = ("sender", "svm_pubkey", "blocks", "max_txs", "max_value", "allowed_programs", "svm_key_proof", "on_behalf_max_txs", "on_behalf_max_value")
+    SENDER_FIELD_NUMBER: _ClassVar[int]
+    SVM_PUBKEY_FIELD_NUMBER: _ClassVar[int]
+    BLOCKS_FIELD_NUMBER: _ClassVar[int]
+    MAX_TXS_FIELD_NUMBER: _ClassVar[int]
+    MAX_VALUE_FIELD_NUMBER: _ClassVar[int]
+    ALLOWED_PROGRAMS_FIELD_NUMBER: _ClassVar[int]
+    SVM_KEY_PROOF_FIELD_NUMBER: _ClassVar[int]
+    ON_BEHALF_MAX_TXS_FIELD_NUMBER: _ClassVar[int]
+    ON_BEHALF_MAX_VALUE_FIELD_NUMBER: _ClassVar[int]
+    sender: str
+    svm_pubkey: bytes
+    blocks: int
+    max_txs: int
+    max_value: str
+    allowed_programs: _containers.RepeatedScalarFieldContainer[str]
+    svm_key_proof: bytes
+    on_behalf_max_txs: int
+    on_behalf_max_value: str
+    def __init__(self, sender: _Optional[str] = ..., svm_pubkey: _Optional[bytes] = ..., blocks: _Optional[int] = ..., max_txs: _Optional[int] = ..., max_value: _Optional[str] = ..., allowed_programs: _Optional[_Iterable[str]] = ..., svm_key_proof: _Optional[bytes] = ..., on_behalf_max_txs: _Optional[int] = ..., on_behalf_max_value: _Optional[str] = ...) -> None: ...
+
+class MsgOpenSVMWindowResponse(_message.Message):
+    __slots__ = ("expiry_height",)
+    EXPIRY_HEIGHT_FIELD_NUMBER: _ClassVar[int]
+    expiry_height: int
+    def __init__(self, expiry_height: _Optional[int] = ...) -> None: ...
+
+class MsgCloseSVMWindow(_message.Message):
+    __slots__ = ("sender",)
+    SENDER_FIELD_NUMBER: _ClassVar[int]
+    sender: str
+    def __init__(self, sender: _Optional[str] = ...) -> None: ...
+
+class MsgCloseSVMWindowResponse(_message.Message):
+    __slots__ = ()
+    def __init__(self) -> None: ...

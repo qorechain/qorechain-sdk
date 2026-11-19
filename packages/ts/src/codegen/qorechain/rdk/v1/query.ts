@@ -300,6 +300,14 @@ export interface QuerySubmitterBondResponse {
   pending: string;
 }
 
+export interface QuerySuggestProfileRequest {
+  useCase: string;
+}
+
+export interface QuerySuggestProfileResponse {
+  profile: string;
+}
+
 function createBaseParamsView(): ParamsView {
   return {
     maxRollups: 0,
@@ -3514,6 +3522,128 @@ export const QuerySubmitterBondResponse: MessageFns<QuerySubmitterBondResponse> 
   },
 };
 
+function createBaseQuerySuggestProfileRequest(): QuerySuggestProfileRequest {
+  return { useCase: "" };
+}
+
+export const QuerySuggestProfileRequest: MessageFns<QuerySuggestProfileRequest> = {
+  encode(message: QuerySuggestProfileRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.useCase !== "") {
+      writer.uint32(10).string(message.useCase);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): QuerySuggestProfileRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQuerySuggestProfileRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.useCase = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QuerySuggestProfileRequest {
+    return {
+      useCase: isSet(object.useCase)
+        ? globalThis.String(object.useCase)
+        : isSet(object.use_case)
+        ? globalThis.String(object.use_case)
+        : "",
+    };
+  },
+
+  toJSON(message: QuerySuggestProfileRequest): unknown {
+    const obj: any = {};
+    if (message.useCase !== "") {
+      obj.useCase = message.useCase;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<QuerySuggestProfileRequest>): QuerySuggestProfileRequest {
+    return QuerySuggestProfileRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<QuerySuggestProfileRequest>): QuerySuggestProfileRequest {
+    const message = createBaseQuerySuggestProfileRequest();
+    message.useCase = object.useCase ?? "";
+    return message;
+  },
+};
+
+function createBaseQuerySuggestProfileResponse(): QuerySuggestProfileResponse {
+  return { profile: "" };
+}
+
+export const QuerySuggestProfileResponse: MessageFns<QuerySuggestProfileResponse> = {
+  encode(message: QuerySuggestProfileResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.profile !== "") {
+      writer.uint32(10).string(message.profile);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): QuerySuggestProfileResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQuerySuggestProfileResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.profile = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QuerySuggestProfileResponse {
+    return { profile: isSet(object.profile) ? globalThis.String(object.profile) : "" };
+  },
+
+  toJSON(message: QuerySuggestProfileResponse): unknown {
+    const obj: any = {};
+    if (message.profile !== "") {
+      obj.profile = message.profile;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<QuerySuggestProfileResponse>): QuerySuggestProfileResponse {
+    return QuerySuggestProfileResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<QuerySuggestProfileResponse>): QuerySuggestProfileResponse {
+    const message = createBaseQuerySuggestProfileResponse();
+    message.profile = object.profile ?? "";
+    return message;
+  },
+};
+
 /**
  * Query defines the gRPC query service for the rdk (rollup) module.
  *
@@ -4127,6 +4257,69 @@ export const QueryDefinition = {
               116,
               101,
               114,
+              125,
+            ]) as Uint8Array,
+          ],
+        },
+      },
+    },
+    /** SuggestProfile returns the rollup profile suggested for a use case. */
+    suggestProfile: {
+      name: "SuggestProfile",
+      requestType: QuerySuggestProfileRequest as typeof QuerySuggestProfileRequest,
+      requestStream: false,
+      responseType: QuerySuggestProfileResponse as typeof QuerySuggestProfileResponse,
+      responseStream: false,
+      options: {
+        _unknownFields: {
+          578365826: [
+            new Uint8Array([
+              46,
+              18,
+              44,
+              47,
+              113,
+              111,
+              114,
+              101,
+              99,
+              104,
+              97,
+              105,
+              110,
+              47,
+              114,
+              100,
+              107,
+              47,
+              118,
+              49,
+              47,
+              115,
+              117,
+              103,
+              103,
+              101,
+              115,
+              116,
+              95,
+              112,
+              114,
+              111,
+              102,
+              105,
+              108,
+              101,
+              47,
+              123,
+              117,
+              115,
+              101,
+              95,
+              99,
+              97,
+              115,
+              101,
               125,
             ]) as Uint8Array,
           ],

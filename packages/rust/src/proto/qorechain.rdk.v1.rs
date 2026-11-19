@@ -361,6 +361,16 @@ pub struct QuerySubmitterBondResponse {
     pub pending: u64,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
+pub struct QuerySuggestProfileRequest {
+    #[prost(string, tag="1")]
+    pub use_case: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct QuerySuggestProfileResponse {
+    #[prost(string, tag="1")]
+    pub profile: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct MsgCreateRollup {
     #[prost(string, tag="1")]
     pub creator: ::prost::alloc::string::String,

@@ -15263,6 +15263,3328 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
 
   }
 
+  public interface MsgOpenSVMWindowOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:qorechain.pqc.v1.MsgOpenSVMWindow)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+     * @return The sender.
+     */
+    java.lang.String getSender();
+    /**
+     * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+     * @return The bytes for sender.
+     */
+    com.google.protobuf.ByteString
+        getSenderBytes();
+
+    /**
+     * <pre>
+     * svm_pubkey is the 32-byte ed25519 public key (a Solana keypair's
+     * address) whose signatures the window admits for the sender's account.
+     * </pre>
+     *
+     * <code>bytes svm_pubkey = 2 [json_name = "svmPubkey", (.gogoproto.customname) = "SVMPubkey"];</code>
+     * @return The svmPubkey.
+     */
+    com.google.protobuf.ByteString getSvmPubkey();
+
+    /**
+     * <pre>
+     * blocks is how long the window stays open, counted from the block that
+     * opens it. Bounded by the module's maximum.
+     * </pre>
+     *
+     * <code>uint64 blocks = 3 [json_name = "blocks"];</code>
+     * @return The blocks.
+     */
+    long getBlocks();
+
+    /**
+     * <pre>
+     * max_txs is how many Solana transactions the window admits.
+     * </pre>
+     *
+     * <code>uint64 max_txs = 4 [json_name = "maxTxs"];</code>
+     * @return The maxTxs.
+     */
+    long getMaxTxs();
+
+    /**
+     * <pre>
+     * max_value is the total outflow the window admits, in uqor, native QOR
+     * only (lamports): from svm-window-gross-outflow the larger of the gross
+     * lamports leaving the accounts the admitted transactions name (less what
+     * returns to the account) and the loader / controlled-account rule (the
+     * account's native decrease plus what the accounts it controls send or
+     * hand to others), fees included. Token amounts are NOT counted: with an
+     * empty allowed_programs the key may transfer and burn the account's
+     * tokens; lasting grants (delegates, token account owner or close
+     * authority, mint or freeze authority) need allowed_programs to name the
+     * token program.
+     * </pre>
+     *
+     * <code>string max_value = 5 [json_name = "maxValue", (.gogoproto.nullable) = false, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+     * @return The maxValue.
+     */
+    java.lang.String getMaxValue();
+    /**
+     * <pre>
+     * max_value is the total outflow the window admits, in uqor, native QOR
+     * only (lamports): from svm-window-gross-outflow the larger of the gross
+     * lamports leaving the accounts the admitted transactions name (less what
+     * returns to the account) and the loader / controlled-account rule (the
+     * account's native decrease plus what the accounts it controls send or
+     * hand to others), fees included. Token amounts are NOT counted: with an
+     * empty allowed_programs the key may transfer and burn the account's
+     * tokens; lasting grants (delegates, token account owner or close
+     * authority, mint or freeze authority) need allowed_programs to name the
+     * token program.
+     * </pre>
+     *
+     * <code>string max_value = 5 [json_name = "maxValue", (.gogoproto.nullable) = false, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+     * @return The bytes for maxValue.
+     */
+    com.google.protobuf.ByteString
+        getMaxValueBytes();
+
+    /**
+     * <pre>
+     * allowed_programs, when non-empty, narrows the window to transactions
+     * whose every instruction calls one of these programs (base58 ids).
+     * </pre>
+     *
+     * <code>repeated string allowed_programs = 6 [json_name = "allowedPrograms"];</code>
+     * @return A list containing the allowedPrograms.
+     */
+    java.util.List<java.lang.String>
+        getAllowedProgramsList();
+    /**
+     * <pre>
+     * allowed_programs, when non-empty, narrows the window to transactions
+     * whose every instruction calls one of these programs (base58 ids).
+     * </pre>
+     *
+     * <code>repeated string allowed_programs = 6 [json_name = "allowedPrograms"];</code>
+     * @return The count of allowedPrograms.
+     */
+    int getAllowedProgramsCount();
+    /**
+     * <pre>
+     * allowed_programs, when non-empty, narrows the window to transactions
+     * whose every instruction calls one of these programs (base58 ids).
+     * </pre>
+     *
+     * <code>repeated string allowed_programs = 6 [json_name = "allowedPrograms"];</code>
+     * @param index The index of the element to return.
+     * @return The allowedPrograms at the given index.
+     */
+    java.lang.String getAllowedPrograms(int index);
+    /**
+     * <pre>
+     * allowed_programs, when non-empty, narrows the window to transactions
+     * whose every instruction calls one of these programs (base58 ids).
+     * </pre>
+     *
+     * <code>repeated string allowed_programs = 6 [json_name = "allowedPrograms"];</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the allowedPrograms at the given index.
+     */
+    com.google.protobuf.ByteString
+        getAllowedProgramsBytes(int index);
+
+    /**
+     * <pre>
+     * svm_key_proof is the 64-byte ed25519 signature (RFC 8032, pure Ed25519,
+     * no prehash, no context), by the svm_pubkey key, over the sign bytes
+     * below, encoded as UTF-8 (all characters are ASCII). The sign bytes name
+     * the key's window-proof nonce N: how many windows have been opened with a
+     * proof for this svm_pubkey so far (by any account). Query it with
+     * Query/SVMWindowKeyProof (REST GET
+     * /qorechain/pqc/v1/svm_window_key_proof/{svm_pubkey}?sender=...), which
+     * also returns the exact sign bytes for a sender. A proof opens exactly one
+     * window: the next open of the same key needs N+1.
+     *
+     * N = 0 (the key's first window; unchanged from the first v3.2.9 text):
+     * "qorechain-svm-window-key-v1|" + chain_id + "|" + sender + "|" + base58(svm_pubkey)
+     * N &gt; 0:
+     * "qorechain-svm-window-key-v1|" + chain_id + "|" + sender + "|" + base58(svm_pubkey) + "|" + decimal(N)
+     *
+     * That is: the literal prefix "qorechain-svm-window-key-v1", then the
+     * chain id exactly as in the transaction (e.g. "qorechain-diana"), the
+     * sender exactly as in the sender field (bech32, lower case), svm_pubkey in
+     * Bitcoin-alphabet base58 (as Solana prints addresses) and, for N &gt; 0 only,
+     * N in decimal ASCII with no sign and no leading zeros (1, 2, ...,
+     * 18446744073709551615), each separated by one "|" (0x7c), with no spaces,
+     * no length prefix and no trailing newline. It proves that the account
+     * opening the window holds the Solana key it binds. Required from
+     * pqc-svm-window-key-proof (v3.2.9); a Solana public key is public, so
+     * without it any account could bind someone else's key. A proof over the
+     * wrong N is refused with the expected nonce in the error. Test vectors
+     * (N = 0, 1 and 18446744073709551615): handoff SVM-E2E.md "svm_key_proof
+     * test vector", TestSVMWindowKeyProofVector and
+     * TestSVMWindowKeyProofVectorNonces.
+     * </pre>
+     *
+     * <code>bytes svm_key_proof = 7 [json_name = "svmKeyProof", (.gogoproto.customname) = "SVMKeyProof"];</code>
+     * @return The svmKeyProof.
+     */
+    com.google.protobuf.ByteString getSvmKeyProof();
+
+    /**
+     * <pre>
+     * on_behalf_max_txs is how many MsgExecuteProgram the window admits that
+     * the account did not send itself (an authz grant of MsgExecuteProgram,
+     * exercised by a person or a contract), counting MsgCreateAccount,
+     * MsgDeployProgram and relayed MsgExecuteProgram sent on its behalf too. Zero (the default) admits none:
+     * such a grant is refused. This budget is separate from max_txs, which
+     * only the authorised ed25519 key spends (v3.2.9,
+     * svm-execute-on-behalf-window).
+     * Field 7 is svm_key_proof (fix/v329-test-native, announced to the SDK);
+     * the on-behalf budget takes 8 and 9.
+     * </pre>
+     *
+     * <code>uint64 on_behalf_max_txs = 8 [json_name = "onBehalfMaxTxs"];</code>
+     * @return The onBehalfMaxTxs.
+     */
+    long getOnBehalfMaxTxs();
+
+    /**
+     * <pre>
+     * on_behalf_max_value is the total outflow, in uqor, those executions may
+     * cause (gross lamports leaving the accounts they touch, the lamports of a
+     * nested MsgCreateAccount, the rent of a nested MsgDeployProgram, and the
+     * SVM flat fee each nested execute or deploy makes the account pay),
+     * separate from max_value. It must be at least on_behalf_max_txs times the
+     * flat fee; zero refuses every on-behalf execution.
+     * Nullable, so a window opened without an on-behalf budget encodes exactly
+     * as before this field existed (the field is omitted).
+     * </pre>
+     *
+     * <code>string on_behalf_max_value = 9 [json_name = "onBehalfMaxValue", (.gogoproto.nullable) = true, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+     * @return The onBehalfMaxValue.
+     */
+    java.lang.String getOnBehalfMaxValue();
+    /**
+     * <pre>
+     * on_behalf_max_value is the total outflow, in uqor, those executions may
+     * cause (gross lamports leaving the accounts they touch, the lamports of a
+     * nested MsgCreateAccount, the rent of a nested MsgDeployProgram, and the
+     * SVM flat fee each nested execute or deploy makes the account pay),
+     * separate from max_value. It must be at least on_behalf_max_txs times the
+     * flat fee; zero refuses every on-behalf execution.
+     * Nullable, so a window opened without an on-behalf budget encodes exactly
+     * as before this field existed (the field is omitted).
+     * </pre>
+     *
+     * <code>string on_behalf_max_value = 9 [json_name = "onBehalfMaxValue", (.gogoproto.nullable) = true, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+     * @return The bytes for onBehalfMaxValue.
+     */
+    com.google.protobuf.ByteString
+        getOnBehalfMaxValueBytes();
+  }
+  /**
+   * <pre>
+   * MsgOpenSVMWindow authorises Solana-format transactions signed by one
+   * ed25519 key for the sender's account, bounded like the EVM window by
+   * blocks, transaction count and total outflow (value plus fees, in uqor),
+   * optionally narrowed to listed programs. Opening replaces any existing SVM
+   * window of the sender.
+   * </pre>
+   *
+   * Protobuf type {@code qorechain.pqc.v1.MsgOpenSVMWindow}
+   */
+  public static final class MsgOpenSVMWindow extends
+      com.google.protobuf.GeneratedMessage implements
+      // @@protoc_insertion_point(message_implements:qorechain.pqc.v1.MsgOpenSVMWindow)
+      MsgOpenSVMWindowOrBuilder {
+  private static final long serialVersionUID = 0L;
+    static {
+      com.google.protobuf.RuntimeVersion.validateProtobufGencodeVersion(
+        com.google.protobuf.RuntimeVersion.RuntimeDomain.PUBLIC,
+        /* major= */ 4,
+        /* minor= */ 35,
+        /* patch= */ 1,
+        /* suffix= */ "",
+        "MsgOpenSVMWindow");
+    }
+    // Use MsgOpenSVMWindow.newBuilder() to construct.
+    private MsgOpenSVMWindow(com.google.protobuf.GeneratedMessage.Builder<?> builder) {
+      super(builder);
+    }
+    private MsgOpenSVMWindow() {
+      sender_ = "";
+      svmPubkey_ = com.google.protobuf.ByteString.EMPTY;
+      maxValue_ = "";
+      allowedPrograms_ =
+          com.google.protobuf.LazyStringArrayList.emptyList();
+      svmKeyProof_ = com.google.protobuf.ByteString.EMPTY;
+      onBehalfMaxValue_ = "";
+    }
+
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgOpenSVMWindow_descriptor;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Descriptors.Descriptor getDescriptorForType() {
+      return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgOpenSVMWindow_descriptor;
+    }
+
+    @java.lang.Override
+    protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgOpenSVMWindow_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              qorechain.pqc.v1.Tx.MsgOpenSVMWindow.class, qorechain.pqc.v1.Tx.MsgOpenSVMWindow.Builder.class);
+    }
+
+    public static final int SENDER_FIELD_NUMBER = 1;
+    @SuppressWarnings("serial")
+    private volatile java.lang.Object sender_ = "";
+    /**
+     * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+     * @return The sender.
+     */
+    @java.lang.Override
+    public java.lang.String getSender() {
+      java.lang.Object ref = sender_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        sender_ = s;
+        return s;
+      }
+    }
+    /**
+     * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+     * @return The bytes for sender.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getSenderBytes() {
+      java.lang.Object ref = sender_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        sender_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    public static final int SVM_PUBKEY_FIELD_NUMBER = 2;
+    private com.google.protobuf.ByteString svmPubkey_ = com.google.protobuf.ByteString.EMPTY;
+    /**
+     * <pre>
+     * svm_pubkey is the 32-byte ed25519 public key (a Solana keypair's
+     * address) whose signatures the window admits for the sender's account.
+     * </pre>
+     *
+     * <code>bytes svm_pubkey = 2 [json_name = "svmPubkey", (.gogoproto.customname) = "SVMPubkey"];</code>
+     * @return The svmPubkey.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getSvmPubkey() {
+      return svmPubkey_;
+    }
+
+    public static final int BLOCKS_FIELD_NUMBER = 3;
+    private long blocks_ = 0L;
+    /**
+     * <pre>
+     * blocks is how long the window stays open, counted from the block that
+     * opens it. Bounded by the module's maximum.
+     * </pre>
+     *
+     * <code>uint64 blocks = 3 [json_name = "blocks"];</code>
+     * @return The blocks.
+     */
+    @java.lang.Override
+    public long getBlocks() {
+      return blocks_;
+    }
+
+    public static final int MAX_TXS_FIELD_NUMBER = 4;
+    private long maxTxs_ = 0L;
+    /**
+     * <pre>
+     * max_txs is how many Solana transactions the window admits.
+     * </pre>
+     *
+     * <code>uint64 max_txs = 4 [json_name = "maxTxs"];</code>
+     * @return The maxTxs.
+     */
+    @java.lang.Override
+    public long getMaxTxs() {
+      return maxTxs_;
+    }
+
+    public static final int MAX_VALUE_FIELD_NUMBER = 5;
+    @SuppressWarnings("serial")
+    private volatile java.lang.Object maxValue_ = "";
+    /**
+     * <pre>
+     * max_value is the total outflow the window admits, in uqor, native QOR
+     * only (lamports): from svm-window-gross-outflow the larger of the gross
+     * lamports leaving the accounts the admitted transactions name (less what
+     * returns to the account) and the loader / controlled-account rule (the
+     * account's native decrease plus what the accounts it controls send or
+     * hand to others), fees included. Token amounts are NOT counted: with an
+     * empty allowed_programs the key may transfer and burn the account's
+     * tokens; lasting grants (delegates, token account owner or close
+     * authority, mint or freeze authority) need allowed_programs to name the
+     * token program.
+     * </pre>
+     *
+     * <code>string max_value = 5 [json_name = "maxValue", (.gogoproto.nullable) = false, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+     * @return The maxValue.
+     */
+    @java.lang.Override
+    public java.lang.String getMaxValue() {
+      java.lang.Object ref = maxValue_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        maxValue_ = s;
+        return s;
+      }
+    }
+    /**
+     * <pre>
+     * max_value is the total outflow the window admits, in uqor, native QOR
+     * only (lamports): from svm-window-gross-outflow the larger of the gross
+     * lamports leaving the accounts the admitted transactions name (less what
+     * returns to the account) and the loader / controlled-account rule (the
+     * account's native decrease plus what the accounts it controls send or
+     * hand to others), fees included. Token amounts are NOT counted: with an
+     * empty allowed_programs the key may transfer and burn the account's
+     * tokens; lasting grants (delegates, token account owner or close
+     * authority, mint or freeze authority) need allowed_programs to name the
+     * token program.
+     * </pre>
+     *
+     * <code>string max_value = 5 [json_name = "maxValue", (.gogoproto.nullable) = false, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+     * @return The bytes for maxValue.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getMaxValueBytes() {
+      java.lang.Object ref = maxValue_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        maxValue_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    public static final int ALLOWED_PROGRAMS_FIELD_NUMBER = 6;
+    @SuppressWarnings("serial")
+    private com.google.protobuf.LazyStringArrayList allowedPrograms_ =
+        com.google.protobuf.LazyStringArrayList.emptyList();
+    /**
+     * <pre>
+     * allowed_programs, when non-empty, narrows the window to transactions
+     * whose every instruction calls one of these programs (base58 ids).
+     * </pre>
+     *
+     * <code>repeated string allowed_programs = 6 [json_name = "allowedPrograms"];</code>
+     * @return A list containing the allowedPrograms.
+     */
+    public com.google.protobuf.ProtocolStringList
+        getAllowedProgramsList() {
+      return allowedPrograms_;
+    }
+    /**
+     * <pre>
+     * allowed_programs, when non-empty, narrows the window to transactions
+     * whose every instruction calls one of these programs (base58 ids).
+     * </pre>
+     *
+     * <code>repeated string allowed_programs = 6 [json_name = "allowedPrograms"];</code>
+     * @return The count of allowedPrograms.
+     */
+    public int getAllowedProgramsCount() {
+      return allowedPrograms_.size();
+    }
+    /**
+     * <pre>
+     * allowed_programs, when non-empty, narrows the window to transactions
+     * whose every instruction calls one of these programs (base58 ids).
+     * </pre>
+     *
+     * <code>repeated string allowed_programs = 6 [json_name = "allowedPrograms"];</code>
+     * @param index The index of the element to return.
+     * @return The allowedPrograms at the given index.
+     */
+    public java.lang.String getAllowedPrograms(int index) {
+      return allowedPrograms_.get(index);
+    }
+    /**
+     * <pre>
+     * allowed_programs, when non-empty, narrows the window to transactions
+     * whose every instruction calls one of these programs (base58 ids).
+     * </pre>
+     *
+     * <code>repeated string allowed_programs = 6 [json_name = "allowedPrograms"];</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the allowedPrograms at the given index.
+     */
+    public com.google.protobuf.ByteString
+        getAllowedProgramsBytes(int index) {
+      return allowedPrograms_.getByteString(index);
+    }
+
+    public static final int SVM_KEY_PROOF_FIELD_NUMBER = 7;
+    private com.google.protobuf.ByteString svmKeyProof_ = com.google.protobuf.ByteString.EMPTY;
+    /**
+     * <pre>
+     * svm_key_proof is the 64-byte ed25519 signature (RFC 8032, pure Ed25519,
+     * no prehash, no context), by the svm_pubkey key, over the sign bytes
+     * below, encoded as UTF-8 (all characters are ASCII). The sign bytes name
+     * the key's window-proof nonce N: how many windows have been opened with a
+     * proof for this svm_pubkey so far (by any account). Query it with
+     * Query/SVMWindowKeyProof (REST GET
+     * /qorechain/pqc/v1/svm_window_key_proof/{svm_pubkey}?sender=...), which
+     * also returns the exact sign bytes for a sender. A proof opens exactly one
+     * window: the next open of the same key needs N+1.
+     *
+     * N = 0 (the key's first window; unchanged from the first v3.2.9 text):
+     * "qorechain-svm-window-key-v1|" + chain_id + "|" + sender + "|" + base58(svm_pubkey)
+     * N &gt; 0:
+     * "qorechain-svm-window-key-v1|" + chain_id + "|" + sender + "|" + base58(svm_pubkey) + "|" + decimal(N)
+     *
+     * That is: the literal prefix "qorechain-svm-window-key-v1", then the
+     * chain id exactly as in the transaction (e.g. "qorechain-diana"), the
+     * sender exactly as in the sender field (bech32, lower case), svm_pubkey in
+     * Bitcoin-alphabet base58 (as Solana prints addresses) and, for N &gt; 0 only,
+     * N in decimal ASCII with no sign and no leading zeros (1, 2, ...,
+     * 18446744073709551615), each separated by one "|" (0x7c), with no spaces,
+     * no length prefix and no trailing newline. It proves that the account
+     * opening the window holds the Solana key it binds. Required from
+     * pqc-svm-window-key-proof (v3.2.9); a Solana public key is public, so
+     * without it any account could bind someone else's key. A proof over the
+     * wrong N is refused with the expected nonce in the error. Test vectors
+     * (N = 0, 1 and 18446744073709551615): handoff SVM-E2E.md "svm_key_proof
+     * test vector", TestSVMWindowKeyProofVector and
+     * TestSVMWindowKeyProofVectorNonces.
+     * </pre>
+     *
+     * <code>bytes svm_key_proof = 7 [json_name = "svmKeyProof", (.gogoproto.customname) = "SVMKeyProof"];</code>
+     * @return The svmKeyProof.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getSvmKeyProof() {
+      return svmKeyProof_;
+    }
+
+    public static final int ON_BEHALF_MAX_TXS_FIELD_NUMBER = 8;
+    private long onBehalfMaxTxs_ = 0L;
+    /**
+     * <pre>
+     * on_behalf_max_txs is how many MsgExecuteProgram the window admits that
+     * the account did not send itself (an authz grant of MsgExecuteProgram,
+     * exercised by a person or a contract), counting MsgCreateAccount,
+     * MsgDeployProgram and relayed MsgExecuteProgram sent on its behalf too. Zero (the default) admits none:
+     * such a grant is refused. This budget is separate from max_txs, which
+     * only the authorised ed25519 key spends (v3.2.9,
+     * svm-execute-on-behalf-window).
+     * Field 7 is svm_key_proof (fix/v329-test-native, announced to the SDK);
+     * the on-behalf budget takes 8 and 9.
+     * </pre>
+     *
+     * <code>uint64 on_behalf_max_txs = 8 [json_name = "onBehalfMaxTxs"];</code>
+     * @return The onBehalfMaxTxs.
+     */
+    @java.lang.Override
+    public long getOnBehalfMaxTxs() {
+      return onBehalfMaxTxs_;
+    }
+
+    public static final int ON_BEHALF_MAX_VALUE_FIELD_NUMBER = 9;
+    @SuppressWarnings("serial")
+    private volatile java.lang.Object onBehalfMaxValue_ = "";
+    /**
+     * <pre>
+     * on_behalf_max_value is the total outflow, in uqor, those executions may
+     * cause (gross lamports leaving the accounts they touch, the lamports of a
+     * nested MsgCreateAccount, the rent of a nested MsgDeployProgram, and the
+     * SVM flat fee each nested execute or deploy makes the account pay),
+     * separate from max_value. It must be at least on_behalf_max_txs times the
+     * flat fee; zero refuses every on-behalf execution.
+     * Nullable, so a window opened without an on-behalf budget encodes exactly
+     * as before this field existed (the field is omitted).
+     * </pre>
+     *
+     * <code>string on_behalf_max_value = 9 [json_name = "onBehalfMaxValue", (.gogoproto.nullable) = true, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+     * @return The onBehalfMaxValue.
+     */
+    @java.lang.Override
+    public java.lang.String getOnBehalfMaxValue() {
+      java.lang.Object ref = onBehalfMaxValue_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        onBehalfMaxValue_ = s;
+        return s;
+      }
+    }
+    /**
+     * <pre>
+     * on_behalf_max_value is the total outflow, in uqor, those executions may
+     * cause (gross lamports leaving the accounts they touch, the lamports of a
+     * nested MsgCreateAccount, the rent of a nested MsgDeployProgram, and the
+     * SVM flat fee each nested execute or deploy makes the account pay),
+     * separate from max_value. It must be at least on_behalf_max_txs times the
+     * flat fee; zero refuses every on-behalf execution.
+     * Nullable, so a window opened without an on-behalf budget encodes exactly
+     * as before this field existed (the field is omitted).
+     * </pre>
+     *
+     * <code>string on_behalf_max_value = 9 [json_name = "onBehalfMaxValue", (.gogoproto.nullable) = true, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+     * @return The bytes for onBehalfMaxValue.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getOnBehalfMaxValueBytes() {
+      java.lang.Object ref = onBehalfMaxValue_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        onBehalfMaxValue_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    private byte memoizedIsInitialized = -1;
+    @java.lang.Override
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    @java.lang.Override
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(sender_)) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 1, sender_);
+      }
+      if (!svmPubkey_.isEmpty()) {
+        output.writeBytes(2, svmPubkey_);
+      }
+      if (blocks_ != 0L) {
+        output.writeUInt64(3, blocks_);
+      }
+      if (maxTxs_ != 0L) {
+        output.writeUInt64(4, maxTxs_);
+      }
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(maxValue_)) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 5, maxValue_);
+      }
+      for (int i = 0; i < allowedPrograms_.size(); i++) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 6, allowedPrograms_.getRaw(i));
+      }
+      if (!svmKeyProof_.isEmpty()) {
+        output.writeBytes(7, svmKeyProof_);
+      }
+      if (onBehalfMaxTxs_ != 0L) {
+        output.writeUInt64(8, onBehalfMaxTxs_);
+      }
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(onBehalfMaxValue_)) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 9, onBehalfMaxValue_);
+      }
+      getUnknownFields().writeTo(output);
+    }
+    private int computeSerializedSize_0() {
+      int size = 0;
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(sender_)) {
+        size += com.google.protobuf.GeneratedMessage.computeStringSize(1, sender_);
+      }
+      if (!svmPubkey_.isEmpty()) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBytesSize(2, svmPubkey_);
+      }
+      if (blocks_ != 0L) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeUInt64Size(3, blocks_);
+      }
+      if (maxTxs_ != 0L) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeUInt64Size(4, maxTxs_);
+      }
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(maxValue_)) {
+        size += com.google.protobuf.GeneratedMessage.computeStringSize(5, maxValue_);
+      }
+      {
+        int dataSize = 0;
+        for (int i = 0; i < allowedPrograms_.size(); i++) {
+          dataSize += computeStringSizeNoTag(allowedPrograms_.getRaw(i));
+        }
+        size += dataSize;
+        size += 1 * getAllowedProgramsList().size();
+      }
+      if (!svmKeyProof_.isEmpty()) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBytesSize(7, svmKeyProof_);
+      }
+      if (onBehalfMaxTxs_ != 0L) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeUInt64Size(8, onBehalfMaxTxs_);
+      }
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(onBehalfMaxValue_)) {
+        size += com.google.protobuf.GeneratedMessage.computeStringSize(9, onBehalfMaxValue_);
+      }
+      return size;
+    }
+    @java.lang.Override
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      size += computeSerializedSize_0();
+      size += getUnknownFields().getSerializedSize();
+      memoizedSize = size;
+      return size;
+    }
+
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof qorechain.pqc.v1.Tx.MsgOpenSVMWindow)) {
+        return super.equals(obj);
+      }
+      qorechain.pqc.v1.Tx.MsgOpenSVMWindow other = (qorechain.pqc.v1.Tx.MsgOpenSVMWindow) obj;
+
+      if (!getSender()
+          .equals(other.getSender())) return false;
+      if (!getSvmPubkey()
+          .equals(other.getSvmPubkey())) return false;
+      if (getBlocks()
+          != other.getBlocks()) return false;
+      if (getMaxTxs()
+          != other.getMaxTxs()) return false;
+      if (!getMaxValue()
+          .equals(other.getMaxValue())) return false;
+      if (!getAllowedProgramsList()
+          .equals(other.getAllowedProgramsList())) return false;
+      if (!getSvmKeyProof()
+          .equals(other.getSvmKeyProof())) return false;
+      if (getOnBehalfMaxTxs()
+          != other.getOnBehalfMaxTxs()) return false;
+      if (!getOnBehalfMaxValue()
+          .equals(other.getOnBehalfMaxValue())) return false;
+      if (!getUnknownFields().equals(other.getUnknownFields())) return false;
+      return true;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptor().hashCode();
+      hash = (37 * hash) + SENDER_FIELD_NUMBER;
+      hash = (53 * hash) + getSender().hashCode();
+      hash = (37 * hash) + SVM_PUBKEY_FIELD_NUMBER;
+      hash = (53 * hash) + getSvmPubkey().hashCode();
+      hash = (37 * hash) + BLOCKS_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
+          getBlocks());
+      hash = (37 * hash) + MAX_TXS_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
+          getMaxTxs());
+      hash = (37 * hash) + MAX_VALUE_FIELD_NUMBER;
+      hash = (53 * hash) + getMaxValue().hashCode();
+      if (getAllowedProgramsCount() > 0) {
+        hash = (37 * hash) + ALLOWED_PROGRAMS_FIELD_NUMBER;
+        hash = (53 * hash) + getAllowedProgramsList().hashCode();
+      }
+      hash = (37 * hash) + SVM_KEY_PROOF_FIELD_NUMBER;
+      hash = (53 * hash) + getSvmKeyProof().hashCode();
+      hash = (37 * hash) + ON_BEHALF_MAX_TXS_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
+          getOnBehalfMaxTxs());
+      hash = (37 * hash) + ON_BEHALF_MAX_VALUE_FIELD_NUMBER;
+      hash = (53 * hash) + getOnBehalfMaxValue().hashCode();
+      hash = (29 * hash) + getUnknownFields().hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindow parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindow parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindow parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindow parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindow parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindow parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindow parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindow parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindow parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindow parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindow parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindow parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    @java.lang.Override
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(qorechain.pqc.v1.Tx.MsgOpenSVMWindow prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    @java.lang.Override
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * <pre>
+     * MsgOpenSVMWindow authorises Solana-format transactions signed by one
+     * ed25519 key for the sender's account, bounded like the EVM window by
+     * blocks, transaction count and total outflow (value plus fees, in uqor),
+     * optionally narrowed to listed programs. Opening replaces any existing SVM
+     * window of the sender.
+     * </pre>
+     *
+     * Protobuf type {@code qorechain.pqc.v1.MsgOpenSVMWindow}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessage.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:qorechain.pqc.v1.MsgOpenSVMWindow)
+        qorechain.pqc.v1.Tx.MsgOpenSVMWindowOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgOpenSVMWindow_descriptor;
+      }
+
+      @java.lang.Override
+      protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgOpenSVMWindow_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                qorechain.pqc.v1.Tx.MsgOpenSVMWindow.class, qorechain.pqc.v1.Tx.MsgOpenSVMWindow.Builder.class);
+      }
+
+      // Construct using qorechain.pqc.v1.Tx.MsgOpenSVMWindow.newBuilder()
+      private Builder() {
+
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+        super(parent);
+
+      }
+      @java.lang.Override
+      public Builder clear() {
+        super.clear();
+        bitField0_ = 0;
+        sender_ = "";
+        svmPubkey_ = com.google.protobuf.ByteString.EMPTY;
+        blocks_ = 0L;
+        maxTxs_ = 0L;
+        maxValue_ = "";
+        allowedPrograms_ =
+            com.google.protobuf.LazyStringArrayList.emptyList();
+        svmKeyProof_ = com.google.protobuf.ByteString.EMPTY;
+        onBehalfMaxTxs_ = 0L;
+        onBehalfMaxValue_ = "";
+        return this;
+      }
+
+      @java.lang.Override
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgOpenSVMWindow_descriptor;
+      }
+
+      @java.lang.Override
+      public qorechain.pqc.v1.Tx.MsgOpenSVMWindow getDefaultInstanceForType() {
+        return qorechain.pqc.v1.Tx.MsgOpenSVMWindow.getDefaultInstance();
+      }
+
+      @java.lang.Override
+      public qorechain.pqc.v1.Tx.MsgOpenSVMWindow build() {
+        qorechain.pqc.v1.Tx.MsgOpenSVMWindow result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      @java.lang.Override
+      public qorechain.pqc.v1.Tx.MsgOpenSVMWindow buildPartial() {
+        qorechain.pqc.v1.Tx.MsgOpenSVMWindow result = new qorechain.pqc.v1.Tx.MsgOpenSVMWindow(this);
+        if (bitField0_ != 0) { buildPartial0(result); }
+        onBuilt();
+        return result;
+      }
+
+      private void buildPartial0(qorechain.pqc.v1.Tx.MsgOpenSVMWindow result) {
+        int from_bitField0_ = bitField0_;
+        if (((from_bitField0_ & 0x00000001) != 0)) {
+          result.sender_ = sender_;
+        }
+        if (((from_bitField0_ & 0x00000002) != 0)) {
+          result.svmPubkey_ = svmPubkey_;
+        }
+        if (((from_bitField0_ & 0x00000004) != 0)) {
+          result.blocks_ = blocks_;
+        }
+        if (((from_bitField0_ & 0x00000008) != 0)) {
+          result.maxTxs_ = maxTxs_;
+        }
+        if (((from_bitField0_ & 0x00000010) != 0)) {
+          result.maxValue_ = maxValue_;
+        }
+        if (((from_bitField0_ & 0x00000020) != 0)) {
+          allowedPrograms_.makeImmutable();
+          result.allowedPrograms_ = allowedPrograms_;
+        }
+        if (((from_bitField0_ & 0x00000040) != 0)) {
+          result.svmKeyProof_ = svmKeyProof_;
+        }
+        if (((from_bitField0_ & 0x00000080) != 0)) {
+          result.onBehalfMaxTxs_ = onBehalfMaxTxs_;
+        }
+        if (((from_bitField0_ & 0x00000100) != 0)) {
+          result.onBehalfMaxValue_ = onBehalfMaxValue_;
+        }
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof qorechain.pqc.v1.Tx.MsgOpenSVMWindow) {
+          return mergeFrom((qorechain.pqc.v1.Tx.MsgOpenSVMWindow)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(qorechain.pqc.v1.Tx.MsgOpenSVMWindow other) {
+        if (other == qorechain.pqc.v1.Tx.MsgOpenSVMWindow.getDefaultInstance()) return this;
+        if (!other.getSender().isEmpty()) {
+          sender_ = other.sender_;
+          bitField0_ |= 0x00000001;
+          onChanged();
+        }
+        if (!other.getSvmPubkey().isEmpty()) {
+          setSvmPubkey(other.getSvmPubkey());
+        }
+        if (other.getBlocks() != 0L) {
+          setBlocks(other.getBlocks());
+        }
+        if (other.getMaxTxs() != 0L) {
+          setMaxTxs(other.getMaxTxs());
+        }
+        if (!other.getMaxValue().isEmpty()) {
+          maxValue_ = other.maxValue_;
+          bitField0_ |= 0x00000010;
+          onChanged();
+        }
+        if (!other.allowedPrograms_.isEmpty()) {
+          if (allowedPrograms_.isEmpty()) {
+            allowedPrograms_ = other.allowedPrograms_;
+            bitField0_ |= 0x00000020;
+          } else {
+            ensureAllowedProgramsIsMutable();
+            allowedPrograms_.addAll(other.allowedPrograms_);
+          }
+          onChanged();
+        }
+        if (!other.getSvmKeyProof().isEmpty()) {
+          setSvmKeyProof(other.getSvmKeyProof());
+        }
+        if (other.getOnBehalfMaxTxs() != 0L) {
+          setOnBehalfMaxTxs(other.getOnBehalfMaxTxs());
+        }
+        if (!other.getOnBehalfMaxValue().isEmpty()) {
+          onBehalfMaxValue_ = other.onBehalfMaxValue_;
+          bitField0_ |= 0x00000100;
+          onChanged();
+        }
+        this.mergeUnknownFields(other.getUnknownFields());
+        onChanged();
+        return this;
+      }
+
+      @java.lang.Override
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        if (extensionRegistry == null) {
+          throw new java.lang.NullPointerException();
+        }
+        try {
+          boolean done = false;
+          while (!done) {
+            int tag = input.readTag();
+            switch (tag) {
+              case 0:
+                done = true;
+                break;
+              case 10: {
+                sender_ = input.readStringRequireUtf8();
+                bitField0_ |= 0x00000001;
+                break;
+              } // case 10
+              case 18: {
+                svmPubkey_ = input.readBytes();
+                bitField0_ |= 0x00000002;
+                break;
+              } // case 18
+              case 24: {
+                blocks_ = input.readUInt64();
+                bitField0_ |= 0x00000004;
+                break;
+              } // case 24
+              case 32: {
+                maxTxs_ = input.readUInt64();
+                bitField0_ |= 0x00000008;
+                break;
+              } // case 32
+              case 42: {
+                maxValue_ = input.readStringRequireUtf8();
+                bitField0_ |= 0x00000010;
+                break;
+              } // case 42
+              case 50: {
+                ensureAllowedProgramsIsMutable();
+                allowedPrograms_.add(input.readStringRequireUtf8());
+                break;
+              } // case 50
+              case 58: {
+                svmKeyProof_ = input.readBytes();
+                bitField0_ |= 0x00000040;
+                break;
+              } // case 58
+              case 64: {
+                onBehalfMaxTxs_ = input.readUInt64();
+                bitField0_ |= 0x00000080;
+                break;
+              } // case 64
+              case 74: {
+                onBehalfMaxValue_ = input.readStringRequireUtf8();
+                bitField0_ |= 0x00000100;
+                break;
+              } // case 74
+              default: {
+                if (!super.parseUnknownField(input, extensionRegistry, tag)) {
+                  done = true; // was an endgroup tag
+                }
+                break;
+              } // default:
+            } // switch (tag)
+          } // while (!done)
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.unwrapIOException();
+        } finally {
+          onChanged();
+        } // finally
+        return this;
+      }
+      private int bitField0_;
+
+      private java.lang.Object sender_ = "";
+      /**
+       * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+       * @return The sender.
+       */
+      public java.lang.String getSender() {
+        java.lang.Object ref = sender_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          sender_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+       * @return The bytes for sender.
+       */
+      public com.google.protobuf.ByteString
+          getSenderBytes() {
+        java.lang.Object ref = sender_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          sender_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+       * @param value The sender to set.
+       * @return This builder for chaining.
+       */
+      public Builder setSender(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        sender_ = value;
+        bitField0_ |= 0x00000001;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearSender() {
+        sender_ = getDefaultInstance().getSender();
+        bitField0_ = (bitField0_ & ~0x00000001);
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+       * @param value The bytes for sender to set.
+       * @return This builder for chaining.
+       */
+      public Builder setSenderBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        sender_ = value;
+        bitField0_ |= 0x00000001;
+        onChanged();
+        return this;
+      }
+
+      private com.google.protobuf.ByteString svmPubkey_ = com.google.protobuf.ByteString.EMPTY;
+      /**
+       * <pre>
+       * svm_pubkey is the 32-byte ed25519 public key (a Solana keypair's
+       * address) whose signatures the window admits for the sender's account.
+       * </pre>
+       *
+       * <code>bytes svm_pubkey = 2 [json_name = "svmPubkey", (.gogoproto.customname) = "SVMPubkey"];</code>
+       * @return The svmPubkey.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString getSvmPubkey() {
+        return svmPubkey_;
+      }
+      /**
+       * <pre>
+       * svm_pubkey is the 32-byte ed25519 public key (a Solana keypair's
+       * address) whose signatures the window admits for the sender's account.
+       * </pre>
+       *
+       * <code>bytes svm_pubkey = 2 [json_name = "svmPubkey", (.gogoproto.customname) = "SVMPubkey"];</code>
+       * @param value The svmPubkey to set.
+       * @return This builder for chaining.
+       */
+      public Builder setSvmPubkey(com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        svmPubkey_ = value;
+        bitField0_ |= 0x00000002;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * svm_pubkey is the 32-byte ed25519 public key (a Solana keypair's
+       * address) whose signatures the window admits for the sender's account.
+       * </pre>
+       *
+       * <code>bytes svm_pubkey = 2 [json_name = "svmPubkey", (.gogoproto.customname) = "SVMPubkey"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearSvmPubkey() {
+        bitField0_ = (bitField0_ & ~0x00000002);
+        svmPubkey_ = getDefaultInstance().getSvmPubkey();
+        onChanged();
+        return this;
+      }
+
+      private long blocks_ ;
+      /**
+       * <pre>
+       * blocks is how long the window stays open, counted from the block that
+       * opens it. Bounded by the module's maximum.
+       * </pre>
+       *
+       * <code>uint64 blocks = 3 [json_name = "blocks"];</code>
+       * @return The blocks.
+       */
+      @java.lang.Override
+      public long getBlocks() {
+        return blocks_;
+      }
+      /**
+       * <pre>
+       * blocks is how long the window stays open, counted from the block that
+       * opens it. Bounded by the module's maximum.
+       * </pre>
+       *
+       * <code>uint64 blocks = 3 [json_name = "blocks"];</code>
+       * @param value The blocks to set.
+       * @return This builder for chaining.
+       */
+      public Builder setBlocks(long value) {
+
+        blocks_ = value;
+        bitField0_ |= 0x00000004;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * blocks is how long the window stays open, counted from the block that
+       * opens it. Bounded by the module's maximum.
+       * </pre>
+       *
+       * <code>uint64 blocks = 3 [json_name = "blocks"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearBlocks() {
+        bitField0_ = (bitField0_ & ~0x00000004);
+        blocks_ = 0L;
+        onChanged();
+        return this;
+      }
+
+      private long maxTxs_ ;
+      /**
+       * <pre>
+       * max_txs is how many Solana transactions the window admits.
+       * </pre>
+       *
+       * <code>uint64 max_txs = 4 [json_name = "maxTxs"];</code>
+       * @return The maxTxs.
+       */
+      @java.lang.Override
+      public long getMaxTxs() {
+        return maxTxs_;
+      }
+      /**
+       * <pre>
+       * max_txs is how many Solana transactions the window admits.
+       * </pre>
+       *
+       * <code>uint64 max_txs = 4 [json_name = "maxTxs"];</code>
+       * @param value The maxTxs to set.
+       * @return This builder for chaining.
+       */
+      public Builder setMaxTxs(long value) {
+
+        maxTxs_ = value;
+        bitField0_ |= 0x00000008;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * max_txs is how many Solana transactions the window admits.
+       * </pre>
+       *
+       * <code>uint64 max_txs = 4 [json_name = "maxTxs"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearMaxTxs() {
+        bitField0_ = (bitField0_ & ~0x00000008);
+        maxTxs_ = 0L;
+        onChanged();
+        return this;
+      }
+
+      private java.lang.Object maxValue_ = "";
+      /**
+       * <pre>
+       * max_value is the total outflow the window admits, in uqor, native QOR
+       * only (lamports): from svm-window-gross-outflow the larger of the gross
+       * lamports leaving the accounts the admitted transactions name (less what
+       * returns to the account) and the loader / controlled-account rule (the
+       * account's native decrease plus what the accounts it controls send or
+       * hand to others), fees included. Token amounts are NOT counted: with an
+       * empty allowed_programs the key may transfer and burn the account's
+       * tokens; lasting grants (delegates, token account owner or close
+       * authority, mint or freeze authority) need allowed_programs to name the
+       * token program.
+       * </pre>
+       *
+       * <code>string max_value = 5 [json_name = "maxValue", (.gogoproto.nullable) = false, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+       * @return The maxValue.
+       */
+      public java.lang.String getMaxValue() {
+        java.lang.Object ref = maxValue_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          maxValue_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <pre>
+       * max_value is the total outflow the window admits, in uqor, native QOR
+       * only (lamports): from svm-window-gross-outflow the larger of the gross
+       * lamports leaving the accounts the admitted transactions name (less what
+       * returns to the account) and the loader / controlled-account rule (the
+       * account's native decrease plus what the accounts it controls send or
+       * hand to others), fees included. Token amounts are NOT counted: with an
+       * empty allowed_programs the key may transfer and burn the account's
+       * tokens; lasting grants (delegates, token account owner or close
+       * authority, mint or freeze authority) need allowed_programs to name the
+       * token program.
+       * </pre>
+       *
+       * <code>string max_value = 5 [json_name = "maxValue", (.gogoproto.nullable) = false, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+       * @return The bytes for maxValue.
+       */
+      public com.google.protobuf.ByteString
+          getMaxValueBytes() {
+        java.lang.Object ref = maxValue_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          maxValue_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <pre>
+       * max_value is the total outflow the window admits, in uqor, native QOR
+       * only (lamports): from svm-window-gross-outflow the larger of the gross
+       * lamports leaving the accounts the admitted transactions name (less what
+       * returns to the account) and the loader / controlled-account rule (the
+       * account's native decrease plus what the accounts it controls send or
+       * hand to others), fees included. Token amounts are NOT counted: with an
+       * empty allowed_programs the key may transfer and burn the account's
+       * tokens; lasting grants (delegates, token account owner or close
+       * authority, mint or freeze authority) need allowed_programs to name the
+       * token program.
+       * </pre>
+       *
+       * <code>string max_value = 5 [json_name = "maxValue", (.gogoproto.nullable) = false, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+       * @param value The maxValue to set.
+       * @return This builder for chaining.
+       */
+      public Builder setMaxValue(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        maxValue_ = value;
+        bitField0_ |= 0x00000010;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * max_value is the total outflow the window admits, in uqor, native QOR
+       * only (lamports): from svm-window-gross-outflow the larger of the gross
+       * lamports leaving the accounts the admitted transactions name (less what
+       * returns to the account) and the loader / controlled-account rule (the
+       * account's native decrease plus what the accounts it controls send or
+       * hand to others), fees included. Token amounts are NOT counted: with an
+       * empty allowed_programs the key may transfer and burn the account's
+       * tokens; lasting grants (delegates, token account owner or close
+       * authority, mint or freeze authority) need allowed_programs to name the
+       * token program.
+       * </pre>
+       *
+       * <code>string max_value = 5 [json_name = "maxValue", (.gogoproto.nullable) = false, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearMaxValue() {
+        maxValue_ = getDefaultInstance().getMaxValue();
+        bitField0_ = (bitField0_ & ~0x00000010);
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * max_value is the total outflow the window admits, in uqor, native QOR
+       * only (lamports): from svm-window-gross-outflow the larger of the gross
+       * lamports leaving the accounts the admitted transactions name (less what
+       * returns to the account) and the loader / controlled-account rule (the
+       * account's native decrease plus what the accounts it controls send or
+       * hand to others), fees included. Token amounts are NOT counted: with an
+       * empty allowed_programs the key may transfer and burn the account's
+       * tokens; lasting grants (delegates, token account owner or close
+       * authority, mint or freeze authority) need allowed_programs to name the
+       * token program.
+       * </pre>
+       *
+       * <code>string max_value = 5 [json_name = "maxValue", (.gogoproto.nullable) = false, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+       * @param value The bytes for maxValue to set.
+       * @return This builder for chaining.
+       */
+      public Builder setMaxValueBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        maxValue_ = value;
+        bitField0_ |= 0x00000010;
+        onChanged();
+        return this;
+      }
+
+      private com.google.protobuf.LazyStringArrayList allowedPrograms_ =
+          com.google.protobuf.LazyStringArrayList.emptyList();
+      private void ensureAllowedProgramsIsMutable() {
+        if (!allowedPrograms_.isModifiable()) {
+          allowedPrograms_ = new com.google.protobuf.LazyStringArrayList(allowedPrograms_);
+        }
+        bitField0_ |= 0x00000020;
+      }
+      /**
+       * <pre>
+       * allowed_programs, when non-empty, narrows the window to transactions
+       * whose every instruction calls one of these programs (base58 ids).
+       * </pre>
+       *
+       * <code>repeated string allowed_programs = 6 [json_name = "allowedPrograms"];</code>
+       * @return A list containing the allowedPrograms.
+       */
+      public com.google.protobuf.ProtocolStringList
+          getAllowedProgramsList() {
+        allowedPrograms_.makeImmutable();
+        return allowedPrograms_;
+      }
+      /**
+       * <pre>
+       * allowed_programs, when non-empty, narrows the window to transactions
+       * whose every instruction calls one of these programs (base58 ids).
+       * </pre>
+       *
+       * <code>repeated string allowed_programs = 6 [json_name = "allowedPrograms"];</code>
+       * @return The count of allowedPrograms.
+       */
+      public int getAllowedProgramsCount() {
+        return allowedPrograms_.size();
+      }
+      /**
+       * <pre>
+       * allowed_programs, when non-empty, narrows the window to transactions
+       * whose every instruction calls one of these programs (base58 ids).
+       * </pre>
+       *
+       * <code>repeated string allowed_programs = 6 [json_name = "allowedPrograms"];</code>
+       * @param index The index of the element to return.
+       * @return The allowedPrograms at the given index.
+       */
+      public java.lang.String getAllowedPrograms(int index) {
+        return allowedPrograms_.get(index);
+      }
+      /**
+       * <pre>
+       * allowed_programs, when non-empty, narrows the window to transactions
+       * whose every instruction calls one of these programs (base58 ids).
+       * </pre>
+       *
+       * <code>repeated string allowed_programs = 6 [json_name = "allowedPrograms"];</code>
+       * @param index The index of the value to return.
+       * @return The bytes of the allowedPrograms at the given index.
+       */
+      public com.google.protobuf.ByteString
+          getAllowedProgramsBytes(int index) {
+        return allowedPrograms_.getByteString(index);
+      }
+      /**
+       * <pre>
+       * allowed_programs, when non-empty, narrows the window to transactions
+       * whose every instruction calls one of these programs (base58 ids).
+       * </pre>
+       *
+       * <code>repeated string allowed_programs = 6 [json_name = "allowedPrograms"];</code>
+       * @param index The index to set the value at.
+       * @param value The allowedPrograms to set.
+       * @return This builder for chaining.
+       */
+      public Builder setAllowedPrograms(
+          int index, java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        ensureAllowedProgramsIsMutable();
+        allowedPrograms_.set(index, value);
+        bitField0_ |= 0x00000020;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * allowed_programs, when non-empty, narrows the window to transactions
+       * whose every instruction calls one of these programs (base58 ids).
+       * </pre>
+       *
+       * <code>repeated string allowed_programs = 6 [json_name = "allowedPrograms"];</code>
+       * @param value The allowedPrograms to add.
+       * @return This builder for chaining.
+       */
+      public Builder addAllowedPrograms(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        ensureAllowedProgramsIsMutable();
+        allowedPrograms_.add(value);
+        bitField0_ |= 0x00000020;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * allowed_programs, when non-empty, narrows the window to transactions
+       * whose every instruction calls one of these programs (base58 ids).
+       * </pre>
+       *
+       * <code>repeated string allowed_programs = 6 [json_name = "allowedPrograms"];</code>
+       * @param values The allowedPrograms to add.
+       * @return This builder for chaining.
+       */
+      public Builder addAllAllowedPrograms(
+          java.lang.Iterable<java.lang.String> values) {
+        ensureAllowedProgramsIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, allowedPrograms_);
+        bitField0_ |= 0x00000020;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * allowed_programs, when non-empty, narrows the window to transactions
+       * whose every instruction calls one of these programs (base58 ids).
+       * </pre>
+       *
+       * <code>repeated string allowed_programs = 6 [json_name = "allowedPrograms"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearAllowedPrograms() {
+        allowedPrograms_ =
+          com.google.protobuf.LazyStringArrayList.emptyList();
+        bitField0_ = (bitField0_ & ~0x00000020);;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * allowed_programs, when non-empty, narrows the window to transactions
+       * whose every instruction calls one of these programs (base58 ids).
+       * </pre>
+       *
+       * <code>repeated string allowed_programs = 6 [json_name = "allowedPrograms"];</code>
+       * @param value The bytes of the allowedPrograms to add.
+       * @return This builder for chaining.
+       */
+      public Builder addAllowedProgramsBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        ensureAllowedProgramsIsMutable();
+        allowedPrograms_.add(value);
+        bitField0_ |= 0x00000020;
+        onChanged();
+        return this;
+      }
+
+      private com.google.protobuf.ByteString svmKeyProof_ = com.google.protobuf.ByteString.EMPTY;
+      /**
+       * <pre>
+       * svm_key_proof is the 64-byte ed25519 signature (RFC 8032, pure Ed25519,
+       * no prehash, no context), by the svm_pubkey key, over the sign bytes
+       * below, encoded as UTF-8 (all characters are ASCII). The sign bytes name
+       * the key's window-proof nonce N: how many windows have been opened with a
+       * proof for this svm_pubkey so far (by any account). Query it with
+       * Query/SVMWindowKeyProof (REST GET
+       * /qorechain/pqc/v1/svm_window_key_proof/{svm_pubkey}?sender=...), which
+       * also returns the exact sign bytes for a sender. A proof opens exactly one
+       * window: the next open of the same key needs N+1.
+       *
+       * N = 0 (the key's first window; unchanged from the first v3.2.9 text):
+       * "qorechain-svm-window-key-v1|" + chain_id + "|" + sender + "|" + base58(svm_pubkey)
+       * N &gt; 0:
+       * "qorechain-svm-window-key-v1|" + chain_id + "|" + sender + "|" + base58(svm_pubkey) + "|" + decimal(N)
+       *
+       * That is: the literal prefix "qorechain-svm-window-key-v1", then the
+       * chain id exactly as in the transaction (e.g. "qorechain-diana"), the
+       * sender exactly as in the sender field (bech32, lower case), svm_pubkey in
+       * Bitcoin-alphabet base58 (as Solana prints addresses) and, for N &gt; 0 only,
+       * N in decimal ASCII with no sign and no leading zeros (1, 2, ...,
+       * 18446744073709551615), each separated by one "|" (0x7c), with no spaces,
+       * no length prefix and no trailing newline. It proves that the account
+       * opening the window holds the Solana key it binds. Required from
+       * pqc-svm-window-key-proof (v3.2.9); a Solana public key is public, so
+       * without it any account could bind someone else's key. A proof over the
+       * wrong N is refused with the expected nonce in the error. Test vectors
+       * (N = 0, 1 and 18446744073709551615): handoff SVM-E2E.md "svm_key_proof
+       * test vector", TestSVMWindowKeyProofVector and
+       * TestSVMWindowKeyProofVectorNonces.
+       * </pre>
+       *
+       * <code>bytes svm_key_proof = 7 [json_name = "svmKeyProof", (.gogoproto.customname) = "SVMKeyProof"];</code>
+       * @return The svmKeyProof.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString getSvmKeyProof() {
+        return svmKeyProof_;
+      }
+      /**
+       * <pre>
+       * svm_key_proof is the 64-byte ed25519 signature (RFC 8032, pure Ed25519,
+       * no prehash, no context), by the svm_pubkey key, over the sign bytes
+       * below, encoded as UTF-8 (all characters are ASCII). The sign bytes name
+       * the key's window-proof nonce N: how many windows have been opened with a
+       * proof for this svm_pubkey so far (by any account). Query it with
+       * Query/SVMWindowKeyProof (REST GET
+       * /qorechain/pqc/v1/svm_window_key_proof/{svm_pubkey}?sender=...), which
+       * also returns the exact sign bytes for a sender. A proof opens exactly one
+       * window: the next open of the same key needs N+1.
+       *
+       * N = 0 (the key's first window; unchanged from the first v3.2.9 text):
+       * "qorechain-svm-window-key-v1|" + chain_id + "|" + sender + "|" + base58(svm_pubkey)
+       * N &gt; 0:
+       * "qorechain-svm-window-key-v1|" + chain_id + "|" + sender + "|" + base58(svm_pubkey) + "|" + decimal(N)
+       *
+       * That is: the literal prefix "qorechain-svm-window-key-v1", then the
+       * chain id exactly as in the transaction (e.g. "qorechain-diana"), the
+       * sender exactly as in the sender field (bech32, lower case), svm_pubkey in
+       * Bitcoin-alphabet base58 (as Solana prints addresses) and, for N &gt; 0 only,
+       * N in decimal ASCII with no sign and no leading zeros (1, 2, ...,
+       * 18446744073709551615), each separated by one "|" (0x7c), with no spaces,
+       * no length prefix and no trailing newline. It proves that the account
+       * opening the window holds the Solana key it binds. Required from
+       * pqc-svm-window-key-proof (v3.2.9); a Solana public key is public, so
+       * without it any account could bind someone else's key. A proof over the
+       * wrong N is refused with the expected nonce in the error. Test vectors
+       * (N = 0, 1 and 18446744073709551615): handoff SVM-E2E.md "svm_key_proof
+       * test vector", TestSVMWindowKeyProofVector and
+       * TestSVMWindowKeyProofVectorNonces.
+       * </pre>
+       *
+       * <code>bytes svm_key_proof = 7 [json_name = "svmKeyProof", (.gogoproto.customname) = "SVMKeyProof"];</code>
+       * @param value The svmKeyProof to set.
+       * @return This builder for chaining.
+       */
+      public Builder setSvmKeyProof(com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        svmKeyProof_ = value;
+        bitField0_ |= 0x00000040;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * svm_key_proof is the 64-byte ed25519 signature (RFC 8032, pure Ed25519,
+       * no prehash, no context), by the svm_pubkey key, over the sign bytes
+       * below, encoded as UTF-8 (all characters are ASCII). The sign bytes name
+       * the key's window-proof nonce N: how many windows have been opened with a
+       * proof for this svm_pubkey so far (by any account). Query it with
+       * Query/SVMWindowKeyProof (REST GET
+       * /qorechain/pqc/v1/svm_window_key_proof/{svm_pubkey}?sender=...), which
+       * also returns the exact sign bytes for a sender. A proof opens exactly one
+       * window: the next open of the same key needs N+1.
+       *
+       * N = 0 (the key's first window; unchanged from the first v3.2.9 text):
+       * "qorechain-svm-window-key-v1|" + chain_id + "|" + sender + "|" + base58(svm_pubkey)
+       * N &gt; 0:
+       * "qorechain-svm-window-key-v1|" + chain_id + "|" + sender + "|" + base58(svm_pubkey) + "|" + decimal(N)
+       *
+       * That is: the literal prefix "qorechain-svm-window-key-v1", then the
+       * chain id exactly as in the transaction (e.g. "qorechain-diana"), the
+       * sender exactly as in the sender field (bech32, lower case), svm_pubkey in
+       * Bitcoin-alphabet base58 (as Solana prints addresses) and, for N &gt; 0 only,
+       * N in decimal ASCII with no sign and no leading zeros (1, 2, ...,
+       * 18446744073709551615), each separated by one "|" (0x7c), with no spaces,
+       * no length prefix and no trailing newline. It proves that the account
+       * opening the window holds the Solana key it binds. Required from
+       * pqc-svm-window-key-proof (v3.2.9); a Solana public key is public, so
+       * without it any account could bind someone else's key. A proof over the
+       * wrong N is refused with the expected nonce in the error. Test vectors
+       * (N = 0, 1 and 18446744073709551615): handoff SVM-E2E.md "svm_key_proof
+       * test vector", TestSVMWindowKeyProofVector and
+       * TestSVMWindowKeyProofVectorNonces.
+       * </pre>
+       *
+       * <code>bytes svm_key_proof = 7 [json_name = "svmKeyProof", (.gogoproto.customname) = "SVMKeyProof"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearSvmKeyProof() {
+        bitField0_ = (bitField0_ & ~0x00000040);
+        svmKeyProof_ = getDefaultInstance().getSvmKeyProof();
+        onChanged();
+        return this;
+      }
+
+      private long onBehalfMaxTxs_ ;
+      /**
+       * <pre>
+       * on_behalf_max_txs is how many MsgExecuteProgram the window admits that
+       * the account did not send itself (an authz grant of MsgExecuteProgram,
+       * exercised by a person or a contract), counting MsgCreateAccount,
+       * MsgDeployProgram and relayed MsgExecuteProgram sent on its behalf too. Zero (the default) admits none:
+       * such a grant is refused. This budget is separate from max_txs, which
+       * only the authorised ed25519 key spends (v3.2.9,
+       * svm-execute-on-behalf-window).
+       * Field 7 is svm_key_proof (fix/v329-test-native, announced to the SDK);
+       * the on-behalf budget takes 8 and 9.
+       * </pre>
+       *
+       * <code>uint64 on_behalf_max_txs = 8 [json_name = "onBehalfMaxTxs"];</code>
+       * @return The onBehalfMaxTxs.
+       */
+      @java.lang.Override
+      public long getOnBehalfMaxTxs() {
+        return onBehalfMaxTxs_;
+      }
+      /**
+       * <pre>
+       * on_behalf_max_txs is how many MsgExecuteProgram the window admits that
+       * the account did not send itself (an authz grant of MsgExecuteProgram,
+       * exercised by a person or a contract), counting MsgCreateAccount,
+       * MsgDeployProgram and relayed MsgExecuteProgram sent on its behalf too. Zero (the default) admits none:
+       * such a grant is refused. This budget is separate from max_txs, which
+       * only the authorised ed25519 key spends (v3.2.9,
+       * svm-execute-on-behalf-window).
+       * Field 7 is svm_key_proof (fix/v329-test-native, announced to the SDK);
+       * the on-behalf budget takes 8 and 9.
+       * </pre>
+       *
+       * <code>uint64 on_behalf_max_txs = 8 [json_name = "onBehalfMaxTxs"];</code>
+       * @param value The onBehalfMaxTxs to set.
+       * @return This builder for chaining.
+       */
+      public Builder setOnBehalfMaxTxs(long value) {
+
+        onBehalfMaxTxs_ = value;
+        bitField0_ |= 0x00000080;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * on_behalf_max_txs is how many MsgExecuteProgram the window admits that
+       * the account did not send itself (an authz grant of MsgExecuteProgram,
+       * exercised by a person or a contract), counting MsgCreateAccount,
+       * MsgDeployProgram and relayed MsgExecuteProgram sent on its behalf too. Zero (the default) admits none:
+       * such a grant is refused. This budget is separate from max_txs, which
+       * only the authorised ed25519 key spends (v3.2.9,
+       * svm-execute-on-behalf-window).
+       * Field 7 is svm_key_proof (fix/v329-test-native, announced to the SDK);
+       * the on-behalf budget takes 8 and 9.
+       * </pre>
+       *
+       * <code>uint64 on_behalf_max_txs = 8 [json_name = "onBehalfMaxTxs"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearOnBehalfMaxTxs() {
+        bitField0_ = (bitField0_ & ~0x00000080);
+        onBehalfMaxTxs_ = 0L;
+        onChanged();
+        return this;
+      }
+
+      private java.lang.Object onBehalfMaxValue_ = "";
+      /**
+       * <pre>
+       * on_behalf_max_value is the total outflow, in uqor, those executions may
+       * cause (gross lamports leaving the accounts they touch, the lamports of a
+       * nested MsgCreateAccount, the rent of a nested MsgDeployProgram, and the
+       * SVM flat fee each nested execute or deploy makes the account pay),
+       * separate from max_value. It must be at least on_behalf_max_txs times the
+       * flat fee; zero refuses every on-behalf execution.
+       * Nullable, so a window opened without an on-behalf budget encodes exactly
+       * as before this field existed (the field is omitted).
+       * </pre>
+       *
+       * <code>string on_behalf_max_value = 9 [json_name = "onBehalfMaxValue", (.gogoproto.nullable) = true, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+       * @return The onBehalfMaxValue.
+       */
+      public java.lang.String getOnBehalfMaxValue() {
+        java.lang.Object ref = onBehalfMaxValue_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          onBehalfMaxValue_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <pre>
+       * on_behalf_max_value is the total outflow, in uqor, those executions may
+       * cause (gross lamports leaving the accounts they touch, the lamports of a
+       * nested MsgCreateAccount, the rent of a nested MsgDeployProgram, and the
+       * SVM flat fee each nested execute or deploy makes the account pay),
+       * separate from max_value. It must be at least on_behalf_max_txs times the
+       * flat fee; zero refuses every on-behalf execution.
+       * Nullable, so a window opened without an on-behalf budget encodes exactly
+       * as before this field existed (the field is omitted).
+       * </pre>
+       *
+       * <code>string on_behalf_max_value = 9 [json_name = "onBehalfMaxValue", (.gogoproto.nullable) = true, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+       * @return The bytes for onBehalfMaxValue.
+       */
+      public com.google.protobuf.ByteString
+          getOnBehalfMaxValueBytes() {
+        java.lang.Object ref = onBehalfMaxValue_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          onBehalfMaxValue_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <pre>
+       * on_behalf_max_value is the total outflow, in uqor, those executions may
+       * cause (gross lamports leaving the accounts they touch, the lamports of a
+       * nested MsgCreateAccount, the rent of a nested MsgDeployProgram, and the
+       * SVM flat fee each nested execute or deploy makes the account pay),
+       * separate from max_value. It must be at least on_behalf_max_txs times the
+       * flat fee; zero refuses every on-behalf execution.
+       * Nullable, so a window opened without an on-behalf budget encodes exactly
+       * as before this field existed (the field is omitted).
+       * </pre>
+       *
+       * <code>string on_behalf_max_value = 9 [json_name = "onBehalfMaxValue", (.gogoproto.nullable) = true, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+       * @param value The onBehalfMaxValue to set.
+       * @return This builder for chaining.
+       */
+      public Builder setOnBehalfMaxValue(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        onBehalfMaxValue_ = value;
+        bitField0_ |= 0x00000100;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * on_behalf_max_value is the total outflow, in uqor, those executions may
+       * cause (gross lamports leaving the accounts they touch, the lamports of a
+       * nested MsgCreateAccount, the rent of a nested MsgDeployProgram, and the
+       * SVM flat fee each nested execute or deploy makes the account pay),
+       * separate from max_value. It must be at least on_behalf_max_txs times the
+       * flat fee; zero refuses every on-behalf execution.
+       * Nullable, so a window opened without an on-behalf budget encodes exactly
+       * as before this field existed (the field is omitted).
+       * </pre>
+       *
+       * <code>string on_behalf_max_value = 9 [json_name = "onBehalfMaxValue", (.gogoproto.nullable) = true, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearOnBehalfMaxValue() {
+        onBehalfMaxValue_ = getDefaultInstance().getOnBehalfMaxValue();
+        bitField0_ = (bitField0_ & ~0x00000100);
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * on_behalf_max_value is the total outflow, in uqor, those executions may
+       * cause (gross lamports leaving the accounts they touch, the lamports of a
+       * nested MsgCreateAccount, the rent of a nested MsgDeployProgram, and the
+       * SVM flat fee each nested execute or deploy makes the account pay),
+       * separate from max_value. It must be at least on_behalf_max_txs times the
+       * flat fee; zero refuses every on-behalf execution.
+       * Nullable, so a window opened without an on-behalf budget encodes exactly
+       * as before this field existed (the field is omitted).
+       * </pre>
+       *
+       * <code>string on_behalf_max_value = 9 [json_name = "onBehalfMaxValue", (.gogoproto.nullable) = true, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+       * @param value The bytes for onBehalfMaxValue to set.
+       * @return This builder for chaining.
+       */
+      public Builder setOnBehalfMaxValueBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        onBehalfMaxValue_ = value;
+        bitField0_ |= 0x00000100;
+        onChanged();
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:qorechain.pqc.v1.MsgOpenSVMWindow)
+    }
+
+    // @@protoc_insertion_point(class_scope:qorechain.pqc.v1.MsgOpenSVMWindow)
+    private static final qorechain.pqc.v1.Tx.MsgOpenSVMWindow DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new qorechain.pqc.v1.Tx.MsgOpenSVMWindow();
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindow getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<MsgOpenSVMWindow>
+        PARSER = new com.google.protobuf.AbstractParser<MsgOpenSVMWindow>() {
+      @java.lang.Override
+      public MsgOpenSVMWindow parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+        Builder builder = newBuilder();
+        try {
+          builder.mergeFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.setUnfinishedMessage(builder.buildPartial());
+        } catch (com.google.protobuf.UninitializedMessageException e) {
+          throw e.asInvalidProtocolBufferException().setUnfinishedMessage(builder.buildPartial());
+        } catch (java.io.IOException e) {
+          throw new com.google.protobuf.InvalidProtocolBufferException(e)
+              .setUnfinishedMessage(builder.buildPartial());
+        }
+        return builder.buildPartial();
+      }
+    };
+
+    public static com.google.protobuf.Parser<MsgOpenSVMWindow> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<MsgOpenSVMWindow> getParserForType() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public qorechain.pqc.v1.Tx.MsgOpenSVMWindow getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
+  public interface MsgOpenSVMWindowResponseOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:qorechain.pqc.v1.MsgOpenSVMWindowResponse)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <code>uint64 expiry_height = 1 [json_name = "expiryHeight"];</code>
+     * @return The expiryHeight.
+     */
+    long getExpiryHeight();
+  }
+  /**
+   * Protobuf type {@code qorechain.pqc.v1.MsgOpenSVMWindowResponse}
+   */
+  public static final class MsgOpenSVMWindowResponse extends
+      com.google.protobuf.GeneratedMessage implements
+      // @@protoc_insertion_point(message_implements:qorechain.pqc.v1.MsgOpenSVMWindowResponse)
+      MsgOpenSVMWindowResponseOrBuilder {
+  private static final long serialVersionUID = 0L;
+    static {
+      com.google.protobuf.RuntimeVersion.validateProtobufGencodeVersion(
+        com.google.protobuf.RuntimeVersion.RuntimeDomain.PUBLIC,
+        /* major= */ 4,
+        /* minor= */ 35,
+        /* patch= */ 1,
+        /* suffix= */ "",
+        "MsgOpenSVMWindowResponse");
+    }
+    // Use MsgOpenSVMWindowResponse.newBuilder() to construct.
+    private MsgOpenSVMWindowResponse(com.google.protobuf.GeneratedMessage.Builder<?> builder) {
+      super(builder);
+    }
+    private MsgOpenSVMWindowResponse() {
+    }
+
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgOpenSVMWindowResponse_descriptor;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Descriptors.Descriptor getDescriptorForType() {
+      return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgOpenSVMWindowResponse_descriptor;
+    }
+
+    @java.lang.Override
+    protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgOpenSVMWindowResponse_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse.class, qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse.Builder.class);
+    }
+
+    public static final int EXPIRY_HEIGHT_FIELD_NUMBER = 1;
+    private long expiryHeight_ = 0L;
+    /**
+     * <code>uint64 expiry_height = 1 [json_name = "expiryHeight"];</code>
+     * @return The expiryHeight.
+     */
+    @java.lang.Override
+    public long getExpiryHeight() {
+      return expiryHeight_;
+    }
+
+    private byte memoizedIsInitialized = -1;
+    @java.lang.Override
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    @java.lang.Override
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      if (expiryHeight_ != 0L) {
+        output.writeUInt64(1, expiryHeight_);
+      }
+      getUnknownFields().writeTo(output);
+    }
+    private int computeSerializedSize_0() {
+      int size = 0;
+      if (expiryHeight_ != 0L) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeUInt64Size(1, expiryHeight_);
+      }
+      return size;
+    }
+    @java.lang.Override
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      size += computeSerializedSize_0();
+      size += getUnknownFields().getSerializedSize();
+      memoizedSize = size;
+      return size;
+    }
+
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse)) {
+        return super.equals(obj);
+      }
+      qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse other = (qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse) obj;
+
+      if (getExpiryHeight()
+          != other.getExpiryHeight()) return false;
+      if (!getUnknownFields().equals(other.getUnknownFields())) return false;
+      return true;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptor().hashCode();
+      hash = (37 * hash) + EXPIRY_HEIGHT_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
+          getExpiryHeight());
+      hash = (29 * hash) + getUnknownFields().hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    @java.lang.Override
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    @java.lang.Override
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code qorechain.pqc.v1.MsgOpenSVMWindowResponse}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessage.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:qorechain.pqc.v1.MsgOpenSVMWindowResponse)
+        qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponseOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgOpenSVMWindowResponse_descriptor;
+      }
+
+      @java.lang.Override
+      protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgOpenSVMWindowResponse_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse.class, qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse.Builder.class);
+      }
+
+      // Construct using qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse.newBuilder()
+      private Builder() {
+
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+        super(parent);
+
+      }
+      @java.lang.Override
+      public Builder clear() {
+        super.clear();
+        bitField0_ = 0;
+        expiryHeight_ = 0L;
+        return this;
+      }
+
+      @java.lang.Override
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgOpenSVMWindowResponse_descriptor;
+      }
+
+      @java.lang.Override
+      public qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse getDefaultInstanceForType() {
+        return qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse.getDefaultInstance();
+      }
+
+      @java.lang.Override
+      public qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse build() {
+        qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      @java.lang.Override
+      public qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse buildPartial() {
+        qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse result = new qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse(this);
+        if (bitField0_ != 0) { buildPartial0(result); }
+        onBuilt();
+        return result;
+      }
+
+      private void buildPartial0(qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse result) {
+        int from_bitField0_ = bitField0_;
+        if (((from_bitField0_ & 0x00000001) != 0)) {
+          result.expiryHeight_ = expiryHeight_;
+        }
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse) {
+          return mergeFrom((qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse other) {
+        if (other == qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse.getDefaultInstance()) return this;
+        if (other.getExpiryHeight() != 0L) {
+          setExpiryHeight(other.getExpiryHeight());
+        }
+        this.mergeUnknownFields(other.getUnknownFields());
+        onChanged();
+        return this;
+      }
+
+      @java.lang.Override
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        if (extensionRegistry == null) {
+          throw new java.lang.NullPointerException();
+        }
+        try {
+          boolean done = false;
+          while (!done) {
+            int tag = input.readTag();
+            switch (tag) {
+              case 0:
+                done = true;
+                break;
+              case 8: {
+                expiryHeight_ = input.readUInt64();
+                bitField0_ |= 0x00000001;
+                break;
+              } // case 8
+              default: {
+                if (!super.parseUnknownField(input, extensionRegistry, tag)) {
+                  done = true; // was an endgroup tag
+                }
+                break;
+              } // default:
+            } // switch (tag)
+          } // while (!done)
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.unwrapIOException();
+        } finally {
+          onChanged();
+        } // finally
+        return this;
+      }
+      private int bitField0_;
+
+      private long expiryHeight_ ;
+      /**
+       * <code>uint64 expiry_height = 1 [json_name = "expiryHeight"];</code>
+       * @return The expiryHeight.
+       */
+      @java.lang.Override
+      public long getExpiryHeight() {
+        return expiryHeight_;
+      }
+      /**
+       * <code>uint64 expiry_height = 1 [json_name = "expiryHeight"];</code>
+       * @param value The expiryHeight to set.
+       * @return This builder for chaining.
+       */
+      public Builder setExpiryHeight(long value) {
+
+        expiryHeight_ = value;
+        bitField0_ |= 0x00000001;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>uint64 expiry_height = 1 [json_name = "expiryHeight"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearExpiryHeight() {
+        bitField0_ = (bitField0_ & ~0x00000001);
+        expiryHeight_ = 0L;
+        onChanged();
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:qorechain.pqc.v1.MsgOpenSVMWindowResponse)
+    }
+
+    // @@protoc_insertion_point(class_scope:qorechain.pqc.v1.MsgOpenSVMWindowResponse)
+    private static final qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse();
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<MsgOpenSVMWindowResponse>
+        PARSER = new com.google.protobuf.AbstractParser<MsgOpenSVMWindowResponse>() {
+      @java.lang.Override
+      public MsgOpenSVMWindowResponse parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+        Builder builder = newBuilder();
+        try {
+          builder.mergeFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.setUnfinishedMessage(builder.buildPartial());
+        } catch (com.google.protobuf.UninitializedMessageException e) {
+          throw e.asInvalidProtocolBufferException().setUnfinishedMessage(builder.buildPartial());
+        } catch (java.io.IOException e) {
+          throw new com.google.protobuf.InvalidProtocolBufferException(e)
+              .setUnfinishedMessage(builder.buildPartial());
+        }
+        return builder.buildPartial();
+      }
+    };
+
+    public static com.google.protobuf.Parser<MsgOpenSVMWindowResponse> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<MsgOpenSVMWindowResponse> getParserForType() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public qorechain.pqc.v1.Tx.MsgOpenSVMWindowResponse getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
+  public interface MsgCloseSVMWindowOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:qorechain.pqc.v1.MsgCloseSVMWindow)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+     * @return The sender.
+     */
+    java.lang.String getSender();
+    /**
+     * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+     * @return The bytes for sender.
+     */
+    com.google.protobuf.ByteString
+        getSenderBytes();
+  }
+  /**
+   * Protobuf type {@code qorechain.pqc.v1.MsgCloseSVMWindow}
+   */
+  public static final class MsgCloseSVMWindow extends
+      com.google.protobuf.GeneratedMessage implements
+      // @@protoc_insertion_point(message_implements:qorechain.pqc.v1.MsgCloseSVMWindow)
+      MsgCloseSVMWindowOrBuilder {
+  private static final long serialVersionUID = 0L;
+    static {
+      com.google.protobuf.RuntimeVersion.validateProtobufGencodeVersion(
+        com.google.protobuf.RuntimeVersion.RuntimeDomain.PUBLIC,
+        /* major= */ 4,
+        /* minor= */ 35,
+        /* patch= */ 1,
+        /* suffix= */ "",
+        "MsgCloseSVMWindow");
+    }
+    // Use MsgCloseSVMWindow.newBuilder() to construct.
+    private MsgCloseSVMWindow(com.google.protobuf.GeneratedMessage.Builder<?> builder) {
+      super(builder);
+    }
+    private MsgCloseSVMWindow() {
+      sender_ = "";
+    }
+
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgCloseSVMWindow_descriptor;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Descriptors.Descriptor getDescriptorForType() {
+      return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgCloseSVMWindow_descriptor;
+    }
+
+    @java.lang.Override
+    protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgCloseSVMWindow_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              qorechain.pqc.v1.Tx.MsgCloseSVMWindow.class, qorechain.pqc.v1.Tx.MsgCloseSVMWindow.Builder.class);
+    }
+
+    public static final int SENDER_FIELD_NUMBER = 1;
+    @SuppressWarnings("serial")
+    private volatile java.lang.Object sender_ = "";
+    /**
+     * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+     * @return The sender.
+     */
+    @java.lang.Override
+    public java.lang.String getSender() {
+      java.lang.Object ref = sender_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        sender_ = s;
+        return s;
+      }
+    }
+    /**
+     * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+     * @return The bytes for sender.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getSenderBytes() {
+      java.lang.Object ref = sender_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        sender_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    private byte memoizedIsInitialized = -1;
+    @java.lang.Override
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    @java.lang.Override
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(sender_)) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 1, sender_);
+      }
+      getUnknownFields().writeTo(output);
+    }
+    private int computeSerializedSize_0() {
+      int size = 0;
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(sender_)) {
+        size += com.google.protobuf.GeneratedMessage.computeStringSize(1, sender_);
+      }
+      return size;
+    }
+    @java.lang.Override
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      size += computeSerializedSize_0();
+      size += getUnknownFields().getSerializedSize();
+      memoizedSize = size;
+      return size;
+    }
+
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof qorechain.pqc.v1.Tx.MsgCloseSVMWindow)) {
+        return super.equals(obj);
+      }
+      qorechain.pqc.v1.Tx.MsgCloseSVMWindow other = (qorechain.pqc.v1.Tx.MsgCloseSVMWindow) obj;
+
+      if (!getSender()
+          .equals(other.getSender())) return false;
+      if (!getUnknownFields().equals(other.getUnknownFields())) return false;
+      return true;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptor().hashCode();
+      hash = (37 * hash) + SENDER_FIELD_NUMBER;
+      hash = (53 * hash) + getSender().hashCode();
+      hash = (29 * hash) + getUnknownFields().hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindow parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindow parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindow parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindow parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindow parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindow parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindow parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindow parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindow parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindow parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindow parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindow parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    @java.lang.Override
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(qorechain.pqc.v1.Tx.MsgCloseSVMWindow prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    @java.lang.Override
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code qorechain.pqc.v1.MsgCloseSVMWindow}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessage.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:qorechain.pqc.v1.MsgCloseSVMWindow)
+        qorechain.pqc.v1.Tx.MsgCloseSVMWindowOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgCloseSVMWindow_descriptor;
+      }
+
+      @java.lang.Override
+      protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgCloseSVMWindow_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                qorechain.pqc.v1.Tx.MsgCloseSVMWindow.class, qorechain.pqc.v1.Tx.MsgCloseSVMWindow.Builder.class);
+      }
+
+      // Construct using qorechain.pqc.v1.Tx.MsgCloseSVMWindow.newBuilder()
+      private Builder() {
+
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+        super(parent);
+
+      }
+      @java.lang.Override
+      public Builder clear() {
+        super.clear();
+        bitField0_ = 0;
+        sender_ = "";
+        return this;
+      }
+
+      @java.lang.Override
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgCloseSVMWindow_descriptor;
+      }
+
+      @java.lang.Override
+      public qorechain.pqc.v1.Tx.MsgCloseSVMWindow getDefaultInstanceForType() {
+        return qorechain.pqc.v1.Tx.MsgCloseSVMWindow.getDefaultInstance();
+      }
+
+      @java.lang.Override
+      public qorechain.pqc.v1.Tx.MsgCloseSVMWindow build() {
+        qorechain.pqc.v1.Tx.MsgCloseSVMWindow result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      @java.lang.Override
+      public qorechain.pqc.v1.Tx.MsgCloseSVMWindow buildPartial() {
+        qorechain.pqc.v1.Tx.MsgCloseSVMWindow result = new qorechain.pqc.v1.Tx.MsgCloseSVMWindow(this);
+        if (bitField0_ != 0) { buildPartial0(result); }
+        onBuilt();
+        return result;
+      }
+
+      private void buildPartial0(qorechain.pqc.v1.Tx.MsgCloseSVMWindow result) {
+        int from_bitField0_ = bitField0_;
+        if (((from_bitField0_ & 0x00000001) != 0)) {
+          result.sender_ = sender_;
+        }
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof qorechain.pqc.v1.Tx.MsgCloseSVMWindow) {
+          return mergeFrom((qorechain.pqc.v1.Tx.MsgCloseSVMWindow)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(qorechain.pqc.v1.Tx.MsgCloseSVMWindow other) {
+        if (other == qorechain.pqc.v1.Tx.MsgCloseSVMWindow.getDefaultInstance()) return this;
+        if (!other.getSender().isEmpty()) {
+          sender_ = other.sender_;
+          bitField0_ |= 0x00000001;
+          onChanged();
+        }
+        this.mergeUnknownFields(other.getUnknownFields());
+        onChanged();
+        return this;
+      }
+
+      @java.lang.Override
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        if (extensionRegistry == null) {
+          throw new java.lang.NullPointerException();
+        }
+        try {
+          boolean done = false;
+          while (!done) {
+            int tag = input.readTag();
+            switch (tag) {
+              case 0:
+                done = true;
+                break;
+              case 10: {
+                sender_ = input.readStringRequireUtf8();
+                bitField0_ |= 0x00000001;
+                break;
+              } // case 10
+              default: {
+                if (!super.parseUnknownField(input, extensionRegistry, tag)) {
+                  done = true; // was an endgroup tag
+                }
+                break;
+              } // default:
+            } // switch (tag)
+          } // while (!done)
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.unwrapIOException();
+        } finally {
+          onChanged();
+        } // finally
+        return this;
+      }
+      private int bitField0_;
+
+      private java.lang.Object sender_ = "";
+      /**
+       * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+       * @return The sender.
+       */
+      public java.lang.String getSender() {
+        java.lang.Object ref = sender_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          sender_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+       * @return The bytes for sender.
+       */
+      public com.google.protobuf.ByteString
+          getSenderBytes() {
+        java.lang.Object ref = sender_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          sender_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+       * @param value The sender to set.
+       * @return This builder for chaining.
+       */
+      public Builder setSender(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        sender_ = value;
+        bitField0_ |= 0x00000001;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearSender() {
+        sender_ = getDefaultInstance().getSender();
+        bitField0_ = (bitField0_ & ~0x00000001);
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+       * @param value The bytes for sender to set.
+       * @return This builder for chaining.
+       */
+      public Builder setSenderBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        sender_ = value;
+        bitField0_ |= 0x00000001;
+        onChanged();
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:qorechain.pqc.v1.MsgCloseSVMWindow)
+    }
+
+    // @@protoc_insertion_point(class_scope:qorechain.pqc.v1.MsgCloseSVMWindow)
+    private static final qorechain.pqc.v1.Tx.MsgCloseSVMWindow DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new qorechain.pqc.v1.Tx.MsgCloseSVMWindow();
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindow getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<MsgCloseSVMWindow>
+        PARSER = new com.google.protobuf.AbstractParser<MsgCloseSVMWindow>() {
+      @java.lang.Override
+      public MsgCloseSVMWindow parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+        Builder builder = newBuilder();
+        try {
+          builder.mergeFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.setUnfinishedMessage(builder.buildPartial());
+        } catch (com.google.protobuf.UninitializedMessageException e) {
+          throw e.asInvalidProtocolBufferException().setUnfinishedMessage(builder.buildPartial());
+        } catch (java.io.IOException e) {
+          throw new com.google.protobuf.InvalidProtocolBufferException(e)
+              .setUnfinishedMessage(builder.buildPartial());
+        }
+        return builder.buildPartial();
+      }
+    };
+
+    public static com.google.protobuf.Parser<MsgCloseSVMWindow> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<MsgCloseSVMWindow> getParserForType() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public qorechain.pqc.v1.Tx.MsgCloseSVMWindow getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
+  public interface MsgCloseSVMWindowResponseOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:qorechain.pqc.v1.MsgCloseSVMWindowResponse)
+      com.google.protobuf.MessageOrBuilder {
+  }
+  /**
+   * Protobuf type {@code qorechain.pqc.v1.MsgCloseSVMWindowResponse}
+   */
+  public static final class MsgCloseSVMWindowResponse extends
+      com.google.protobuf.GeneratedMessage implements
+      // @@protoc_insertion_point(message_implements:qorechain.pqc.v1.MsgCloseSVMWindowResponse)
+      MsgCloseSVMWindowResponseOrBuilder {
+  private static final long serialVersionUID = 0L;
+    static {
+      com.google.protobuf.RuntimeVersion.validateProtobufGencodeVersion(
+        com.google.protobuf.RuntimeVersion.RuntimeDomain.PUBLIC,
+        /* major= */ 4,
+        /* minor= */ 35,
+        /* patch= */ 1,
+        /* suffix= */ "",
+        "MsgCloseSVMWindowResponse");
+    }
+    // Use MsgCloseSVMWindowResponse.newBuilder() to construct.
+    private MsgCloseSVMWindowResponse(com.google.protobuf.GeneratedMessage.Builder<?> builder) {
+      super(builder);
+    }
+    private MsgCloseSVMWindowResponse() {
+    }
+
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgCloseSVMWindowResponse_descriptor;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Descriptors.Descriptor getDescriptorForType() {
+      return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgCloseSVMWindowResponse_descriptor;
+    }
+
+    @java.lang.Override
+    protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgCloseSVMWindowResponse_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse.class, qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse.Builder.class);
+    }
+
+    private byte memoizedIsInitialized = -1;
+    @java.lang.Override
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    @java.lang.Override
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      getUnknownFields().writeTo(output);
+    }
+    @java.lang.Override
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      size += getUnknownFields().getSerializedSize();
+      memoizedSize = size;
+      return size;
+    }
+
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse)) {
+        return super.equals(obj);
+      }
+      qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse other = (qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse) obj;
+
+      if (!getUnknownFields().equals(other.getUnknownFields())) return false;
+      return true;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptor().hashCode();
+      hash = (29 * hash) + getUnknownFields().hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    @java.lang.Override
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    @java.lang.Override
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code qorechain.pqc.v1.MsgCloseSVMWindowResponse}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessage.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:qorechain.pqc.v1.MsgCloseSVMWindowResponse)
+        qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponseOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgCloseSVMWindowResponse_descriptor;
+      }
+
+      @java.lang.Override
+      protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgCloseSVMWindowResponse_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse.class, qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse.Builder.class);
+      }
+
+      // Construct using qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse.newBuilder()
+      private Builder() {
+
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+        super(parent);
+
+      }
+      @java.lang.Override
+      public Builder clear() {
+        super.clear();
+        return this;
+      }
+
+      @java.lang.Override
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgCloseSVMWindowResponse_descriptor;
+      }
+
+      @java.lang.Override
+      public qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse getDefaultInstanceForType() {
+        return qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse.getDefaultInstance();
+      }
+
+      @java.lang.Override
+      public qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse build() {
+        qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      @java.lang.Override
+      public qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse buildPartial() {
+        qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse result = new qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse(this);
+        onBuilt();
+        return result;
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse) {
+          return mergeFrom((qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse other) {
+        if (other == qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse.getDefaultInstance()) return this;
+        this.mergeUnknownFields(other.getUnknownFields());
+        onChanged();
+        return this;
+      }
+
+      @java.lang.Override
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        if (extensionRegistry == null) {
+          throw new java.lang.NullPointerException();
+        }
+        try {
+          boolean done = false;
+          while (!done) {
+            int tag = input.readTag();
+            switch (tag) {
+              case 0:
+                done = true;
+                break;
+              default: {
+                if (!super.parseUnknownField(input, extensionRegistry, tag)) {
+                  done = true; // was an endgroup tag
+                }
+                break;
+              } // default:
+            } // switch (tag)
+          } // while (!done)
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.unwrapIOException();
+        } finally {
+          onChanged();
+        } // finally
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:qorechain.pqc.v1.MsgCloseSVMWindowResponse)
+    }
+
+    // @@protoc_insertion_point(class_scope:qorechain.pqc.v1.MsgCloseSVMWindowResponse)
+    private static final qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse();
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<MsgCloseSVMWindowResponse>
+        PARSER = new com.google.protobuf.AbstractParser<MsgCloseSVMWindowResponse>() {
+      @java.lang.Override
+      public MsgCloseSVMWindowResponse parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+        Builder builder = newBuilder();
+        try {
+          builder.mergeFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.setUnfinishedMessage(builder.buildPartial());
+        } catch (com.google.protobuf.UninitializedMessageException e) {
+          throw e.asInvalidProtocolBufferException().setUnfinishedMessage(builder.buildPartial());
+        } catch (java.io.IOException e) {
+          throw new com.google.protobuf.InvalidProtocolBufferException(e)
+              .setUnfinishedMessage(builder.buildPartial());
+        }
+        return builder.buildPartial();
+      }
+    };
+
+    public static com.google.protobuf.Parser<MsgCloseSVMWindowResponse> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<MsgCloseSVMWindowResponse> getParserForType() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public qorechain.pqc.v1.Tx.MsgCloseSVMWindowResponse getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
   private static final com.google.protobuf.Descriptors.Descriptor
     internal_static_qorechain_pqc_v1_MsgRegisterPQCKey_descriptor;
   private static final 
@@ -15383,6 +18705,26 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
   private static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_qorechain_pqc_v1_MsgRemoveKEMKeyResponse_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_qorechain_pqc_v1_MsgOpenSVMWindow_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_qorechain_pqc_v1_MsgOpenSVMWindow_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_qorechain_pqc_v1_MsgOpenSVMWindowResponse_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_qorechain_pqc_v1_MsgOpenSVMWindowResponse_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_qorechain_pqc_v1_MsgCloseSVMWindow_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_qorechain_pqc_v1_MsgCloseSVMWindow_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_qorechain_pqc_v1_MsgCloseSVMWindowResponse_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_qorechain_pqc_v1_MsgCloseSVMWindowResponse_fieldAccessorTable;
 
   public static com.google.protobuf.Descriptors.FileDescriptor
       getDescriptor() {
@@ -15469,40 +18811,62 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
       "sterKEMKeyResponse\022\032\n\010replaced\030\001 \001(\010R\010re" +
       "placed\"P\n\017MsgRemoveKEMKey\0220\n\006sender\030\001 \001(" +
       "\tB\030\322\264-\024cosmos.AddressStringR\006sender:\013\202\347\260" +
-      "*\006sender\"\031\n\027MsgRemoveKEMKeyResponse2\346\t\n\003" +
-      "Msg\022b\n\016RegisterPQCKey\022#.qorechain.pqc.v1" +
-      ".MsgRegisterPQCKey\032+.qorechain.pqc.v1.Ms" +
-      "gRegisterPQCKeyResponse\022h\n\020RegisterPQCKe" +
-      "yV2\022%.qorechain.pqc.v1.MsgRegisterPQCKey" +
-      "V2\032-.qorechain.pqc.v1.MsgRegisterPQCKeyV" +
-      "2Response\022_\n\rMigratePQCKey\022\".qorechain.p" +
-      "qc.v1.MsgMigratePQCKey\032*.qorechain.pqc.v" +
-      "1.MsgMigratePQCKeyResponse\022\\\n\014RotatePQCK" +
-      "ey\022!.qorechain.pqc.v1.MsgRotatePQCKey\032)." +
-      "qorechain.pqc.v1.MsgRotatePQCKeyResponse" +
-      "\022n\n\022DeprecateAlgorithm\022\'.qorechain.pqc.v" +
-      "1.MsgDeprecateAlgorithm\032/.qorechain.pqc." +
-      "v1.MsgDeprecateAlgorithmResponse\022h\n\020Disa" +
-      "bleAlgorithm\022%.qorechain.pqc.v1.MsgDisab" +
-      "leAlgorithm\032-.qorechain.pqc.v1.MsgDisabl" +
-      "eAlgorithmResponse\022_\n\rOpenEVMWindow\022\".qo" +
-      "rechain.pqc.v1.MsgOpenEVMWindow\032*.qorech" +
-      "ain.pqc.v1.MsgOpenEVMWindowResponse\022b\n\016C" +
-      "loseEVMWindow\022#.qorechain.pqc.v1.MsgClos" +
-      "eEVMWindow\032+.qorechain.pqc.v1.MsgCloseEV" +
-      "MWindowResponse\022z\n\026AuthorizeEVMDelegatio" +
-      "n\022+.qorechain.pqc.v1.MsgAuthorizeEVMDele" +
-      "gation\0323.qorechain.pqc.v1.MsgAuthorizeEV" +
-      "MDelegationResponse\022n\n\022ClearEVMDelegatio" +
-      "n\022\'.qorechain.pqc.v1.MsgClearEVMDelegati" +
-      "on\032/.qorechain.pqc.v1.MsgClearEVMDelegat" +
-      "ionResponse\022b\n\016RegisterKEMKey\022#.qorechai" +
-      "n.pqc.v1.MsgRegisterKEMKey\032+.qorechain.p" +
-      "qc.v1.MsgRegisterKEMKeyResponse\022\\\n\014Remov" +
-      "eKEMKey\022!.qorechain.pqc.v1.MsgRemoveKEMK" +
-      "ey\032).qorechain.pqc.v1.MsgRemoveKEMKeyRes" +
-      "ponse\032\005\200\347\260*\001B1Z/github.com/qorechain/qor" +
-      "echain-core/x/pqc/typesb\006proto3"
+      "*\006sender\"\031\n\027MsgRemoveKEMKeyResponse\"\341\003\n\020" +
+      "MsgOpenSVMWindow\0220\n\006sender\030\001 \001(\tB\030\322\264-\024co" +
+      "smos.AddressStringR\006sender\022,\n\nsvm_pubkey" +
+      "\030\002 \001(\014B\r\342\336\037\tSVMPubkeyR\tsvmPubkey\022\026\n\006bloc" +
+      "ks\030\003 \001(\004R\006blocks\022\027\n\007max_txs\030\004 \001(\004R\006maxTx" +
+      "s\022H\n\tmax_value\030\005 \001(\tB+\310\336\037\000\332\336\037\025cosmossdk." +
+      "io/math.Int\322\264-\ncosmos.IntR\010maxValue\022)\n\020a" +
+      "llowed_programs\030\006 \003(\tR\017allowedPrograms\0223" +
+      "\n\rsvm_key_proof\030\007 \001(\014B\017\342\336\037\013SVMKeyProofR\013" +
+      "svmKeyProof\022)\n\021on_behalf_max_txs\030\010 \001(\004R\016" +
+      "onBehalfMaxTxs\022Z\n\023on_behalf_max_value\030\t " +
+      "\001(\tB+\310\336\037\001\332\336\037\025cosmossdk.io/math.Int\322\264-\nco" +
+      "smos.IntR\020onBehalfMaxValue:\013\202\347\260*\006sender\"" +
+      "?\n\030MsgOpenSVMWindowResponse\022#\n\rexpiry_he" +
+      "ight\030\001 \001(\004R\014expiryHeight\"R\n\021MsgCloseSVMW" +
+      "indow\0220\n\006sender\030\001 \001(\tB\030\322\264-\024cosmos.Addres" +
+      "sStringR\006sender:\013\202\347\260*\006sender\"\033\n\031MsgClose" +
+      "SVMWindowResponse2\253\013\n\003Msg\022b\n\016RegisterPQC" +
+      "Key\022#.qorechain.pqc.v1.MsgRegisterPQCKey" +
+      "\032+.qorechain.pqc.v1.MsgRegisterPQCKeyRes" +
+      "ponse\022h\n\020RegisterPQCKeyV2\022%.qorechain.pq" +
+      "c.v1.MsgRegisterPQCKeyV2\032-.qorechain.pqc" +
+      ".v1.MsgRegisterPQCKeyV2Response\022_\n\rMigra" +
+      "tePQCKey\022\".qorechain.pqc.v1.MsgMigratePQ" +
+      "CKey\032*.qorechain.pqc.v1.MsgMigratePQCKey" +
+      "Response\022\\\n\014RotatePQCKey\022!.qorechain.pqc" +
+      ".v1.MsgRotatePQCKey\032).qorechain.pqc.v1.M" +
+      "sgRotatePQCKeyResponse\022n\n\022DeprecateAlgor" +
+      "ithm\022\'.qorechain.pqc.v1.MsgDeprecateAlgo" +
+      "rithm\032/.qorechain.pqc.v1.MsgDeprecateAlg" +
+      "orithmResponse\022h\n\020DisableAlgorithm\022%.qor" +
+      "echain.pqc.v1.MsgDisableAlgorithm\032-.qore" +
+      "chain.pqc.v1.MsgDisableAlgorithmResponse" +
+      "\022_\n\rOpenEVMWindow\022\".qorechain.pqc.v1.Msg" +
+      "OpenEVMWindow\032*.qorechain.pqc.v1.MsgOpen" +
+      "EVMWindowResponse\022b\n\016CloseEVMWindow\022#.qo" +
+      "rechain.pqc.v1.MsgCloseEVMWindow\032+.qorec" +
+      "hain.pqc.v1.MsgCloseEVMWindowResponse\022z\n" +
+      "\026AuthorizeEVMDelegation\022+.qorechain.pqc." +
+      "v1.MsgAuthorizeEVMDelegation\0323.qorechain" +
+      ".pqc.v1.MsgAuthorizeEVMDelegationRespons" +
+      "e\022n\n\022ClearEVMDelegation\022\'.qorechain.pqc." +
+      "v1.MsgClearEVMDelegation\032/.qorechain.pqc" +
+      ".v1.MsgClearEVMDelegationResponse\022b\n\016Reg" +
+      "isterKEMKey\022#.qorechain.pqc.v1.MsgRegist" +
+      "erKEMKey\032+.qorechain.pqc.v1.MsgRegisterK" +
+      "EMKeyResponse\022\\\n\014RemoveKEMKey\022!.qorechai" +
+      "n.pqc.v1.MsgRemoveKEMKey\032).qorechain.pqc" +
+      ".v1.MsgRemoveKEMKeyResponse\022_\n\rOpenSVMWi" +
+      "ndow\022\".qorechain.pqc.v1.MsgOpenSVMWindow" +
+      "\032*.qorechain.pqc.v1.MsgOpenSVMWindowResp" +
+      "onse\022b\n\016CloseSVMWindow\022#.qorechain.pqc.v" +
+      "1.MsgCloseSVMWindow\032+.qorechain.pqc.v1.M" +
+      "sgCloseSVMWindowResponse\032\005\200\347\260*\001B1Z/githu" +
+      "b.com/qorechain/qorechain-core/x/pqc/typ" +
+      "esb\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -15654,6 +19018,30 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
     internal_static_qorechain_pqc_v1_MsgRemoveKEMKeyResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_qorechain_pqc_v1_MsgRemoveKEMKeyResponse_descriptor,
+        new java.lang.String[] { });
+    internal_static_qorechain_pqc_v1_MsgOpenSVMWindow_descriptor =
+      getDescriptor().getMessageType(24);
+    internal_static_qorechain_pqc_v1_MsgOpenSVMWindow_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_qorechain_pqc_v1_MsgOpenSVMWindow_descriptor,
+        new java.lang.String[] { "Sender", "SvmPubkey", "Blocks", "MaxTxs", "MaxValue", "AllowedPrograms", "SvmKeyProof", "OnBehalfMaxTxs", "OnBehalfMaxValue", });
+    internal_static_qorechain_pqc_v1_MsgOpenSVMWindowResponse_descriptor =
+      getDescriptor().getMessageType(25);
+    internal_static_qorechain_pqc_v1_MsgOpenSVMWindowResponse_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_qorechain_pqc_v1_MsgOpenSVMWindowResponse_descriptor,
+        new java.lang.String[] { "ExpiryHeight", });
+    internal_static_qorechain_pqc_v1_MsgCloseSVMWindow_descriptor =
+      getDescriptor().getMessageType(26);
+    internal_static_qorechain_pqc_v1_MsgCloseSVMWindow_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_qorechain_pqc_v1_MsgCloseSVMWindow_descriptor,
+        new java.lang.String[] { "Sender", });
+    internal_static_qorechain_pqc_v1_MsgCloseSVMWindowResponse_descriptor =
+      getDescriptor().getMessageType(27);
+    internal_static_qorechain_pqc_v1_MsgCloseSVMWindowResponse_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_qorechain_pqc_v1_MsgCloseSVMWindowResponse_descriptor,
         new java.lang.String[] { });
     descriptor.resolveAllFeaturesImmutable();
     cosmos.msg.v1.Msg.getDescriptor();

@@ -1,8 +1,27 @@
+from google.api import annotations_pb2 as _annotations_pb2
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
 from typing import ClassVar as _ClassVar, Optional as _Optional
 
 DESCRIPTOR: _descriptor.FileDescriptor
+
+class QueryPoolClassificationRequest(_message.Message):
+    __slots__ = ("validator",)
+    VALIDATOR_FIELD_NUMBER: _ClassVar[int]
+    validator: str
+    def __init__(self, validator: _Optional[str] = ...) -> None: ...
+
+class QueryPoolClassificationResponse(_message.Message):
+    __slots__ = ("found", "validator", "pool", "assigned_at")
+    FOUND_FIELD_NUMBER: _ClassVar[int]
+    VALIDATOR_FIELD_NUMBER: _ClassVar[int]
+    POOL_FIELD_NUMBER: _ClassVar[int]
+    ASSIGNED_AT_FIELD_NUMBER: _ClassVar[int]
+    found: bool
+    validator: str
+    pool: str
+    assigned_at: int
+    def __init__(self, found: bool = ..., validator: _Optional[str] = ..., pool: _Optional[str] = ..., assigned_at: _Optional[int] = ...) -> None: ...
 
 class QueryConfigRequest(_message.Message):
     __slots__ = ()
