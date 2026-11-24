@@ -47,6 +47,13 @@ public final class ChainUpgrades {
      */
     public static final String V3_2_5 = "v3.2.5";
 
+    /**
+     * The EVM bridge precompile reaches allowlisted SVM programs ({@code svm:}
+     * allowlist entries pinned to code hash and deploy slot, strict CPI mode, the
+     * SVM window's bridge budget).
+     */
+    public static final String V3_2_10 = "v3.2.10";
+
     /** How long a "not applied yet" answer is trusted, in milliseconds. */
     static final long NOT_APPLIED_TTL_MS = 60_000L;
 

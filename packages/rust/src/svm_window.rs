@@ -417,8 +417,21 @@ pub struct OpenSvmWindowParams {
     /// window without an on-behalf budget.
     pub on_behalf_max_value: Option<u128>,
     /// The SVM flat fee in uqor (`max(1, compute_budget_max / 1000)`, see
-    /// [`fetch_svm_flat_fee`]); when given, the on-behalf budget is checked.
+    /// [`fetch_svm_flat_fee`]); when given, the on-behalf and bridge budgets
+    /// are checked.
     pub svm_flat_fee: Option<u64>,
+    /// Calls into the SVM through the EVM bridge precompile `0x0901` for this
+    /// account (its own EVM-lane key, or code it delegated to with EIP-7702)
+    /// that the window admits (field 10, chain v3.2.10). 0 (the default)
+    /// admits none and stays off the wire. A separate budget from `max_txs`
+    /// and the on-behalf budget. A network below v3.2.10 refuses the field.
+    pub bridge_max_txs: u64,
+    /// Total outflow in uqor those bridge calls may cause, the SVM flat fee
+    /// each one pays included (field 11, chain v3.2.10; checked against
+    /// `bridge_max_txs` x the flat fee when `svm_flat_fee` is given). `None`
+    /// leaves field 11 off the wire. Token changes need `allowed_programs`
+    /// to name the token program.
+    pub bridge_max_value: Option<u128>,
     /// When given, refused locally on networks where the SVM lane is off.
     pub chain_id: Option<String>,
 }
@@ -507,6 +520,16 @@ pub fn validate_open_svm_window(p: &OpenSvmWindowParams) -> Result<pb::MsgOpenSv
             }
         }
     }
+    if p.bridge_max_txs > 0 {
+        if let Some(fee) = p.svm_flat_fee {
+            let min = u128::from(p.bridge_max_txs) * u128::from(fee);
+            if p.bridge_max_value.unwrap_or(0) < min {
+                return Err(Error::InvalidInput(format!(
+                    "bridge_max_value must be at least bridge_max_txs x the SVM flat fee ({min} uqor), plus what the bridge calls are meant to move"
+                )));
+            }
+        }
+    }
     Ok(pb::MsgOpenSvmWindow {
         sender: p.sender.clone(),
         svm_pubkey: svm_pubkey.to_vec(),
@@ -520,6 +543,13 @@ pub fn validate_open_svm_window(p: &OpenSvmWindowParams) -> Result<pb::MsgOpenSv
         // a window without an on-behalf budget.
         on_behalf_max_value: p
             .on_behalf_max_value
+            .map(|v| v.to_string())
+            .unwrap_or_default(),
+        // Chain v3.2.10. Zero / empty stay off the wire, so a window without a
+        // bridge budget is the same message an older network accepts.
+        bridge_max_txs: p.bridge_max_txs,
+        bridge_max_value: p
+            .bridge_max_value
             .map(|v| v.to_string())
             .unwrap_or_default(),
     })
@@ -625,6 +655,19 @@ pub struct SvmWindowStatus {
     pub key_usable: bool,
     /// The next proof nonce for the bound key.
     pub key_proof_nonce: u64,
+    /// The EVM bridge budget (chain v3.2.10): calls through `0x0901` the
+    /// window admits. Zero when the window has none.
+    pub bridge_max_txs: u64,
+    /// Bridge calls admitted so far.
+    pub bridge_used_txs: u64,
+    /// The total uqor bridge calls may cause.
+    pub bridge_max_value: u128,
+    /// The uqor bridge calls caused so far.
+    pub bridge_used_value: u128,
+    /// Bridge calls left (floored at 0).
+    pub bridge_remaining_txs: u64,
+    /// Bridge uqor left (floored at 0).
+    pub bridge_remaining_value: u128,
 }
 
 /// The REST path of an account's SVM window.
@@ -644,6 +687,10 @@ pub fn svm_window_by_key_path(svm_pubkey_base58: &str) -> String {
 ///
 /// [`Error::InvalidResponse`] when a numeric field is not an exact integer.
 pub fn parse_svm_window(b: &Value) -> Result<SvmWindowStatus> {
+    let bridge_max_txs = json_u64(b, "bridge_max_txs")?;
+    let bridge_used_txs = json_u64(b, "bridge_used_txs")?;
+    let bridge_max_value = json_u128(b, "bridge_max_value")?;
+    let bridge_used_value = json_u128(b, "bridge_used_value")?;
     Ok(SvmWindowStatus {
         found: json_bool(b, "found"),
         address: json_str(b, "address").unwrap_or_default(),
@@ -663,6 +710,12 @@ pub fn parse_svm_window(b: &Value) -> Result<SvmWindowStatus> {
         key_proof_required: json_bool(b, "key_proof_required"),
         key_usable: json_bool(b, "key_usable"),
         key_proof_nonce: json_u64(b, "key_proof_nonce")?,
+        bridge_max_txs,
+        bridge_used_txs,
+        bridge_max_value,
+        bridge_used_value,
+        bridge_remaining_txs: bridge_max_txs.saturating_sub(bridge_used_txs),
+        bridge_remaining_value: bridge_max_value.saturating_sub(bridge_used_value),
     })
 }
 

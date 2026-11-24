@@ -344,6 +344,21 @@ public final class SvmWindow {
          * {@link #fetchFlatFee}); when given, the on-behalf budget is checked.
          */
         public BigInteger svmFlatFee;
+        /**
+         * Calls into the SVM through the EVM bridge precompile {@code 0x0901} for this
+         * account (its own EVM-lane key, or code it delegated to with EIP-7702) that the
+         * window admits (chain v3.2.10, field 10). 0 (the default) admits none. A
+         * separate budget from {@link #maxTxs} and the on-behalf budget. Refused by a
+         * network below v3.2.10, even as 0 with {@link #bridgeMaxValue} set.
+         */
+        public long bridgeMaxTxs = 0L;
+        /**
+         * Total outflow in uqor those bridge calls may cause, the SVM flat fee each one
+         * pays included (checked when {@link #svmFlatFee} is given; field 11).
+         * {@code null} leaves the field unset. Token changes need
+         * {@link #allowedPrograms} to name the token program.
+         */
+        public BigInteger bridgeMaxValue;
         /** When given, refused locally on networks where the SVM lane is off. */
         public String chainId;
     }
@@ -454,6 +469,19 @@ public final class SvmWindow {
                                 + " uqor), plus what the grantee is meant to move");
             }
         }
+        BigInteger bridgeMaxTxs = nonNeg("bridgeMaxTxs", p.bridgeMaxTxs);
+        BigInteger bridgeMaxValue =
+                p.bridgeMaxValue == null ? null : nonNeg("bridgeMaxValue", p.bridgeMaxValue);
+        if (bridgeMaxTxs.signum() > 0 && p.svmFlatFee != null) {
+            BigInteger min = bridgeMaxTxs.multiply(nonNeg("svmFlatFee", p.svmFlatFee));
+            BigInteger have = bridgeMaxValue == null ? BigInteger.ZERO : bridgeMaxValue;
+            if (have.compareTo(min) < 0) {
+                throw new IllegalArgumentException(
+                        "bridgeMaxValue must be at least bridgeMaxTxs x the SVM flat fee ("
+                                + min
+                                + " uqor), plus what the bridge calls are meant to move");
+            }
+        }
         Tx.MsgOpenSVMWindow.Builder b =
                 Tx.MsgOpenSVMWindow.newBuilder()
                         .setSender(p.sender)
@@ -468,6 +496,12 @@ public final class SvmWindow {
         // on-behalf budget.
         if (onBehalfMaxValue != null) {
             b.setOnBehalfMaxValue(onBehalfMaxValue.toString());
+        }
+        // Chain v3.2.10. Zero / unset encode as nothing, so a window without a bridge
+        // budget is the same message an older network accepts.
+        b.setBridgeMaxTxs(p.bridgeMaxTxs);
+        if (bridgeMaxValue != null) {
+            b.setBridgeMaxValue(bridgeMaxValue.toString());
         }
         return b.build();
     }

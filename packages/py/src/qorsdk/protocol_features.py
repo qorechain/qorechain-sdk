@@ -233,6 +233,22 @@ class _AsyncRestGet(Protocol):
     async def get(self, path: str, params: dict[str, Any] | None = ...) -> Any: ...
 
 
+async def lookup_protocol_feature_rest_async(rest: _AsyncRestGet, name: str) -> FeatureLookup:
+    """Asynchronous mirror of :func:`lookup_protocol_feature_rest`."""
+    from .rest import QoreHttpError
+
+    try:
+        payload = await rest.get(PROTOCOL_FEATURES_PATH)
+    except QoreHttpError as err:
+        status = int(err.status)
+        if status in NOT_SERVED_STATUSES:
+            return FeatureLookup("not_served", f"HTTP {status}")
+        return FeatureLookup("error", f"HTTP {status}")
+    except Exception as err:  # noqa: BLE001 - transport failure, timeout, bad JSON
+        return FeatureLookup("error", f"{type(err).__name__}: {err}")
+    return classify_protocol_feature_response(200, lambda: payload, name)
+
+
 def fetch_protocol_features(rest: _RestGet) -> ProtocolFeatures:
     """Read the network's protocol feature switches.
 
@@ -267,6 +283,7 @@ __all__ = [
     "lookup_protocol_feature",
     "lookup_protocol_feature_async",
     "lookup_protocol_feature_rest",
+    "lookup_protocol_feature_rest_async",
     "ProtocolFeature",
     "ProtocolFeatures",
     "parse_protocol_features",

@@ -674,6 +674,13 @@ public final class QorechainMessages {
          * {@code bridge_target_pins}, which a missing value would wipe): one at zero or
          * empty is refused as missing ({@link ParamsUpdates}). Name deliberate zeros in
          * {@code explicitZero}, or build the proposal with {@link #updateParamsFromCurrent}.
+         * The chain v3.2.10 fields {@code bridge_svm_strict_cpi} and
+         * {@code clear_bridge_svm_strict_cpi} are empty / false by default and never
+         * count as missing.
+         *
+         * <p>{@code svm:} entries are refused here as on a network below chain v3.2.10;
+         * on a v3.2.10 network use {@link #updateParams(qorechain.crossvm.v1.Tx.MsgUpdateParams,
+         * java.util.Set, UpdateParamsOptions)} with {@link UpdateParamsOptions#svmBridge}.
          *
          * @throws IllegalArgumentException naming the problem.
          */
@@ -684,26 +691,172 @@ public final class QorechainMessages {
         /** The REST route of the crossvm parameters in force. */
         public static final String PARAMS_PATH = "/qorechain/crossvm/v1/params";
 
+        /** The fields of {@code MsgUpdateParams} that may stay empty without being named (chain v3.2.10). */
+        static final java.util.Set<String> OPTIONAL_FIELDS =
+                java.util.Set.of("authority", "bridge_svm_strict_cpi", "clear_bridge_svm_strict_cpi");
+
+        /** Options of the crossvm {@code MsgUpdateParams} checks (chain v3.2.10). */
+        public static final class UpdateParamsOptions {
+            /**
+             * The network runs chain v3.2.10 ({@code crossvm-bridge-svm}):
+             * {@code svm:<program>} entries, their pins and {@code bridge_svm_strict_cpi}
+             * are admitted. Off (the default), they are refused as the chain below
+             * v3.2.10 refuses them. See
+             * {@link io.github.qorechain.crossvm.CrossVmSvm#isBridgeSvmEnabled}.
+             */
+            public boolean svmBridge;
+            /**
+             * {@code bridge_svm_strict_cpi} in force. When given, an update that keeps a
+             * strict entry listed but drops it from strict mode is refused unless
+             * {@code clear_bridge_svm_strict_cpi} is set, as the chain refuses it.
+             */
+            public java.util.List<String> currentStrictCpi;
+            /**
+             * {@code bridge_svm_strict_delisted} in force: entries taken off the
+             * allowlist while strict. When given, relisting one without strict mode is
+             * refused unless {@code clear_bridge_svm_strict_cpi} is set.
+             */
+            public java.util.List<String> currentStrictDelisted;
+
+            public UpdateParamsOptions() {}
+
+            /** Options with only {@link #svmBridge} set. */
+            public static UpdateParamsOptions svmBridge(boolean on) {
+                UpdateParamsOptions o = new UpdateParamsOptions();
+                o.svmBridge = on;
+                return o;
+            }
+        }
+
         /** As {@link #updateParams(qorechain.crossvm.v1.Tx.MsgUpdateParams)}, with deliberate zeros named. */
         public static TypedMessage updateParams(
                 qorechain.crossvm.v1.Tx.MsgUpdateParams m, java.util.Set<String> explicitZero) {
+            return updateParams(m, explicitZero, null);
+        }
+
+        /**
+         * As {@link #updateParams(qorechain.crossvm.v1.Tx.MsgUpdateParams, java.util.Set)},
+         * with the chain v3.2.10 bridge rules ({@code opts} {@code null} = svm bridge off).
+         *
+         * @throws IllegalArgumentException naming the problem.
+         */
+        public static TypedMessage updateParams(
+                qorechain.crossvm.v1.Tx.MsgUpdateParams m,
+                java.util.Set<String> explicitZero,
+                UpdateParamsOptions opts) {
             if (m.getAuthority().isEmpty()) {
                 throw new IllegalArgumentException("authority (the governance module account) is required");
             }
-            ParamsUpdates.requireAll("crossvm MsgUpdateParams", m, java.util.Set.of("authority"), explicitZero,
+            ParamsUpdates.requireAll("crossvm MsgUpdateParams", m, OPTIONAL_FIELDS, explicitZero,
                     "crossvm.updateParamsFromCurrent");
             if (m.getMaxMessageSize() == 0 || m.getMaxQueueSize() == 0 || m.getQueueTimeoutBlocks() <= 0) {
                 throw new IllegalArgumentException(
                         "max_message_size, max_queue_size and queue_timeout_blocks must be positive");
             }
+            validateBridge(m, opts == null ? new UpdateParamsOptions() : opts);
+            return new TypedMessage("/qorechain.crossvm.v1.MsgUpdateParams", m);
+        }
+
+        private static String quote(String s) {
+            return "\"" + s + "\"";
+        }
+
+        private static void validateBridge(qorechain.crossvm.v1.Tx.MsgUpdateParams m, UpdateParamsOptions opts) {
+            String what = "crossvm MsgUpdateParams";
+            boolean svmBridge = opts.svmBridge;
+            java.util.Set<String> seen = new java.util.HashSet<>();
             for (String t : m.getBridgeAllowedTargetsList()) {
                 int i = t.indexOf(':');
                 if (i <= 0 || i == t.length() - 1) {
                     throw new IllegalArgumentException(
-                            "bridge target \"" + t + "\" is not \"<vm>:<contract>\"");
+                            "bridge target " + quote(t) + " is not \"<vm>:<contract>\"");
+                }
+                if (!seen.add(t)) {
+                    throw new IllegalArgumentException(what + ": bridge allowed target " + quote(t) + " is listed twice");
+                }
+                if (t.substring(0, i).equals("svm")) {
+                    if (!svmBridge) {
+                        throw new IllegalArgumentException(what + ": bridge allowed target " + quote(t)
+                                + ": svm: entries need chain v3.2.10 (set UpdateParamsOptions.svmBridge on such a"
+                                + " network)");
+                    }
+                    if (!io.github.qorechain.crossvm.CrossVmSvm.isCanonicalProgram(t.substring(i + 1))) {
+                        throw new IllegalArgumentException(what + ": bridge allowed target " + quote(t)
+                                + ": invalid program address (canonical base58 of 32 bytes)");
+                    }
                 }
             }
-            return new TypedMessage("/qorechain.crossvm.v1.MsgUpdateParams", m);
+            java.util.Set<String> pinned = new java.util.HashSet<>();
+            for (qorechain.crossvm.v1.Tx.BridgeTargetPin pin : m.getBridgeTargetPinsList()) {
+                String target = pin.getTarget();
+                if (!seen.contains(target)) {
+                    throw new IllegalArgumentException(
+                            what + ": bridge target pin " + quote(target) + " is not in bridge_allowed_targets");
+                }
+                if (!pinned.add(target)) {
+                    throw new IllegalArgumentException(what + ": bridge target " + quote(target) + " is pinned twice");
+                }
+                String name = "bridge_target_pins[" + quote(target) + "]";
+                if (target.startsWith("svm:")) {
+                    if (pin.getCodeId() != 0 || pin.getHistoryLen() != 0) {
+                        throw new IllegalArgumentException(
+                                what + ": " + name + " names an SVM program and cannot carry a CosmWasm code");
+                    }
+                    if (pin.getSvmCodeHash().size() != 32) {
+                        throw new IllegalArgumentException(what + ": " + name + " has no 32-byte SVM code hash");
+                    }
+                } else if (!pin.getSvmCodeHash().isEmpty() || pin.getSvmDeploySlot() != 0) {
+                    throw new IllegalArgumentException(
+                            what + ": " + name + " names no SVM program and cannot carry an SVM code hash");
+                }
+            }
+            java.util.List<String> strict = m.getBridgeSvmStrictCpiList();
+            if (!strict.isEmpty() && !svmBridge) {
+                throw new IllegalArgumentException(what
+                        + ": bridge_svm_strict_cpi needs chain v3.2.10 (set UpdateParamsOptions.svmBridge on such a"
+                        + " network)");
+            }
+            boolean clear = m.getClearBridgeSvmStrictCpi();
+            if (clear && !svmBridge) {
+                throw new IllegalArgumentException(what + ": clear_bridge_svm_strict_cpi needs chain v3.2.10");
+            }
+            java.util.Set<String> strictSeen = new java.util.HashSet<>();
+            for (String e : strict) {
+                if (!e.startsWith("svm:") || !seen.contains(e)) {
+                    throw new IllegalArgumentException(
+                            what + ": bridge strict CPI entry " + quote(e) + " names no listed svm: entry");
+                }
+                if (strictSeen.contains(e)) {
+                    throw new IllegalArgumentException(what + ": bridge strict CPI entry " + quote(e) + " is listed twice");
+                }
+                if (io.github.qorechain.crossvm.CrossVmSvm.BUILTIN_PROGRAMS.contains(e.substring(4))) {
+                    throw new IllegalArgumentException(what + ": " + e
+                            + " is a built-in program; strict CPI mode is refused for built-in programs");
+                }
+                strictSeen.add(e);
+            }
+            if (opts.currentStrictDelisted != null && !clear) {
+                java.util.List<String> relisted = new java.util.ArrayList<>();
+                for (String e : opts.currentStrictDelisted) {
+                    if (seen.contains(e) && !strictSeen.contains(e)) relisted.add(e);
+                }
+                if (!relisted.isEmpty()) {
+                    throw new IllegalArgumentException(what + ": " + String.join(", ", relisted)
+                            + " was taken off the allowlist while in strict CPI mode; list it in"
+                            + " bridge_svm_strict_cpi again, or set clear_bridge_svm_strict_cpi");
+                }
+            }
+            if (opts.currentStrictCpi != null && !clear) {
+                java.util.List<String> dropped = new java.util.ArrayList<>();
+                for (String e : opts.currentStrictCpi) {
+                    if (seen.contains(e) && !strictSeen.contains(e)) dropped.add(e);
+                }
+                if (!dropped.isEmpty()) {
+                    throw new IllegalArgumentException(what + ": the update takes " + String.join(", ", dropped)
+                            + " out of strict CPI mode while it stays listed; set clear_bridge_svm_strict_cpi"
+                            + " if that is intended");
+                }
+            }
         }
 
         /**
@@ -711,25 +864,70 @@ public final class QorechainMessages {
          * {@value #PARAMS_PATH} (the query lists them with defaults substituted for
          * zero, which is correct to copy), apply {@code changes} (proto field name to
          * value; {@code bridge_target_pins} takes a list of {@code BridgeTargetPin} or
-         * maps with {@code target}, {@code code_id}, {@code history_len}) and compose
-         * the update.
+         * maps with {@code target}, {@code code_id}, {@code history_len} and, for an
+         * {@code svm:} entry, {@code svm_code_hash} (bytes, or base64 text) and
+         * {@code svm_deploy_slot}) and compose the update.
+         *
+         * <p>Whether {@code svm:} entries are admitted (chain v3.2.10) is asked from the
+         * network ({@link io.github.qorechain.crossvm.CrossVmSvm#isBridgeSvmEnabled}),
+         * which throws when the network cannot be asked. The strict CPI entries in force
+         * and those delisted while strict are checked against the update.
          */
         public static TypedMessage updateParamsFromCurrent(
                 io.github.qorechain.query.RestClient rest, String authority, java.util.Map<String, ?> changes) {
-            return updateParamsFromCurrent(rest.get(PARAMS_PATH), authority, changes);
+            return updateParamsFromCurrent(rest, authority, changes, null);
         }
 
-        /** {@link #updateParamsFromCurrent(io.github.qorechain.query.RestClient, String, java.util.Map)} from a fetched body. */
+        /**
+         * As {@link #updateParamsFromCurrent(io.github.qorechain.query.RestClient, String, java.util.Map)};
+         * {@code svmBridge} {@code null} asks the network.
+         */
+        public static TypedMessage updateParamsFromCurrent(
+                io.github.qorechain.query.RestClient rest,
+                String authority,
+                java.util.Map<String, ?> changes,
+                Boolean svmBridge) {
+            com.fasterxml.jackson.databind.JsonNode current = rest.get(PARAMS_PATH);
+            boolean on = svmBridge != null
+                    ? svmBridge
+                    : io.github.qorechain.crossvm.CrossVmSvm.isBridgeSvmEnabled(rest);
+            return updateParamsFromCurrent(current, authority, changes, on);
+        }
+
+        /**
+         * {@link #updateParamsFromCurrent(io.github.qorechain.query.RestClient, String, java.util.Map)}
+         * from a fetched body, with the svm bridge off (as below chain v3.2.10).
+         */
         public static TypedMessage updateParamsFromCurrent(
                 com.fasterxml.jackson.databind.JsonNode current, String authority, java.util.Map<String, ?> changes) {
+            return updateParamsFromCurrent(current, authority, changes, false);
+        }
+
+        /**
+         * From a fetched body: {@code svmBridge} says whether the network runs chain
+         * v3.2.10. The strict CPI entries in force and those delisted while strict
+         * ({@code bridge_svm_strict_delisted}) are read from the same body.
+         */
+        public static TypedMessage updateParamsFromCurrent(
+                com.fasterxml.jackson.databind.JsonNode current,
+                String authority,
+                java.util.Map<String, ?> changes,
+                boolean svmBridge) {
             if (current == null || !current.isObject()) {
                 throw new IllegalArgumentException("crossvm params query: empty answer");
             }
             com.fasterxml.jackson.databind.JsonNode p = current.has("params") ? current.get("params") : current;
             var b = qorechain.crossvm.v1.Tx.MsgUpdateParams.newBuilder().setAuthority(authority == null ? "" : authority);
-            ParamsUpdates.applyJson(b, p, java.util.Set.of("authority"));
+            // The clear flag is a one-shot decision of this proposal, never copied.
+            ParamsUpdates.applyJson(b, p, java.util.Set.of("authority", "clear_bridge_svm_strict_cpi"));
+            java.util.List<String> currentStrict = new java.util.ArrayList<>(b.getBridgeSvmStrictCpiList());
             ParamsUpdates.applyChanges("crossvm MsgUpdateParams", b, changes);
-            return updateParams(b.build(), ParamsUpdates.allFieldNames(b));
+            UpdateParamsOptions opts = new UpdateParamsOptions();
+            opts.svmBridge = svmBridge;
+            opts.currentStrictCpi = currentStrict;
+            opts.currentStrictDelisted =
+                    svmBridge ? io.github.qorechain.crossvm.CrossVmSvm.strictDelisted(current) : java.util.List.of();
+            return updateParams(b.build(), ParamsUpdates.allFieldNames(b), opts);
         }
     }
 

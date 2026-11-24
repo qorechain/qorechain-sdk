@@ -523,7 +523,8 @@ pub const CLOSE_SVM_WINDOW: &str = "/qorechain.pqc.v1.MsgCloseSVMWindow";
 /// enforces first ([`crate::svm_window::validate_open_svm_window`]): a
 /// canonical sender, a 32-byte key, `blocks >= 1`, `max_txs >= 1`, a 64-byte
 /// key proof ([`crate::svm_window::sign_svm_window_key_proof`]), 32-byte base58
-/// program ids, the on-behalf budget against the flat fee when given, and a
+/// program ids, the on-behalf and bridge (chain v3.2.10) budgets against the
+/// flat fee when given, and a
 /// refusal on a network whose SVM lane is off when `chain_id` is given.
 ///
 /// Opening replaces any existing SVM window of the sender. Show

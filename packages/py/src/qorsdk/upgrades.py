@@ -41,6 +41,11 @@ CHAIN_UPGRADE_V3_2_4 = "v3.2.4"
 #: ``MsgUpdateParams``.
 CHAIN_UPGRADE_V3_2_5 = "v3.2.5"
 
+#: The EVM bridge precompile reaches allowlisted SVM programs (``svm:``
+#: allowlist entries pinned to code hash and deploy slot, strict CPI mode, the
+#: SVM window's bridge budget).
+CHAIN_UPGRADE_V3_2_10 = "v3.2.10"
+
 #: How long a "not applied yet" answer is trusted before asking again, seconds.
 NOT_APPLIED_TTL_S = 60.0
 
@@ -53,6 +58,10 @@ _cache: dict[tuple[str, str], tuple[int, float]] = {}
 
 class _RestGet(Protocol):
     def get(self, path: str, params: dict[str, Any] | None = ...) -> Any: ...
+
+
+class _AsyncRestGet(Protocol):
+    async def get(self, path: str, params: dict[str, Any] | None = ...) -> Any: ...
 
 
 def applied_plan_path(upgrade: str) -> str:
@@ -103,6 +112,28 @@ def upgrade_applied_height(
     if key:
         _cache[key] = (height, time.monotonic())
     return height
+
+
+async def upgrade_applied_height_async(
+    rest: _AsyncRestGet, upgrade: str, *, cache_key: str | None = None, fresh: bool = False
+) -> int:
+    """Asynchronous mirror of :func:`upgrade_applied_height` (same cache)."""
+    key = (cache_key, upgrade) if cache_key else None
+    if key and not fresh and key in _cache:
+        height, at = _cache[key]
+        if height > 0 or time.monotonic() - at < NOT_APPLIED_TTL_S:
+            return height
+    height = parse_applied_height(await rest.get(applied_plan_path(upgrade)))
+    if key:
+        _cache[key] = (height, time.monotonic())
+    return height
+
+
+async def is_upgrade_applied_async(
+    rest: _AsyncRestGet, upgrade: str, *, cache_key: str | None = None, fresh: bool = False
+) -> bool:
+    """Asynchronous mirror of :func:`is_upgrade_applied`."""
+    return await upgrade_applied_height_async(rest, upgrade, cache_key=cache_key, fresh=fresh) > 0
 
 
 def is_upgrade_applied(

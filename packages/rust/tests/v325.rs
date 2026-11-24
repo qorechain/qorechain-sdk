@@ -515,6 +515,8 @@ fn full_crossvm(targets: Vec<String>) -> msg::crossvm::CrossvmParamsUpdate {
         wasm_congestion_target_bps: Some(0),
         max_block_upload_bps: Some(0),
         max_queue_timeouts_per_block: Some(0),
+        bridge_svm_strict_cpi: None,
+        clear_bridge_svm_strict_cpi: None,
     }
 }
 

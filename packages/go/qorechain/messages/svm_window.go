@@ -229,6 +229,19 @@ type OpenSVMWindowParams struct {
 	// 1000), see query.RestClient.GetSVMFlatFee). When non-zero and
 	// OnBehalfMaxTxs > 0, OnBehalfMaxValue must cover OnBehalfMaxTxs x the fee.
 	SVMFlatFee uint64
+	// BridgeMaxTxs is how many calls into the SVM through the EVM bridge
+	// precompile 0x0901 for this account (its own EVM-lane key, or code it
+	// delegated to with EIP-7702) the window admits (chain v3.2.10). 0 (the
+	// default) admits none. A separate budget from MaxTxs and the on-behalf
+	// budget. Refused by a network below v3.2.10, even as 0 with
+	// BridgeMaxValue set.
+	BridgeMaxTxs uint64
+	// BridgeMaxValue is the total outflow in uqor those bridge calls may
+	// cause, the SVM flat fee each one pays included (checked when SVMFlatFee
+	// is non-zero), as a decimal integer string. Empty leaves field 11 unset,
+	// so the message encodes exactly as a window without a bridge budget.
+	// Token changes need AllowedPrograms to name the token program.
+	BridgeMaxValue string
 	// ChainID, when given, is refused locally on networks whose SVM lane is off.
 	ChainID string
 }
@@ -301,11 +314,33 @@ func NewOpenSVMWindow(p OpenSVMWindowParams) (*pqcv1.MsgOpenSVMWindow, error) {
 			return nil, fmt.Errorf("onBehalfMaxValue must be at least onBehalfMaxTxs x the SVM flat fee (%s uqor), plus what the grantee is meant to move", minValue.String())
 		}
 	}
+	var bridgeValue *math.Int
+	if p.BridgeMaxValue != "" {
+		v, verr := nonNegInt("bridgeMaxValue", p.BridgeMaxValue)
+		if verr != nil {
+			return nil, verr
+		}
+		bridgeValue = &v
+	}
+	if p.BridgeMaxTxs > 0 && p.SVMFlatFee > 0 {
+		minValue := math.NewIntFromUint64(p.BridgeMaxTxs).Mul(math.NewIntFromUint64(p.SVMFlatFee))
+		have := math.ZeroInt()
+		if bridgeValue != nil {
+			have = *bridgeValue
+		}
+		if have.LT(minValue) {
+			return nil, fmt.Errorf("bridgeMaxValue must be at least bridgeMaxTxs x the SVM flat fee (%s uqor), plus what the bridge calls are meant to move", minValue.String())
+		}
+	}
 	msg := Pqc.OpenSVMWindow(p.Sender, pub, p.Blocks, p.MaxTxs, maxValue, programs, p.SVMKeyProof)
 	msg.OnBehalfMaxTxs = p.OnBehalfMaxTxs
 	// Nullable on chain: nil keeps the encoding of a window without an
 	// on-behalf budget.
 	msg.OnBehalfMaxValue = onBehalfValue
+	// Chain v3.2.10. Zero / nil encode as nothing, so a window without a
+	// bridge budget is the same message an older network accepts.
+	msg.BridgeMaxTxs = p.BridgeMaxTxs
+	msg.BridgeMaxValue = bridgeValue
 	return msg, nil
 }
 

@@ -34,13 +34,13 @@ from ..evm_window import (
 )
 from ..governance import (
     CROSSVM_UPDATE_PARAMS_FIELDS,
+    CROSSVM_UPDATE_PARAMS_SVM_FIELDS,
     RDK_UPDATE_PARAMS_FIELDS,
     UPDATE_CROSSVM_PARAMS_TYPE_URL,
     UPDATE_RDK_PARAMS_TYPE_URL,
     UPDATE_SVM_PARAMS_TYPE_URL,
     _non_negative_int,
     require_fields,
-    validate_crossvm_target_pins,
     validate_crossvm_update_params,
     validate_rdk_update_params,
     validate_svm_params,
@@ -647,11 +647,28 @@ abstractaccount = SimpleNamespace(
 # --------------------------------------------------------------------------- #
 # Cross-VM (inter-VM messaging)
 # --------------------------------------------------------------------------- #
-def _crossvm_update_params(**fields: Any) -> Msg:
+def _crossvm_pin(p: Any) -> Any:
+    if isinstance(p, crossvm_tx.BridgeTargetPin):
+        return p
+    return crossvm_tx.BridgeTargetPin(
+        target=p["target"],
+        code_id=p.get("code_id") or 0,
+        history_len=p.get("history_len") or 0,
+        svm_code_hash=bytes(p.get("svm_code_hash") or b""),
+        svm_deploy_slot=p.get("svm_deploy_slot") or 0,
+    )
+
+
+def _crossvm_update_params(
+    *,
+    svm_bridge: bool = False,
+    current_strict_cpi: Any = None,
+    current_strict_delisted: Any = None,
+    **fields: Any,
+) -> Msg:
     """Build crossvm ``MsgUpdateParams`` (governance only): replaces every
-    crossvm parameter at once, among them the allowlist of
-    ``"cosmwasm:<contract>"`` targets the EVM bridge precompile may call and
-    their code pins.
+    crossvm parameter at once, among them the allowlist of targets the EVM
+    bridge precompile may call and their code pins.
 
     Every field is required (chain v3.2.8 added fields 7..18): ``authority`` and
     each of :data:`~qorsdk.governance.CROSSVM_UPDATE_PARAMS_FIELDS`. A field left
@@ -662,15 +679,30 @@ def _crossvm_update_params(**fields: Any) -> Msg:
     Build a proposal from the values in force with
     :func:`~qorsdk.governance.crossvm_update_params_from_current`.
 
+    Chain v3.2.10: pass ``svm_bridge=True`` on such a network
+    (:func:`~qorsdk.governance.is_crossvm_bridge_svm_enabled`) to admit
+    ``"svm:<program>"`` entries, their pins (``svm_code_hash``,
+    ``svm_deploy_slot``, from :func:`~qorsdk.crossvm_svm.bridge_svm_allowlist_entry`)
+    and the optional ``bridge_svm_strict_cpi`` / ``clear_bridge_svm_strict_cpi``.
+    ``current_strict_cpi`` / ``current_strict_delisted`` (the strict state in
+    force) have a silent strict CPI drop or relisting refused.
+
     :raises ValueError: Naming the missing fields, or from
         :func:`~qorsdk.governance.validate_crossvm_update_params`.
     """
     what = "crossvm update_params"
-    unknown = set(fields) - {"authority", *CROSSVM_UPDATE_PARAMS_FIELDS}
+    unknown = set(fields) - {
+        "authority",
+        *CROSSVM_UPDATE_PARAMS_FIELDS,
+        *CROSSVM_UPDATE_PARAMS_SVM_FIELDS,
+    }
     if unknown:
         raise ValueError(f"{what}: unknown field(s): {', '.join(sorted(unknown))}")
     require_fields(what, fields, ("authority", *CROSSVM_UPDATE_PARAMS_FIELDS))
     targets = list(fields["bridge_allowed_targets"])
+    pins = list(fields["bridge_target_pins"])
+    strict = list(fields.get("bridge_svm_strict_cpi") or ())
+    clear = fields.get("clear_bridge_svm_strict_cpi") is True
     validate_crossvm_update_params(
         authority=fields["authority"],
         max_message_size=fields["max_message_size"],
@@ -678,9 +710,13 @@ def _crossvm_update_params(**fields: Any) -> Msg:
         queue_timeout_blocks=fields["queue_timeout_blocks"],
         enabled=fields["enabled"],
         bridge_allowed_targets=targets,
+        bridge_target_pins=pins,
+        bridge_svm_strict_cpi=strict,
+        clear_bridge_svm_strict_cpi=clear,
+        svm_bridge=svm_bridge,
+        current_strict_cpi=current_strict_cpi,
+        current_strict_delisted=current_strict_delisted,
     )
-    pins = list(fields["bridge_target_pins"])
-    validate_crossvm_target_pins(pins, targets, what)
     extra = {
         name: _non_negative_int(fields[name], name, what)
         for name in CROSSVM_UPDATE_PARAMS_FIELDS[6:]
@@ -694,14 +730,10 @@ def _crossvm_update_params(**fields: Any) -> Msg:
             queue_timeout_blocks=fields["queue_timeout_blocks"],
             enabled=bool(fields["enabled"]),
             bridge_allowed_targets=targets,
-            bridge_target_pins=[
-                p
-                if isinstance(p, crossvm_tx.BridgeTargetPin)
-                else crossvm_tx.BridgeTargetPin(
-                    target=p["target"], code_id=p["code_id"], history_len=p["history_len"]
-                )
-                for p in pins
-            ],
+            bridge_target_pins=[_crossvm_pin(p) for p in pins],
+            # v3.2.10: empty / false encode as nothing.
+            bridge_svm_strict_cpi=strict,
+            clear_bridge_svm_strict_cpi=clear,
             **extra,
         ),
     )

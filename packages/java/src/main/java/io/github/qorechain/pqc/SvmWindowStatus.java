@@ -44,6 +44,15 @@ public final class SvmWindowStatus {
     public final boolean keyUsable;
     /** The next proof nonce for the bound key (unsigned 64-bit). */
     public final BigInteger keyProofNonce;
+    /** The EVM bridge budget (chain v3.2.10; zero when the window has none). */
+    public final long bridgeMaxTxs;
+    public final long bridgeUsedTxs;
+    public final BigInteger bridgeMaxValue;
+    public final BigInteger bridgeUsedValue;
+    /** {@code bridgeMaxTxs - bridgeUsedTxs}, floored at 0. */
+    public final long bridgeRemainingTxs;
+    /** {@code bridgeMaxValue - bridgeUsedValue}, floored at 0. */
+    public final BigInteger bridgeRemainingValue;
 
     public SvmWindowStatus(
             boolean found,
@@ -64,6 +73,35 @@ public final class SvmWindowStatus {
             boolean keyProofRequired,
             boolean keyUsable,
             BigInteger keyProofNonce) {
+        this(found, address, svmPubkey, live, openedHeight, expiryHeight, maxTxs, usedTxs, maxValue,
+                usedValue, remainingBlocks, remainingTxs, remainingValue, allowedPrograms, keyProven,
+                keyProofRequired, keyUsable, keyProofNonce, 0L, 0L, BigInteger.ZERO, BigInteger.ZERO);
+    }
+
+    /** With the chain v3.2.10 bridge budget. */
+    public SvmWindowStatus(
+            boolean found,
+            String address,
+            String svmPubkey,
+            boolean live,
+            long openedHeight,
+            long expiryHeight,
+            long maxTxs,
+            long usedTxs,
+            BigInteger maxValue,
+            BigInteger usedValue,
+            long remainingBlocks,
+            long remainingTxs,
+            BigInteger remainingValue,
+            List<String> allowedPrograms,
+            boolean keyProven,
+            boolean keyProofRequired,
+            boolean keyUsable,
+            BigInteger keyProofNonce,
+            long bridgeMaxTxs,
+            long bridgeUsedTxs,
+            BigInteger bridgeMaxValue,
+            BigInteger bridgeUsedValue) {
         this.found = found;
         this.address = address;
         this.svmPubkey = svmPubkey;
@@ -82,6 +120,13 @@ public final class SvmWindowStatus {
         this.keyProofRequired = keyProofRequired;
         this.keyUsable = keyUsable;
         this.keyProofNonce = keyProofNonce;
+        this.bridgeMaxTxs = bridgeMaxTxs;
+        this.bridgeUsedTxs = bridgeUsedTxs;
+        this.bridgeMaxValue = bridgeMaxValue == null ? BigInteger.ZERO : bridgeMaxValue;
+        this.bridgeUsedValue = bridgeUsedValue == null ? BigInteger.ZERO : bridgeUsedValue;
+        this.bridgeRemainingTxs = Math.max(0L, bridgeMaxTxs - bridgeUsedTxs);
+        BigInteger left = this.bridgeMaxValue.subtract(this.bridgeUsedValue);
+        this.bridgeRemainingValue = left.signum() > 0 ? left : BigInteger.ZERO;
     }
 
     /** Whether a found window has run out of transactions, value or blocks. */
@@ -112,7 +157,11 @@ public final class SvmWindowStatus {
                 SvmWindow.bool(b, "key_proven", "keyProven"),
                 SvmWindow.bool(b, "key_proof_required", "keyProofRequired"),
                 SvmWindow.bool(b, "key_usable", "keyUsable"),
-                SvmWindow.big(b, "key_proof_nonce", "keyProofNonce", "svm_window"));
+                SvmWindow.big(b, "key_proof_nonce", "keyProofNonce", "svm_window"),
+                number(b, "bridge_max_txs", "bridgeMaxTxs"),
+                number(b, "bridge_used_txs", "bridgeUsedTxs"),
+                SvmWindow.big(b, "bridge_max_value", "bridgeMaxValue", "svm_window"),
+                SvmWindow.big(b, "bridge_used_value", "bridgeUsedValue", "svm_window"));
     }
 
     /** Decode a REST body supplied as a JSON string. */

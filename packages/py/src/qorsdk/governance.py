@@ -20,7 +20,9 @@ REST and apply only the ``changes`` you pass.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import base64
+import binascii
+from collections.abc import Iterable, Mapping
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
 
@@ -28,6 +30,13 @@ if TYPE_CHECKING:
     from .messages._composer import Msg
 
 from .address import is_valid_bech32
+from .crossvm_svm import is_canonical_svm_program
+from .protocol_features import (
+    ProtocolFeatureQueryError,
+    lookup_protocol_feature_rest,
+    lookup_protocol_feature_rest_async,
+)
+from .upgrades import CHAIN_UPGRADE_V3_2_10, is_upgrade_applied, is_upgrade_applied_async
 
 #: Type URLs.
 UPDATE_CROSSVM_PARAMS_TYPE_URL = "/qorechain.crossvm.v1.MsgUpdateParams"
@@ -53,6 +62,28 @@ CROSSVM_UPDATE_PARAMS_FIELDS: tuple[str, ...] = (
     "wasm_congestion_target_bps",
     "max_block_upload_bps",
     "max_queue_timeouts_per_block",
+)
+
+#: The optional crossvm ``MsgUpdateParams`` fields of chain v3.2.10 (19, 20):
+#: the strict CPI list and the flag that clears a strict entry. Left out they
+#: encode as nothing, so a message without them is the one an older chain takes.
+CROSSVM_UPDATE_PARAMS_SVM_FIELDS: tuple[str, ...] = (
+    "bridge_svm_strict_cpi",
+    "clear_bridge_svm_strict_cpi",
+)
+
+#: The protocol switch that opens the EVM bridge to SVM programs (chain v3.2.10).
+CROSSVM_BRIDGE_SVM_FEATURE = "crossvm-bridge-svm"
+
+#: Programs the SVM runtime runs natively (System, SPL Token, associated token,
+#: Memo, address lookup tables). The bridge lists them unpinned only, and the
+#: chain refuses them in strict CPI mode.
+SVM_BRIDGE_BUILTIN_PROGRAMS: tuple[str, ...] = (
+    "11111111111111111111111111111111",
+    "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+    "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr",
+    "AddressLookupTab1e1111111111111111111111111",
 )
 
 #: Every field of rdk ``MsgUpdateParams`` but ``authority`` (v3.2.8, fields 2..14).
@@ -145,9 +176,20 @@ def _pin_field(pin: Any, name: str) -> Any:
     return getattr(pin, name, None)
 
 
+def _pin_uint(pin: Any, field: str, target: Any, what: str) -> int:
+    v = _pin_field(pin, field)
+    if v is None or v == "":
+        return 0
+    if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+        raise ValueError(f"{what}: bridge target pin {target!r} has an invalid {field}: {v!r}")
+    return v
+
+
 def validate_crossvm_target_pins(pins: Any, targets: list[str], what: str) -> None:
-    """The chain's checks on ``bridge_target_pins`` (v3.2.8): each pin names an
-    allowlist entry, once, with a non-zero ``code_id`` and ``history_len``."""
+    """The chain's checks on ``bridge_target_pins``: each pin names an allowlist
+    entry, once. A ``cosmwasm:`` pin has a non-zero ``code_id`` and
+    ``history_len`` and no SVM fields (v3.2.8); an ``svm:`` pin (v3.2.10) has
+    ``code_id`` and ``history_len`` 0 and a 32-byte ``svm_code_hash``."""
     listed = set(targets)
     pinned: set[str] = set()
     for pin in pins or ():
@@ -157,10 +199,46 @@ def validate_crossvm_target_pins(pins: Any, targets: list[str], what: str) -> No
         if target in pinned:
             raise ValueError(f"{what}: bridge target {target!r} is pinned twice")
         pinned.add(target)
+        raw_hash = _pin_field(pin, "svm_code_hash")
+        hash_len = len(raw_hash) if isinstance(raw_hash, (bytes, bytearray)) else 0
+        if raw_hash is not None and not isinstance(raw_hash, (bytes, bytearray)):
+            raise ValueError(f"{what}: bridge target pin {target!r}: svm_code_hash must be bytes")
+        if target.startswith("svm:"):
+            if (
+                _pin_uint(pin, "code_id", target, what) != 0
+                or _pin_uint(pin, "history_len", target, what) != 0
+            ):
+                raise ValueError(
+                    f"{what}: bridge target pin {target!r} names an SVM program and cannot "
+                    "carry a CosmWasm code"
+                )
+            if hash_len != 32:
+                raise ValueError(
+                    f"{what}: bridge target pin {target!r} has no 32-byte SVM code hash"
+                )
+            _pin_uint(pin, "svm_deploy_slot", target, what)
+            continue
+        if hash_len != 0 or _pin_uint(pin, "svm_deploy_slot", target, what) != 0:
+            raise ValueError(
+                f"{what}: bridge target pin {target!r} names no SVM program and cannot carry "
+                "an SVM code hash"
+            )
         for field in ("code_id", "history_len"):
             v = _pin_field(pin, field)
             if isinstance(v, bool) or not isinstance(v, int) or v <= 0:
                 raise ValueError(f"{what}: bridge target pin {target!r} has no {field}")
+
+
+def _strings(value: Any, name: str, what: str) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, str) or not isinstance(value, Iterable):
+        raise ValueError(f"{what}: {name} must be a list of strings")
+    out = list(value)
+    for e in out:
+        if not isinstance(e, str):
+            raise ValueError(f"{what}: {name} entry {e!r} is not a string")
+    return out
 
 
 def validate_crossvm_update_params(
@@ -171,13 +249,36 @@ def validate_crossvm_update_params(
     queue_timeout_blocks: int,
     enabled: bool = False,
     bridge_allowed_targets: list[str] | tuple[str, ...] | None = None,
+    bridge_target_pins: Iterable[Any] | None = None,
+    bridge_svm_strict_cpi: Iterable[str] | None = None,
+    clear_bridge_svm_strict_cpi: bool = False,
+    svm_bridge: bool = False,
+    current_strict_cpi: Iterable[str] | None = None,
+    current_strict_delisted: Iterable[str] | None = None,
 ) -> None:
     """The chain's checks on crossvm ``MsgUpdateParams``.
 
-    Each ``bridge_allowed_targets`` entry is ``"cosmwasm:<contract>"`` (the EVM
-    bridge precompile only calls CosmWasm contracts), at most 64 entries of at
-    most 256 bytes, no duplicates. An empty list keeps the bridge shut.
+    Each ``bridge_allowed_targets`` entry is ``"cosmwasm:<contract>"``, at most
+    64 entries of at most 256 bytes, no duplicates. An empty list keeps the
+    bridge shut. ``bridge_target_pins``, when given, is checked with
+    :func:`validate_crossvm_target_pins`.
 
+    From chain v3.2.10 (``svm_bridge=True``, see
+    :func:`is_crossvm_bridge_svm_enabled`) an entry may also be
+    ``"svm:<program>"`` (canonical base58 of 32 bytes), and
+    ``bridge_svm_strict_cpi`` lists ``svm:`` entries the bridge runs in strict
+    CPI mode: each a listed ``svm:`` entry, once, and not a built-in program
+    (:data:`SVM_BRIDGE_BUILTIN_PROGRAMS`). Off (the default), ``svm:`` entries,
+    a strict list and ``clear_bridge_svm_strict_cpi`` are refused as a chain
+    below v3.2.10 refuses them.
+
+    :param current_strict_cpi: ``bridge_svm_strict_cpi`` in force. When given,
+        an update that keeps a strict entry listed but drops it from strict mode
+        is refused unless ``clear_bridge_svm_strict_cpi`` is set.
+    :param current_strict_delisted: ``bridge_svm_strict_delisted`` in force
+        (entries taken off the allowlist while strict). When given, relisting
+        one without strict mode is refused unless ``clear_bridge_svm_strict_cpi``
+        is set.
     :raises ValueError: Naming the field.
     """
     what = "crossvm update_params"
@@ -208,12 +309,71 @@ def validate_crossvm_update_params(
         if entry in seen:
             raise ValueError(f"{what}: bridge allowed target {entry!r} is listed twice")
         seen.add(entry)
+        if vm == "svm" and svm_bridge:
+            if not is_canonical_svm_program(contract):
+                raise ValueError(
+                    f"{what}: bridge allowed target {entry!r}: invalid program address "
+                    "(canonical base58 of 32 bytes)"
+                )
+            continue
         if vm != "cosmwasm":
+            hint = (
+                " (svm: entries need chain v3.2.10; pass svm_bridge=True on such a network)"
+                if vm == "svm"
+                else ""
+            )
             raise ValueError(
-                f"{what}: bridge allowed target {entry!r}: the bridge only calls cosmwasm contracts"
+                f"{what}: bridge allowed target {entry!r}: the bridge only calls cosmwasm "
+                f"contracts{hint}"
             )
         if not is_valid_bech32(contract):
             raise ValueError(f"{what}: bridge allowed target {entry!r}: invalid contract address")
+    if bridge_target_pins is not None:
+        validate_crossvm_target_pins(list(bridge_target_pins), targets, what)
+    strict = _strings(bridge_svm_strict_cpi, "bridge_svm_strict_cpi", what)
+    if strict and not svm_bridge:
+        raise ValueError(
+            f"{what}: bridge_svm_strict_cpi needs chain v3.2.10 "
+            "(pass svm_bridge=True on such a network)"
+        )
+    clear = clear_bridge_svm_strict_cpi is True
+    if clear and not svm_bridge:
+        raise ValueError(f"{what}: clear_bridge_svm_strict_cpi needs chain v3.2.10")
+    strict_seen: set[str] = set()
+    for e in strict:
+        if not e.startswith("svm:") or e not in seen:
+            raise ValueError(f"{what}: bridge strict CPI entry {e!r} names no listed svm: entry")
+        if e in strict_seen:
+            raise ValueError(f"{what}: bridge strict CPI entry {e!r} is listed twice")
+        if e[len("svm:") :] in SVM_BRIDGE_BUILTIN_PROGRAMS:
+            raise ValueError(
+                f"{what}: {e} is a built-in program; strict CPI mode is refused for "
+                "built-in programs"
+            )
+        strict_seen.add(e)
+    if current_strict_delisted is not None and not clear:
+        relisted = [
+            e
+            for e in _strings(current_strict_delisted, "current_strict_delisted", what)
+            if e in seen and e not in strict_seen
+        ]
+        if relisted:
+            raise ValueError(
+                f"{what}: {', '.join(relisted)} was taken off the allowlist while in strict "
+                "CPI mode; list it in bridge_svm_strict_cpi again, or set "
+                "clear_bridge_svm_strict_cpi"
+            )
+    if current_strict_cpi is not None and not clear:
+        dropped = [
+            e
+            for e in _strings(current_strict_cpi, "current_strict_cpi", what)
+            if e in seen and e not in strict_seen
+        ]
+        if dropped:
+            raise ValueError(
+                f"{what}: the update takes {', '.join(dropped)} out of strict CPI mode while "
+                "it stays listed; set clear_bridge_svm_strict_cpi if that is intended"
+            )
 
 
 def validate_svm_params(params: Mapping[str, Any]) -> None:
@@ -370,13 +530,96 @@ def parse_crossvm_params(payload: Any) -> dict[str, Any]:
                     "target": str(_get(pin, "target") or ""),
                     "code_id": _as_uint(_get(pin, "code_id"), "code_id", what),
                     "history_len": _as_uint(_get(pin, "history_len"), "history_len", what),
+                    # v3.2.10 SVM pins: bytes come as base64 over REST.
+                    "svm_code_hash": _b64(_get(pin, "svm_code_hash"), "svm_code_hash", what),
+                    "svm_deploy_slot": _as_uint(
+                        _get(pin, "svm_deploy_slot"), "svm_deploy_slot", what
+                    ),
                 }
                 for pin in (raw or ())
                 if isinstance(pin, Mapping)
             ]
         else:
             out[name] = _as_uint(raw, name, what)
+    out["bridge_svm_strict_cpi"] = [str(t) for t in (_get(p, "bridge_svm_strict_cpi") or ())]
     return out
+
+
+def _b64(value: Any, name: str, what: str) -> bytes:
+    if value is None or value == "":
+        return b""
+    if isinstance(value, (bytes, bytearray)):
+        return bytes(value)
+    try:
+        return base64.b64decode(str(value), validate=True)
+    except (binascii.Error, ValueError):
+        raise ValueError(f"{what}: {name} in the params answer is not base64: {value!r}") from None
+
+
+def parse_crossvm_strict_delisted(payload: Any) -> list[str]:
+    """``bridge_svm_strict_delisted`` from the crossvm params answer (chain
+    v3.2.10): entries taken off the bridge allowlist while in strict CPI mode.
+    Not part of ``MsgUpdateParams``; empty from an older node."""
+    p = _unwrap(payload, "crossvm params")
+    raw = _get(p, "bridge_svm_strict_delisted")
+    if raw is None and isinstance(payload, Mapping):
+        raw = _get(payload, "bridge_svm_strict_delisted")
+    return [str(t) for t in raw] if isinstance(raw, list) else []
+
+
+def fetch_crossvm_strict_delisted(rest: Any) -> list[str]:
+    """Read :func:`parse_crossvm_strict_delisted` from
+    ``/qorechain/crossvm/v1/params``."""
+    return parse_crossvm_strict_delisted(rest.get(CROSSVM_PARAMS_PATH))
+
+
+async def fetch_crossvm_strict_delisted_async(rest: Any) -> list[str]:
+    """Asynchronous mirror of :func:`fetch_crossvm_strict_delisted`."""
+    return parse_crossvm_strict_delisted(await rest.get(CROSSVM_PARAMS_PATH))
+
+
+def _bridge_svm_cannot_ask(detail: str) -> ProtocolFeatureQueryError:
+    return ProtocolFeatureQueryError(
+        f"cannot ask the node whether it admits svm: bridge entries (switch "
+        f"{CROSSVM_BRIDGE_SVM_FEATURE}; {detail}); the network could not be asked, so the "
+        "SDK does not guess from the upgrade plans. Retry, or pass svm_bridge explicitly"
+    )
+
+
+def is_crossvm_bridge_svm_enabled(
+    rest: Any, *, cache_key: str | None = None, fresh: bool = False
+) -> bool:
+    """Whether the network admits ``svm:`` bridge entries (chain v3.2.10).
+
+    The protocol switch :data:`CROSSVM_BRIDGE_SVM_FEATURE` decides when the node
+    lists it (a network may skip straight to a later release); only when the
+    node does not list it does this fall back to the exact upgrade plan
+    :data:`~qorsdk.upgrades.CHAIN_UPGRADE_V3_2_10`.
+
+    :param rest: A :class:`~qorsdk.rest.RestClient` (or anything with ``get``).
+    :param cache_key: Passed to :func:`~qorsdk.upgrades.is_upgrade_applied`.
+    :raises ProtocolFeatureQueryError: When the network cannot be asked.
+    """
+    lookup = lookup_protocol_feature_rest(rest, CROSSVM_BRIDGE_SVM_FEATURE)
+    if lookup.found:
+        return lookup.enabled
+    if lookup.state == "error":
+        raise _bridge_svm_cannot_ask(lookup.detail)
+    return is_upgrade_applied(rest, CHAIN_UPGRADE_V3_2_10, cache_key=cache_key, fresh=fresh)
+
+
+async def is_crossvm_bridge_svm_enabled_async(
+    rest: Any, *, cache_key: str | None = None, fresh: bool = False
+) -> bool:
+    """Asynchronous mirror of :func:`is_crossvm_bridge_svm_enabled`."""
+    lookup = await lookup_protocol_feature_rest_async(rest, CROSSVM_BRIDGE_SVM_FEATURE)
+    if lookup.found:
+        return lookup.enabled
+    if lookup.state == "error":
+        raise _bridge_svm_cannot_ask(lookup.detail)
+    return await is_upgrade_applied_async(
+        rest, CHAIN_UPGRADE_V3_2_10, cache_key=cache_key, fresh=fresh
+    )
 
 
 def parse_rdk_params(payload: Any) -> dict[str, Any]:
@@ -412,32 +655,70 @@ def parse_svm_params(payload: Any) -> dict[str, Any]:
     return out
 
 
+_CROSSVM_CHANGEABLE = (*CROSSVM_UPDATE_PARAMS_FIELDS, *CROSSVM_UPDATE_PARAMS_SVM_FIELDS)
+
+
+def _crossvm_from(
+    payload: Any,
+    authority: str,
+    changes: Mapping[str, Any] | None,
+    svm_bridge: bool,
+) -> Msg:
+    from .messages.qorechain import crossvm
+
+    current = parse_crossvm_params(payload)
+    fields = _apply_changes("crossvm update_params", current, changes, _CROSSVM_CHANGEABLE)
+    return crossvm.update_params(  # type: ignore[no-any-return]
+        authority=authority,
+        svm_bridge=svm_bridge,
+        current_strict_cpi=current["bridge_svm_strict_cpi"],
+        current_strict_delisted=parse_crossvm_strict_delisted(payload) if svm_bridge else [],
+        **fields,
+    )
+
+
 def crossvm_update_params_from_current(
-    rest: Any, *, authority: str, changes: Mapping[str, Any] | None = None
+    rest: Any,
+    *,
+    authority: str,
+    changes: Mapping[str, Any] | None = None,
+    svm_bridge: bool | None = None,
 ) -> Msg:
     """Build a crossvm ``MsgUpdateParams`` from the parameters in force plus
     ``changes`` (the way to build a crossvm params proposal).
 
+    Copies every field, the v3.2.10 SVM pins (``svm_code_hash``,
+    ``svm_deploy_slot``) and ``bridge_svm_strict_cpi`` included, and checks the
+    result against the strict CPI state in force (a strict entry silently
+    dropped, or a strict-delisted entry relisted without strict mode, is
+    refused unless ``clear_bridge_svm_strict_cpi`` is set in ``changes``).
+
     :param rest: A :class:`~qorsdk.rest.RestClient` (anything with ``get``).
     :param authority: The governance module account.
     :param changes: Field name to new value; any other field keeps its value.
+    :param svm_bridge: Whether the network admits ``svm:`` entries (chain
+        v3.2.10). Unset, it is asked from the network
+        (:func:`is_crossvm_bridge_svm_enabled`, which raises when the network
+        cannot be asked).
     """
-    from .messages.qorechain import crossvm
-
-    current = parse_crossvm_params(rest.get(CROSSVM_PARAMS_PATH))
-    fields = _apply_changes("crossvm update_params", current, changes, CROSSVM_UPDATE_PARAMS_FIELDS)
-    return crossvm.update_params(authority=authority, **fields)  # type: ignore[no-any-return]
+    payload = rest.get(CROSSVM_PARAMS_PATH)
+    if svm_bridge is None:
+        svm_bridge = is_crossvm_bridge_svm_enabled(rest)
+    return _crossvm_from(payload, authority, changes, svm_bridge)
 
 
 async def crossvm_update_params_from_current_async(
-    rest: Any, *, authority: str, changes: Mapping[str, Any] | None = None
+    rest: Any,
+    *,
+    authority: str,
+    changes: Mapping[str, Any] | None = None,
+    svm_bridge: bool | None = None,
 ) -> Msg:
     """Asynchronous mirror of :func:`crossvm_update_params_from_current`."""
-    from .messages.qorechain import crossvm
-
-    current = parse_crossvm_params(await rest.get(CROSSVM_PARAMS_PATH))
-    fields = _apply_changes("crossvm update_params", current, changes, CROSSVM_UPDATE_PARAMS_FIELDS)
-    return crossvm.update_params(authority=authority, **fields)  # type: ignore[no-any-return]
+    payload = await rest.get(CROSSVM_PARAMS_PATH)
+    if svm_bridge is None:
+        svm_bridge = await is_crossvm_bridge_svm_enabled_async(rest)
+    return _crossvm_from(payload, authority, changes, svm_bridge)
 
 
 def rdk_update_params_from_current(
@@ -532,4 +813,12 @@ __all__ = [
     "rdk_update_params_from_current_async",
     "svm_update_params_from_current",
     "svm_update_params_from_current_async",
+    "CROSSVM_UPDATE_PARAMS_SVM_FIELDS",
+    "CROSSVM_BRIDGE_SVM_FEATURE",
+    "SVM_BRIDGE_BUILTIN_PROGRAMS",
+    "parse_crossvm_strict_delisted",
+    "fetch_crossvm_strict_delisted",
+    "fetch_crossvm_strict_delisted_async",
+    "is_crossvm_bridge_svm_enabled",
+    "is_crossvm_bridge_svm_enabled_async",
 ]

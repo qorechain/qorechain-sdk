@@ -48,6 +48,15 @@ type SVMWindowStatus struct {
 	KeyUsable bool
 	// KeyProofNonce is the next proof nonce for the bound key.
 	KeyProofNonce uint64
+	// The EVM bridge budget (chain v3.2.10; zero when the window has none).
+	BridgeMaxTxs    uint64
+	BridgeUsedTxs   uint64
+	BridgeMaxValue  math.Int
+	BridgeUsedValue math.Int
+	// BridgeRemainingTxs and BridgeRemainingValue are what the bridge budget
+	// still admits, floored at zero.
+	BridgeRemainingTxs   uint64
+	BridgeRemainingValue math.Int
 }
 
 // SVMWindowPath is the REST route for one account's SVM window.
@@ -117,9 +126,20 @@ func ParseSVMWindowStatus(raw []byte) (*SVMWindowStatus, error) {
 		KeyProofRequired: r.boolean("key_proof_required"),
 		KeyUsable:        r.boolean("key_usable"),
 		KeyProofNonce:    r.u64("key_proof_nonce"),
+		BridgeMaxTxs:     r.u64("bridge_max_txs"),
+		BridgeUsedTxs:    r.u64("bridge_used_txs"),
+		BridgeMaxValue:   r.amount("bridge_max_value"),
+		BridgeUsedValue:  r.amount("bridge_used_value"),
 	}
 	if r.err != nil {
 		return nil, r.err
+	}
+	if out.BridgeMaxTxs > out.BridgeUsedTxs {
+		out.BridgeRemainingTxs = out.BridgeMaxTxs - out.BridgeUsedTxs
+	}
+	out.BridgeRemainingValue = math.ZeroInt()
+	if out.BridgeMaxValue.GT(out.BridgeUsedValue) {
+		out.BridgeRemainingValue = out.BridgeMaxValue.Sub(out.BridgeUsedValue)
 	}
 	if progs, ok := f["allowed_programs"]; ok && string(progs) != "null" {
 		if err := json.Unmarshal(progs, &out.AllowedPrograms); err != nil {

@@ -128,7 +128,23 @@ public final class ParamsUpdates {
     }
 
     private static JsonNode toTree(Object o) {
-        return MAPPER.valueToTree(o);
+        return MAPPER.valueToTree(plain(o));
+    }
+
+    // ByteString values (pin code hashes) become byte[], which Jackson renders as base64.
+    private static Object plain(Object o) {
+        if (o instanceof com.google.protobuf.ByteString bs) return bs.toByteArray();
+        if (o instanceof Map<?, ?> m) {
+            Map<Object, Object> out = new java.util.LinkedHashMap<>();
+            for (Map.Entry<?, ?> e : m.entrySet()) out.put(e.getKey(), plain(e.getValue()));
+            return out;
+        }
+        if (o instanceof Collection<?> c) {
+            List<Object> out = new ArrayList<>();
+            for (Object e : c) out.add(plain(e));
+            return out;
+        }
+        return o;
     }
 
     private static Object scalarOrMessage(Message.Builder parent, FieldDescriptor f, JsonNode v) {
@@ -145,6 +161,10 @@ public final class ParamsUpdates {
                     return isUnsigned(f) ? Long.parseUnsignedLong(s) : Long.parseLong(s);
                 case INT:
                     return isUnsigned(f) ? Integer.parseUnsignedInt(s) : Integer.parseInt(s);
+                case BYTE_STRING:
+                    // Bytes come as base64 over REST (and from a byte[] change).
+                    if (v.isBinary()) return com.google.protobuf.ByteString.copyFrom(v.binaryValue());
+                    return com.google.protobuf.ByteString.copyFrom(java.util.Base64.getDecoder().decode(s));
                 case MESSAGE: {
                     Message.Builder nb = parent.newBuilderForField(f);
                     applyJson(nb, v, Set.of());
@@ -153,7 +173,7 @@ public final class ParamsUpdates {
                 default:
                     throw new IllegalArgumentException("unsupported type " + f.getJavaType());
             }
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | java.io.IOException e) {
             throw new IllegalArgumentException(
                     "parameter " + f.getName() + ": \"" + v + "\" is not valid (" + e.getMessage() + ")");
         }

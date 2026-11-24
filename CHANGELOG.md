@@ -7,9 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased: chain v3.2.10]
 
-Draft, TypeScript and `@qorechain/evm` only so far. From chain v3.2.10 the EVM
-bridge precompile `0x0901` reaches SVM programs that governance has put on the
-crossvm allowlist. Nothing here works on a network below v3.2.10.
+Draft. All five SDKs (TypeScript with `@qorechain/evm`, Go, Python, Rust,
+Java). From chain v3.2.10 the EVM bridge precompile `0x0901` reaches SVM
+programs that governance has put on the crossvm allowlist. Nothing here works
+on a network below v3.2.10. The Go, Python, Rust and Java names follow each
+language's conventions (for example `EncodeCrossVMSVMInstruction`,
+`encode_crossvm_svm_instruction`, `CrossVmSvm.encodeInstruction`); the EVM
+calldata builders live in each SDK's EVM layer, and all five produce the same
+bytes for the same input.
 
 ### Added
 
@@ -38,7 +43,27 @@ crossvm allowlist. Nothing here works on a network below v3.2.10.
   `crossvm-bridge-svm` protocol switch, or the exact `v3.2.10` plan when the
   node does not list the switch; it never guesses when the network cannot be
   asked). `CHAIN_UPGRADE_V3_2_10`, `CROSSVM_BRIDGE_SVM_FEATURE`.
-- Protos and TypeScript codegen for the v3.2.10 crossvm and pqc fields.
+- Governance: an update that lists again an entry taken off the allowlist
+  while in strict CPI mode, without strict mode, is refused unless
+  `clearBridgeSvmStrictCpi` is set (`bridge_svm_strict_delisted` is read from
+  the params query); strict mode is refused for built-in programs
+  (`SVM_BRIDGE_BUILTIN_PROGRAMS`).
+- Protos and generated code for the v3.2.10 crossvm and pqc fields, all five
+  languages.
+
+### Changed (breaking)
+
+- Rust: `CrossvmParamsUpdate`, `OpenSvmWindowParams` and `SvmWindowStatus` have
+  new public fields; a struct literal without `..Default::default()` no longer
+  compiles.
+- Python: `crossvm_update_params_from_current` asks the network whether `svm:`
+  entries are open unless `svm_bridge` is passed (a node that cannot be asked
+  raises).
+
+### Fixed
+
+- Java: `Base58` decoded a string of only `1` characters one byte too long (the
+  System program `111...1` came out as 33 bytes).
 
 ## [Unreleased: chain v3.2.9]
 

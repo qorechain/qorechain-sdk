@@ -354,7 +354,7 @@ def test_crossvm_update_params_requires_every_field() -> None:
 def test_crossvm_update_params_from_current_copies_pins() -> None:
     rest = FakeRest({"/qorechain/crossvm/v1/params": CROSSVM_ANSWER})
     m = crossvm_update_params_from_current(
-        rest, authority=GOV, changes={"max_pending_per_sender": 50}
+        rest, authority=GOV, changes={"max_pending_per_sender": 50}, svm_bridge=False
     )
     v = m.value
     assert [(p.target, p.code_id, p.history_len) for p in v.bridge_target_pins] == [
@@ -364,10 +364,12 @@ def test_crossvm_update_params_from_current_copies_pins() -> None:
     assert v.max_cosmos_tx_gas == 5_000_000 and v.max_queue_timeouts_per_block == 50
     assert v.enabled is True
     with pytest.raises(ValueError, match="unknown parameter"):
-        crossvm_update_params_from_current(rest, authority=GOV, changes={"nope": 1})
+        crossvm_update_params_from_current(
+            rest, authority=GOV, changes={"nope": 1}, svm_bridge=False
+        )
     with pytest.raises(ValueError, match="names no allowlist entry"):
         crossvm_update_params_from_current(
-            rest, authority=GOV, changes={"bridge_allowed_targets": []}
+            rest, authority=GOV, changes={"bridge_allowed_targets": []}, svm_bridge=False
         )
 
 

@@ -452,6 +452,8 @@ def open_svm_window_msg(
     on_behalf_max_txs: int | str | None = None,
     on_behalf_max_value: int | str | None = None,
     svm_flat_fee: int | str | None = None,
+    bridge_max_txs: int | str | None = None,
+    bridge_max_value: int | str | None = None,
     chain_id: str | None = None,
 ) -> Msg:
     """Build ``MsgOpenSVMWindow`` (chain v3.2.9), checking the bounds the chain
@@ -472,7 +474,18 @@ def open_svm_window_msg(
         given, so the encoding equals a window without the budget.
     :param svm_flat_fee: The SVM flat fee in uqor (:func:`fetch_svm_flat_fee`);
         when given with ``on_behalf_max_txs > 0``, the on-behalf budget must
-        cover ``on_behalf_max_txs`` x the fee.
+        cover ``on_behalf_max_txs`` x the fee, and the bridge budget
+        ``bridge_max_txs`` x the fee.
+    :param bridge_max_txs: Calls into the SVM through the EVM bridge precompile
+        ``0x0901`` for this account (its own EVM-lane key, or code it delegated
+        to with EIP-7702) that the window admits (chain v3.2.10). 0 (the
+        default) admits none. A separate budget from ``max_txs`` and the
+        on-behalf budget. Refused by a network below v3.2.10, even as 0 with
+        ``bridge_max_value`` set.
+    :param bridge_max_value: Total outflow in uqor those bridge calls may cause,
+        the SVM flat fee each one pays included. Left unset when not given, so
+        the encoding equals a window without the budget. Token changes need
+        ``allowed_programs`` to name the token program.
     :param chain_id: When given, refused locally on networks whose SVM lane is off.
     :raises ValueError: Naming the violated rule.
     """
@@ -504,6 +517,17 @@ def open_svm_window_msg(
                 "on_behalf_max_value must be at least on_behalf_max_txs x the SVM flat fee "
                 f"({minimum} uqor), plus what the grantee is meant to move"
             )
+    br_txs = _non_neg("bridge_max_txs", bridge_max_txs)
+    br_value = None
+    if bridge_max_value is not None:
+        br_value = _non_neg("bridge_max_value", bridge_max_value)
+    if br_txs > 0 and svm_flat_fee is not None:
+        minimum = br_txs * _non_neg("svm_flat_fee", svm_flat_fee)
+        if (br_value or 0) < minimum:
+            raise ValueError(
+                "bridge_max_value must be at least bridge_max_txs x the SVM flat fee "
+                f"({minimum} uqor), plus what the bridge calls are meant to move"
+            )
     fields: dict[str, Any] = {
         "sender": sender,
         "svm_pubkey": pub,
@@ -518,6 +542,12 @@ def open_svm_window_msg(
     # on-behalf budget.
     if ob_value is not None:
         fields["on_behalf_max_value"] = str(ob_value)
+    # v3.2.10. Zero / unset encode as nothing, so a window without a bridge
+    # budget is the same message an older network accepts.
+    if br_txs:
+        fields["bridge_max_txs"] = br_txs
+    if br_value is not None:
+        fields["bridge_max_value"] = str(br_value)
     return Msg(type_url=OPEN_SVM_WINDOW_TYPE_URL, value=pqc_tx.MsgOpenSVMWindow(**fields))
 
 
@@ -641,12 +671,24 @@ class SvmWindowStatus:
     key_usable: bool
     #: The next proof nonce for the bound key.
     key_proof_nonce: int
+    #: The EVM bridge budget (chain v3.2.10; zero when the window has none).
+    bridge_max_txs: int = 0
+    bridge_used_txs: int = 0
+    bridge_max_value: int = 0
+    bridge_used_value: int = 0
+    #: What is left of it, floored at zero.
+    bridge_remaining_txs: int = 0
+    bridge_remaining_value: int = 0
 
 
 def parse_svm_window(body: Any) -> SvmWindowStatus:
     """Parse the REST answer of ``/qorechain/pqc/v1/svm_window/{address}`` (or
     ``svm_window_by_key``). Numbers arrive as JSON strings and stay exact."""
     b: Mapping[str, Any] = body if isinstance(body, Mapping) else {}
+    br_max_txs = _big(b, "bridge_max_txs", "bridgeMaxTxs")
+    br_used_txs = _big(b, "bridge_used_txs", "bridgeUsedTxs")
+    br_max_value = _big(b, "bridge_max_value", "bridgeMaxValue")
+    br_used_value = _big(b, "bridge_used_value", "bridgeUsedValue")
     return SvmWindowStatus(
         found=b.get("found") is True,
         address=_text(b, "address"),
@@ -666,6 +708,12 @@ def parse_svm_window(body: Any) -> SvmWindowStatus:
         key_proof_required=_flag(b, "key_proof_required", "keyProofRequired"),
         key_usable=_flag(b, "key_usable", "keyUsable"),
         key_proof_nonce=_big(b, "key_proof_nonce", "keyProofNonce"),
+        bridge_max_txs=br_max_txs,
+        bridge_used_txs=br_used_txs,
+        bridge_max_value=br_max_value,
+        bridge_used_value=br_used_value,
+        bridge_remaining_txs=max(br_max_txs - br_used_txs, 0),
+        bridge_remaining_value=max(br_max_value - br_used_value, 0),
     )
 
 

@@ -120,6 +120,10 @@ const (
 	// FeatureCrossVMAsyncEscrow makes the chain read MsgCrossVMCall
 	// async_max_factor (field 9, chain v3.2.8).
 	FeatureCrossVMAsyncEscrow = "crossvm-async-escrow"
+	// FeatureCrossVMBridgeSVM opens the EVM bridge precompile to allowlisted
+	// SVM programs (svm: entries, their pins, strict CPI mode and the SVM
+	// window's bridge budget, chain v3.2.10).
+	FeatureCrossVMBridgeSVM = "crossvm-bridge-svm"
 )
 
 // FeatureStatus is what a node's protocol_features answer says about one

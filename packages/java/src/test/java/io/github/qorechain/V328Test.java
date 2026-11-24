@@ -323,6 +323,9 @@ class V328Test {
     @Test
     void crossvmUpdateParamsFromCurrent() {
         routes.put("/qorechain/crossvm/v1/params", q -> CROSSVM_PARAMS);
+        // From v3.2.10 the builder asks whether svm: bridge entries are admitted.
+        routes.put("/qorechain/pqc/v1/protocol_features",
+                q -> "{\"features\":[{\"name\":\"crossvm-bridge-svm\",\"enabled\":false}]}");
         TypedMessage tm = QorechainMessages.crossvm.updateParamsFromCurrent(
                 new RestClient(baseUrl), GOV, Map.of("max_pending_per_sender", 50));
         var m = (qorechain.crossvm.v1.Tx.MsgUpdateParams) tm.message;

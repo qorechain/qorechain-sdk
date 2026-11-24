@@ -37,6 +37,13 @@ pub const CHAIN_UPGRADE_V3_2_4: &str = "v3.2.4";
 /// `MsgUpdateParams`. Applied on mainnet at height 3,906,833.
 pub const CHAIN_UPGRADE_V3_2_5: &str = "v3.2.5";
 
+/// The EVM bridge precompile reaches allowlisted SVM programs (`svm:`
+/// allowlist entries pinned to code hash and deploy slot, strict CPI mode, the
+/// SVM window's bridge budget). The protocol switch
+/// [`crate::msg::crossvm::CROSSVM_BRIDGE_SVM_FEATURE`] is the first source;
+/// this plan is only the fall back when a node does not list the switch.
+pub const CHAIN_UPGRADE_V3_2_10: &str = "v3.2.10";
+
 /// How long a "not applied yet" answer is trusted. An applied plan stays
 /// applied and is cached for the life of the process.
 const NOT_APPLIED_TTL: Duration = Duration::from_secs(60);

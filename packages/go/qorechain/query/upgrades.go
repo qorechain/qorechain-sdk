@@ -33,6 +33,13 @@ const ChainUpgradeV3_2_4 = "v3.2.4"
 // MsgUpdateParams.
 const ChainUpgradeV3_2_5 = "v3.2.5"
 
+// ChainUpgradeV3_2_10 is the plan that opens the EVM bridge precompile to
+// allowlisted SVM programs ("svm:" allowlist entries pinned to code hash and
+// deploy slot, strict CPI mode, the SVM window's bridge budget). Read the
+// protocol switch FeatureCrossVMBridgeSVM first; this plan name is only the
+// fallback for a node that does not list it.
+const ChainUpgradeV3_2_10 = "v3.2.10"
+
 // Nodes do not report their binary version (node_info application_version is
 // empty on purpose), so feature detection asks applied_plan by plan name, and
 // asks EVERY plan name that brings the feature (mainnet and testnet did not
