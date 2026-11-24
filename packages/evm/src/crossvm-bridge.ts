@@ -150,6 +150,10 @@ export function bridgeSvmCallData(opts: {
  * viem's `sendTransaction` (no value: the bridge refuses one). Contracts call
  * `IQoreCrossVM(0x0901).executeCrossVMCall(2, program, payload)` with the
  * payload from {@link encodeSvmInstruction}.
+ *
+ * Gas: set the limit near `estimateGas` (about 1.1x), not far above it. The
+ * chain charges at least half of the gas limit whatever the call uses, so an
+ * oversized limit is paid for.
  */
 export function bridgeSvmCallRequest(opts: {
   program: string;
