@@ -34,7 +34,10 @@ crossvm allowlist. Nothing here works on a network below v3.2.10.
   network and refuses an update that takes a listed entry out of strict CPI
   mode without `clearBridgeSvmStrictCpi`. `crossvmUpdateParamsFromCurrent`
   copies SVM pins and strict entries from the params in force and asks the
-  network whether it runs v3.2.10. `CHAIN_UPGRADE_V3_2_10`.
+  network whether `svm:` entries are open (`isCrossVmBridgeSvmEnabled`: the
+  `crossvm-bridge-svm` protocol switch, or the exact `v3.2.10` plan when the
+  node does not list the switch; it never guesses when the network cannot be
+  asked). `CHAIN_UPGRADE_V3_2_10`, `CROSSVM_BRIDGE_SVM_FEATURE`.
 - Protos and TypeScript codegen for the v3.2.10 crossvm and pqc fields.
 
 ## [Unreleased: chain v3.2.9]

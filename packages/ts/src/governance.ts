@@ -21,6 +21,23 @@ import { isCanonicalSvmProgram } from "./helpers/crossvm-svm";
 import type { FetchLike } from "./query/http";
 import * as crossvmTx from "./codegen/qorechain/crossvm/v1/tx";
 import { CHAIN_UPGRADE_V3_2_10, isUpgradeApplied } from "./tx/upgrades";
+import { lookupProtocolFeature } from "./pqc/protocol-features";
+
+/** The protocol switch that opens the EVM bridge to SVM programs (chain v3.2.10). */
+export const CROSSVM_BRIDGE_SVM_FEATURE = "crossvm-bridge-svm";
+
+/**
+ * Whether the network admits `svm:` bridge entries. The protocol switch
+ * {@link CROSSVM_BRIDGE_SVM_FEATURE} is the real gate (a network may skip
+ * straight to a later release); only when the node lists no answer for it does
+ * this fall back to the exact upgrade plan {@link CHAIN_UPGRADE_V3_2_10}.
+ * Throws when the network cannot be asked.
+ */
+export async function isCrossVmBridgeSvmEnabled(opts: { rest: string; fetch?: FetchLike }): Promise<boolean> {
+  const state = await lookupProtocolFeature({ rest: opts.rest, name: CROSSVM_BRIDGE_SVM_FEATURE, fetch: opts.fetch });
+  if (state !== "not-served") return state === "enabled";
+  return isUpgradeApplied({ rest: opts.rest, upgrade: CHAIN_UPGRADE_V3_2_10, fetch: opts.fetch });
+}
 import * as rdkTx from "./codegen/qorechain/rdk/v1/tx";
 import * as svmTx from "./codegen/qorechain/svm/v1/tx";
 
@@ -459,15 +476,14 @@ export async function crossvmUpdateParamsFromCurrent(opts: {
   authority: string;
   changes?: Partial<CrossVmParamsInput>;
   /**
-   * Whether the network runs chain v3.2.10 (`svm:` entries). Unset, it is
-   * asked from the network (upgrade plan {@link CHAIN_UPGRADE_V3_2_10}).
+   * Whether the network admits `svm:` entries (chain v3.2.10). Unset, it is
+   * asked from the network ({@link isCrossVmBridgeSvmEnabled}).
    */
   svmBridge?: boolean;
 }): Promise<EncodeObject> {
   const current = await fetchCrossVmUpdateParams(opts);
   const value = { ...current, ...(opts.changes ?? {}), authority: opts.authority };
-  const svmBridge =
-    opts.svmBridge ?? (await isUpgradeApplied({ rest: opts.rest, upgrade: CHAIN_UPGRADE_V3_2_10, fetch: opts.fetch }));
+  const svmBridge = opts.svmBridge ?? (await isCrossVmBridgeSvmEnabled(opts));
   validateCrossVmUpdateParams(value, { svmBridge, currentStrictCpi: current.bridgeSvmStrictCpi });
   return { typeUrl: "/qorechain.crossvm.v1.MsgUpdateParams", value: crossvmTx.MsgUpdateParams.fromPartial(value) };
 }

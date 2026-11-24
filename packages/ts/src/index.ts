@@ -581,6 +581,8 @@ export {
   fetchRdkUpdateParams,
   fetchSvmUpdateParams,
   crossvmUpdateParamsFromCurrent,
+  isCrossVmBridgeSvmEnabled,
+  CROSSVM_BRIDGE_SVM_FEATURE,
   rdkUpdateParamsFromCurrent,
   svmUpdateParamsFromCurrent,
   CROSSVM_MAX_MESSAGE_SIZE,

@@ -232,3 +232,32 @@ describe("SVM window bridge budget (v3.2.10)", () => {
     expect(parseSvmWindow({ found: true }).bridgeMaxTxs).toBe(0n);
   });
 });
+
+describe("detecting the SVM bridge (v3.2.10)", () => {
+  const feat = (list: unknown[]) => new Response(JSON.stringify({ features: list }));
+  it("reads the protocol switch first", async () => {
+    const { isCrossVmBridgeSvmEnabled } = await import("../../src/governance");
+    const on = vi.fn(async () => feat([{ name: "crossvm-bridge-svm", enabled: true }]));
+    expect(await isCrossVmBridgeSvmEnabled({ rest: "https://a.example", fetch: on as never })).toBe(true);
+    const off = vi.fn(async () => feat([{ name: "crossvm-bridge-svm", enabled: false }]));
+    expect(await isCrossVmBridgeSvmEnabled({ rest: "https://b.example", fetch: off as never })).toBe(false);
+  });
+
+  it("falls back to the exact v3.2.10 plan only when the switch is not listed", async () => {
+    const { isCrossVmBridgeSvmEnabled } = await import("../../src/governance");
+    const urls: string[] = [];
+    const f = vi.fn(async (url: string) => {
+      urls.push(url);
+      if (url.includes("protocol_features")) return feat([]);
+      return new Response(JSON.stringify({ height: url.includes("v3.2.10") ? "123" : "0" }));
+    });
+    expect(await isCrossVmBridgeSvmEnabled({ rest: "https://c.example", fetch: f as never })).toBe(true);
+    expect(urls.some((u) => u.includes("applied_plan/v3.2.10"))).toBe(true);
+  });
+
+  it("does not guess when the network cannot be asked", async () => {
+    const { isCrossVmBridgeSvmEnabled } = await import("../../src/governance");
+    const f = vi.fn(async () => new Response("boom", { status: 500 }));
+    await expect(isCrossVmBridgeSvmEnabled({ rest: "https://d.example", fetch: f as never })).rejects.toThrow();
+  });
+});
