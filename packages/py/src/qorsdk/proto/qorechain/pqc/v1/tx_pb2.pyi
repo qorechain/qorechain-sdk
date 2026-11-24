@@ -203,7 +203,7 @@ class MsgRemoveKEMKeyResponse(_message.Message):
     def __init__(self) -> None: ...
 
 class MsgOpenSVMWindow(_message.Message):
-    __slots__ = ("sender", "svm_pubkey", "blocks", "max_txs", "max_value", "allowed_programs", "svm_key_proof", "on_behalf_max_txs", "on_behalf_max_value")
+    __slots__ = ("sender", "svm_pubkey", "blocks", "max_txs", "max_value", "allowed_programs", "svm_key_proof", "on_behalf_max_txs", "on_behalf_max_value", "bridge_max_txs", "bridge_max_value")
     SENDER_FIELD_NUMBER: _ClassVar[int]
     SVM_PUBKEY_FIELD_NUMBER: _ClassVar[int]
     BLOCKS_FIELD_NUMBER: _ClassVar[int]
@@ -213,6 +213,8 @@ class MsgOpenSVMWindow(_message.Message):
     SVM_KEY_PROOF_FIELD_NUMBER: _ClassVar[int]
     ON_BEHALF_MAX_TXS_FIELD_NUMBER: _ClassVar[int]
     ON_BEHALF_MAX_VALUE_FIELD_NUMBER: _ClassVar[int]
+    BRIDGE_MAX_TXS_FIELD_NUMBER: _ClassVar[int]
+    BRIDGE_MAX_VALUE_FIELD_NUMBER: _ClassVar[int]
     sender: str
     svm_pubkey: bytes
     blocks: int
@@ -222,7 +224,9 @@ class MsgOpenSVMWindow(_message.Message):
     svm_key_proof: bytes
     on_behalf_max_txs: int
     on_behalf_max_value: str
-    def __init__(self, sender: _Optional[str] = ..., svm_pubkey: _Optional[bytes] = ..., blocks: _Optional[int] = ..., max_txs: _Optional[int] = ..., max_value: _Optional[str] = ..., allowed_programs: _Optional[_Iterable[str]] = ..., svm_key_proof: _Optional[bytes] = ..., on_behalf_max_txs: _Optional[int] = ..., on_behalf_max_value: _Optional[str] = ...) -> None: ...
+    bridge_max_txs: int
+    bridge_max_value: str
+    def __init__(self, sender: _Optional[str] = ..., svm_pubkey: _Optional[bytes] = ..., blocks: _Optional[int] = ..., max_txs: _Optional[int] = ..., max_value: _Optional[str] = ..., allowed_programs: _Optional[_Iterable[str]] = ..., svm_key_proof: _Optional[bytes] = ..., on_behalf_max_txs: _Optional[int] = ..., on_behalf_max_value: _Optional[str] = ..., bridge_max_txs: _Optional[int] = ..., bridge_max_value: _Optional[str] = ...) -> None: ...
 
 class MsgOpenSVMWindowResponse(_message.Message):
     __slots__ = ("expiry_height",)

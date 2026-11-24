@@ -126,6 +126,10 @@ message QueryParamsResponse {
   uint32 max_queue_timeouts_per_block = 18;
   // bridge_svm_strict_cpi lists the "svm:" entries in strict CPI mode.
   repeated string bridge_svm_strict_cpi = 19;
+  // bridge_svm_strict_delisted lists the "svm:" entries taken off the
+  // allowlist while in strict CPI mode: an update that lists one again must
+  // put it in bridge_svm_strict_cpi or set clear_bridge_svm_strict_cpi.
+  repeated string bridge_svm_strict_delisted = 20;
 }
 
 // QueryPendingMessagesRequest pages through the queue in key order. A page

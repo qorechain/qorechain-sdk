@@ -53,7 +53,7 @@ class MsgProcessQueueResponse(_message.Message):
     def __init__(self) -> None: ...
 
 class MsgUpdateParams(_message.Message):
-    __slots__ = ("authority", "max_message_size", "max_queue_size", "queue_timeout_blocks", "enabled", "bridge_allowed_targets", "bridge_target_pins", "max_pending_per_sender", "max_cosmos_tx_gas", "record_retention_blocks", "max_block_wasm_gas", "max_tx_wasm_share_bps", "max_block_level_wasm_gas", "queue_wasm_reserve_bps", "wasm_congestion_max_factor", "wasm_congestion_target_bps", "max_block_upload_bps", "max_queue_timeouts_per_block")
+    __slots__ = ("authority", "max_message_size", "max_queue_size", "queue_timeout_blocks", "enabled", "bridge_allowed_targets", "bridge_target_pins", "max_pending_per_sender", "max_cosmos_tx_gas", "record_retention_blocks", "max_block_wasm_gas", "max_tx_wasm_share_bps", "max_block_level_wasm_gas", "queue_wasm_reserve_bps", "wasm_congestion_max_factor", "wasm_congestion_target_bps", "max_block_upload_bps", "max_queue_timeouts_per_block", "bridge_svm_strict_cpi", "clear_bridge_svm_strict_cpi")
     AUTHORITY_FIELD_NUMBER: _ClassVar[int]
     MAX_MESSAGE_SIZE_FIELD_NUMBER: _ClassVar[int]
     MAX_QUEUE_SIZE_FIELD_NUMBER: _ClassVar[int]
@@ -72,6 +72,8 @@ class MsgUpdateParams(_message.Message):
     WASM_CONGESTION_TARGET_BPS_FIELD_NUMBER: _ClassVar[int]
     MAX_BLOCK_UPLOAD_BPS_FIELD_NUMBER: _ClassVar[int]
     MAX_QUEUE_TIMEOUTS_PER_BLOCK_FIELD_NUMBER: _ClassVar[int]
+    BRIDGE_SVM_STRICT_CPI_FIELD_NUMBER: _ClassVar[int]
+    CLEAR_BRIDGE_SVM_STRICT_CPI_FIELD_NUMBER: _ClassVar[int]
     authority: str
     max_message_size: int
     max_queue_size: int
@@ -90,18 +92,24 @@ class MsgUpdateParams(_message.Message):
     wasm_congestion_target_bps: int
     max_block_upload_bps: int
     max_queue_timeouts_per_block: int
-    def __init__(self, authority: _Optional[str] = ..., max_message_size: _Optional[int] = ..., max_queue_size: _Optional[int] = ..., queue_timeout_blocks: _Optional[int] = ..., enabled: bool = ..., bridge_allowed_targets: _Optional[_Iterable[str]] = ..., bridge_target_pins: _Optional[_Iterable[_Union[BridgeTargetPin, _Mapping]]] = ..., max_pending_per_sender: _Optional[int] = ..., max_cosmos_tx_gas: _Optional[int] = ..., record_retention_blocks: _Optional[int] = ..., max_block_wasm_gas: _Optional[int] = ..., max_tx_wasm_share_bps: _Optional[int] = ..., max_block_level_wasm_gas: _Optional[int] = ..., queue_wasm_reserve_bps: _Optional[int] = ..., wasm_congestion_max_factor: _Optional[int] = ..., wasm_congestion_target_bps: _Optional[int] = ..., max_block_upload_bps: _Optional[int] = ..., max_queue_timeouts_per_block: _Optional[int] = ...) -> None: ...
+    bridge_svm_strict_cpi: _containers.RepeatedScalarFieldContainer[str]
+    clear_bridge_svm_strict_cpi: bool
+    def __init__(self, authority: _Optional[str] = ..., max_message_size: _Optional[int] = ..., max_queue_size: _Optional[int] = ..., queue_timeout_blocks: _Optional[int] = ..., enabled: bool = ..., bridge_allowed_targets: _Optional[_Iterable[str]] = ..., bridge_target_pins: _Optional[_Iterable[_Union[BridgeTargetPin, _Mapping]]] = ..., max_pending_per_sender: _Optional[int] = ..., max_cosmos_tx_gas: _Optional[int] = ..., record_retention_blocks: _Optional[int] = ..., max_block_wasm_gas: _Optional[int] = ..., max_tx_wasm_share_bps: _Optional[int] = ..., max_block_level_wasm_gas: _Optional[int] = ..., queue_wasm_reserve_bps: _Optional[int] = ..., wasm_congestion_max_factor: _Optional[int] = ..., wasm_congestion_target_bps: _Optional[int] = ..., max_block_upload_bps: _Optional[int] = ..., max_queue_timeouts_per_block: _Optional[int] = ..., bridge_svm_strict_cpi: _Optional[_Iterable[str]] = ..., clear_bridge_svm_strict_cpi: bool = ...) -> None: ...
 
 class MsgUpdateParamsResponse(_message.Message):
     __slots__ = ()
     def __init__(self) -> None: ...
 
 class BridgeTargetPin(_message.Message):
-    __slots__ = ("target", "code_id", "history_len")
+    __slots__ = ("target", "code_id", "history_len", "svm_code_hash", "svm_deploy_slot")
     TARGET_FIELD_NUMBER: _ClassVar[int]
     CODE_ID_FIELD_NUMBER: _ClassVar[int]
     HISTORY_LEN_FIELD_NUMBER: _ClassVar[int]
+    SVM_CODE_HASH_FIELD_NUMBER: _ClassVar[int]
+    SVM_DEPLOY_SLOT_FIELD_NUMBER: _ClassVar[int]
     target: str
     code_id: int
     history_len: int
-    def __init__(self, target: _Optional[str] = ..., code_id: _Optional[int] = ..., history_len: _Optional[int] = ...) -> None: ...
+    svm_code_hash: bytes
+    svm_deploy_slot: int
+    def __init__(self, target: _Optional[str] = ..., code_id: _Optional[int] = ..., history_len: _Optional[int] = ..., svm_code_hash: _Optional[bytes] = ..., svm_deploy_slot: _Optional[int] = ...) -> None: ...

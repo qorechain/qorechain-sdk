@@ -142,6 +142,12 @@ export interface QueryParamsResponse {
   maxQueueTimeoutsPerBlock: number;
   /** bridge_svm_strict_cpi lists the "svm:" entries in strict CPI mode. */
   bridgeSvmStrictCpi: string[];
+  /**
+   * bridge_svm_strict_delisted lists the "svm:" entries taken off the
+   * allowlist while in strict CPI mode: an update that lists one again must
+   * put it in bridge_svm_strict_cpi or set clear_bridge_svm_strict_cpi.
+   */
+  bridgeSvmStrictDelisted: string[];
 }
 
 /**
@@ -748,6 +754,7 @@ function createBaseQueryParamsResponse(): QueryParamsResponse {
     maxBlockUploadBps: 0,
     maxQueueTimeoutsPerBlock: 0,
     bridgeSvmStrictCpi: [],
+    bridgeSvmStrictDelisted: [],
   };
 }
 
@@ -809,6 +816,9 @@ export const QueryParamsResponse: MessageFns<QueryParamsResponse> = {
     }
     for (const v of message.bridgeSvmStrictCpi) {
       writer.uint32(154).string(v!);
+    }
+    for (const v of message.bridgeSvmStrictDelisted) {
+      writer.uint32(162).string(v!);
     }
     return writer;
   },
@@ -972,6 +982,14 @@ export const QueryParamsResponse: MessageFns<QueryParamsResponse> = {
           message.bridgeSvmStrictCpi.push(reader.string());
           continue;
         }
+        case 20: {
+          if (tag !== 162) {
+            break;
+          }
+
+          message.bridgeSvmStrictDelisted.push(reader.string());
+          continue;
+        }
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -1074,6 +1092,11 @@ export const QueryParamsResponse: MessageFns<QueryParamsResponse> = {
         : globalThis.Array.isArray(object?.bridge_svm_strict_cpi)
         ? object.bridge_svm_strict_cpi.map((e: any) => globalThis.String(e))
         : [],
+      bridgeSvmStrictDelisted: globalThis.Array.isArray(object?.bridgeSvmStrictDelisted)
+        ? object.bridgeSvmStrictDelisted.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.bridge_svm_strict_delisted)
+        ? object.bridge_svm_strict_delisted.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -1136,6 +1159,9 @@ export const QueryParamsResponse: MessageFns<QueryParamsResponse> = {
     if (message.bridgeSvmStrictCpi?.length) {
       obj.bridgeSvmStrictCpi = message.bridgeSvmStrictCpi;
     }
+    if (message.bridgeSvmStrictDelisted?.length) {
+      obj.bridgeSvmStrictDelisted = message.bridgeSvmStrictDelisted;
+    }
     return obj;
   },
 
@@ -1163,6 +1189,7 @@ export const QueryParamsResponse: MessageFns<QueryParamsResponse> = {
     message.maxBlockUploadBps = object.maxBlockUploadBps ?? 0;
     message.maxQueueTimeoutsPerBlock = object.maxQueueTimeoutsPerBlock ?? 0;
     message.bridgeSvmStrictCpi = object.bridgeSvmStrictCpi?.map((e) => e) || [];
+    message.bridgeSvmStrictDelisted = object.bridgeSvmStrictDelisted?.map((e) => e) || [];
     return message;
   },
 };

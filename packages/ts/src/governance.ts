@@ -179,7 +179,26 @@ export interface CrossVmValidateOptions {
    * `clearBridgeSvmStrictCpi` is set, as the chain refuses it.
    */
   currentStrictCpi?: readonly string[];
+  /**
+   * `bridgeSvmStrictDelisted` in force: entries taken off the allowlist while
+   * strict. When given, relisting one without strict mode is refused unless
+   * `clearBridgeSvmStrictCpi` is set, as the chain refuses it.
+   */
+  currentStrictDelisted?: readonly string[];
 }
+
+/**
+ * Programs the SVM runtime runs natively (System, SPL Token, associated token,
+ * Memo, address lookup tables). The bridge lists them unpinned only, and the
+ * chain refuses them in strict CPI mode.
+ */
+export const SVM_BRIDGE_BUILTIN_PROGRAMS: readonly string[] = [
+  "11111111111111111111111111111111",
+  "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+  "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+  "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr",
+  "AddressLookupTab1e1111111111111111111111111",
+];
 
 /**
  * The chain's checks on crossvm `MsgUpdateParams`. Every field (1..18) must be
@@ -284,7 +303,19 @@ export function validateCrossVmUpdateParams(value: {
       throw new Error(`${what}: bridge strict CPI entry ${JSON.stringify(e)} names no listed svm: entry`);
     }
     if (strictSeen.has(e)) throw new Error(`${what}: bridge strict CPI entry ${JSON.stringify(e)} is listed twice`);
+    if (SVM_BRIDGE_BUILTIN_PROGRAMS.includes(e.slice(4))) {
+      throw new Error(`${what}: ${e} is a built-in program; strict CPI mode is refused for built-in programs`);
+    }
     strictSeen.add(e);
+  }
+  if (opts.currentStrictDelisted && value.clearBridgeSvmStrictCpi !== true) {
+    const relisted = opts.currentStrictDelisted.filter((e) => seen.has(e) && !strictSeen.has(e));
+    if (relisted.length > 0) {
+      throw new Error(
+        `${what}: ${relisted.join(", ")} was taken off the allowlist while in strict CPI mode; ` +
+          "list it in bridgeSvmStrictCpi again, or set clearBridgeSvmStrictCpi",
+      );
+    }
   }
   if (opts.currentStrictCpi && value.clearBridgeSvmStrictCpi !== true) {
     const dropped = opts.currentStrictCpi.filter((e) => seen.has(e) && !strictSeen.has(e));
@@ -412,6 +443,17 @@ async function getParamsJson(opts: { rest: string; fetch?: FetchLike }, path: st
 export type CrossVmParamsInput = Omit<crossvmTx.MsgUpdateParams, "authority">;
 
 /**
+ * The entries taken off the bridge allowlist while in strict CPI mode
+ * (`bridge_svm_strict_delisted`, chain v3.2.10), from
+ * `GET /qorechain/crossvm/v1/params`. Not part of `MsgUpdateParams`.
+ */
+export async function fetchCrossVmStrictDelisted(opts: { rest: string; fetch?: FetchLike }): Promise<string[]> {
+  const body = await getParamsJson(opts, "/qorechain/crossvm/v1/params");
+  const v = pick(body, "bridge_svm_strict_delisted") ?? pick((body.params ?? {}) as Raw, "bridge_svm_strict_delisted");
+  return Array.isArray(v) ? v.map(String) : [];
+}
+
+/**
  * Read the crossvm parameters in force (`GET /qorechain/crossvm/v1/params`)
  * in the shape `MsgUpdateParams` takes. The query lists the values IN FORCE,
  * with the chain defaults substituted for a stored zero, so copying them into
@@ -484,7 +526,8 @@ export async function crossvmUpdateParamsFromCurrent(opts: {
   const current = await fetchCrossVmUpdateParams(opts);
   const value = { ...current, ...(opts.changes ?? {}), authority: opts.authority };
   const svmBridge = opts.svmBridge ?? (await isCrossVmBridgeSvmEnabled(opts));
-  validateCrossVmUpdateParams(value, { svmBridge, currentStrictCpi: current.bridgeSvmStrictCpi });
+  const currentStrictDelisted = svmBridge ? await fetchCrossVmStrictDelisted(opts) : [];
+  validateCrossVmUpdateParams(value, { svmBridge, currentStrictCpi: current.bridgeSvmStrictCpi, currentStrictDelisted });
   return { typeUrl: "/qorechain.crossvm.v1.MsgUpdateParams", value: crossvmTx.MsgUpdateParams.fromPartial(value) };
 }
 

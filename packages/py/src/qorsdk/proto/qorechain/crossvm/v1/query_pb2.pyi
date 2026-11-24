@@ -9,6 +9,32 @@ from typing import ClassVar as _ClassVar, Iterable as _Iterable, Mapping as _Map
 
 DESCRIPTOR: _descriptor.FileDescriptor
 
+class QueryBridgeSVMProgramRequest(_message.Message):
+    __slots__ = ("program",)
+    PROGRAM_FIELD_NUMBER: _ClassVar[int]
+    program: str
+    def __init__(self, program: _Optional[str] = ...) -> None: ...
+
+class QueryBridgeSVMProgramResponse(_message.Message):
+    __slots__ = ("found", "builtin", "upgrade_authority", "code_hash", "deploy_slot", "unpinned_allowed", "target", "abi")
+    FOUND_FIELD_NUMBER: _ClassVar[int]
+    BUILTIN_FIELD_NUMBER: _ClassVar[int]
+    UPGRADE_AUTHORITY_FIELD_NUMBER: _ClassVar[int]
+    CODE_HASH_FIELD_NUMBER: _ClassVar[int]
+    DEPLOY_SLOT_FIELD_NUMBER: _ClassVar[int]
+    UNPINNED_ALLOWED_FIELD_NUMBER: _ClassVar[int]
+    TARGET_FIELD_NUMBER: _ClassVar[int]
+    ABI_FIELD_NUMBER: _ClassVar[int]
+    found: bool
+    builtin: bool
+    upgrade_authority: str
+    code_hash: str
+    deploy_slot: int
+    unpinned_allowed: bool
+    target: str
+    abi: str
+    def __init__(self, found: bool = ..., builtin: bool = ..., upgrade_authority: _Optional[str] = ..., code_hash: _Optional[str] = ..., deploy_slot: _Optional[int] = ..., unpinned_allowed: bool = ..., target: _Optional[str] = ..., abi: _Optional[str] = ...) -> None: ...
+
 class CrossVMMessageView(_message.Message):
     __slots__ = ("id", "source_vm", "target_vm", "sender", "source_contract", "target_contract", "payload_hex", "status", "created_height", "executed_height", "error")
     ID_FIELD_NUMBER: _ClassVar[int]
@@ -40,7 +66,7 @@ class QueryParamsRequest(_message.Message):
     def __init__(self) -> None: ...
 
 class QueryParamsResponse(_message.Message):
-    __slots__ = ("max_message_size", "max_queue_size", "queue_timeout_blocks", "enabled", "bridge_allowed_targets", "bridge_target_pins", "max_pending_per_sender", "max_cosmos_tx_gas", "record_retention_blocks", "max_block_wasm_gas", "max_tx_wasm_share_bps", "max_block_level_wasm_gas", "queue_wasm_reserve_bps", "wasm_congestion_max_factor", "wasm_congestion_target_bps", "wasm_congestion_factor_micro", "max_block_upload_bps", "max_queue_timeouts_per_block")
+    __slots__ = ("max_message_size", "max_queue_size", "queue_timeout_blocks", "enabled", "bridge_allowed_targets", "bridge_target_pins", "max_pending_per_sender", "max_cosmos_tx_gas", "record_retention_blocks", "max_block_wasm_gas", "max_tx_wasm_share_bps", "max_block_level_wasm_gas", "queue_wasm_reserve_bps", "wasm_congestion_max_factor", "wasm_congestion_target_bps", "wasm_congestion_factor_micro", "max_block_upload_bps", "max_queue_timeouts_per_block", "bridge_svm_strict_cpi", "bridge_svm_strict_delisted")
     MAX_MESSAGE_SIZE_FIELD_NUMBER: _ClassVar[int]
     MAX_QUEUE_SIZE_FIELD_NUMBER: _ClassVar[int]
     QUEUE_TIMEOUT_BLOCKS_FIELD_NUMBER: _ClassVar[int]
@@ -59,6 +85,8 @@ class QueryParamsResponse(_message.Message):
     WASM_CONGESTION_FACTOR_MICRO_FIELD_NUMBER: _ClassVar[int]
     MAX_BLOCK_UPLOAD_BPS_FIELD_NUMBER: _ClassVar[int]
     MAX_QUEUE_TIMEOUTS_PER_BLOCK_FIELD_NUMBER: _ClassVar[int]
+    BRIDGE_SVM_STRICT_CPI_FIELD_NUMBER: _ClassVar[int]
+    BRIDGE_SVM_STRICT_DELISTED_FIELD_NUMBER: _ClassVar[int]
     max_message_size: int
     max_queue_size: int
     queue_timeout_blocks: int
@@ -77,7 +105,9 @@ class QueryParamsResponse(_message.Message):
     wasm_congestion_factor_micro: int
     max_block_upload_bps: int
     max_queue_timeouts_per_block: int
-    def __init__(self, max_message_size: _Optional[int] = ..., max_queue_size: _Optional[int] = ..., queue_timeout_blocks: _Optional[int] = ..., enabled: bool = ..., bridge_allowed_targets: _Optional[_Iterable[str]] = ..., bridge_target_pins: _Optional[_Iterable[_Union[_tx_pb2.BridgeTargetPin, _Mapping]]] = ..., max_pending_per_sender: _Optional[int] = ..., max_cosmos_tx_gas: _Optional[int] = ..., record_retention_blocks: _Optional[int] = ..., max_block_wasm_gas: _Optional[int] = ..., max_tx_wasm_share_bps: _Optional[int] = ..., max_block_level_wasm_gas: _Optional[int] = ..., queue_wasm_reserve_bps: _Optional[int] = ..., wasm_congestion_max_factor: _Optional[int] = ..., wasm_congestion_target_bps: _Optional[int] = ..., wasm_congestion_factor_micro: _Optional[int] = ..., max_block_upload_bps: _Optional[int] = ..., max_queue_timeouts_per_block: _Optional[int] = ...) -> None: ...
+    bridge_svm_strict_cpi: _containers.RepeatedScalarFieldContainer[str]
+    bridge_svm_strict_delisted: _containers.RepeatedScalarFieldContainer[str]
+    def __init__(self, max_message_size: _Optional[int] = ..., max_queue_size: _Optional[int] = ..., queue_timeout_blocks: _Optional[int] = ..., enabled: bool = ..., bridge_allowed_targets: _Optional[_Iterable[str]] = ..., bridge_target_pins: _Optional[_Iterable[_Union[_tx_pb2.BridgeTargetPin, _Mapping]]] = ..., max_pending_per_sender: _Optional[int] = ..., max_cosmos_tx_gas: _Optional[int] = ..., record_retention_blocks: _Optional[int] = ..., max_block_wasm_gas: _Optional[int] = ..., max_tx_wasm_share_bps: _Optional[int] = ..., max_block_level_wasm_gas: _Optional[int] = ..., queue_wasm_reserve_bps: _Optional[int] = ..., wasm_congestion_max_factor: _Optional[int] = ..., wasm_congestion_target_bps: _Optional[int] = ..., wasm_congestion_factor_micro: _Optional[int] = ..., max_block_upload_bps: _Optional[int] = ..., max_queue_timeouts_per_block: _Optional[int] = ..., bridge_svm_strict_cpi: _Optional[_Iterable[str]] = ..., bridge_svm_strict_delisted: _Optional[_Iterable[str]] = ...) -> None: ...
 
 class QueryPendingMessagesRequest(_message.Message):
     __slots__ = ("pagination",)

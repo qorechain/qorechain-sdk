@@ -12450,6 +12450,48 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
      * @return The keyProofNonce.
      */
     long getKeyProofNonce();
+
+    /**
+     * <pre>
+     * The EVM bridge budget (MsgOpenSVMWindow bridge_max_txs and
+     * bridge_max_value, v3.2.10): what calls through 0x0901 for the account may
+     * still use. Zero when the window has none.
+     * </pre>
+     *
+     * <code>uint64 bridge_max_txs = 19 [json_name = "bridgeMaxTxs"];</code>
+     * @return The bridgeMaxTxs.
+     */
+    long getBridgeMaxTxs();
+
+    /**
+     * <code>uint64 bridge_used_txs = 20 [json_name = "bridgeUsedTxs"];</code>
+     * @return The bridgeUsedTxs.
+     */
+    long getBridgeUsedTxs();
+
+    /**
+     * <code>string bridge_max_value = 21 [json_name = "bridgeMaxValue"];</code>
+     * @return The bridgeMaxValue.
+     */
+    java.lang.String getBridgeMaxValue();
+    /**
+     * <code>string bridge_max_value = 21 [json_name = "bridgeMaxValue"];</code>
+     * @return The bytes for bridgeMaxValue.
+     */
+    com.google.protobuf.ByteString
+        getBridgeMaxValueBytes();
+
+    /**
+     * <code>string bridge_used_value = 22 [json_name = "bridgeUsedValue"];</code>
+     * @return The bridgeUsedValue.
+     */
+    java.lang.String getBridgeUsedValue();
+    /**
+     * <code>string bridge_used_value = 22 [json_name = "bridgeUsedValue"];</code>
+     * @return The bytes for bridgeUsedValue.
+     */
+    com.google.protobuf.ByteString
+        getBridgeUsedValueBytes();
   }
   /**
    * Protobuf type {@code qorechain.pqc.v1.QuerySVMWindowResponse}
@@ -12480,6 +12522,8 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       remainingValue_ = "";
       allowedPrograms_ =
           com.google.protobuf.LazyStringArrayList.emptyList();
+      bridgeMaxValue_ = "";
+      bridgeUsedValue_ = "";
     }
 
     public static final com.google.protobuf.Descriptors.Descriptor
@@ -12928,6 +12972,112 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       return keyProofNonce_;
     }
 
+    public static final int BRIDGE_MAX_TXS_FIELD_NUMBER = 19;
+    private long bridgeMaxTxs_ = 0L;
+    /**
+     * <pre>
+     * The EVM bridge budget (MsgOpenSVMWindow bridge_max_txs and
+     * bridge_max_value, v3.2.10): what calls through 0x0901 for the account may
+     * still use. Zero when the window has none.
+     * </pre>
+     *
+     * <code>uint64 bridge_max_txs = 19 [json_name = "bridgeMaxTxs"];</code>
+     * @return The bridgeMaxTxs.
+     */
+    @java.lang.Override
+    public long getBridgeMaxTxs() {
+      return bridgeMaxTxs_;
+    }
+
+    public static final int BRIDGE_USED_TXS_FIELD_NUMBER = 20;
+    private long bridgeUsedTxs_ = 0L;
+    /**
+     * <code>uint64 bridge_used_txs = 20 [json_name = "bridgeUsedTxs"];</code>
+     * @return The bridgeUsedTxs.
+     */
+    @java.lang.Override
+    public long getBridgeUsedTxs() {
+      return bridgeUsedTxs_;
+    }
+
+    public static final int BRIDGE_MAX_VALUE_FIELD_NUMBER = 21;
+    @SuppressWarnings("serial")
+    private volatile java.lang.Object bridgeMaxValue_ = "";
+    /**
+     * <code>string bridge_max_value = 21 [json_name = "bridgeMaxValue"];</code>
+     * @return The bridgeMaxValue.
+     */
+    @java.lang.Override
+    public java.lang.String getBridgeMaxValue() {
+      java.lang.Object ref = bridgeMaxValue_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        bridgeMaxValue_ = s;
+        return s;
+      }
+    }
+    /**
+     * <code>string bridge_max_value = 21 [json_name = "bridgeMaxValue"];</code>
+     * @return The bytes for bridgeMaxValue.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getBridgeMaxValueBytes() {
+      java.lang.Object ref = bridgeMaxValue_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        bridgeMaxValue_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    public static final int BRIDGE_USED_VALUE_FIELD_NUMBER = 22;
+    @SuppressWarnings("serial")
+    private volatile java.lang.Object bridgeUsedValue_ = "";
+    /**
+     * <code>string bridge_used_value = 22 [json_name = "bridgeUsedValue"];</code>
+     * @return The bridgeUsedValue.
+     */
+    @java.lang.Override
+    public java.lang.String getBridgeUsedValue() {
+      java.lang.Object ref = bridgeUsedValue_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        bridgeUsedValue_ = s;
+        return s;
+      }
+    }
+    /**
+     * <code>string bridge_used_value = 22 [json_name = "bridgeUsedValue"];</code>
+     * @return The bytes for bridgeUsedValue.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getBridgeUsedValueBytes() {
+      java.lang.Object ref = bridgeUsedValue_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        bridgeUsedValue_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
     private byte memoizedIsInitialized = -1;
     @java.lang.Override
     public final boolean isInitialized() {
@@ -12995,6 +13145,18 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       }
       if (keyProofNonce_ != 0L) {
         output.writeUInt64(18, keyProofNonce_);
+      }
+      if (bridgeMaxTxs_ != 0L) {
+        output.writeUInt64(19, bridgeMaxTxs_);
+      }
+      if (bridgeUsedTxs_ != 0L) {
+        output.writeUInt64(20, bridgeUsedTxs_);
+      }
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(bridgeMaxValue_)) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 21, bridgeMaxValue_);
+      }
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(bridgeUsedValue_)) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 22, bridgeUsedValue_);
       }
       getUnknownFields().writeTo(output);
     }
@@ -13071,6 +13233,20 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
         size += com.google.protobuf.CodedOutputStream
           .computeUInt64Size(18, keyProofNonce_);
       }
+      if (bridgeMaxTxs_ != 0L) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeUInt64Size(19, bridgeMaxTxs_);
+      }
+      if (bridgeUsedTxs_ != 0L) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeUInt64Size(20, bridgeUsedTxs_);
+      }
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(bridgeMaxValue_)) {
+        size += com.google.protobuf.GeneratedMessage.computeStringSize(21, bridgeMaxValue_);
+      }
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(bridgeUsedValue_)) {
+        size += com.google.protobuf.GeneratedMessage.computeStringSize(22, bridgeUsedValue_);
+      }
       return size;
     }
     @java.lang.Override
@@ -13131,6 +13307,14 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
           != other.getKeyUsable()) return false;
       if (getKeyProofNonce()
           != other.getKeyProofNonce()) return false;
+      if (getBridgeMaxTxs()
+          != other.getBridgeMaxTxs()) return false;
+      if (getBridgeUsedTxs()
+          != other.getBridgeUsedTxs()) return false;
+      if (!getBridgeMaxValue()
+          .equals(other.getBridgeMaxValue())) return false;
+      if (!getBridgeUsedValue()
+          .equals(other.getBridgeUsedValue())) return false;
       if (!getUnknownFields().equals(other.getUnknownFields())) return false;
       return true;
     }
@@ -13192,6 +13376,16 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       hash = (37 * hash) + KEY_PROOF_NONCE_FIELD_NUMBER;
       hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
           getKeyProofNonce());
+      hash = (37 * hash) + BRIDGE_MAX_TXS_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
+          getBridgeMaxTxs());
+      hash = (37 * hash) + BRIDGE_USED_TXS_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
+          getBridgeUsedTxs());
+      hash = (37 * hash) + BRIDGE_MAX_VALUE_FIELD_NUMBER;
+      hash = (53 * hash) + getBridgeMaxValue().hashCode();
+      hash = (37 * hash) + BRIDGE_USED_VALUE_FIELD_NUMBER;
+      hash = (53 * hash) + getBridgeUsedValue().hashCode();
       hash = (29 * hash) + getUnknownFields().hashCode();
       memoizedHashCode = hash;
       return hash;
@@ -13342,6 +13536,10 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
         keyProofRequired_ = false;
         keyUsable_ = false;
         keyProofNonce_ = 0L;
+        bridgeMaxTxs_ = 0L;
+        bridgeUsedTxs_ = 0L;
+        bridgeMaxValue_ = "";
+        bridgeUsedValue_ = "";
         return this;
       }
 
@@ -13430,6 +13628,18 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
         if (((from_bitField0_ & 0x00020000) != 0)) {
           result.keyProofNonce_ = keyProofNonce_;
         }
+        if (((from_bitField0_ & 0x00040000) != 0)) {
+          result.bridgeMaxTxs_ = bridgeMaxTxs_;
+        }
+        if (((from_bitField0_ & 0x00080000) != 0)) {
+          result.bridgeUsedTxs_ = bridgeUsedTxs_;
+        }
+        if (((from_bitField0_ & 0x00100000) != 0)) {
+          result.bridgeMaxValue_ = bridgeMaxValue_;
+        }
+        if (((from_bitField0_ & 0x00200000) != 0)) {
+          result.bridgeUsedValue_ = bridgeUsedValue_;
+        }
       }
 
       @java.lang.Override
@@ -13514,6 +13724,22 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
         }
         if (other.getKeyProofNonce() != 0L) {
           setKeyProofNonce(other.getKeyProofNonce());
+        }
+        if (other.getBridgeMaxTxs() != 0L) {
+          setBridgeMaxTxs(other.getBridgeMaxTxs());
+        }
+        if (other.getBridgeUsedTxs() != 0L) {
+          setBridgeUsedTxs(other.getBridgeUsedTxs());
+        }
+        if (!other.getBridgeMaxValue().isEmpty()) {
+          bridgeMaxValue_ = other.bridgeMaxValue_;
+          bitField0_ |= 0x00100000;
+          onChanged();
+        }
+        if (!other.getBridgeUsedValue().isEmpty()) {
+          bridgeUsedValue_ = other.bridgeUsedValue_;
+          bitField0_ |= 0x00200000;
+          onChanged();
         }
         this.mergeUnknownFields(other.getUnknownFields());
         onChanged();
@@ -13631,6 +13857,26 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
                 bitField0_ |= 0x00020000;
                 break;
               } // case 144
+              case 152: {
+                bridgeMaxTxs_ = input.readUInt64();
+                bitField0_ |= 0x00040000;
+                break;
+              } // case 152
+              case 160: {
+                bridgeUsedTxs_ = input.readUInt64();
+                bitField0_ |= 0x00080000;
+                break;
+              } // case 160
+              case 170: {
+                bridgeMaxValue_ = input.readStringRequireUtf8();
+                bitField0_ |= 0x00100000;
+                break;
+              } // case 170
+              case 178: {
+                bridgeUsedValue_ = input.readStringRequireUtf8();
+                bitField0_ |= 0x00200000;
+                break;
+              } // case 178
               default: {
                 if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                   done = true; // was an endgroup tag
@@ -14671,6 +14917,232 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       public Builder clearKeyProofNonce() {
         bitField0_ = (bitField0_ & ~0x00020000);
         keyProofNonce_ = 0L;
+        onChanged();
+        return this;
+      }
+
+      private long bridgeMaxTxs_ ;
+      /**
+       * <pre>
+       * The EVM bridge budget (MsgOpenSVMWindow bridge_max_txs and
+       * bridge_max_value, v3.2.10): what calls through 0x0901 for the account may
+       * still use. Zero when the window has none.
+       * </pre>
+       *
+       * <code>uint64 bridge_max_txs = 19 [json_name = "bridgeMaxTxs"];</code>
+       * @return The bridgeMaxTxs.
+       */
+      @java.lang.Override
+      public long getBridgeMaxTxs() {
+        return bridgeMaxTxs_;
+      }
+      /**
+       * <pre>
+       * The EVM bridge budget (MsgOpenSVMWindow bridge_max_txs and
+       * bridge_max_value, v3.2.10): what calls through 0x0901 for the account may
+       * still use. Zero when the window has none.
+       * </pre>
+       *
+       * <code>uint64 bridge_max_txs = 19 [json_name = "bridgeMaxTxs"];</code>
+       * @param value The bridgeMaxTxs to set.
+       * @return This builder for chaining.
+       */
+      public Builder setBridgeMaxTxs(long value) {
+
+        bridgeMaxTxs_ = value;
+        bitField0_ |= 0x00040000;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * The EVM bridge budget (MsgOpenSVMWindow bridge_max_txs and
+       * bridge_max_value, v3.2.10): what calls through 0x0901 for the account may
+       * still use. Zero when the window has none.
+       * </pre>
+       *
+       * <code>uint64 bridge_max_txs = 19 [json_name = "bridgeMaxTxs"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearBridgeMaxTxs() {
+        bitField0_ = (bitField0_ & ~0x00040000);
+        bridgeMaxTxs_ = 0L;
+        onChanged();
+        return this;
+      }
+
+      private long bridgeUsedTxs_ ;
+      /**
+       * <code>uint64 bridge_used_txs = 20 [json_name = "bridgeUsedTxs"];</code>
+       * @return The bridgeUsedTxs.
+       */
+      @java.lang.Override
+      public long getBridgeUsedTxs() {
+        return bridgeUsedTxs_;
+      }
+      /**
+       * <code>uint64 bridge_used_txs = 20 [json_name = "bridgeUsedTxs"];</code>
+       * @param value The bridgeUsedTxs to set.
+       * @return This builder for chaining.
+       */
+      public Builder setBridgeUsedTxs(long value) {
+
+        bridgeUsedTxs_ = value;
+        bitField0_ |= 0x00080000;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>uint64 bridge_used_txs = 20 [json_name = "bridgeUsedTxs"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearBridgeUsedTxs() {
+        bitField0_ = (bitField0_ & ~0x00080000);
+        bridgeUsedTxs_ = 0L;
+        onChanged();
+        return this;
+      }
+
+      private java.lang.Object bridgeMaxValue_ = "";
+      /**
+       * <code>string bridge_max_value = 21 [json_name = "bridgeMaxValue"];</code>
+       * @return The bridgeMaxValue.
+       */
+      public java.lang.String getBridgeMaxValue() {
+        java.lang.Object ref = bridgeMaxValue_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          bridgeMaxValue_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>string bridge_max_value = 21 [json_name = "bridgeMaxValue"];</code>
+       * @return The bytes for bridgeMaxValue.
+       */
+      public com.google.protobuf.ByteString
+          getBridgeMaxValueBytes() {
+        java.lang.Object ref = bridgeMaxValue_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          bridgeMaxValue_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>string bridge_max_value = 21 [json_name = "bridgeMaxValue"];</code>
+       * @param value The bridgeMaxValue to set.
+       * @return This builder for chaining.
+       */
+      public Builder setBridgeMaxValue(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        bridgeMaxValue_ = value;
+        bitField0_ |= 0x00100000;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>string bridge_max_value = 21 [json_name = "bridgeMaxValue"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearBridgeMaxValue() {
+        bridgeMaxValue_ = getDefaultInstance().getBridgeMaxValue();
+        bitField0_ = (bitField0_ & ~0x00100000);
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>string bridge_max_value = 21 [json_name = "bridgeMaxValue"];</code>
+       * @param value The bytes for bridgeMaxValue to set.
+       * @return This builder for chaining.
+       */
+      public Builder setBridgeMaxValueBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        bridgeMaxValue_ = value;
+        bitField0_ |= 0x00100000;
+        onChanged();
+        return this;
+      }
+
+      private java.lang.Object bridgeUsedValue_ = "";
+      /**
+       * <code>string bridge_used_value = 22 [json_name = "bridgeUsedValue"];</code>
+       * @return The bridgeUsedValue.
+       */
+      public java.lang.String getBridgeUsedValue() {
+        java.lang.Object ref = bridgeUsedValue_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          bridgeUsedValue_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>string bridge_used_value = 22 [json_name = "bridgeUsedValue"];</code>
+       * @return The bytes for bridgeUsedValue.
+       */
+      public com.google.protobuf.ByteString
+          getBridgeUsedValueBytes() {
+        java.lang.Object ref = bridgeUsedValue_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          bridgeUsedValue_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>string bridge_used_value = 22 [json_name = "bridgeUsedValue"];</code>
+       * @param value The bridgeUsedValue to set.
+       * @return This builder for chaining.
+       */
+      public Builder setBridgeUsedValue(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        bridgeUsedValue_ = value;
+        bitField0_ |= 0x00200000;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>string bridge_used_value = 22 [json_name = "bridgeUsedValue"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearBridgeUsedValue() {
+        bridgeUsedValue_ = getDefaultInstance().getBridgeUsedValue();
+        bitField0_ = (bitField0_ & ~0x00200000);
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>string bridge_used_value = 22 [json_name = "bridgeUsedValue"];</code>
+       * @param value The bytes for bridgeUsedValue to set.
+       * @return This builder for chaining.
+       */
+      public Builder setBridgeUsedValueBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        bridgeUsedValue_ = value;
+        bitField0_ |= 0x00200000;
         onChanged();
         return this;
       }
@@ -19554,7 +20026,7 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       "bc_receivers\030\020 \003(\tR\014ibcReceivers\"1\n\025Quer" +
       "ySVMWindowRequest\022\030\n\007address\030\001 \001(\tR\007addr" +
       "ess\";\n\032QuerySVMWindowByKeyRequest\022\035\n\nsvm" +
-      "_pubkey\030\001 \001(\tR\tsvmPubkey\"\355\004\n\026QuerySVMWin" +
+      "_pubkey\030\001 \001(\tR\tsvmPubkey\"\221\006\n\026QuerySVMWin" +
       "dowResponse\022\024\n\005found\030\001 \001(\010R\005found\022\030\n\007add" +
       "ress\030\002 \001(\tR\007address\022\035\n\nsvm_pubkey\030\003 \001(\tR" +
       "\tsvmPubkey\022\022\n\004live\030\004 \001(\010R\004live\022#\n\ropened" +
@@ -19570,65 +20042,69 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       "R\tkeyProven\022,\n\022key_proof_required\030\020 \001(\010R" +
       "\020keyProofRequired\022\035\n\nkey_usable\030\021 \001(\010R\tk" +
       "eyUsable\022&\n\017key_proof_nonce\030\022 \001(\004R\rkeyPr" +
-      "oofNonce\"V\n\035QuerySVMWindowKeyProofReques" +
-      "t\022\035\n\nsvm_pubkey\030\001 \001(\tR\tsvmPubkey\022\026\n\006send" +
-      "er\030\002 \001(\tR\006sender\"\275\001\n\036QuerySVMWindowKeyPr" +
-      "oofResponse\022\035\n\nsvm_pubkey\030\001 \001(\tR\tsvmPubk" +
-      "ey\022\024\n\005nonce\030\002 \001(\004R\005nonce\022,\n\022key_proof_re" +
-      "quired\030\003 \001(\010R\020keyProofRequired\022\035\n\nsign_b" +
-      "ytes\030\004 \001(\tR\tsignBytes\022\031\n\010chain_id\030\005 \001(\tR" +
-      "\007chainId\"/\n\023QueryAccountRequest\022\030\n\007addre" +
-      "ss\030\001 \001(\tR\007address\"h\n\024QueryAccountRespons" +
-      "e\022\024\n\005found\030\001 \001(\010R\005found\022:\n\007account\030\002 \001(\013" +
-      "2 .qorechain.pqc.v1.PQCAccountViewR\007acco" +
-      "unt\"\304\003\n\016PQCAccountView\022\030\n\007address\030\001 \001(\tR" +
-      "\007address\022\035\n\npublic_key\030\002 \001(\014R\tpublicKey\022" +
-      "!\n\014algorithm_id\030\003 \001(\rR\013algorithmId\022%\n\016al" +
-      "gorithm_name\030\004 \001(\tR\ralgorithmName\022!\n\014ecd" +
-      "sa_pubkey\030\005 \001(\014R\013ecdsaPubkey\022\031\n\010key_type" +
-      "\030\006 \001(\tR\007keyType\022*\n\021created_at_height\030\007 \001" +
-      "(\003R\017createdAtHeight\0220\n\024migration_public_" +
-      "key\030\010 \001(\014R\022migrationPublicKey\0224\n\026migrati" +
-      "on_algorithm_id\030\t \001(\rR\024migrationAlgorith" +
-      "mId\0220\n\024classical_key_source\030\n \001(\tR\022class" +
-      "icalKeySource\022+\n\021possession_proven\030\013 \001(\010" +
-      "R\020possessionProven2\346\n\n\005Query\022\205\001\n\007Account" +
-      "\022%.qorechain.pqc.v1.QueryAccountRequest\032" +
-      "&.qorechain.pqc.v1.QueryAccountResponse\"" +
-      "+\202\323\344\223\002%\022#/qorechain/pqc/v1/account/{addr" +
-      "ess}\022\216\001\n\tEVMWindow\022\'.qorechain.pqc.v1.Qu" +
-      "eryEVMWindowRequest\032(.qorechain.pqc.v1.Q" +
-      "ueryEVMWindowResponse\".\202\323\344\223\002(\022&/qorechai" +
-      "n/pqc/v1/evm_window/{address}\022\216\001\n\tSVMWin" +
-      "dow\022\'.qorechain.pqc.v1.QuerySVMWindowReq" +
-      "uest\032(.qorechain.pqc.v1.QuerySVMWindowRe" +
-      "sponse\".\202\323\344\223\002(\022&/qorechain/pqc/v1/svm_wi" +
-      "ndow/{address}\022\242\001\n\016SVMWindowByKey\022,.qore" +
-      "chain.pqc.v1.QuerySVMWindowByKeyRequest\032" +
-      "(.qorechain.pqc.v1.QuerySVMWindowRespons" +
-      "e\"8\202\323\344\223\0022\0220/qorechain/pqc/v1/svm_window_" +
-      "by_key/{svm_pubkey}\022\263\001\n\021SVMWindowKeyProo" +
-      "f\022/.qorechain.pqc.v1.QuerySVMWindowKeyPr" +
-      "oofRequest\0320.qorechain.pqc.v1.QuerySVMWi" +
-      "ndowKeyProofResponse\";\202\323\344\223\0025\0223/qorechain" +
-      "/pqc/v1/svm_window_key_proof/{svm_pubkey" +
-      "}\022\273\001\n\024EVMDelegationConsent\0222.qorechain.p" +
-      "qc.v1.QueryEVMDelegationConsentRequest\0323" +
-      ".qorechain.pqc.v1.QueryEVMDelegationCons" +
-      "entResponse\":\202\323\344\223\0024\0222/qorechain/pqc/v1/e" +
-      "vm_delegation_consent/{address}\022\240\001\n\020Prot" +
-      "ocolFeatures\022..qorechain.pqc.v1.QueryPro" +
-      "tocolFeaturesRequest\032/.qorechain.pqc.v1." +
-      "QueryProtocolFeaturesResponse\"+\202\323\344\223\002%\022#/" +
-      "qorechain/pqc/v1/protocol_features\022~\n\006KE" +
-      "MKey\022$.qorechain.pqc.v1.QueryKEMKeyReque" +
-      "st\032%.qorechain.pqc.v1.QueryKEMKeyRespons" +
-      "e\"\'\202\323\344\223\002!\022\037/qorechain/pqc/v1/kem/{addres" +
-      "s}\022w\n\006Params\022$.qorechain.pqc.v1.QueryPar" +
-      "amsRequest\032%.qorechain.pqc.v1.QueryParam" +
-      "sResponse\" \202\323\344\223\002\032\022\030/qorechain/pqc/v1/par" +
-      "amsB1Z/github.com/qorechain/qorechain-co" +
-      "re/x/pqc/typesb\006proto3"
+      "oofNonce\022$\n\016bridge_max_txs\030\023 \001(\004R\014bridge" +
+      "MaxTxs\022&\n\017bridge_used_txs\030\024 \001(\004R\rbridgeU" +
+      "sedTxs\022(\n\020bridge_max_value\030\025 \001(\tR\016bridge" +
+      "MaxValue\022*\n\021bridge_used_value\030\026 \001(\tR\017bri" +
+      "dgeUsedValue\"V\n\035QuerySVMWindowKeyProofRe" +
+      "quest\022\035\n\nsvm_pubkey\030\001 \001(\tR\tsvmPubkey\022\026\n\006" +
+      "sender\030\002 \001(\tR\006sender\"\275\001\n\036QuerySVMWindowK" +
+      "eyProofResponse\022\035\n\nsvm_pubkey\030\001 \001(\tR\tsvm" +
+      "Pubkey\022\024\n\005nonce\030\002 \001(\004R\005nonce\022,\n\022key_proo" +
+      "f_required\030\003 \001(\010R\020keyProofRequired\022\035\n\nsi" +
+      "gn_bytes\030\004 \001(\tR\tsignBytes\022\031\n\010chain_id\030\005 " +
+      "\001(\tR\007chainId\"/\n\023QueryAccountRequest\022\030\n\007a" +
+      "ddress\030\001 \001(\tR\007address\"h\n\024QueryAccountRes" +
+      "ponse\022\024\n\005found\030\001 \001(\010R\005found\022:\n\007account\030\002" +
+      " \001(\0132 .qorechain.pqc.v1.PQCAccountViewR\007" +
+      "account\"\304\003\n\016PQCAccountView\022\030\n\007address\030\001 " +
+      "\001(\tR\007address\022\035\n\npublic_key\030\002 \001(\014R\tpublic" +
+      "Key\022!\n\014algorithm_id\030\003 \001(\rR\013algorithmId\022%" +
+      "\n\016algorithm_name\030\004 \001(\tR\ralgorithmName\022!\n" +
+      "\014ecdsa_pubkey\030\005 \001(\014R\013ecdsaPubkey\022\031\n\010key_" +
+      "type\030\006 \001(\tR\007keyType\022*\n\021created_at_height" +
+      "\030\007 \001(\003R\017createdAtHeight\0220\n\024migration_pub" +
+      "lic_key\030\010 \001(\014R\022migrationPublicKey\0224\n\026mig" +
+      "ration_algorithm_id\030\t \001(\rR\024migrationAlgo" +
+      "rithmId\0220\n\024classical_key_source\030\n \001(\tR\022c" +
+      "lassicalKeySource\022+\n\021possession_proven\030\013" +
+      " \001(\010R\020possessionProven2\346\n\n\005Query\022\205\001\n\007Acc" +
+      "ount\022%.qorechain.pqc.v1.QueryAccountRequ" +
+      "est\032&.qorechain.pqc.v1.QueryAccountRespo" +
+      "nse\"+\202\323\344\223\002%\022#/qorechain/pqc/v1/account/{" +
+      "address}\022\216\001\n\tEVMWindow\022\'.qorechain.pqc.v" +
+      "1.QueryEVMWindowRequest\032(.qorechain.pqc." +
+      "v1.QueryEVMWindowResponse\".\202\323\344\223\002(\022&/qore" +
+      "chain/pqc/v1/evm_window/{address}\022\216\001\n\tSV" +
+      "MWindow\022\'.qorechain.pqc.v1.QuerySVMWindo" +
+      "wRequest\032(.qorechain.pqc.v1.QuerySVMWind" +
+      "owResponse\".\202\323\344\223\002(\022&/qorechain/pqc/v1/sv" +
+      "m_window/{address}\022\242\001\n\016SVMWindowByKey\022,." +
+      "qorechain.pqc.v1.QuerySVMWindowByKeyRequ" +
+      "est\032(.qorechain.pqc.v1.QuerySVMWindowRes" +
+      "ponse\"8\202\323\344\223\0022\0220/qorechain/pqc/v1/svm_win" +
+      "dow_by_key/{svm_pubkey}\022\263\001\n\021SVMWindowKey" +
+      "Proof\022/.qorechain.pqc.v1.QuerySVMWindowK" +
+      "eyProofRequest\0320.qorechain.pqc.v1.QueryS" +
+      "VMWindowKeyProofResponse\";\202\323\344\223\0025\0223/qorec" +
+      "hain/pqc/v1/svm_window_key_proof/{svm_pu" +
+      "bkey}\022\273\001\n\024EVMDelegationConsent\0222.qorecha" +
+      "in.pqc.v1.QueryEVMDelegationConsentReque" +
+      "st\0323.qorechain.pqc.v1.QueryEVMDelegation" +
+      "ConsentResponse\":\202\323\344\223\0024\0222/qorechain/pqc/" +
+      "v1/evm_delegation_consent/{address}\022\240\001\n\020" +
+      "ProtocolFeatures\022..qorechain.pqc.v1.Quer" +
+      "yProtocolFeaturesRequest\032/.qorechain.pqc" +
+      ".v1.QueryProtocolFeaturesResponse\"+\202\323\344\223\002" +
+      "%\022#/qorechain/pqc/v1/protocol_features\022~" +
+      "\n\006KEMKey\022$.qorechain.pqc.v1.QueryKEMKeyR" +
+      "equest\032%.qorechain.pqc.v1.QueryKEMKeyRes" +
+      "ponse\"\'\202\323\344\223\002!\022\037/qorechain/pqc/v1/kem/{ad" +
+      "dress}\022w\n\006Params\022$.qorechain.pqc.v1.Quer" +
+      "yParamsRequest\032%.qorechain.pqc.v1.QueryP" +
+      "aramsResponse\" \202\323\344\223\002\032\022\030/qorechain/pqc/v1" +
+      "/paramsB1Z/github.com/qorechain/qorechai" +
+      "n-core/x/pqc/typesb\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -19730,7 +20206,7 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
     internal_static_qorechain_pqc_v1_QuerySVMWindowResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_qorechain_pqc_v1_QuerySVMWindowResponse_descriptor,
-        new java.lang.String[] { "Found", "Address", "SvmPubkey", "Live", "OpenedHeight", "ExpiryHeight", "MaxTxs", "UsedTxs", "MaxValue", "UsedValue", "RemainingBlocks", "RemainingTxs", "RemainingValue", "AllowedPrograms", "KeyProven", "KeyProofRequired", "KeyUsable", "KeyProofNonce", });
+        new java.lang.String[] { "Found", "Address", "SvmPubkey", "Live", "OpenedHeight", "ExpiryHeight", "MaxTxs", "UsedTxs", "MaxValue", "UsedValue", "RemainingBlocks", "RemainingTxs", "RemainingValue", "AllowedPrograms", "KeyProven", "KeyProofRequired", "KeyUsable", "KeyProofNonce", "BridgeMaxTxs", "BridgeUsedTxs", "BridgeMaxValue", "BridgeUsedValue", });
     internal_static_qorechain_pqc_v1_QuerySVMWindowKeyProofRequest_descriptor =
       getDescriptor().getMessageType(16);
     internal_static_qorechain_pqc_v1_QuerySVMWindowKeyProofRequest_fieldAccessorTable = new

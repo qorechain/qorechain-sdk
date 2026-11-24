@@ -167,7 +167,7 @@ class QuerySVMWindowByKeyRequest(_message.Message):
     def __init__(self, svm_pubkey: _Optional[str] = ...) -> None: ...
 
 class QuerySVMWindowResponse(_message.Message):
-    __slots__ = ("found", "address", "svm_pubkey", "live", "opened_height", "expiry_height", "max_txs", "used_txs", "max_value", "used_value", "remaining_blocks", "remaining_txs", "remaining_value", "allowed_programs", "key_proven", "key_proof_required", "key_usable", "key_proof_nonce")
+    __slots__ = ("found", "address", "svm_pubkey", "live", "opened_height", "expiry_height", "max_txs", "used_txs", "max_value", "used_value", "remaining_blocks", "remaining_txs", "remaining_value", "allowed_programs", "key_proven", "key_proof_required", "key_usable", "key_proof_nonce", "bridge_max_txs", "bridge_used_txs", "bridge_max_value", "bridge_used_value")
     FOUND_FIELD_NUMBER: _ClassVar[int]
     ADDRESS_FIELD_NUMBER: _ClassVar[int]
     SVM_PUBKEY_FIELD_NUMBER: _ClassVar[int]
@@ -186,6 +186,10 @@ class QuerySVMWindowResponse(_message.Message):
     KEY_PROOF_REQUIRED_FIELD_NUMBER: _ClassVar[int]
     KEY_USABLE_FIELD_NUMBER: _ClassVar[int]
     KEY_PROOF_NONCE_FIELD_NUMBER: _ClassVar[int]
+    BRIDGE_MAX_TXS_FIELD_NUMBER: _ClassVar[int]
+    BRIDGE_USED_TXS_FIELD_NUMBER: _ClassVar[int]
+    BRIDGE_MAX_VALUE_FIELD_NUMBER: _ClassVar[int]
+    BRIDGE_USED_VALUE_FIELD_NUMBER: _ClassVar[int]
     found: bool
     address: str
     svm_pubkey: str
@@ -204,7 +208,11 @@ class QuerySVMWindowResponse(_message.Message):
     key_proof_required: bool
     key_usable: bool
     key_proof_nonce: int
-    def __init__(self, found: bool = ..., address: _Optional[str] = ..., svm_pubkey: _Optional[str] = ..., live: bool = ..., opened_height: _Optional[int] = ..., expiry_height: _Optional[int] = ..., max_txs: _Optional[int] = ..., used_txs: _Optional[int] = ..., max_value: _Optional[str] = ..., used_value: _Optional[str] = ..., remaining_blocks: _Optional[int] = ..., remaining_txs: _Optional[int] = ..., remaining_value: _Optional[str] = ..., allowed_programs: _Optional[_Iterable[str]] = ..., key_proven: bool = ..., key_proof_required: bool = ..., key_usable: bool = ..., key_proof_nonce: _Optional[int] = ...) -> None: ...
+    bridge_max_txs: int
+    bridge_used_txs: int
+    bridge_max_value: str
+    bridge_used_value: str
+    def __init__(self, found: bool = ..., address: _Optional[str] = ..., svm_pubkey: _Optional[str] = ..., live: bool = ..., opened_height: _Optional[int] = ..., expiry_height: _Optional[int] = ..., max_txs: _Optional[int] = ..., used_txs: _Optional[int] = ..., max_value: _Optional[str] = ..., used_value: _Optional[str] = ..., remaining_blocks: _Optional[int] = ..., remaining_txs: _Optional[int] = ..., remaining_value: _Optional[str] = ..., allowed_programs: _Optional[_Iterable[str]] = ..., key_proven: bool = ..., key_proof_required: bool = ..., key_usable: bool = ..., key_proof_nonce: _Optional[int] = ..., bridge_max_txs: _Optional[int] = ..., bridge_used_txs: _Optional[int] = ..., bridge_max_value: _Optional[str] = ..., bridge_used_value: _Optional[str] = ...) -> None: ...
 
 class QuerySVMWindowKeyProofRequest(_message.Message):
     __slots__ = ("svm_pubkey", "sender")

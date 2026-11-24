@@ -162,11 +162,29 @@ pub struct MsgUpdateParams {
     /// this is not zero.
     #[prost(uint32, tag="18")]
     pub max_queue_timeouts_per_block: u32,
+    /// bridge_svm_strict_cpi lists "svm:" allowlist entries in strict CPI mode
+    /// (crossvm-bridge-svm, v3.2.10): a bridge call to such a program is refused
+    /// when any program it invoked is neither built in nor itself on the
+    /// allowlist. An allowlisted program can otherwise invoke any program with
+    /// the caller's signature. Each must be a listed "svm:" entry; empty (the
+    /// default) leaves every entry permissive. Below the switch the update is
+    /// refused when this is not empty.
+    #[prost(string, repeated, tag="19")]
+    pub bridge_svm_strict_cpi: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// clear_bridge_svm_strict_cpi must be set for an update that takes an entry
+    /// out of strict CPI mode while it stays on the allowlist. The update
+    /// replaces every parameter, so a proposal written without field 19 (an
+    /// older client, an old template) would otherwise turn every strict entry
+    /// permissive without showing it; such an update is refused. Removing an
+    /// entry from the allowlist needs no flag.
+    #[prost(bool, tag="20")]
+    pub clear_bridge_svm_strict_cpi: bool,
 }
 #[derive(Clone, Copy, PartialEq, ::prost::Message)]
 pub struct MsgUpdateParamsResponse {
 }
-/// BridgeTargetPin pins one bridge allowlist entry to a CosmWasm code ID.
+/// BridgeTargetPin pins one bridge allowlist entry to a CosmWasm code ID, or
+/// (crossvm-bridge-svm) an SVM program to its code hash and deploy slot.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct BridgeTargetPin {
     /// target is the allowlist entry, "<vm>:<contract>", exactly as listed in
@@ -182,6 +200,59 @@ pub struct BridgeTargetPin {
     /// other code rewrite its state) no longer matches the pin.
     #[prost(uint64, tag="3")]
     pub history_len: u64,
+    /// svm_code_hash pins an "svm:<program>" entry (crossvm-bridge-svm): the
+    /// SHA-256 of the program's code. The bridge calls the program only while
+    /// its code hashes to this and was last deployed at svm_deploy_slot. Empty
+    /// for a CosmWasm entry; code_id and history_len are zero for an SVM one.
+    #[prost(bytes="vec", tag="4")]
+    pub svm_code_hash: ::prost::alloc::vec::Vec<u8>,
+    /// svm_deploy_slot is the program's last deploy slot the pin was taken at.
+    /// Every upgrade sets it, so a program upgraded away and back to the pinned
+    /// code (which lets other code rewrite its accounts) no longer matches.
+    #[prost(uint64, tag="5")]
+    pub svm_deploy_slot: u64,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct QueryBridgeSvmProgramRequest {
+    /// program is the program address, canonical base58.
+    #[prost(string, tag="1")]
+    pub program: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct QueryBridgeSvmProgramResponse {
+    /// found reports whether the address names a deployed or built-in program.
+    #[prost(bool, tag="1")]
+    pub found: bool,
+    /// builtin: a built-in program (System, SPL Token, ATA, Memo), listed
+    /// unpinned only.
+    #[prost(bool, tag="2")]
+    pub builtin: bool,
+    /// upgrade_authority is the program's upgrade authority, base58; empty when
+    /// the program is immutable.
+    #[prost(string, tag="3")]
+    pub upgrade_authority: ::prost::alloc::string::String,
+    /// code_hash is the SHA-256 of the program's runnable code, hex; with
+    /// deploy_slot it is a pin (bridge_target_pins svm_code_hash, as base64 in
+    /// the proposal JSON, and svm_deploy_slot).
+    #[prost(string, tag="4")]
+    pub code_hash: ::prost::alloc::string::String,
+    #[prost(uint64, tag="5")]
+    pub deploy_slot: u64,
+    /// unpinned_allowed reports whether the program may be listed without a pin
+    /// (built-in, or a Solana-ABI program that is immutable or upgradable only
+    /// by governance). The code hash is read within a bounded amount of query
+    /// gas; a program too large for it is answered with an error until a
+    /// transaction (a bridge call or an allowlist update) records its hash.
+    #[prost(bool, tag="6")]
+    pub unpinned_allowed: bool,
+    /// target is the allowlist entry, "svm:<program>".
+    #[prost(string, tag="7")]
+    pub target: ::prost::alloc::string::String,
+    /// abi is "builtin", "solana" or "legacy". A legacy-ABI program cannot be
+    /// listed, pinned or not (unpinned_allowed is then false, and a pin is
+    /// refused too).
+    #[prost(string, tag="8")]
+    pub abi: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CrossVmMessageView {
@@ -275,6 +346,14 @@ pub struct QueryParamsResponse {
     /// out in force.
     #[prost(uint32, tag="18")]
     pub max_queue_timeouts_per_block: u32,
+    /// bridge_svm_strict_cpi lists the "svm:" entries in strict CPI mode.
+    #[prost(string, repeated, tag="19")]
+    pub bridge_svm_strict_cpi: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// bridge_svm_strict_delisted lists the "svm:" entries taken off the
+    /// allowlist while in strict CPI mode: an update that lists one again must
+    /// put it in bridge_svm_strict_cpi or set clear_bridge_svm_strict_cpi.
+    #[prost(string, repeated, tag="20")]
+    pub bridge_svm_strict_delisted: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// QueryPendingMessagesRequest pages through the queue in key order. A page
 /// holds at most 100 messages (the default is 100); payload_hex in the list

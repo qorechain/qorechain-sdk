@@ -101,13 +101,14 @@ describe("bridge allowlist entries for SVM programs", () => {
 });
 
 describe("crossvm MsgUpdateParams with SVM entries (v3.2.10)", () => {
+  const PROG = "9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJtpj";
   const base = {
     authority: "qor10d07y265gmmuvt4z0w9aw880jnsr700jx6rch9",
     maxMessageSize: 1024,
     maxQueueSize: 100,
     queueTimeoutBlocks: 100,
     enabled: true,
-    bridgeAllowedTargets: [`svm:${SYSTEM}`],
+    bridgeAllowedTargets: [`svm:${PROG}`],
     bridgeTargetPins: [],
     maxPendingPerSender: 0,
     maxCosmosTxGas: 0,
@@ -131,7 +132,7 @@ describe("crossvm MsgUpdateParams with SVM entries (v3.2.10)", () => {
   });
 
   it("holds SVM pins to their shape", () => {
-    const target = `svm:${SYSTEM}`;
+    const target = `svm:${PROG}`;
     const pin = { target, codeId: 0, historyLen: 0, svmCodeHash: new Uint8Array(32), svmDeploySlot: 7 };
     expect(() => validateCrossVmUpdateParams({ ...base, bridgeTargetPins: [pin] }, { svmBridge: true })).not.toThrow();
     expect(() =>
@@ -143,7 +144,7 @@ describe("crossvm MsgUpdateParams with SVM entries (v3.2.10)", () => {
   });
 
   it("checks strict CPI entries and refuses a silent drop", () => {
-    const target = `svm:${SYSTEM}`;
+    const target = `svm:${PROG}`;
     expect(() =>
       validateCrossVmUpdateParams({ ...base, bridgeSvmStrictCpi: ["svm:other"] }, { svmBridge: true }),
     ).toThrow(/names no listed svm: entry/);
@@ -163,8 +164,31 @@ describe("crossvm MsgUpdateParams with SVM entries (v3.2.10)", () => {
     ).not.toThrow();
   });
 
+  it("refuses strict mode for a built-in program", () => {
+    const sys = `svm:${SYSTEM}`;
+    expect(() =>
+      validateCrossVmUpdateParams({ ...base, bridgeAllowedTargets: [sys], bridgeSvmStrictCpi: [sys] }, { svmBridge: true }),
+    ).toThrow(/built-in/);
+  });
+
+  it("refuses relisting a delisted-strict entry without strict mode", () => {
+    const target = `svm:${PROG}`;
+    expect(() => validateCrossVmUpdateParams(base, { svmBridge: true, currentStrictDelisted: [target] })).toThrow(
+      /taken off the allowlist while in strict CPI mode/,
+    );
+    expect(() =>
+      validateCrossVmUpdateParams({ ...base, bridgeSvmStrictCpi: [target] }, { svmBridge: true, currentStrictDelisted: [target] }),
+    ).not.toThrow();
+    expect(() =>
+      validateCrossVmUpdateParams(
+        { ...base, clearBridgeSvmStrictCpi: true },
+        { svmBridge: true, currentStrictDelisted: [target] },
+      ),
+    ).not.toThrow();
+  });
+
   it("copies SVM pins and strict entries from the params in force", async () => {
-    const target = `svm:${SYSTEM}`;
+    const target = `svm:${PROG}`;
     const params = {
       params: {
         max_message_size: "1024",

@@ -582,6 +582,8 @@ export {
   fetchSvmUpdateParams,
   crossvmUpdateParamsFromCurrent,
   isCrossVmBridgeSvmEnabled,
+  fetchCrossVmStrictDelisted,
+  SVM_BRIDGE_BUILTIN_PROGRAMS,
   CROSSVM_BRIDGE_SVM_FEATURE,
   rdkUpdateParamsFromCurrent,
   svmUpdateParamsFromCurrent,

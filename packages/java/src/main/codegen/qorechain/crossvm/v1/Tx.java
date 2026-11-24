@@ -3824,6 +3824,86 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
      * @return The maxQueueTimeoutsPerBlock.
      */
     int getMaxQueueTimeoutsPerBlock();
+
+    /**
+     * <pre>
+     * bridge_svm_strict_cpi lists "svm:" allowlist entries in strict CPI mode
+     * (crossvm-bridge-svm, v3.2.10): a bridge call to such a program is refused
+     * when any program it invoked is neither built in nor itself on the
+     * allowlist. An allowlisted program can otherwise invoke any program with
+     * the caller's signature. Each must be a listed "svm:" entry; empty (the
+     * default) leaves every entry permissive. Below the switch the update is
+     * refused when this is not empty.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+     * @return A list containing the bridgeSvmStrictCpi.
+     */
+    java.util.List<java.lang.String>
+        getBridgeSvmStrictCpiList();
+    /**
+     * <pre>
+     * bridge_svm_strict_cpi lists "svm:" allowlist entries in strict CPI mode
+     * (crossvm-bridge-svm, v3.2.10): a bridge call to such a program is refused
+     * when any program it invoked is neither built in nor itself on the
+     * allowlist. An allowlisted program can otherwise invoke any program with
+     * the caller's signature. Each must be a listed "svm:" entry; empty (the
+     * default) leaves every entry permissive. Below the switch the update is
+     * refused when this is not empty.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+     * @return The count of bridgeSvmStrictCpi.
+     */
+    int getBridgeSvmStrictCpiCount();
+    /**
+     * <pre>
+     * bridge_svm_strict_cpi lists "svm:" allowlist entries in strict CPI mode
+     * (crossvm-bridge-svm, v3.2.10): a bridge call to such a program is refused
+     * when any program it invoked is neither built in nor itself on the
+     * allowlist. An allowlisted program can otherwise invoke any program with
+     * the caller's signature. Each must be a listed "svm:" entry; empty (the
+     * default) leaves every entry permissive. Below the switch the update is
+     * refused when this is not empty.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+     * @param index The index of the element to return.
+     * @return The bridgeSvmStrictCpi at the given index.
+     */
+    java.lang.String getBridgeSvmStrictCpi(int index);
+    /**
+     * <pre>
+     * bridge_svm_strict_cpi lists "svm:" allowlist entries in strict CPI mode
+     * (crossvm-bridge-svm, v3.2.10): a bridge call to such a program is refused
+     * when any program it invoked is neither built in nor itself on the
+     * allowlist. An allowlisted program can otherwise invoke any program with
+     * the caller's signature. Each must be a listed "svm:" entry; empty (the
+     * default) leaves every entry permissive. Below the switch the update is
+     * refused when this is not empty.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the bridgeSvmStrictCpi at the given index.
+     */
+    com.google.protobuf.ByteString
+        getBridgeSvmStrictCpiBytes(int index);
+
+    /**
+     * <pre>
+     * clear_bridge_svm_strict_cpi must be set for an update that takes an entry
+     * out of strict CPI mode while it stays on the allowlist. The update
+     * replaces every parameter, so a proposal written without field 19 (an
+     * older client, an old template) would otherwise turn every strict entry
+     * permissive without showing it; such an update is refused. Removing an
+     * entry from the allowlist needs no flag.
+     * </pre>
+     *
+     * <code>bool clear_bridge_svm_strict_cpi = 20 [json_name = "clearBridgeSvmStrictCpi"];</code>
+     * @return The clearBridgeSvmStrictCpi.
+     */
+    boolean getClearBridgeSvmStrictCpi();
   }
   /**
    * <pre>
@@ -3858,6 +3938,8 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
       bridgeAllowedTargets_ =
           com.google.protobuf.LazyStringArrayList.emptyList();
       bridgeTargetPins_ = java.util.Collections.emptyList();
+      bridgeSvmStrictCpi_ =
+          com.google.protobuf.LazyStringArrayList.emptyList();
     }
 
     public static final com.google.protobuf.Descriptors.Descriptor
@@ -4312,6 +4394,103 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
       return maxQueueTimeoutsPerBlock_;
     }
 
+    public static final int BRIDGE_SVM_STRICT_CPI_FIELD_NUMBER = 19;
+    @SuppressWarnings("serial")
+    private com.google.protobuf.LazyStringArrayList bridgeSvmStrictCpi_ =
+        com.google.protobuf.LazyStringArrayList.emptyList();
+    /**
+     * <pre>
+     * bridge_svm_strict_cpi lists "svm:" allowlist entries in strict CPI mode
+     * (crossvm-bridge-svm, v3.2.10): a bridge call to such a program is refused
+     * when any program it invoked is neither built in nor itself on the
+     * allowlist. An allowlisted program can otherwise invoke any program with
+     * the caller's signature. Each must be a listed "svm:" entry; empty (the
+     * default) leaves every entry permissive. Below the switch the update is
+     * refused when this is not empty.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+     * @return A list containing the bridgeSvmStrictCpi.
+     */
+    public com.google.protobuf.ProtocolStringList
+        getBridgeSvmStrictCpiList() {
+      return bridgeSvmStrictCpi_;
+    }
+    /**
+     * <pre>
+     * bridge_svm_strict_cpi lists "svm:" allowlist entries in strict CPI mode
+     * (crossvm-bridge-svm, v3.2.10): a bridge call to such a program is refused
+     * when any program it invoked is neither built in nor itself on the
+     * allowlist. An allowlisted program can otherwise invoke any program with
+     * the caller's signature. Each must be a listed "svm:" entry; empty (the
+     * default) leaves every entry permissive. Below the switch the update is
+     * refused when this is not empty.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+     * @return The count of bridgeSvmStrictCpi.
+     */
+    public int getBridgeSvmStrictCpiCount() {
+      return bridgeSvmStrictCpi_.size();
+    }
+    /**
+     * <pre>
+     * bridge_svm_strict_cpi lists "svm:" allowlist entries in strict CPI mode
+     * (crossvm-bridge-svm, v3.2.10): a bridge call to such a program is refused
+     * when any program it invoked is neither built in nor itself on the
+     * allowlist. An allowlisted program can otherwise invoke any program with
+     * the caller's signature. Each must be a listed "svm:" entry; empty (the
+     * default) leaves every entry permissive. Below the switch the update is
+     * refused when this is not empty.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+     * @param index The index of the element to return.
+     * @return The bridgeSvmStrictCpi at the given index.
+     */
+    public java.lang.String getBridgeSvmStrictCpi(int index) {
+      return bridgeSvmStrictCpi_.get(index);
+    }
+    /**
+     * <pre>
+     * bridge_svm_strict_cpi lists "svm:" allowlist entries in strict CPI mode
+     * (crossvm-bridge-svm, v3.2.10): a bridge call to such a program is refused
+     * when any program it invoked is neither built in nor itself on the
+     * allowlist. An allowlisted program can otherwise invoke any program with
+     * the caller's signature. Each must be a listed "svm:" entry; empty (the
+     * default) leaves every entry permissive. Below the switch the update is
+     * refused when this is not empty.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the bridgeSvmStrictCpi at the given index.
+     */
+    public com.google.protobuf.ByteString
+        getBridgeSvmStrictCpiBytes(int index) {
+      return bridgeSvmStrictCpi_.getByteString(index);
+    }
+
+    public static final int CLEAR_BRIDGE_SVM_STRICT_CPI_FIELD_NUMBER = 20;
+    private boolean clearBridgeSvmStrictCpi_ = false;
+    /**
+     * <pre>
+     * clear_bridge_svm_strict_cpi must be set for an update that takes an entry
+     * out of strict CPI mode while it stays on the allowlist. The update
+     * replaces every parameter, so a proposal written without field 19 (an
+     * older client, an old template) would otherwise turn every strict entry
+     * permissive without showing it; such an update is refused. Removing an
+     * entry from the allowlist needs no flag.
+     * </pre>
+     *
+     * <code>bool clear_bridge_svm_strict_cpi = 20 [json_name = "clearBridgeSvmStrictCpi"];</code>
+     * @return The clearBridgeSvmStrictCpi.
+     */
+    @java.lang.Override
+    public boolean getClearBridgeSvmStrictCpi() {
+      return clearBridgeSvmStrictCpi_;
+    }
+
     private byte memoizedIsInitialized = -1;
     @java.lang.Override
     public final boolean isInitialized() {
@@ -4379,6 +4558,12 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
       }
       if (maxQueueTimeoutsPerBlock_ != 0) {
         output.writeUInt32(18, maxQueueTimeoutsPerBlock_);
+      }
+      for (int i = 0; i < bridgeSvmStrictCpi_.size(); i++) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 19, bridgeSvmStrictCpi_.getRaw(i));
+      }
+      if (clearBridgeSvmStrictCpi_ != false) {
+        output.writeBool(20, clearBridgeSvmStrictCpi_);
       }
       getUnknownFields().writeTo(output);
     }
@@ -4464,6 +4649,18 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
         size += com.google.protobuf.CodedOutputStream
           .computeUInt32Size(18, maxQueueTimeoutsPerBlock_);
       }
+      {
+        int dataSize = 0;
+        for (int i = 0; i < bridgeSvmStrictCpi_.size(); i++) {
+          dataSize += computeStringSizeNoTag(bridgeSvmStrictCpi_.getRaw(i));
+        }
+        size += dataSize;
+        size += 2 * getBridgeSvmStrictCpiList().size();
+      }
+      if (clearBridgeSvmStrictCpi_ != false) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBoolSize(20, clearBridgeSvmStrictCpi_);
+      }
       return size;
     }
     @java.lang.Override
@@ -4524,6 +4721,10 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
           != other.getMaxBlockUploadBps()) return false;
       if (getMaxQueueTimeoutsPerBlock()
           != other.getMaxQueueTimeoutsPerBlock()) return false;
+      if (!getBridgeSvmStrictCpiList()
+          .equals(other.getBridgeSvmStrictCpiList())) return false;
+      if (getClearBridgeSvmStrictCpi()
+          != other.getClearBridgeSvmStrictCpi()) return false;
       if (!getUnknownFields().equals(other.getUnknownFields())) return false;
       return true;
     }
@@ -4582,6 +4783,13 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
       hash = (53 * hash) + getMaxBlockUploadBps();
       hash = (37 * hash) + MAX_QUEUE_TIMEOUTS_PER_BLOCK_FIELD_NUMBER;
       hash = (53 * hash) + getMaxQueueTimeoutsPerBlock();
+      if (getBridgeSvmStrictCpiCount() > 0) {
+        hash = (37 * hash) + BRIDGE_SVM_STRICT_CPI_FIELD_NUMBER;
+        hash = (53 * hash) + getBridgeSvmStrictCpiList().hashCode();
+      }
+      hash = (37 * hash) + CLEAR_BRIDGE_SVM_STRICT_CPI_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getClearBridgeSvmStrictCpi());
       hash = (29 * hash) + getUnknownFields().hashCode();
       memoizedHashCode = hash;
       return hash;
@@ -4745,6 +4953,9 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
         wasmCongestionTargetBps_ = 0;
         maxBlockUploadBps_ = 0;
         maxQueueTimeoutsPerBlock_ = 0;
+        bridgeSvmStrictCpi_ =
+            com.google.protobuf.LazyStringArrayList.emptyList();
+        clearBridgeSvmStrictCpi_ = false;
         return this;
       }
 
@@ -4842,6 +5053,13 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
         }
         if (((from_bitField0_ & 0x00020000) != 0)) {
           result.maxQueueTimeoutsPerBlock_ = maxQueueTimeoutsPerBlock_;
+        }
+        if (((from_bitField0_ & 0x00040000) != 0)) {
+          bridgeSvmStrictCpi_.makeImmutable();
+          result.bridgeSvmStrictCpi_ = bridgeSvmStrictCpi_;
+        }
+        if (((from_bitField0_ & 0x00080000) != 0)) {
+          result.clearBridgeSvmStrictCpi_ = clearBridgeSvmStrictCpi_;
         }
       }
 
@@ -4942,6 +5160,19 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
         }
         if (other.getMaxQueueTimeoutsPerBlock() != 0) {
           setMaxQueueTimeoutsPerBlock(other.getMaxQueueTimeoutsPerBlock());
+        }
+        if (!other.bridgeSvmStrictCpi_.isEmpty()) {
+          if (bridgeSvmStrictCpi_.isEmpty()) {
+            bridgeSvmStrictCpi_ = other.bridgeSvmStrictCpi_;
+            bitField0_ |= 0x00040000;
+          } else {
+            ensureBridgeSvmStrictCpiIsMutable();
+            bridgeSvmStrictCpi_.addAll(other.bridgeSvmStrictCpi_);
+          }
+          onChanged();
+        }
+        if (other.getClearBridgeSvmStrictCpi() != false) {
+          setClearBridgeSvmStrictCpi(other.getClearBridgeSvmStrictCpi());
         }
         this.mergeUnknownFields(other.getUnknownFields());
         onChanged();
@@ -5067,6 +5298,16 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
                 bitField0_ |= 0x00020000;
                 break;
               } // case 144
+              case 154: {
+                ensureBridgeSvmStrictCpiIsMutable();
+                bridgeSvmStrictCpi_.add(input.readStringRequireUtf8());
+                break;
+              } // case 154
+              case 160: {
+                clearBridgeSvmStrictCpi_ = input.readBool();
+                bitField0_ |= 0x00080000;
+                break;
+              } // case 160
               default: {
                 if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                   done = true; // was an endgroup tag
@@ -6445,6 +6686,266 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
         return this;
       }
 
+      private com.google.protobuf.LazyStringArrayList bridgeSvmStrictCpi_ =
+          com.google.protobuf.LazyStringArrayList.emptyList();
+      private void ensureBridgeSvmStrictCpiIsMutable() {
+        if (!bridgeSvmStrictCpi_.isModifiable()) {
+          bridgeSvmStrictCpi_ = new com.google.protobuf.LazyStringArrayList(bridgeSvmStrictCpi_);
+        }
+        bitField0_ |= 0x00040000;
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_cpi lists "svm:" allowlist entries in strict CPI mode
+       * (crossvm-bridge-svm, v3.2.10): a bridge call to such a program is refused
+       * when any program it invoked is neither built in nor itself on the
+       * allowlist. An allowlisted program can otherwise invoke any program with
+       * the caller's signature. Each must be a listed "svm:" entry; empty (the
+       * default) leaves every entry permissive. Below the switch the update is
+       * refused when this is not empty.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+       * @return A list containing the bridgeSvmStrictCpi.
+       */
+      public com.google.protobuf.ProtocolStringList
+          getBridgeSvmStrictCpiList() {
+        bridgeSvmStrictCpi_.makeImmutable();
+        return bridgeSvmStrictCpi_;
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_cpi lists "svm:" allowlist entries in strict CPI mode
+       * (crossvm-bridge-svm, v3.2.10): a bridge call to such a program is refused
+       * when any program it invoked is neither built in nor itself on the
+       * allowlist. An allowlisted program can otherwise invoke any program with
+       * the caller's signature. Each must be a listed "svm:" entry; empty (the
+       * default) leaves every entry permissive. Below the switch the update is
+       * refused when this is not empty.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+       * @return The count of bridgeSvmStrictCpi.
+       */
+      public int getBridgeSvmStrictCpiCount() {
+        return bridgeSvmStrictCpi_.size();
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_cpi lists "svm:" allowlist entries in strict CPI mode
+       * (crossvm-bridge-svm, v3.2.10): a bridge call to such a program is refused
+       * when any program it invoked is neither built in nor itself on the
+       * allowlist. An allowlisted program can otherwise invoke any program with
+       * the caller's signature. Each must be a listed "svm:" entry; empty (the
+       * default) leaves every entry permissive. Below the switch the update is
+       * refused when this is not empty.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+       * @param index The index of the element to return.
+       * @return The bridgeSvmStrictCpi at the given index.
+       */
+      public java.lang.String getBridgeSvmStrictCpi(int index) {
+        return bridgeSvmStrictCpi_.get(index);
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_cpi lists "svm:" allowlist entries in strict CPI mode
+       * (crossvm-bridge-svm, v3.2.10): a bridge call to such a program is refused
+       * when any program it invoked is neither built in nor itself on the
+       * allowlist. An allowlisted program can otherwise invoke any program with
+       * the caller's signature. Each must be a listed "svm:" entry; empty (the
+       * default) leaves every entry permissive. Below the switch the update is
+       * refused when this is not empty.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+       * @param index The index of the value to return.
+       * @return The bytes of the bridgeSvmStrictCpi at the given index.
+       */
+      public com.google.protobuf.ByteString
+          getBridgeSvmStrictCpiBytes(int index) {
+        return bridgeSvmStrictCpi_.getByteString(index);
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_cpi lists "svm:" allowlist entries in strict CPI mode
+       * (crossvm-bridge-svm, v3.2.10): a bridge call to such a program is refused
+       * when any program it invoked is neither built in nor itself on the
+       * allowlist. An allowlisted program can otherwise invoke any program with
+       * the caller's signature. Each must be a listed "svm:" entry; empty (the
+       * default) leaves every entry permissive. Below the switch the update is
+       * refused when this is not empty.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+       * @param index The index to set the value at.
+       * @param value The bridgeSvmStrictCpi to set.
+       * @return This builder for chaining.
+       */
+      public Builder setBridgeSvmStrictCpi(
+          int index, java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        ensureBridgeSvmStrictCpiIsMutable();
+        bridgeSvmStrictCpi_.set(index, value);
+        bitField0_ |= 0x00040000;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_cpi lists "svm:" allowlist entries in strict CPI mode
+       * (crossvm-bridge-svm, v3.2.10): a bridge call to such a program is refused
+       * when any program it invoked is neither built in nor itself on the
+       * allowlist. An allowlisted program can otherwise invoke any program with
+       * the caller's signature. Each must be a listed "svm:" entry; empty (the
+       * default) leaves every entry permissive. Below the switch the update is
+       * refused when this is not empty.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+       * @param value The bridgeSvmStrictCpi to add.
+       * @return This builder for chaining.
+       */
+      public Builder addBridgeSvmStrictCpi(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        ensureBridgeSvmStrictCpiIsMutable();
+        bridgeSvmStrictCpi_.add(value);
+        bitField0_ |= 0x00040000;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_cpi lists "svm:" allowlist entries in strict CPI mode
+       * (crossvm-bridge-svm, v3.2.10): a bridge call to such a program is refused
+       * when any program it invoked is neither built in nor itself on the
+       * allowlist. An allowlisted program can otherwise invoke any program with
+       * the caller's signature. Each must be a listed "svm:" entry; empty (the
+       * default) leaves every entry permissive. Below the switch the update is
+       * refused when this is not empty.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+       * @param values The bridgeSvmStrictCpi to add.
+       * @return This builder for chaining.
+       */
+      public Builder addAllBridgeSvmStrictCpi(
+          java.lang.Iterable<java.lang.String> values) {
+        ensureBridgeSvmStrictCpiIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, bridgeSvmStrictCpi_);
+        bitField0_ |= 0x00040000;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_cpi lists "svm:" allowlist entries in strict CPI mode
+       * (crossvm-bridge-svm, v3.2.10): a bridge call to such a program is refused
+       * when any program it invoked is neither built in nor itself on the
+       * allowlist. An allowlisted program can otherwise invoke any program with
+       * the caller's signature. Each must be a listed "svm:" entry; empty (the
+       * default) leaves every entry permissive. Below the switch the update is
+       * refused when this is not empty.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearBridgeSvmStrictCpi() {
+        bridgeSvmStrictCpi_ =
+          com.google.protobuf.LazyStringArrayList.emptyList();
+        bitField0_ = (bitField0_ & ~0x00040000);;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_cpi lists "svm:" allowlist entries in strict CPI mode
+       * (crossvm-bridge-svm, v3.2.10): a bridge call to such a program is refused
+       * when any program it invoked is neither built in nor itself on the
+       * allowlist. An allowlisted program can otherwise invoke any program with
+       * the caller's signature. Each must be a listed "svm:" entry; empty (the
+       * default) leaves every entry permissive. Below the switch the update is
+       * refused when this is not empty.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+       * @param value The bytes of the bridgeSvmStrictCpi to add.
+       * @return This builder for chaining.
+       */
+      public Builder addBridgeSvmStrictCpiBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        ensureBridgeSvmStrictCpiIsMutable();
+        bridgeSvmStrictCpi_.add(value);
+        bitField0_ |= 0x00040000;
+        onChanged();
+        return this;
+      }
+
+      private boolean clearBridgeSvmStrictCpi_ ;
+      /**
+       * <pre>
+       * clear_bridge_svm_strict_cpi must be set for an update that takes an entry
+       * out of strict CPI mode while it stays on the allowlist. The update
+       * replaces every parameter, so a proposal written without field 19 (an
+       * older client, an old template) would otherwise turn every strict entry
+       * permissive without showing it; such an update is refused. Removing an
+       * entry from the allowlist needs no flag.
+       * </pre>
+       *
+       * <code>bool clear_bridge_svm_strict_cpi = 20 [json_name = "clearBridgeSvmStrictCpi"];</code>
+       * @return The clearBridgeSvmStrictCpi.
+       */
+      @java.lang.Override
+      public boolean getClearBridgeSvmStrictCpi() {
+        return clearBridgeSvmStrictCpi_;
+      }
+      /**
+       * <pre>
+       * clear_bridge_svm_strict_cpi must be set for an update that takes an entry
+       * out of strict CPI mode while it stays on the allowlist. The update
+       * replaces every parameter, so a proposal written without field 19 (an
+       * older client, an old template) would otherwise turn every strict entry
+       * permissive without showing it; such an update is refused. Removing an
+       * entry from the allowlist needs no flag.
+       * </pre>
+       *
+       * <code>bool clear_bridge_svm_strict_cpi = 20 [json_name = "clearBridgeSvmStrictCpi"];</code>
+       * @param value The clearBridgeSvmStrictCpi to set.
+       * @return This builder for chaining.
+       */
+      public Builder setClearBridgeSvmStrictCpi(boolean value) {
+
+        clearBridgeSvmStrictCpi_ = value;
+        bitField0_ |= 0x00080000;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * clear_bridge_svm_strict_cpi must be set for an update that takes an entry
+       * out of strict CPI mode while it stays on the allowlist. The update
+       * replaces every parameter, so a proposal written without field 19 (an
+       * older client, an old template) would otherwise turn every strict entry
+       * permissive without showing it; such an update is refused. Removing an
+       * entry from the allowlist needs no flag.
+       * </pre>
+       *
+       * <code>bool clear_bridge_svm_strict_cpi = 20 [json_name = "clearBridgeSvmStrictCpi"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearClearBridgeSvmStrictCpi() {
+        bitField0_ = (bitField0_ & ~0x00080000);
+        clearBridgeSvmStrictCpi_ = false;
+        onChanged();
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:qorechain.crossvm.v1.MsgUpdateParams)
     }
 
@@ -6903,10 +7404,36 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
      * @return The historyLen.
      */
     long getHistoryLen();
+
+    /**
+     * <pre>
+     * svm_code_hash pins an "svm:&lt;program&gt;" entry (crossvm-bridge-svm): the
+     * SHA-256 of the program's code. The bridge calls the program only while
+     * its code hashes to this and was last deployed at svm_deploy_slot. Empty
+     * for a CosmWasm entry; code_id and history_len are zero for an SVM one.
+     * </pre>
+     *
+     * <code>bytes svm_code_hash = 4 [json_name = "svmCodeHash", (.gogoproto.customname) = "SVMCodeHash"];</code>
+     * @return The svmCodeHash.
+     */
+    com.google.protobuf.ByteString getSvmCodeHash();
+
+    /**
+     * <pre>
+     * svm_deploy_slot is the program's last deploy slot the pin was taken at.
+     * Every upgrade sets it, so a program upgraded away and back to the pinned
+     * code (which lets other code rewrite its accounts) no longer matches.
+     * </pre>
+     *
+     * <code>uint64 svm_deploy_slot = 5 [json_name = "svmDeploySlot", (.gogoproto.customname) = "SVMDeploySlot"];</code>
+     * @return The svmDeploySlot.
+     */
+    long getSvmDeploySlot();
   }
   /**
    * <pre>
-   * BridgeTargetPin pins one bridge allowlist entry to a CosmWasm code ID.
+   * BridgeTargetPin pins one bridge allowlist entry to a CosmWasm code ID, or
+   * (crossvm-bridge-svm) an SVM program to its code hash and deploy slot.
    * </pre>
    *
    * Protobuf type {@code qorechain.crossvm.v1.BridgeTargetPin}
@@ -6931,6 +7458,7 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
     }
     private BridgeTargetPin() {
       target_ = "";
+      svmCodeHash_ = com.google.protobuf.ByteString.EMPTY;
     }
 
     public static final com.google.protobuf.Descriptors.Descriptor
@@ -7033,6 +7561,41 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
       return historyLen_;
     }
 
+    public static final int SVM_CODE_HASH_FIELD_NUMBER = 4;
+    private com.google.protobuf.ByteString svmCodeHash_ = com.google.protobuf.ByteString.EMPTY;
+    /**
+     * <pre>
+     * svm_code_hash pins an "svm:&lt;program&gt;" entry (crossvm-bridge-svm): the
+     * SHA-256 of the program's code. The bridge calls the program only while
+     * its code hashes to this and was last deployed at svm_deploy_slot. Empty
+     * for a CosmWasm entry; code_id and history_len are zero for an SVM one.
+     * </pre>
+     *
+     * <code>bytes svm_code_hash = 4 [json_name = "svmCodeHash", (.gogoproto.customname) = "SVMCodeHash"];</code>
+     * @return The svmCodeHash.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getSvmCodeHash() {
+      return svmCodeHash_;
+    }
+
+    public static final int SVM_DEPLOY_SLOT_FIELD_NUMBER = 5;
+    private long svmDeploySlot_ = 0L;
+    /**
+     * <pre>
+     * svm_deploy_slot is the program's last deploy slot the pin was taken at.
+     * Every upgrade sets it, so a program upgraded away and back to the pinned
+     * code (which lets other code rewrite its accounts) no longer matches.
+     * </pre>
+     *
+     * <code>uint64 svm_deploy_slot = 5 [json_name = "svmDeploySlot", (.gogoproto.customname) = "SVMDeploySlot"];</code>
+     * @return The svmDeploySlot.
+     */
+    @java.lang.Override
+    public long getSvmDeploySlot() {
+      return svmDeploySlot_;
+    }
+
     private byte memoizedIsInitialized = -1;
     @java.lang.Override
     public final boolean isInitialized() {
@@ -7056,6 +7619,12 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
       if (historyLen_ != 0L) {
         output.writeUInt64(3, historyLen_);
       }
+      if (!svmCodeHash_.isEmpty()) {
+        output.writeBytes(4, svmCodeHash_);
+      }
+      if (svmDeploySlot_ != 0L) {
+        output.writeUInt64(5, svmDeploySlot_);
+      }
       getUnknownFields().writeTo(output);
     }
     private int computeSerializedSize_0() {
@@ -7070,6 +7639,14 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
       if (historyLen_ != 0L) {
         size += com.google.protobuf.CodedOutputStream
           .computeUInt64Size(3, historyLen_);
+      }
+      if (!svmCodeHash_.isEmpty()) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBytesSize(4, svmCodeHash_);
+      }
+      if (svmDeploySlot_ != 0L) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeUInt64Size(5, svmDeploySlot_);
       }
       return size;
     }
@@ -7101,6 +7678,10 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
           != other.getCodeId()) return false;
       if (getHistoryLen()
           != other.getHistoryLen()) return false;
+      if (!getSvmCodeHash()
+          .equals(other.getSvmCodeHash())) return false;
+      if (getSvmDeploySlot()
+          != other.getSvmDeploySlot()) return false;
       if (!getUnknownFields().equals(other.getUnknownFields())) return false;
       return true;
     }
@@ -7120,6 +7701,11 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
       hash = (37 * hash) + HISTORY_LEN_FIELD_NUMBER;
       hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
           getHistoryLen());
+      hash = (37 * hash) + SVM_CODE_HASH_FIELD_NUMBER;
+      hash = (53 * hash) + getSvmCodeHash().hashCode();
+      hash = (37 * hash) + SVM_DEPLOY_SLOT_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
+          getSvmDeploySlot());
       hash = (29 * hash) + getUnknownFields().hashCode();
       memoizedHashCode = hash;
       return hash;
@@ -7219,7 +7805,8 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
     }
     /**
      * <pre>
-     * BridgeTargetPin pins one bridge allowlist entry to a CosmWasm code ID.
+     * BridgeTargetPin pins one bridge allowlist entry to a CosmWasm code ID, or
+     * (crossvm-bridge-svm) an SVM program to its code hash and deploy slot.
      * </pre>
      *
      * Protobuf type {@code qorechain.crossvm.v1.BridgeTargetPin}
@@ -7258,6 +7845,8 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
         target_ = "";
         codeId_ = 0L;
         historyLen_ = 0L;
+        svmCodeHash_ = com.google.protobuf.ByteString.EMPTY;
+        svmDeploySlot_ = 0L;
         return this;
       }
 
@@ -7300,6 +7889,12 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
         if (((from_bitField0_ & 0x00000004) != 0)) {
           result.historyLen_ = historyLen_;
         }
+        if (((from_bitField0_ & 0x00000008) != 0)) {
+          result.svmCodeHash_ = svmCodeHash_;
+        }
+        if (((from_bitField0_ & 0x00000010) != 0)) {
+          result.svmDeploySlot_ = svmDeploySlot_;
+        }
       }
 
       @java.lang.Override
@@ -7324,6 +7919,12 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
         }
         if (other.getHistoryLen() != 0L) {
           setHistoryLen(other.getHistoryLen());
+        }
+        if (!other.getSvmCodeHash().isEmpty()) {
+          setSvmCodeHash(other.getSvmCodeHash());
+        }
+        if (other.getSvmDeploySlot() != 0L) {
+          setSvmDeploySlot(other.getSvmDeploySlot());
         }
         this.mergeUnknownFields(other.getUnknownFields());
         onChanged();
@@ -7366,6 +7967,16 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
                 bitField0_ |= 0x00000004;
                 break;
               } // case 24
+              case 34: {
+                svmCodeHash_ = input.readBytes();
+                bitField0_ |= 0x00000008;
+                break;
+              } // case 34
+              case 40: {
+                svmDeploySlot_ = input.readUInt64();
+                bitField0_ |= 0x00000010;
+                break;
+              } // case 40
               default: {
                 if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                   done = true; // was an endgroup tag
@@ -7577,6 +8188,109 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
         return this;
       }
 
+      private com.google.protobuf.ByteString svmCodeHash_ = com.google.protobuf.ByteString.EMPTY;
+      /**
+       * <pre>
+       * svm_code_hash pins an "svm:&lt;program&gt;" entry (crossvm-bridge-svm): the
+       * SHA-256 of the program's code. The bridge calls the program only while
+       * its code hashes to this and was last deployed at svm_deploy_slot. Empty
+       * for a CosmWasm entry; code_id and history_len are zero for an SVM one.
+       * </pre>
+       *
+       * <code>bytes svm_code_hash = 4 [json_name = "svmCodeHash", (.gogoproto.customname) = "SVMCodeHash"];</code>
+       * @return The svmCodeHash.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString getSvmCodeHash() {
+        return svmCodeHash_;
+      }
+      /**
+       * <pre>
+       * svm_code_hash pins an "svm:&lt;program&gt;" entry (crossvm-bridge-svm): the
+       * SHA-256 of the program's code. The bridge calls the program only while
+       * its code hashes to this and was last deployed at svm_deploy_slot. Empty
+       * for a CosmWasm entry; code_id and history_len are zero for an SVM one.
+       * </pre>
+       *
+       * <code>bytes svm_code_hash = 4 [json_name = "svmCodeHash", (.gogoproto.customname) = "SVMCodeHash"];</code>
+       * @param value The svmCodeHash to set.
+       * @return This builder for chaining.
+       */
+      public Builder setSvmCodeHash(com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        svmCodeHash_ = value;
+        bitField0_ |= 0x00000008;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * svm_code_hash pins an "svm:&lt;program&gt;" entry (crossvm-bridge-svm): the
+       * SHA-256 of the program's code. The bridge calls the program only while
+       * its code hashes to this and was last deployed at svm_deploy_slot. Empty
+       * for a CosmWasm entry; code_id and history_len are zero for an SVM one.
+       * </pre>
+       *
+       * <code>bytes svm_code_hash = 4 [json_name = "svmCodeHash", (.gogoproto.customname) = "SVMCodeHash"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearSvmCodeHash() {
+        bitField0_ = (bitField0_ & ~0x00000008);
+        svmCodeHash_ = getDefaultInstance().getSvmCodeHash();
+        onChanged();
+        return this;
+      }
+
+      private long svmDeploySlot_ ;
+      /**
+       * <pre>
+       * svm_deploy_slot is the program's last deploy slot the pin was taken at.
+       * Every upgrade sets it, so a program upgraded away and back to the pinned
+       * code (which lets other code rewrite its accounts) no longer matches.
+       * </pre>
+       *
+       * <code>uint64 svm_deploy_slot = 5 [json_name = "svmDeploySlot", (.gogoproto.customname) = "SVMDeploySlot"];</code>
+       * @return The svmDeploySlot.
+       */
+      @java.lang.Override
+      public long getSvmDeploySlot() {
+        return svmDeploySlot_;
+      }
+      /**
+       * <pre>
+       * svm_deploy_slot is the program's last deploy slot the pin was taken at.
+       * Every upgrade sets it, so a program upgraded away and back to the pinned
+       * code (which lets other code rewrite its accounts) no longer matches.
+       * </pre>
+       *
+       * <code>uint64 svm_deploy_slot = 5 [json_name = "svmDeploySlot", (.gogoproto.customname) = "SVMDeploySlot"];</code>
+       * @param value The svmDeploySlot to set.
+       * @return This builder for chaining.
+       */
+      public Builder setSvmDeploySlot(long value) {
+
+        svmDeploySlot_ = value;
+        bitField0_ |= 0x00000010;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * svm_deploy_slot is the program's last deploy slot the pin was taken at.
+       * Every upgrade sets it, so a program upgraded away and back to the pinned
+       * code (which lets other code rewrite its accounts) no longer matches.
+       * </pre>
+       *
+       * <code>uint64 svm_deploy_slot = 5 [json_name = "svmDeploySlot", (.gogoproto.customname) = "SVMDeploySlot"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearSvmDeploySlot() {
+        bitField0_ = (bitField0_ & ~0x00000010);
+        svmDeploySlot_ = 0L;
+        onChanged();
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:qorechain.crossvm.v1.BridgeTargetPin)
     }
 
@@ -7694,7 +8408,7 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
       "sUsed\"Y\n\017MsgProcessQueue\0226\n\tauthority\030\001 " +
       "\001(\tB\030\322\264-\024cosmos.AddressStringR\tauthority" +
       ":\016\202\347\260*\tauthority\"\031\n\027MsgProcessQueueRespo" +
-      "nse\"\325\007\n\017MsgUpdateParams\0226\n\tauthority\030\001 \001" +
+      "nse\"\306\010\n\017MsgUpdateParams\0226\n\tauthority\030\001 \001" +
       "(\tB\030\322\264-\024cosmos.AddressStringR\tauthority\022" +
       "(\n\020max_message_size\030\002 \001(\004R\016maxMessageSiz" +
       "e\022$\n\016max_queue_size\030\003 \001(\rR\014maxQueueSize\022" +
@@ -7718,21 +8432,26 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
       "ongestionTargetBps\022/\n\024max_block_upload_b" +
       "ps\030\021 \001(\rR\021maxBlockUploadBps\022>\n\034max_queue" +
       "_timeouts_per_block\030\022 \001(\rR\030maxQueueTimeo" +
-      "utsPerBlock:\016\202\347\260*\tauthority\"\031\n\027MsgUpdate" +
-      "ParamsResponse\"\177\n\017BridgeTargetPin\022\026\n\006tar" +
-      "get\030\001 \001(\tR\006target\022#\n\007code_id\030\002 \001(\004B\n\342\336\037\006" +
-      "CodeIDR\006codeId\022/\n\013history_len\030\003 \001(\004B\016\342\336\037" +
-      "\nHistoryLenR\nhistoryLen2\273\002\n\003Msg\022a\n\013Cross" +
-      "VMCall\022$.qorechain.crossvm.v1.MsgCrossVM" +
-      "Call\032,.qorechain.crossvm.v1.MsgCrossVMCa" +
-      "llResponse\022d\n\014ProcessQueue\022%.qorechain.c" +
-      "rossvm.v1.MsgProcessQueue\032-.qorechain.cr" +
-      "ossvm.v1.MsgProcessQueueResponse\022d\n\014Upda" +
-      "teParams\022%.qorechain.crossvm.v1.MsgUpdat" +
-      "eParams\032-.qorechain.crossvm.v1.MsgUpdate" +
-      "ParamsResponse\032\005\200\347\260*\001B5Z3github.com/qore" +
-      "chain/qorechain-core/x/crossvm/typesb\006pr" +
-      "oto3"
+      "utsPerBlock\0221\n\025bridge_svm_strict_cpi\030\023 \003" +
+      "(\tR\022bridgeSvmStrictCpi\022<\n\033clear_bridge_s" +
+      "vm_strict_cpi\030\024 \001(\010R\027clearBridgeSvmStric" +
+      "tCpi:\016\202\347\260*\tauthority\"\031\n\027MsgUpdateParamsR" +
+      "esponse\"\357\001\n\017BridgeTargetPin\022\026\n\006target\030\001 " +
+      "\001(\tR\006target\022#\n\007code_id\030\002 \001(\004B\n\342\336\037\006CodeID" +
+      "R\006codeId\022/\n\013history_len\030\003 \001(\004B\016\342\336\037\nHisto" +
+      "ryLenR\nhistoryLen\0223\n\rsvm_code_hash\030\004 \001(\014" +
+      "B\017\342\336\037\013SVMCodeHashR\013svmCodeHash\0229\n\017svm_de" +
+      "ploy_slot\030\005 \001(\004B\021\342\336\037\rSVMDeploySlotR\rsvmD" +
+      "eploySlot2\273\002\n\003Msg\022a\n\013CrossVMCall\022$.qorec" +
+      "hain.crossvm.v1.MsgCrossVMCall\032,.qorecha" +
+      "in.crossvm.v1.MsgCrossVMCallResponse\022d\n\014" +
+      "ProcessQueue\022%.qorechain.crossvm.v1.MsgP" +
+      "rocessQueue\032-.qorechain.crossvm.v1.MsgPr" +
+      "ocessQueueResponse\022d\n\014UpdateParams\022%.qor" +
+      "echain.crossvm.v1.MsgUpdateParams\032-.qore" +
+      "chain.crossvm.v1.MsgUpdateParamsResponse" +
+      "\032\005\200\347\260*\001B5Z3github.com/qorechain/qorechai" +
+      "n-core/x/crossvm/typesb\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -7771,7 +8490,7 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
     internal_static_qorechain_crossvm_v1_MsgUpdateParams_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_qorechain_crossvm_v1_MsgUpdateParams_descriptor,
-        new java.lang.String[] { "Authority", "MaxMessageSize", "MaxQueueSize", "QueueTimeoutBlocks", "Enabled", "BridgeAllowedTargets", "BridgeTargetPins", "MaxPendingPerSender", "MaxCosmosTxGas", "RecordRetentionBlocks", "MaxBlockWasmGas", "MaxTxWasmShareBps", "MaxBlockLevelWasmGas", "QueueWasmReserveBps", "WasmCongestionMaxFactor", "WasmCongestionTargetBps", "MaxBlockUploadBps", "MaxQueueTimeoutsPerBlock", });
+        new java.lang.String[] { "Authority", "MaxMessageSize", "MaxQueueSize", "QueueTimeoutBlocks", "Enabled", "BridgeAllowedTargets", "BridgeTargetPins", "MaxPendingPerSender", "MaxCosmosTxGas", "RecordRetentionBlocks", "MaxBlockWasmGas", "MaxTxWasmShareBps", "MaxBlockLevelWasmGas", "QueueWasmReserveBps", "WasmCongestionMaxFactor", "WasmCongestionTargetBps", "MaxBlockUploadBps", "MaxQueueTimeoutsPerBlock", "BridgeSvmStrictCpi", "ClearBridgeSvmStrictCpi", });
     internal_static_qorechain_crossvm_v1_MsgUpdateParamsResponse_descriptor =
       getDescriptor().getMessageType(5);
     internal_static_qorechain_crossvm_v1_MsgUpdateParamsResponse_fieldAccessorTable = new
@@ -7783,7 +8502,7 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
     internal_static_qorechain_crossvm_v1_BridgeTargetPin_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_qorechain_crossvm_v1_BridgeTargetPin_descriptor,
-        new java.lang.String[] { "Target", "CodeId", "HistoryLen", });
+        new java.lang.String[] { "Target", "CodeId", "HistoryLen", "SvmCodeHash", "SvmDeploySlot", });
     descriptor.resolveAllFeaturesImmutable();
     cosmos.msg.v1.Msg.getDescriptor();
     cosmos_proto.Cosmos.getDescriptor();

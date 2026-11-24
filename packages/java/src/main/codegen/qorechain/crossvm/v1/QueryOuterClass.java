@@ -26,6 +26,2090 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
     registerAllExtensions(
         (com.google.protobuf.ExtensionRegistryLite) registry);
   }
+  public interface QueryBridgeSVMProgramRequestOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:qorechain.crossvm.v1.QueryBridgeSVMProgramRequest)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <pre>
+     * program is the program address, canonical base58.
+     * </pre>
+     *
+     * <code>string program = 1 [json_name = "program"];</code>
+     * @return The program.
+     */
+    java.lang.String getProgram();
+    /**
+     * <pre>
+     * program is the program address, canonical base58.
+     * </pre>
+     *
+     * <code>string program = 1 [json_name = "program"];</code>
+     * @return The bytes for program.
+     */
+    com.google.protobuf.ByteString
+        getProgramBytes();
+  }
+  /**
+   * Protobuf type {@code qorechain.crossvm.v1.QueryBridgeSVMProgramRequest}
+   */
+  public static final class QueryBridgeSVMProgramRequest extends
+      com.google.protobuf.GeneratedMessage implements
+      // @@protoc_insertion_point(message_implements:qorechain.crossvm.v1.QueryBridgeSVMProgramRequest)
+      QueryBridgeSVMProgramRequestOrBuilder {
+  private static final long serialVersionUID = 0L;
+    static {
+      com.google.protobuf.RuntimeVersion.validateProtobufGencodeVersion(
+        com.google.protobuf.RuntimeVersion.RuntimeDomain.PUBLIC,
+        /* major= */ 4,
+        /* minor= */ 35,
+        /* patch= */ 1,
+        /* suffix= */ "",
+        "QueryBridgeSVMProgramRequest");
+    }
+    // Use QueryBridgeSVMProgramRequest.newBuilder() to construct.
+    private QueryBridgeSVMProgramRequest(com.google.protobuf.GeneratedMessage.Builder<?> builder) {
+      super(builder);
+    }
+    private QueryBridgeSVMProgramRequest() {
+      program_ = "";
+    }
+
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return qorechain.crossvm.v1.QueryOuterClass.internal_static_qorechain_crossvm_v1_QueryBridgeSVMProgramRequest_descriptor;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Descriptors.Descriptor getDescriptorForType() {
+      return qorechain.crossvm.v1.QueryOuterClass.internal_static_qorechain_crossvm_v1_QueryBridgeSVMProgramRequest_descriptor;
+    }
+
+    @java.lang.Override
+    protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return qorechain.crossvm.v1.QueryOuterClass.internal_static_qorechain_crossvm_v1_QueryBridgeSVMProgramRequest_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest.class, qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest.Builder.class);
+    }
+
+    public static final int PROGRAM_FIELD_NUMBER = 1;
+    @SuppressWarnings("serial")
+    private volatile java.lang.Object program_ = "";
+    /**
+     * <pre>
+     * program is the program address, canonical base58.
+     * </pre>
+     *
+     * <code>string program = 1 [json_name = "program"];</code>
+     * @return The program.
+     */
+    @java.lang.Override
+    public java.lang.String getProgram() {
+      java.lang.Object ref = program_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        program_ = s;
+        return s;
+      }
+    }
+    /**
+     * <pre>
+     * program is the program address, canonical base58.
+     * </pre>
+     *
+     * <code>string program = 1 [json_name = "program"];</code>
+     * @return The bytes for program.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getProgramBytes() {
+      java.lang.Object ref = program_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        program_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    private byte memoizedIsInitialized = -1;
+    @java.lang.Override
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    @java.lang.Override
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(program_)) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 1, program_);
+      }
+      getUnknownFields().writeTo(output);
+    }
+    private int computeSerializedSize_0() {
+      int size = 0;
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(program_)) {
+        size += com.google.protobuf.GeneratedMessage.computeStringSize(1, program_);
+      }
+      return size;
+    }
+    @java.lang.Override
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      size += computeSerializedSize_0();
+      size += getUnknownFields().getSerializedSize();
+      memoizedSize = size;
+      return size;
+    }
+
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest)) {
+        return super.equals(obj);
+      }
+      qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest other = (qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest) obj;
+
+      if (!getProgram()
+          .equals(other.getProgram())) return false;
+      if (!getUnknownFields().equals(other.getUnknownFields())) return false;
+      return true;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptor().hashCode();
+      hash = (37 * hash) + PROGRAM_FIELD_NUMBER;
+      hash = (53 * hash) + getProgram().hashCode();
+      hash = (29 * hash) + getUnknownFields().hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    @java.lang.Override
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    @java.lang.Override
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code qorechain.crossvm.v1.QueryBridgeSVMProgramRequest}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessage.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:qorechain.crossvm.v1.QueryBridgeSVMProgramRequest)
+        qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequestOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return qorechain.crossvm.v1.QueryOuterClass.internal_static_qorechain_crossvm_v1_QueryBridgeSVMProgramRequest_descriptor;
+      }
+
+      @java.lang.Override
+      protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return qorechain.crossvm.v1.QueryOuterClass.internal_static_qorechain_crossvm_v1_QueryBridgeSVMProgramRequest_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest.class, qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest.Builder.class);
+      }
+
+      // Construct using qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest.newBuilder()
+      private Builder() {
+
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+        super(parent);
+
+      }
+      @java.lang.Override
+      public Builder clear() {
+        super.clear();
+        bitField0_ = 0;
+        program_ = "";
+        return this;
+      }
+
+      @java.lang.Override
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return qorechain.crossvm.v1.QueryOuterClass.internal_static_qorechain_crossvm_v1_QueryBridgeSVMProgramRequest_descriptor;
+      }
+
+      @java.lang.Override
+      public qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest getDefaultInstanceForType() {
+        return qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest.getDefaultInstance();
+      }
+
+      @java.lang.Override
+      public qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest build() {
+        qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      @java.lang.Override
+      public qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest buildPartial() {
+        qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest result = new qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest(this);
+        if (bitField0_ != 0) { buildPartial0(result); }
+        onBuilt();
+        return result;
+      }
+
+      private void buildPartial0(qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest result) {
+        int from_bitField0_ = bitField0_;
+        if (((from_bitField0_ & 0x00000001) != 0)) {
+          result.program_ = program_;
+        }
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest) {
+          return mergeFrom((qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest other) {
+        if (other == qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest.getDefaultInstance()) return this;
+        if (!other.getProgram().isEmpty()) {
+          program_ = other.program_;
+          bitField0_ |= 0x00000001;
+          onChanged();
+        }
+        this.mergeUnknownFields(other.getUnknownFields());
+        onChanged();
+        return this;
+      }
+
+      @java.lang.Override
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        if (extensionRegistry == null) {
+          throw new java.lang.NullPointerException();
+        }
+        try {
+          boolean done = false;
+          while (!done) {
+            int tag = input.readTag();
+            switch (tag) {
+              case 0:
+                done = true;
+                break;
+              case 10: {
+                program_ = input.readStringRequireUtf8();
+                bitField0_ |= 0x00000001;
+                break;
+              } // case 10
+              default: {
+                if (!super.parseUnknownField(input, extensionRegistry, tag)) {
+                  done = true; // was an endgroup tag
+                }
+                break;
+              } // default:
+            } // switch (tag)
+          } // while (!done)
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.unwrapIOException();
+        } finally {
+          onChanged();
+        } // finally
+        return this;
+      }
+      private int bitField0_;
+
+      private java.lang.Object program_ = "";
+      /**
+       * <pre>
+       * program is the program address, canonical base58.
+       * </pre>
+       *
+       * <code>string program = 1 [json_name = "program"];</code>
+       * @return The program.
+       */
+      public java.lang.String getProgram() {
+        java.lang.Object ref = program_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          program_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <pre>
+       * program is the program address, canonical base58.
+       * </pre>
+       *
+       * <code>string program = 1 [json_name = "program"];</code>
+       * @return The bytes for program.
+       */
+      public com.google.protobuf.ByteString
+          getProgramBytes() {
+        java.lang.Object ref = program_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          program_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <pre>
+       * program is the program address, canonical base58.
+       * </pre>
+       *
+       * <code>string program = 1 [json_name = "program"];</code>
+       * @param value The program to set.
+       * @return This builder for chaining.
+       */
+      public Builder setProgram(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        program_ = value;
+        bitField0_ |= 0x00000001;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * program is the program address, canonical base58.
+       * </pre>
+       *
+       * <code>string program = 1 [json_name = "program"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearProgram() {
+        program_ = getDefaultInstance().getProgram();
+        bitField0_ = (bitField0_ & ~0x00000001);
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * program is the program address, canonical base58.
+       * </pre>
+       *
+       * <code>string program = 1 [json_name = "program"];</code>
+       * @param value The bytes for program to set.
+       * @return This builder for chaining.
+       */
+      public Builder setProgramBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        program_ = value;
+        bitField0_ |= 0x00000001;
+        onChanged();
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:qorechain.crossvm.v1.QueryBridgeSVMProgramRequest)
+    }
+
+    // @@protoc_insertion_point(class_scope:qorechain.crossvm.v1.QueryBridgeSVMProgramRequest)
+    private static final qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest();
+    }
+
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<QueryBridgeSVMProgramRequest>
+        PARSER = new com.google.protobuf.AbstractParser<QueryBridgeSVMProgramRequest>() {
+      @java.lang.Override
+      public QueryBridgeSVMProgramRequest parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+        Builder builder = newBuilder();
+        try {
+          builder.mergeFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.setUnfinishedMessage(builder.buildPartial());
+        } catch (com.google.protobuf.UninitializedMessageException e) {
+          throw e.asInvalidProtocolBufferException().setUnfinishedMessage(builder.buildPartial());
+        } catch (java.io.IOException e) {
+          throw new com.google.protobuf.InvalidProtocolBufferException(e)
+              .setUnfinishedMessage(builder.buildPartial());
+        }
+        return builder.buildPartial();
+      }
+    };
+
+    public static com.google.protobuf.Parser<QueryBridgeSVMProgramRequest> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<QueryBridgeSVMProgramRequest> getParserForType() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramRequest getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
+  public interface QueryBridgeSVMProgramResponseOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:qorechain.crossvm.v1.QueryBridgeSVMProgramResponse)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <pre>
+     * found reports whether the address names a deployed or built-in program.
+     * </pre>
+     *
+     * <code>bool found = 1 [json_name = "found"];</code>
+     * @return The found.
+     */
+    boolean getFound();
+
+    /**
+     * <pre>
+     * builtin: a built-in program (System, SPL Token, ATA, Memo), listed
+     * unpinned only.
+     * </pre>
+     *
+     * <code>bool builtin = 2 [json_name = "builtin"];</code>
+     * @return The builtin.
+     */
+    boolean getBuiltin();
+
+    /**
+     * <pre>
+     * upgrade_authority is the program's upgrade authority, base58; empty when
+     * the program is immutable.
+     * </pre>
+     *
+     * <code>string upgrade_authority = 3 [json_name = "upgradeAuthority"];</code>
+     * @return The upgradeAuthority.
+     */
+    java.lang.String getUpgradeAuthority();
+    /**
+     * <pre>
+     * upgrade_authority is the program's upgrade authority, base58; empty when
+     * the program is immutable.
+     * </pre>
+     *
+     * <code>string upgrade_authority = 3 [json_name = "upgradeAuthority"];</code>
+     * @return The bytes for upgradeAuthority.
+     */
+    com.google.protobuf.ByteString
+        getUpgradeAuthorityBytes();
+
+    /**
+     * <pre>
+     * code_hash is the SHA-256 of the program's runnable code, hex; with
+     * deploy_slot it is a pin (bridge_target_pins svm_code_hash, as base64 in
+     * the proposal JSON, and svm_deploy_slot).
+     * </pre>
+     *
+     * <code>string code_hash = 4 [json_name = "codeHash"];</code>
+     * @return The codeHash.
+     */
+    java.lang.String getCodeHash();
+    /**
+     * <pre>
+     * code_hash is the SHA-256 of the program's runnable code, hex; with
+     * deploy_slot it is a pin (bridge_target_pins svm_code_hash, as base64 in
+     * the proposal JSON, and svm_deploy_slot).
+     * </pre>
+     *
+     * <code>string code_hash = 4 [json_name = "codeHash"];</code>
+     * @return The bytes for codeHash.
+     */
+    com.google.protobuf.ByteString
+        getCodeHashBytes();
+
+    /**
+     * <code>uint64 deploy_slot = 5 [json_name = "deploySlot"];</code>
+     * @return The deploySlot.
+     */
+    long getDeploySlot();
+
+    /**
+     * <pre>
+     * unpinned_allowed reports whether the program may be listed without a pin
+     * (built-in, or a Solana-ABI program that is immutable or upgradable only
+     * by governance). The code hash is read within a bounded amount of query
+     * gas; a program too large for it is answered with an error until a
+     * transaction (a bridge call or an allowlist update) records its hash.
+     * </pre>
+     *
+     * <code>bool unpinned_allowed = 6 [json_name = "unpinnedAllowed"];</code>
+     * @return The unpinnedAllowed.
+     */
+    boolean getUnpinnedAllowed();
+
+    /**
+     * <pre>
+     * target is the allowlist entry, "svm:&lt;program&gt;".
+     * </pre>
+     *
+     * <code>string target = 7 [json_name = "target"];</code>
+     * @return The target.
+     */
+    java.lang.String getTarget();
+    /**
+     * <pre>
+     * target is the allowlist entry, "svm:&lt;program&gt;".
+     * </pre>
+     *
+     * <code>string target = 7 [json_name = "target"];</code>
+     * @return The bytes for target.
+     */
+    com.google.protobuf.ByteString
+        getTargetBytes();
+
+    /**
+     * <pre>
+     * abi is "builtin", "solana" or "legacy". A legacy-ABI program cannot be
+     * listed, pinned or not (unpinned_allowed is then false, and a pin is
+     * refused too).
+     * </pre>
+     *
+     * <code>string abi = 8 [json_name = "abi"];</code>
+     * @return The abi.
+     */
+    java.lang.String getAbi();
+    /**
+     * <pre>
+     * abi is "builtin", "solana" or "legacy". A legacy-ABI program cannot be
+     * listed, pinned or not (unpinned_allowed is then false, and a pin is
+     * refused too).
+     * </pre>
+     *
+     * <code>string abi = 8 [json_name = "abi"];</code>
+     * @return The bytes for abi.
+     */
+    com.google.protobuf.ByteString
+        getAbiBytes();
+  }
+  /**
+   * Protobuf type {@code qorechain.crossvm.v1.QueryBridgeSVMProgramResponse}
+   */
+  public static final class QueryBridgeSVMProgramResponse extends
+      com.google.protobuf.GeneratedMessage implements
+      // @@protoc_insertion_point(message_implements:qorechain.crossvm.v1.QueryBridgeSVMProgramResponse)
+      QueryBridgeSVMProgramResponseOrBuilder {
+  private static final long serialVersionUID = 0L;
+    static {
+      com.google.protobuf.RuntimeVersion.validateProtobufGencodeVersion(
+        com.google.protobuf.RuntimeVersion.RuntimeDomain.PUBLIC,
+        /* major= */ 4,
+        /* minor= */ 35,
+        /* patch= */ 1,
+        /* suffix= */ "",
+        "QueryBridgeSVMProgramResponse");
+    }
+    // Use QueryBridgeSVMProgramResponse.newBuilder() to construct.
+    private QueryBridgeSVMProgramResponse(com.google.protobuf.GeneratedMessage.Builder<?> builder) {
+      super(builder);
+    }
+    private QueryBridgeSVMProgramResponse() {
+      upgradeAuthority_ = "";
+      codeHash_ = "";
+      target_ = "";
+      abi_ = "";
+    }
+
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return qorechain.crossvm.v1.QueryOuterClass.internal_static_qorechain_crossvm_v1_QueryBridgeSVMProgramResponse_descriptor;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Descriptors.Descriptor getDescriptorForType() {
+      return qorechain.crossvm.v1.QueryOuterClass.internal_static_qorechain_crossvm_v1_QueryBridgeSVMProgramResponse_descriptor;
+    }
+
+    @java.lang.Override
+    protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return qorechain.crossvm.v1.QueryOuterClass.internal_static_qorechain_crossvm_v1_QueryBridgeSVMProgramResponse_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse.class, qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse.Builder.class);
+    }
+
+    public static final int FOUND_FIELD_NUMBER = 1;
+    private boolean found_ = false;
+    /**
+     * <pre>
+     * found reports whether the address names a deployed or built-in program.
+     * </pre>
+     *
+     * <code>bool found = 1 [json_name = "found"];</code>
+     * @return The found.
+     */
+    @java.lang.Override
+    public boolean getFound() {
+      return found_;
+    }
+
+    public static final int BUILTIN_FIELD_NUMBER = 2;
+    private boolean builtin_ = false;
+    /**
+     * <pre>
+     * builtin: a built-in program (System, SPL Token, ATA, Memo), listed
+     * unpinned only.
+     * </pre>
+     *
+     * <code>bool builtin = 2 [json_name = "builtin"];</code>
+     * @return The builtin.
+     */
+    @java.lang.Override
+    public boolean getBuiltin() {
+      return builtin_;
+    }
+
+    public static final int UPGRADE_AUTHORITY_FIELD_NUMBER = 3;
+    @SuppressWarnings("serial")
+    private volatile java.lang.Object upgradeAuthority_ = "";
+    /**
+     * <pre>
+     * upgrade_authority is the program's upgrade authority, base58; empty when
+     * the program is immutable.
+     * </pre>
+     *
+     * <code>string upgrade_authority = 3 [json_name = "upgradeAuthority"];</code>
+     * @return The upgradeAuthority.
+     */
+    @java.lang.Override
+    public java.lang.String getUpgradeAuthority() {
+      java.lang.Object ref = upgradeAuthority_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        upgradeAuthority_ = s;
+        return s;
+      }
+    }
+    /**
+     * <pre>
+     * upgrade_authority is the program's upgrade authority, base58; empty when
+     * the program is immutable.
+     * </pre>
+     *
+     * <code>string upgrade_authority = 3 [json_name = "upgradeAuthority"];</code>
+     * @return The bytes for upgradeAuthority.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getUpgradeAuthorityBytes() {
+      java.lang.Object ref = upgradeAuthority_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        upgradeAuthority_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    public static final int CODE_HASH_FIELD_NUMBER = 4;
+    @SuppressWarnings("serial")
+    private volatile java.lang.Object codeHash_ = "";
+    /**
+     * <pre>
+     * code_hash is the SHA-256 of the program's runnable code, hex; with
+     * deploy_slot it is a pin (bridge_target_pins svm_code_hash, as base64 in
+     * the proposal JSON, and svm_deploy_slot).
+     * </pre>
+     *
+     * <code>string code_hash = 4 [json_name = "codeHash"];</code>
+     * @return The codeHash.
+     */
+    @java.lang.Override
+    public java.lang.String getCodeHash() {
+      java.lang.Object ref = codeHash_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        codeHash_ = s;
+        return s;
+      }
+    }
+    /**
+     * <pre>
+     * code_hash is the SHA-256 of the program's runnable code, hex; with
+     * deploy_slot it is a pin (bridge_target_pins svm_code_hash, as base64 in
+     * the proposal JSON, and svm_deploy_slot).
+     * </pre>
+     *
+     * <code>string code_hash = 4 [json_name = "codeHash"];</code>
+     * @return The bytes for codeHash.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getCodeHashBytes() {
+      java.lang.Object ref = codeHash_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        codeHash_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    public static final int DEPLOY_SLOT_FIELD_NUMBER = 5;
+    private long deploySlot_ = 0L;
+    /**
+     * <code>uint64 deploy_slot = 5 [json_name = "deploySlot"];</code>
+     * @return The deploySlot.
+     */
+    @java.lang.Override
+    public long getDeploySlot() {
+      return deploySlot_;
+    }
+
+    public static final int UNPINNED_ALLOWED_FIELD_NUMBER = 6;
+    private boolean unpinnedAllowed_ = false;
+    /**
+     * <pre>
+     * unpinned_allowed reports whether the program may be listed without a pin
+     * (built-in, or a Solana-ABI program that is immutable or upgradable only
+     * by governance). The code hash is read within a bounded amount of query
+     * gas; a program too large for it is answered with an error until a
+     * transaction (a bridge call or an allowlist update) records its hash.
+     * </pre>
+     *
+     * <code>bool unpinned_allowed = 6 [json_name = "unpinnedAllowed"];</code>
+     * @return The unpinnedAllowed.
+     */
+    @java.lang.Override
+    public boolean getUnpinnedAllowed() {
+      return unpinnedAllowed_;
+    }
+
+    public static final int TARGET_FIELD_NUMBER = 7;
+    @SuppressWarnings("serial")
+    private volatile java.lang.Object target_ = "";
+    /**
+     * <pre>
+     * target is the allowlist entry, "svm:&lt;program&gt;".
+     * </pre>
+     *
+     * <code>string target = 7 [json_name = "target"];</code>
+     * @return The target.
+     */
+    @java.lang.Override
+    public java.lang.String getTarget() {
+      java.lang.Object ref = target_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        target_ = s;
+        return s;
+      }
+    }
+    /**
+     * <pre>
+     * target is the allowlist entry, "svm:&lt;program&gt;".
+     * </pre>
+     *
+     * <code>string target = 7 [json_name = "target"];</code>
+     * @return The bytes for target.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getTargetBytes() {
+      java.lang.Object ref = target_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        target_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    public static final int ABI_FIELD_NUMBER = 8;
+    @SuppressWarnings("serial")
+    private volatile java.lang.Object abi_ = "";
+    /**
+     * <pre>
+     * abi is "builtin", "solana" or "legacy". A legacy-ABI program cannot be
+     * listed, pinned or not (unpinned_allowed is then false, and a pin is
+     * refused too).
+     * </pre>
+     *
+     * <code>string abi = 8 [json_name = "abi"];</code>
+     * @return The abi.
+     */
+    @java.lang.Override
+    public java.lang.String getAbi() {
+      java.lang.Object ref = abi_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        abi_ = s;
+        return s;
+      }
+    }
+    /**
+     * <pre>
+     * abi is "builtin", "solana" or "legacy". A legacy-ABI program cannot be
+     * listed, pinned or not (unpinned_allowed is then false, and a pin is
+     * refused too).
+     * </pre>
+     *
+     * <code>string abi = 8 [json_name = "abi"];</code>
+     * @return The bytes for abi.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getAbiBytes() {
+      java.lang.Object ref = abi_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        abi_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    private byte memoizedIsInitialized = -1;
+    @java.lang.Override
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    @java.lang.Override
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      if (found_ != false) {
+        output.writeBool(1, found_);
+      }
+      if (builtin_ != false) {
+        output.writeBool(2, builtin_);
+      }
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(upgradeAuthority_)) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 3, upgradeAuthority_);
+      }
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(codeHash_)) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 4, codeHash_);
+      }
+      if (deploySlot_ != 0L) {
+        output.writeUInt64(5, deploySlot_);
+      }
+      if (unpinnedAllowed_ != false) {
+        output.writeBool(6, unpinnedAllowed_);
+      }
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(target_)) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 7, target_);
+      }
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(abi_)) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 8, abi_);
+      }
+      getUnknownFields().writeTo(output);
+    }
+    private int computeSerializedSize_0() {
+      int size = 0;
+      if (found_ != false) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBoolSize(1, found_);
+      }
+      if (builtin_ != false) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBoolSize(2, builtin_);
+      }
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(upgradeAuthority_)) {
+        size += com.google.protobuf.GeneratedMessage.computeStringSize(3, upgradeAuthority_);
+      }
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(codeHash_)) {
+        size += com.google.protobuf.GeneratedMessage.computeStringSize(4, codeHash_);
+      }
+      if (deploySlot_ != 0L) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeUInt64Size(5, deploySlot_);
+      }
+      if (unpinnedAllowed_ != false) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBoolSize(6, unpinnedAllowed_);
+      }
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(target_)) {
+        size += com.google.protobuf.GeneratedMessage.computeStringSize(7, target_);
+      }
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(abi_)) {
+        size += com.google.protobuf.GeneratedMessage.computeStringSize(8, abi_);
+      }
+      return size;
+    }
+    @java.lang.Override
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      size += computeSerializedSize_0();
+      size += getUnknownFields().getSerializedSize();
+      memoizedSize = size;
+      return size;
+    }
+
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse)) {
+        return super.equals(obj);
+      }
+      qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse other = (qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse) obj;
+
+      if (getFound()
+          != other.getFound()) return false;
+      if (getBuiltin()
+          != other.getBuiltin()) return false;
+      if (!getUpgradeAuthority()
+          .equals(other.getUpgradeAuthority())) return false;
+      if (!getCodeHash()
+          .equals(other.getCodeHash())) return false;
+      if (getDeploySlot()
+          != other.getDeploySlot()) return false;
+      if (getUnpinnedAllowed()
+          != other.getUnpinnedAllowed()) return false;
+      if (!getTarget()
+          .equals(other.getTarget())) return false;
+      if (!getAbi()
+          .equals(other.getAbi())) return false;
+      if (!getUnknownFields().equals(other.getUnknownFields())) return false;
+      return true;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptor().hashCode();
+      hash = (37 * hash) + FOUND_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getFound());
+      hash = (37 * hash) + BUILTIN_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getBuiltin());
+      hash = (37 * hash) + UPGRADE_AUTHORITY_FIELD_NUMBER;
+      hash = (53 * hash) + getUpgradeAuthority().hashCode();
+      hash = (37 * hash) + CODE_HASH_FIELD_NUMBER;
+      hash = (53 * hash) + getCodeHash().hashCode();
+      hash = (37 * hash) + DEPLOY_SLOT_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
+          getDeploySlot());
+      hash = (37 * hash) + UNPINNED_ALLOWED_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getUnpinnedAllowed());
+      hash = (37 * hash) + TARGET_FIELD_NUMBER;
+      hash = (53 * hash) + getTarget().hashCode();
+      hash = (37 * hash) + ABI_FIELD_NUMBER;
+      hash = (53 * hash) + getAbi().hashCode();
+      hash = (29 * hash) + getUnknownFields().hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    @java.lang.Override
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    @java.lang.Override
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code qorechain.crossvm.v1.QueryBridgeSVMProgramResponse}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessage.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:qorechain.crossvm.v1.QueryBridgeSVMProgramResponse)
+        qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponseOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return qorechain.crossvm.v1.QueryOuterClass.internal_static_qorechain_crossvm_v1_QueryBridgeSVMProgramResponse_descriptor;
+      }
+
+      @java.lang.Override
+      protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return qorechain.crossvm.v1.QueryOuterClass.internal_static_qorechain_crossvm_v1_QueryBridgeSVMProgramResponse_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse.class, qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse.Builder.class);
+      }
+
+      // Construct using qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse.newBuilder()
+      private Builder() {
+
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+        super(parent);
+
+      }
+      @java.lang.Override
+      public Builder clear() {
+        super.clear();
+        bitField0_ = 0;
+        found_ = false;
+        builtin_ = false;
+        upgradeAuthority_ = "";
+        codeHash_ = "";
+        deploySlot_ = 0L;
+        unpinnedAllowed_ = false;
+        target_ = "";
+        abi_ = "";
+        return this;
+      }
+
+      @java.lang.Override
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return qorechain.crossvm.v1.QueryOuterClass.internal_static_qorechain_crossvm_v1_QueryBridgeSVMProgramResponse_descriptor;
+      }
+
+      @java.lang.Override
+      public qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse getDefaultInstanceForType() {
+        return qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse.getDefaultInstance();
+      }
+
+      @java.lang.Override
+      public qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse build() {
+        qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      @java.lang.Override
+      public qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse buildPartial() {
+        qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse result = new qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse(this);
+        if (bitField0_ != 0) { buildPartial0(result); }
+        onBuilt();
+        return result;
+      }
+
+      private void buildPartial0(qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse result) {
+        int from_bitField0_ = bitField0_;
+        if (((from_bitField0_ & 0x00000001) != 0)) {
+          result.found_ = found_;
+        }
+        if (((from_bitField0_ & 0x00000002) != 0)) {
+          result.builtin_ = builtin_;
+        }
+        if (((from_bitField0_ & 0x00000004) != 0)) {
+          result.upgradeAuthority_ = upgradeAuthority_;
+        }
+        if (((from_bitField0_ & 0x00000008) != 0)) {
+          result.codeHash_ = codeHash_;
+        }
+        if (((from_bitField0_ & 0x00000010) != 0)) {
+          result.deploySlot_ = deploySlot_;
+        }
+        if (((from_bitField0_ & 0x00000020) != 0)) {
+          result.unpinnedAllowed_ = unpinnedAllowed_;
+        }
+        if (((from_bitField0_ & 0x00000040) != 0)) {
+          result.target_ = target_;
+        }
+        if (((from_bitField0_ & 0x00000080) != 0)) {
+          result.abi_ = abi_;
+        }
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse) {
+          return mergeFrom((qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse other) {
+        if (other == qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse.getDefaultInstance()) return this;
+        if (other.getFound() != false) {
+          setFound(other.getFound());
+        }
+        if (other.getBuiltin() != false) {
+          setBuiltin(other.getBuiltin());
+        }
+        if (!other.getUpgradeAuthority().isEmpty()) {
+          upgradeAuthority_ = other.upgradeAuthority_;
+          bitField0_ |= 0x00000004;
+          onChanged();
+        }
+        if (!other.getCodeHash().isEmpty()) {
+          codeHash_ = other.codeHash_;
+          bitField0_ |= 0x00000008;
+          onChanged();
+        }
+        if (other.getDeploySlot() != 0L) {
+          setDeploySlot(other.getDeploySlot());
+        }
+        if (other.getUnpinnedAllowed() != false) {
+          setUnpinnedAllowed(other.getUnpinnedAllowed());
+        }
+        if (!other.getTarget().isEmpty()) {
+          target_ = other.target_;
+          bitField0_ |= 0x00000040;
+          onChanged();
+        }
+        if (!other.getAbi().isEmpty()) {
+          abi_ = other.abi_;
+          bitField0_ |= 0x00000080;
+          onChanged();
+        }
+        this.mergeUnknownFields(other.getUnknownFields());
+        onChanged();
+        return this;
+      }
+
+      @java.lang.Override
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        if (extensionRegistry == null) {
+          throw new java.lang.NullPointerException();
+        }
+        try {
+          boolean done = false;
+          while (!done) {
+            int tag = input.readTag();
+            switch (tag) {
+              case 0:
+                done = true;
+                break;
+              case 8: {
+                found_ = input.readBool();
+                bitField0_ |= 0x00000001;
+                break;
+              } // case 8
+              case 16: {
+                builtin_ = input.readBool();
+                bitField0_ |= 0x00000002;
+                break;
+              } // case 16
+              case 26: {
+                upgradeAuthority_ = input.readStringRequireUtf8();
+                bitField0_ |= 0x00000004;
+                break;
+              } // case 26
+              case 34: {
+                codeHash_ = input.readStringRequireUtf8();
+                bitField0_ |= 0x00000008;
+                break;
+              } // case 34
+              case 40: {
+                deploySlot_ = input.readUInt64();
+                bitField0_ |= 0x00000010;
+                break;
+              } // case 40
+              case 48: {
+                unpinnedAllowed_ = input.readBool();
+                bitField0_ |= 0x00000020;
+                break;
+              } // case 48
+              case 58: {
+                target_ = input.readStringRequireUtf8();
+                bitField0_ |= 0x00000040;
+                break;
+              } // case 58
+              case 66: {
+                abi_ = input.readStringRequireUtf8();
+                bitField0_ |= 0x00000080;
+                break;
+              } // case 66
+              default: {
+                if (!super.parseUnknownField(input, extensionRegistry, tag)) {
+                  done = true; // was an endgroup tag
+                }
+                break;
+              } // default:
+            } // switch (tag)
+          } // while (!done)
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.unwrapIOException();
+        } finally {
+          onChanged();
+        } // finally
+        return this;
+      }
+      private int bitField0_;
+
+      private boolean found_ ;
+      /**
+       * <pre>
+       * found reports whether the address names a deployed or built-in program.
+       * </pre>
+       *
+       * <code>bool found = 1 [json_name = "found"];</code>
+       * @return The found.
+       */
+      @java.lang.Override
+      public boolean getFound() {
+        return found_;
+      }
+      /**
+       * <pre>
+       * found reports whether the address names a deployed or built-in program.
+       * </pre>
+       *
+       * <code>bool found = 1 [json_name = "found"];</code>
+       * @param value The found to set.
+       * @return This builder for chaining.
+       */
+      public Builder setFound(boolean value) {
+
+        found_ = value;
+        bitField0_ |= 0x00000001;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * found reports whether the address names a deployed or built-in program.
+       * </pre>
+       *
+       * <code>bool found = 1 [json_name = "found"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearFound() {
+        bitField0_ = (bitField0_ & ~0x00000001);
+        found_ = false;
+        onChanged();
+        return this;
+      }
+
+      private boolean builtin_ ;
+      /**
+       * <pre>
+       * builtin: a built-in program (System, SPL Token, ATA, Memo), listed
+       * unpinned only.
+       * </pre>
+       *
+       * <code>bool builtin = 2 [json_name = "builtin"];</code>
+       * @return The builtin.
+       */
+      @java.lang.Override
+      public boolean getBuiltin() {
+        return builtin_;
+      }
+      /**
+       * <pre>
+       * builtin: a built-in program (System, SPL Token, ATA, Memo), listed
+       * unpinned only.
+       * </pre>
+       *
+       * <code>bool builtin = 2 [json_name = "builtin"];</code>
+       * @param value The builtin to set.
+       * @return This builder for chaining.
+       */
+      public Builder setBuiltin(boolean value) {
+
+        builtin_ = value;
+        bitField0_ |= 0x00000002;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * builtin: a built-in program (System, SPL Token, ATA, Memo), listed
+       * unpinned only.
+       * </pre>
+       *
+       * <code>bool builtin = 2 [json_name = "builtin"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearBuiltin() {
+        bitField0_ = (bitField0_ & ~0x00000002);
+        builtin_ = false;
+        onChanged();
+        return this;
+      }
+
+      private java.lang.Object upgradeAuthority_ = "";
+      /**
+       * <pre>
+       * upgrade_authority is the program's upgrade authority, base58; empty when
+       * the program is immutable.
+       * </pre>
+       *
+       * <code>string upgrade_authority = 3 [json_name = "upgradeAuthority"];</code>
+       * @return The upgradeAuthority.
+       */
+      public java.lang.String getUpgradeAuthority() {
+        java.lang.Object ref = upgradeAuthority_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          upgradeAuthority_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <pre>
+       * upgrade_authority is the program's upgrade authority, base58; empty when
+       * the program is immutable.
+       * </pre>
+       *
+       * <code>string upgrade_authority = 3 [json_name = "upgradeAuthority"];</code>
+       * @return The bytes for upgradeAuthority.
+       */
+      public com.google.protobuf.ByteString
+          getUpgradeAuthorityBytes() {
+        java.lang.Object ref = upgradeAuthority_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          upgradeAuthority_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <pre>
+       * upgrade_authority is the program's upgrade authority, base58; empty when
+       * the program is immutable.
+       * </pre>
+       *
+       * <code>string upgrade_authority = 3 [json_name = "upgradeAuthority"];</code>
+       * @param value The upgradeAuthority to set.
+       * @return This builder for chaining.
+       */
+      public Builder setUpgradeAuthority(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        upgradeAuthority_ = value;
+        bitField0_ |= 0x00000004;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * upgrade_authority is the program's upgrade authority, base58; empty when
+       * the program is immutable.
+       * </pre>
+       *
+       * <code>string upgrade_authority = 3 [json_name = "upgradeAuthority"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearUpgradeAuthority() {
+        upgradeAuthority_ = getDefaultInstance().getUpgradeAuthority();
+        bitField0_ = (bitField0_ & ~0x00000004);
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * upgrade_authority is the program's upgrade authority, base58; empty when
+       * the program is immutable.
+       * </pre>
+       *
+       * <code>string upgrade_authority = 3 [json_name = "upgradeAuthority"];</code>
+       * @param value The bytes for upgradeAuthority to set.
+       * @return This builder for chaining.
+       */
+      public Builder setUpgradeAuthorityBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        upgradeAuthority_ = value;
+        bitField0_ |= 0x00000004;
+        onChanged();
+        return this;
+      }
+
+      private java.lang.Object codeHash_ = "";
+      /**
+       * <pre>
+       * code_hash is the SHA-256 of the program's runnable code, hex; with
+       * deploy_slot it is a pin (bridge_target_pins svm_code_hash, as base64 in
+       * the proposal JSON, and svm_deploy_slot).
+       * </pre>
+       *
+       * <code>string code_hash = 4 [json_name = "codeHash"];</code>
+       * @return The codeHash.
+       */
+      public java.lang.String getCodeHash() {
+        java.lang.Object ref = codeHash_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          codeHash_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <pre>
+       * code_hash is the SHA-256 of the program's runnable code, hex; with
+       * deploy_slot it is a pin (bridge_target_pins svm_code_hash, as base64 in
+       * the proposal JSON, and svm_deploy_slot).
+       * </pre>
+       *
+       * <code>string code_hash = 4 [json_name = "codeHash"];</code>
+       * @return The bytes for codeHash.
+       */
+      public com.google.protobuf.ByteString
+          getCodeHashBytes() {
+        java.lang.Object ref = codeHash_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          codeHash_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <pre>
+       * code_hash is the SHA-256 of the program's runnable code, hex; with
+       * deploy_slot it is a pin (bridge_target_pins svm_code_hash, as base64 in
+       * the proposal JSON, and svm_deploy_slot).
+       * </pre>
+       *
+       * <code>string code_hash = 4 [json_name = "codeHash"];</code>
+       * @param value The codeHash to set.
+       * @return This builder for chaining.
+       */
+      public Builder setCodeHash(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        codeHash_ = value;
+        bitField0_ |= 0x00000008;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * code_hash is the SHA-256 of the program's runnable code, hex; with
+       * deploy_slot it is a pin (bridge_target_pins svm_code_hash, as base64 in
+       * the proposal JSON, and svm_deploy_slot).
+       * </pre>
+       *
+       * <code>string code_hash = 4 [json_name = "codeHash"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearCodeHash() {
+        codeHash_ = getDefaultInstance().getCodeHash();
+        bitField0_ = (bitField0_ & ~0x00000008);
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * code_hash is the SHA-256 of the program's runnable code, hex; with
+       * deploy_slot it is a pin (bridge_target_pins svm_code_hash, as base64 in
+       * the proposal JSON, and svm_deploy_slot).
+       * </pre>
+       *
+       * <code>string code_hash = 4 [json_name = "codeHash"];</code>
+       * @param value The bytes for codeHash to set.
+       * @return This builder for chaining.
+       */
+      public Builder setCodeHashBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        codeHash_ = value;
+        bitField0_ |= 0x00000008;
+        onChanged();
+        return this;
+      }
+
+      private long deploySlot_ ;
+      /**
+       * <code>uint64 deploy_slot = 5 [json_name = "deploySlot"];</code>
+       * @return The deploySlot.
+       */
+      @java.lang.Override
+      public long getDeploySlot() {
+        return deploySlot_;
+      }
+      /**
+       * <code>uint64 deploy_slot = 5 [json_name = "deploySlot"];</code>
+       * @param value The deploySlot to set.
+       * @return This builder for chaining.
+       */
+      public Builder setDeploySlot(long value) {
+
+        deploySlot_ = value;
+        bitField0_ |= 0x00000010;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>uint64 deploy_slot = 5 [json_name = "deploySlot"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearDeploySlot() {
+        bitField0_ = (bitField0_ & ~0x00000010);
+        deploySlot_ = 0L;
+        onChanged();
+        return this;
+      }
+
+      private boolean unpinnedAllowed_ ;
+      /**
+       * <pre>
+       * unpinned_allowed reports whether the program may be listed without a pin
+       * (built-in, or a Solana-ABI program that is immutable or upgradable only
+       * by governance). The code hash is read within a bounded amount of query
+       * gas; a program too large for it is answered with an error until a
+       * transaction (a bridge call or an allowlist update) records its hash.
+       * </pre>
+       *
+       * <code>bool unpinned_allowed = 6 [json_name = "unpinnedAllowed"];</code>
+       * @return The unpinnedAllowed.
+       */
+      @java.lang.Override
+      public boolean getUnpinnedAllowed() {
+        return unpinnedAllowed_;
+      }
+      /**
+       * <pre>
+       * unpinned_allowed reports whether the program may be listed without a pin
+       * (built-in, or a Solana-ABI program that is immutable or upgradable only
+       * by governance). The code hash is read within a bounded amount of query
+       * gas; a program too large for it is answered with an error until a
+       * transaction (a bridge call or an allowlist update) records its hash.
+       * </pre>
+       *
+       * <code>bool unpinned_allowed = 6 [json_name = "unpinnedAllowed"];</code>
+       * @param value The unpinnedAllowed to set.
+       * @return This builder for chaining.
+       */
+      public Builder setUnpinnedAllowed(boolean value) {
+
+        unpinnedAllowed_ = value;
+        bitField0_ |= 0x00000020;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * unpinned_allowed reports whether the program may be listed without a pin
+       * (built-in, or a Solana-ABI program that is immutable or upgradable only
+       * by governance). The code hash is read within a bounded amount of query
+       * gas; a program too large for it is answered with an error until a
+       * transaction (a bridge call or an allowlist update) records its hash.
+       * </pre>
+       *
+       * <code>bool unpinned_allowed = 6 [json_name = "unpinnedAllowed"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearUnpinnedAllowed() {
+        bitField0_ = (bitField0_ & ~0x00000020);
+        unpinnedAllowed_ = false;
+        onChanged();
+        return this;
+      }
+
+      private java.lang.Object target_ = "";
+      /**
+       * <pre>
+       * target is the allowlist entry, "svm:&lt;program&gt;".
+       * </pre>
+       *
+       * <code>string target = 7 [json_name = "target"];</code>
+       * @return The target.
+       */
+      public java.lang.String getTarget() {
+        java.lang.Object ref = target_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          target_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <pre>
+       * target is the allowlist entry, "svm:&lt;program&gt;".
+       * </pre>
+       *
+       * <code>string target = 7 [json_name = "target"];</code>
+       * @return The bytes for target.
+       */
+      public com.google.protobuf.ByteString
+          getTargetBytes() {
+        java.lang.Object ref = target_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          target_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <pre>
+       * target is the allowlist entry, "svm:&lt;program&gt;".
+       * </pre>
+       *
+       * <code>string target = 7 [json_name = "target"];</code>
+       * @param value The target to set.
+       * @return This builder for chaining.
+       */
+      public Builder setTarget(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        target_ = value;
+        bitField0_ |= 0x00000040;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * target is the allowlist entry, "svm:&lt;program&gt;".
+       * </pre>
+       *
+       * <code>string target = 7 [json_name = "target"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearTarget() {
+        target_ = getDefaultInstance().getTarget();
+        bitField0_ = (bitField0_ & ~0x00000040);
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * target is the allowlist entry, "svm:&lt;program&gt;".
+       * </pre>
+       *
+       * <code>string target = 7 [json_name = "target"];</code>
+       * @param value The bytes for target to set.
+       * @return This builder for chaining.
+       */
+      public Builder setTargetBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        target_ = value;
+        bitField0_ |= 0x00000040;
+        onChanged();
+        return this;
+      }
+
+      private java.lang.Object abi_ = "";
+      /**
+       * <pre>
+       * abi is "builtin", "solana" or "legacy". A legacy-ABI program cannot be
+       * listed, pinned or not (unpinned_allowed is then false, and a pin is
+       * refused too).
+       * </pre>
+       *
+       * <code>string abi = 8 [json_name = "abi"];</code>
+       * @return The abi.
+       */
+      public java.lang.String getAbi() {
+        java.lang.Object ref = abi_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          abi_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <pre>
+       * abi is "builtin", "solana" or "legacy". A legacy-ABI program cannot be
+       * listed, pinned or not (unpinned_allowed is then false, and a pin is
+       * refused too).
+       * </pre>
+       *
+       * <code>string abi = 8 [json_name = "abi"];</code>
+       * @return The bytes for abi.
+       */
+      public com.google.protobuf.ByteString
+          getAbiBytes() {
+        java.lang.Object ref = abi_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          abi_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <pre>
+       * abi is "builtin", "solana" or "legacy". A legacy-ABI program cannot be
+       * listed, pinned or not (unpinned_allowed is then false, and a pin is
+       * refused too).
+       * </pre>
+       *
+       * <code>string abi = 8 [json_name = "abi"];</code>
+       * @param value The abi to set.
+       * @return This builder for chaining.
+       */
+      public Builder setAbi(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        abi_ = value;
+        bitField0_ |= 0x00000080;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * abi is "builtin", "solana" or "legacy". A legacy-ABI program cannot be
+       * listed, pinned or not (unpinned_allowed is then false, and a pin is
+       * refused too).
+       * </pre>
+       *
+       * <code>string abi = 8 [json_name = "abi"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearAbi() {
+        abi_ = getDefaultInstance().getAbi();
+        bitField0_ = (bitField0_ & ~0x00000080);
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * abi is "builtin", "solana" or "legacy". A legacy-ABI program cannot be
+       * listed, pinned or not (unpinned_allowed is then false, and a pin is
+       * refused too).
+       * </pre>
+       *
+       * <code>string abi = 8 [json_name = "abi"];</code>
+       * @param value The bytes for abi to set.
+       * @return This builder for chaining.
+       */
+      public Builder setAbiBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        abi_ = value;
+        bitField0_ |= 0x00000080;
+        onChanged();
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:qorechain.crossvm.v1.QueryBridgeSVMProgramResponse)
+    }
+
+    // @@protoc_insertion_point(class_scope:qorechain.crossvm.v1.QueryBridgeSVMProgramResponse)
+    private static final qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse();
+    }
+
+    public static qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<QueryBridgeSVMProgramResponse>
+        PARSER = new com.google.protobuf.AbstractParser<QueryBridgeSVMProgramResponse>() {
+      @java.lang.Override
+      public QueryBridgeSVMProgramResponse parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+        Builder builder = newBuilder();
+        try {
+          builder.mergeFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.setUnfinishedMessage(builder.buildPartial());
+        } catch (com.google.protobuf.UninitializedMessageException e) {
+          throw e.asInvalidProtocolBufferException().setUnfinishedMessage(builder.buildPartial());
+        } catch (java.io.IOException e) {
+          throw new com.google.protobuf.InvalidProtocolBufferException(e)
+              .setUnfinishedMessage(builder.buildPartial());
+        }
+        return builder.buildPartial();
+      }
+    };
+
+    public static com.google.protobuf.Parser<QueryBridgeSVMProgramResponse> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<QueryBridgeSVMProgramResponse> getParserForType() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public qorechain.crossvm.v1.QueryOuterClass.QueryBridgeSVMProgramResponse getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
   public interface CrossVMMessageViewOrBuilder extends
       // @@protoc_insertion_point(interface_extends:qorechain.crossvm.v1.CrossVMMessageView)
       com.google.protobuf.MessageOrBuilder {
@@ -2481,6 +4565,96 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
      * @return The maxQueueTimeoutsPerBlock.
      */
     int getMaxQueueTimeoutsPerBlock();
+
+    /**
+     * <pre>
+     * bridge_svm_strict_cpi lists the "svm:" entries in strict CPI mode.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+     * @return A list containing the bridgeSvmStrictCpi.
+     */
+    java.util.List<java.lang.String>
+        getBridgeSvmStrictCpiList();
+    /**
+     * <pre>
+     * bridge_svm_strict_cpi lists the "svm:" entries in strict CPI mode.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+     * @return The count of bridgeSvmStrictCpi.
+     */
+    int getBridgeSvmStrictCpiCount();
+    /**
+     * <pre>
+     * bridge_svm_strict_cpi lists the "svm:" entries in strict CPI mode.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+     * @param index The index of the element to return.
+     * @return The bridgeSvmStrictCpi at the given index.
+     */
+    java.lang.String getBridgeSvmStrictCpi(int index);
+    /**
+     * <pre>
+     * bridge_svm_strict_cpi lists the "svm:" entries in strict CPI mode.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the bridgeSvmStrictCpi at the given index.
+     */
+    com.google.protobuf.ByteString
+        getBridgeSvmStrictCpiBytes(int index);
+
+    /**
+     * <pre>
+     * bridge_svm_strict_delisted lists the "svm:" entries taken off the
+     * allowlist while in strict CPI mode: an update that lists one again must
+     * put it in bridge_svm_strict_cpi or set clear_bridge_svm_strict_cpi.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_delisted = 20 [json_name = "bridgeSvmStrictDelisted"];</code>
+     * @return A list containing the bridgeSvmStrictDelisted.
+     */
+    java.util.List<java.lang.String>
+        getBridgeSvmStrictDelistedList();
+    /**
+     * <pre>
+     * bridge_svm_strict_delisted lists the "svm:" entries taken off the
+     * allowlist while in strict CPI mode: an update that lists one again must
+     * put it in bridge_svm_strict_cpi or set clear_bridge_svm_strict_cpi.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_delisted = 20 [json_name = "bridgeSvmStrictDelisted"];</code>
+     * @return The count of bridgeSvmStrictDelisted.
+     */
+    int getBridgeSvmStrictDelistedCount();
+    /**
+     * <pre>
+     * bridge_svm_strict_delisted lists the "svm:" entries taken off the
+     * allowlist while in strict CPI mode: an update that lists one again must
+     * put it in bridge_svm_strict_cpi or set clear_bridge_svm_strict_cpi.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_delisted = 20 [json_name = "bridgeSvmStrictDelisted"];</code>
+     * @param index The index of the element to return.
+     * @return The bridgeSvmStrictDelisted at the given index.
+     */
+    java.lang.String getBridgeSvmStrictDelisted(int index);
+    /**
+     * <pre>
+     * bridge_svm_strict_delisted lists the "svm:" entries taken off the
+     * allowlist while in strict CPI mode: an update that lists one again must
+     * put it in bridge_svm_strict_cpi or set clear_bridge_svm_strict_cpi.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_delisted = 20 [json_name = "bridgeSvmStrictDelisted"];</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the bridgeSvmStrictDelisted at the given index.
+     */
+    com.google.protobuf.ByteString
+        getBridgeSvmStrictDelistedBytes(int index);
   }
   /**
    * Protobuf type {@code qorechain.crossvm.v1.QueryParamsResponse}
@@ -2507,6 +4681,10 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       bridgeAllowedTargets_ =
           com.google.protobuf.LazyStringArrayList.emptyList();
       bridgeTargetPins_ = java.util.Collections.emptyList();
+      bridgeSvmStrictCpi_ =
+          com.google.protobuf.LazyStringArrayList.emptyList();
+      bridgeSvmStrictDelisted_ =
+          com.google.protobuf.LazyStringArrayList.emptyList();
     }
 
     public static final com.google.protobuf.Descriptors.Descriptor
@@ -2880,6 +5058,120 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       return maxQueueTimeoutsPerBlock_;
     }
 
+    public static final int BRIDGE_SVM_STRICT_CPI_FIELD_NUMBER = 19;
+    @SuppressWarnings("serial")
+    private com.google.protobuf.LazyStringArrayList bridgeSvmStrictCpi_ =
+        com.google.protobuf.LazyStringArrayList.emptyList();
+    /**
+     * <pre>
+     * bridge_svm_strict_cpi lists the "svm:" entries in strict CPI mode.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+     * @return A list containing the bridgeSvmStrictCpi.
+     */
+    public com.google.protobuf.ProtocolStringList
+        getBridgeSvmStrictCpiList() {
+      return bridgeSvmStrictCpi_;
+    }
+    /**
+     * <pre>
+     * bridge_svm_strict_cpi lists the "svm:" entries in strict CPI mode.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+     * @return The count of bridgeSvmStrictCpi.
+     */
+    public int getBridgeSvmStrictCpiCount() {
+      return bridgeSvmStrictCpi_.size();
+    }
+    /**
+     * <pre>
+     * bridge_svm_strict_cpi lists the "svm:" entries in strict CPI mode.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+     * @param index The index of the element to return.
+     * @return The bridgeSvmStrictCpi at the given index.
+     */
+    public java.lang.String getBridgeSvmStrictCpi(int index) {
+      return bridgeSvmStrictCpi_.get(index);
+    }
+    /**
+     * <pre>
+     * bridge_svm_strict_cpi lists the "svm:" entries in strict CPI mode.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the bridgeSvmStrictCpi at the given index.
+     */
+    public com.google.protobuf.ByteString
+        getBridgeSvmStrictCpiBytes(int index) {
+      return bridgeSvmStrictCpi_.getByteString(index);
+    }
+
+    public static final int BRIDGE_SVM_STRICT_DELISTED_FIELD_NUMBER = 20;
+    @SuppressWarnings("serial")
+    private com.google.protobuf.LazyStringArrayList bridgeSvmStrictDelisted_ =
+        com.google.protobuf.LazyStringArrayList.emptyList();
+    /**
+     * <pre>
+     * bridge_svm_strict_delisted lists the "svm:" entries taken off the
+     * allowlist while in strict CPI mode: an update that lists one again must
+     * put it in bridge_svm_strict_cpi or set clear_bridge_svm_strict_cpi.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_delisted = 20 [json_name = "bridgeSvmStrictDelisted"];</code>
+     * @return A list containing the bridgeSvmStrictDelisted.
+     */
+    public com.google.protobuf.ProtocolStringList
+        getBridgeSvmStrictDelistedList() {
+      return bridgeSvmStrictDelisted_;
+    }
+    /**
+     * <pre>
+     * bridge_svm_strict_delisted lists the "svm:" entries taken off the
+     * allowlist while in strict CPI mode: an update that lists one again must
+     * put it in bridge_svm_strict_cpi or set clear_bridge_svm_strict_cpi.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_delisted = 20 [json_name = "bridgeSvmStrictDelisted"];</code>
+     * @return The count of bridgeSvmStrictDelisted.
+     */
+    public int getBridgeSvmStrictDelistedCount() {
+      return bridgeSvmStrictDelisted_.size();
+    }
+    /**
+     * <pre>
+     * bridge_svm_strict_delisted lists the "svm:" entries taken off the
+     * allowlist while in strict CPI mode: an update that lists one again must
+     * put it in bridge_svm_strict_cpi or set clear_bridge_svm_strict_cpi.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_delisted = 20 [json_name = "bridgeSvmStrictDelisted"];</code>
+     * @param index The index of the element to return.
+     * @return The bridgeSvmStrictDelisted at the given index.
+     */
+    public java.lang.String getBridgeSvmStrictDelisted(int index) {
+      return bridgeSvmStrictDelisted_.get(index);
+    }
+    /**
+     * <pre>
+     * bridge_svm_strict_delisted lists the "svm:" entries taken off the
+     * allowlist while in strict CPI mode: an update that lists one again must
+     * put it in bridge_svm_strict_cpi or set clear_bridge_svm_strict_cpi.
+     * </pre>
+     *
+     * <code>repeated string bridge_svm_strict_delisted = 20 [json_name = "bridgeSvmStrictDelisted"];</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the bridgeSvmStrictDelisted at the given index.
+     */
+    public com.google.protobuf.ByteString
+        getBridgeSvmStrictDelistedBytes(int index) {
+      return bridgeSvmStrictDelisted_.getByteString(index);
+    }
+
     private byte memoizedIsInitialized = -1;
     @java.lang.Override
     public final boolean isInitialized() {
@@ -2947,6 +5239,12 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       }
       if (maxQueueTimeoutsPerBlock_ != 0) {
         output.writeUInt32(18, maxQueueTimeoutsPerBlock_);
+      }
+      for (int i = 0; i < bridgeSvmStrictCpi_.size(); i++) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 19, bridgeSvmStrictCpi_.getRaw(i));
+      }
+      for (int i = 0; i < bridgeSvmStrictDelisted_.size(); i++) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 20, bridgeSvmStrictDelisted_.getRaw(i));
       }
       getUnknownFields().writeTo(output);
     }
@@ -3033,6 +5331,22 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
         size += com.google.protobuf.CodedOutputStream
           .computeUInt32Size(18, maxQueueTimeoutsPerBlock_);
       }
+      {
+        int dataSize = 0;
+        for (int i = 0; i < bridgeSvmStrictCpi_.size(); i++) {
+          dataSize += computeStringSizeNoTag(bridgeSvmStrictCpi_.getRaw(i));
+        }
+        size += dataSize;
+        size += 2 * getBridgeSvmStrictCpiList().size();
+      }
+      {
+        int dataSize = 0;
+        for (int i = 0; i < bridgeSvmStrictDelisted_.size(); i++) {
+          dataSize += computeStringSizeNoTag(bridgeSvmStrictDelisted_.getRaw(i));
+        }
+        size += dataSize;
+        size += 2 * getBridgeSvmStrictDelistedList().size();
+      }
       return size;
     }
     @java.lang.Override
@@ -3093,6 +5407,10 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
           != other.getMaxBlockUploadBps()) return false;
       if (getMaxQueueTimeoutsPerBlock()
           != other.getMaxQueueTimeoutsPerBlock()) return false;
+      if (!getBridgeSvmStrictCpiList()
+          .equals(other.getBridgeSvmStrictCpiList())) return false;
+      if (!getBridgeSvmStrictDelistedList()
+          .equals(other.getBridgeSvmStrictDelistedList())) return false;
       if (!getUnknownFields().equals(other.getUnknownFields())) return false;
       return true;
     }
@@ -3152,6 +5470,14 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       hash = (53 * hash) + getMaxBlockUploadBps();
       hash = (37 * hash) + MAX_QUEUE_TIMEOUTS_PER_BLOCK_FIELD_NUMBER;
       hash = (53 * hash) + getMaxQueueTimeoutsPerBlock();
+      if (getBridgeSvmStrictCpiCount() > 0) {
+        hash = (37 * hash) + BRIDGE_SVM_STRICT_CPI_FIELD_NUMBER;
+        hash = (53 * hash) + getBridgeSvmStrictCpiList().hashCode();
+      }
+      if (getBridgeSvmStrictDelistedCount() > 0) {
+        hash = (37 * hash) + BRIDGE_SVM_STRICT_DELISTED_FIELD_NUMBER;
+        hash = (53 * hash) + getBridgeSvmStrictDelistedList().hashCode();
+      }
       hash = (29 * hash) + getUnknownFields().hashCode();
       memoizedHashCode = hash;
       return hash;
@@ -3308,6 +5634,10 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
         wasmCongestionFactorMicro_ = 0L;
         maxBlockUploadBps_ = 0;
         maxQueueTimeoutsPerBlock_ = 0;
+        bridgeSvmStrictCpi_ =
+            com.google.protobuf.LazyStringArrayList.emptyList();
+        bridgeSvmStrictDelisted_ =
+            com.google.protobuf.LazyStringArrayList.emptyList();
         return this;
       }
 
@@ -3406,6 +5736,14 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
         if (((from_bitField0_ & 0x00020000) != 0)) {
           result.maxQueueTimeoutsPerBlock_ = maxQueueTimeoutsPerBlock_;
         }
+        if (((from_bitField0_ & 0x00040000) != 0)) {
+          bridgeSvmStrictCpi_.makeImmutable();
+          result.bridgeSvmStrictCpi_ = bridgeSvmStrictCpi_;
+        }
+        if (((from_bitField0_ & 0x00080000) != 0)) {
+          bridgeSvmStrictDelisted_.makeImmutable();
+          result.bridgeSvmStrictDelisted_ = bridgeSvmStrictDelisted_;
+        }
       }
 
       @java.lang.Override
@@ -3503,6 +5841,26 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
         }
         if (other.getMaxQueueTimeoutsPerBlock() != 0) {
           setMaxQueueTimeoutsPerBlock(other.getMaxQueueTimeoutsPerBlock());
+        }
+        if (!other.bridgeSvmStrictCpi_.isEmpty()) {
+          if (bridgeSvmStrictCpi_.isEmpty()) {
+            bridgeSvmStrictCpi_ = other.bridgeSvmStrictCpi_;
+            bitField0_ |= 0x00040000;
+          } else {
+            ensureBridgeSvmStrictCpiIsMutable();
+            bridgeSvmStrictCpi_.addAll(other.bridgeSvmStrictCpi_);
+          }
+          onChanged();
+        }
+        if (!other.bridgeSvmStrictDelisted_.isEmpty()) {
+          if (bridgeSvmStrictDelisted_.isEmpty()) {
+            bridgeSvmStrictDelisted_ = other.bridgeSvmStrictDelisted_;
+            bitField0_ |= 0x00080000;
+          } else {
+            ensureBridgeSvmStrictDelistedIsMutable();
+            bridgeSvmStrictDelisted_.addAll(other.bridgeSvmStrictDelisted_);
+          }
+          onChanged();
         }
         this.mergeUnknownFields(other.getUnknownFields());
         onChanged();
@@ -3628,6 +5986,16 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
                 bitField0_ |= 0x00020000;
                 break;
               } // case 144
+              case 154: {
+                ensureBridgeSvmStrictCpiIsMutable();
+                bridgeSvmStrictCpi_.add(input.readStringRequireUtf8());
+                break;
+              } // case 154
+              case 162: {
+                ensureBridgeSvmStrictDelistedIsMutable();
+                bridgeSvmStrictDelisted_.add(input.readStringRequireUtf8());
+                break;
+              } // case 162
               default: {
                 if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                   done = true; // was an endgroup tag
@@ -4798,6 +7166,318 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       public Builder clearMaxQueueTimeoutsPerBlock() {
         bitField0_ = (bitField0_ & ~0x00020000);
         maxQueueTimeoutsPerBlock_ = 0;
+        onChanged();
+        return this;
+      }
+
+      private com.google.protobuf.LazyStringArrayList bridgeSvmStrictCpi_ =
+          com.google.protobuf.LazyStringArrayList.emptyList();
+      private void ensureBridgeSvmStrictCpiIsMutable() {
+        if (!bridgeSvmStrictCpi_.isModifiable()) {
+          bridgeSvmStrictCpi_ = new com.google.protobuf.LazyStringArrayList(bridgeSvmStrictCpi_);
+        }
+        bitField0_ |= 0x00040000;
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_cpi lists the "svm:" entries in strict CPI mode.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+       * @return A list containing the bridgeSvmStrictCpi.
+       */
+      public com.google.protobuf.ProtocolStringList
+          getBridgeSvmStrictCpiList() {
+        bridgeSvmStrictCpi_.makeImmutable();
+        return bridgeSvmStrictCpi_;
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_cpi lists the "svm:" entries in strict CPI mode.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+       * @return The count of bridgeSvmStrictCpi.
+       */
+      public int getBridgeSvmStrictCpiCount() {
+        return bridgeSvmStrictCpi_.size();
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_cpi lists the "svm:" entries in strict CPI mode.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+       * @param index The index of the element to return.
+       * @return The bridgeSvmStrictCpi at the given index.
+       */
+      public java.lang.String getBridgeSvmStrictCpi(int index) {
+        return bridgeSvmStrictCpi_.get(index);
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_cpi lists the "svm:" entries in strict CPI mode.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+       * @param index The index of the value to return.
+       * @return The bytes of the bridgeSvmStrictCpi at the given index.
+       */
+      public com.google.protobuf.ByteString
+          getBridgeSvmStrictCpiBytes(int index) {
+        return bridgeSvmStrictCpi_.getByteString(index);
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_cpi lists the "svm:" entries in strict CPI mode.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+       * @param index The index to set the value at.
+       * @param value The bridgeSvmStrictCpi to set.
+       * @return This builder for chaining.
+       */
+      public Builder setBridgeSvmStrictCpi(
+          int index, java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        ensureBridgeSvmStrictCpiIsMutable();
+        bridgeSvmStrictCpi_.set(index, value);
+        bitField0_ |= 0x00040000;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_cpi lists the "svm:" entries in strict CPI mode.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+       * @param value The bridgeSvmStrictCpi to add.
+       * @return This builder for chaining.
+       */
+      public Builder addBridgeSvmStrictCpi(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        ensureBridgeSvmStrictCpiIsMutable();
+        bridgeSvmStrictCpi_.add(value);
+        bitField0_ |= 0x00040000;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_cpi lists the "svm:" entries in strict CPI mode.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+       * @param values The bridgeSvmStrictCpi to add.
+       * @return This builder for chaining.
+       */
+      public Builder addAllBridgeSvmStrictCpi(
+          java.lang.Iterable<java.lang.String> values) {
+        ensureBridgeSvmStrictCpiIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, bridgeSvmStrictCpi_);
+        bitField0_ |= 0x00040000;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_cpi lists the "svm:" entries in strict CPI mode.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearBridgeSvmStrictCpi() {
+        bridgeSvmStrictCpi_ =
+          com.google.protobuf.LazyStringArrayList.emptyList();
+        bitField0_ = (bitField0_ & ~0x00040000);;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_cpi lists the "svm:" entries in strict CPI mode.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_cpi = 19 [json_name = "bridgeSvmStrictCpi"];</code>
+       * @param value The bytes of the bridgeSvmStrictCpi to add.
+       * @return This builder for chaining.
+       */
+      public Builder addBridgeSvmStrictCpiBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        ensureBridgeSvmStrictCpiIsMutable();
+        bridgeSvmStrictCpi_.add(value);
+        bitField0_ |= 0x00040000;
+        onChanged();
+        return this;
+      }
+
+      private com.google.protobuf.LazyStringArrayList bridgeSvmStrictDelisted_ =
+          com.google.protobuf.LazyStringArrayList.emptyList();
+      private void ensureBridgeSvmStrictDelistedIsMutable() {
+        if (!bridgeSvmStrictDelisted_.isModifiable()) {
+          bridgeSvmStrictDelisted_ = new com.google.protobuf.LazyStringArrayList(bridgeSvmStrictDelisted_);
+        }
+        bitField0_ |= 0x00080000;
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_delisted lists the "svm:" entries taken off the
+       * allowlist while in strict CPI mode: an update that lists one again must
+       * put it in bridge_svm_strict_cpi or set clear_bridge_svm_strict_cpi.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_delisted = 20 [json_name = "bridgeSvmStrictDelisted"];</code>
+       * @return A list containing the bridgeSvmStrictDelisted.
+       */
+      public com.google.protobuf.ProtocolStringList
+          getBridgeSvmStrictDelistedList() {
+        bridgeSvmStrictDelisted_.makeImmutable();
+        return bridgeSvmStrictDelisted_;
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_delisted lists the "svm:" entries taken off the
+       * allowlist while in strict CPI mode: an update that lists one again must
+       * put it in bridge_svm_strict_cpi or set clear_bridge_svm_strict_cpi.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_delisted = 20 [json_name = "bridgeSvmStrictDelisted"];</code>
+       * @return The count of bridgeSvmStrictDelisted.
+       */
+      public int getBridgeSvmStrictDelistedCount() {
+        return bridgeSvmStrictDelisted_.size();
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_delisted lists the "svm:" entries taken off the
+       * allowlist while in strict CPI mode: an update that lists one again must
+       * put it in bridge_svm_strict_cpi or set clear_bridge_svm_strict_cpi.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_delisted = 20 [json_name = "bridgeSvmStrictDelisted"];</code>
+       * @param index The index of the element to return.
+       * @return The bridgeSvmStrictDelisted at the given index.
+       */
+      public java.lang.String getBridgeSvmStrictDelisted(int index) {
+        return bridgeSvmStrictDelisted_.get(index);
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_delisted lists the "svm:" entries taken off the
+       * allowlist while in strict CPI mode: an update that lists one again must
+       * put it in bridge_svm_strict_cpi or set clear_bridge_svm_strict_cpi.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_delisted = 20 [json_name = "bridgeSvmStrictDelisted"];</code>
+       * @param index The index of the value to return.
+       * @return The bytes of the bridgeSvmStrictDelisted at the given index.
+       */
+      public com.google.protobuf.ByteString
+          getBridgeSvmStrictDelistedBytes(int index) {
+        return bridgeSvmStrictDelisted_.getByteString(index);
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_delisted lists the "svm:" entries taken off the
+       * allowlist while in strict CPI mode: an update that lists one again must
+       * put it in bridge_svm_strict_cpi or set clear_bridge_svm_strict_cpi.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_delisted = 20 [json_name = "bridgeSvmStrictDelisted"];</code>
+       * @param index The index to set the value at.
+       * @param value The bridgeSvmStrictDelisted to set.
+       * @return This builder for chaining.
+       */
+      public Builder setBridgeSvmStrictDelisted(
+          int index, java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        ensureBridgeSvmStrictDelistedIsMutable();
+        bridgeSvmStrictDelisted_.set(index, value);
+        bitField0_ |= 0x00080000;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_delisted lists the "svm:" entries taken off the
+       * allowlist while in strict CPI mode: an update that lists one again must
+       * put it in bridge_svm_strict_cpi or set clear_bridge_svm_strict_cpi.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_delisted = 20 [json_name = "bridgeSvmStrictDelisted"];</code>
+       * @param value The bridgeSvmStrictDelisted to add.
+       * @return This builder for chaining.
+       */
+      public Builder addBridgeSvmStrictDelisted(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        ensureBridgeSvmStrictDelistedIsMutable();
+        bridgeSvmStrictDelisted_.add(value);
+        bitField0_ |= 0x00080000;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_delisted lists the "svm:" entries taken off the
+       * allowlist while in strict CPI mode: an update that lists one again must
+       * put it in bridge_svm_strict_cpi or set clear_bridge_svm_strict_cpi.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_delisted = 20 [json_name = "bridgeSvmStrictDelisted"];</code>
+       * @param values The bridgeSvmStrictDelisted to add.
+       * @return This builder for chaining.
+       */
+      public Builder addAllBridgeSvmStrictDelisted(
+          java.lang.Iterable<java.lang.String> values) {
+        ensureBridgeSvmStrictDelistedIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, bridgeSvmStrictDelisted_);
+        bitField0_ |= 0x00080000;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_delisted lists the "svm:" entries taken off the
+       * allowlist while in strict CPI mode: an update that lists one again must
+       * put it in bridge_svm_strict_cpi or set clear_bridge_svm_strict_cpi.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_delisted = 20 [json_name = "bridgeSvmStrictDelisted"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearBridgeSvmStrictDelisted() {
+        bridgeSvmStrictDelisted_ =
+          com.google.protobuf.LazyStringArrayList.emptyList();
+        bitField0_ = (bitField0_ & ~0x00080000);;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * bridge_svm_strict_delisted lists the "svm:" entries taken off the
+       * allowlist while in strict CPI mode: an update that lists one again must
+       * put it in bridge_svm_strict_cpi or set clear_bridge_svm_strict_cpi.
+       * </pre>
+       *
+       * <code>repeated string bridge_svm_strict_delisted = 20 [json_name = "bridgeSvmStrictDelisted"];</code>
+       * @param value The bytes of the bridgeSvmStrictDelisted to add.
+       * @return This builder for chaining.
+       */
+      public Builder addBridgeSvmStrictDelistedBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        ensureBridgeSvmStrictDelistedIsMutable();
+        bridgeSvmStrictDelisted_.add(value);
+        bitField0_ |= 0x00080000;
         onChanged();
         return this;
       }
@@ -7671,6 +10351,16 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
   }
 
   private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_qorechain_crossvm_v1_QueryBridgeSVMProgramRequest_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_qorechain_crossvm_v1_QueryBridgeSVMProgramRequest_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_qorechain_crossvm_v1_QueryBridgeSVMProgramResponse_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_qorechain_crossvm_v1_QueryBridgeSVMProgramResponse_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
     internal_static_qorechain_crossvm_v1_CrossVMMessageView_descriptor;
   private static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
@@ -7718,65 +10408,81 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
       "chain.crossvm.v1\032\034google/api/annotations" +
       ".proto\032\024gogoproto/gogo.proto\032*cosmos/bas" +
       "e/query/v1beta1/pagination.proto\032\035qorech" +
-      "ain/crossvm/v1/tx.proto\"\347\002\n\022CrossVMMessa" +
-      "geView\022\016\n\002id\030\001 \001(\tR\002id\022\033\n\tsource_vm\030\002 \001(" +
-      "\tR\010sourceVm\022\033\n\ttarget_vm\030\003 \001(\tR\010targetVm" +
-      "\022\026\n\006sender\030\004 \001(\tR\006sender\022\'\n\017source_contr" +
-      "act\030\005 \001(\tR\016sourceContract\022\'\n\017target_cont" +
-      "ract\030\006 \001(\tR\016targetContract\022\037\n\013payload_he" +
-      "x\030\007 \001(\tR\npayloadHex\022\026\n\006status\030\010 \001(\tR\006sta" +
-      "tus\022%\n\016created_height\030\t \001(\003R\rcreatedHeig" +
-      "ht\022\'\n\017executed_height\030\n \001(\003R\016executedHei" +
-      "ght\022\024\n\005error\030\013 \001(\tR\005error\"\024\n\022QueryParams" +
-      "Request\"\322\007\n\023QueryParamsResponse\022(\n\020max_m" +
-      "essage_size\030\001 \001(\004R\016maxMessageSize\022$\n\016max" +
-      "_queue_size\030\002 \001(\rR\014maxQueueSize\0220\n\024queue" +
-      "_timeout_blocks\030\003 \001(\003R\022queueTimeoutBlock" +
-      "s\022\030\n\007enabled\030\004 \001(\010R\007enabled\0224\n\026bridge_al" +
-      "lowed_targets\030\005 \003(\tR\024bridgeAllowedTarget" +
-      "s\022Y\n\022bridge_target_pins\030\006 \003(\0132%.qorechai" +
-      "n.crossvm.v1.BridgeTargetPinB\004\310\336\037\000R\020brid" +
-      "geTargetPins\0223\n\026max_pending_per_sender\030\007" +
-      " \001(\rR\023maxPendingPerSender\022)\n\021max_cosmos_" +
-      "tx_gas\030\010 \001(\004R\016maxCosmosTxGas\0226\n\027record_r" +
-      "etention_blocks\030\t \001(\004R\025recordRetentionBl" +
-      "ocks\022+\n\022max_block_wasm_gas\030\n \001(\004R\017maxBlo" +
-      "ckWasmGas\0220\n\025max_tx_wasm_share_bps\030\013 \001(\r" +
-      "R\021maxTxWasmShareBps\0226\n\030max_block_level_w" +
-      "asm_gas\030\014 \001(\004R\024maxBlockLevelWasmGas\0223\n\026q" +
-      "ueue_wasm_reserve_bps\030\r \001(\rR\023queueWasmRe" +
-      "serveBps\022;\n\032wasm_congestion_max_factor\030\016" +
-      " \001(\rR\027wasmCongestionMaxFactor\022;\n\032wasm_co" +
-      "ngestion_target_bps\030\017 \001(\rR\027wasmCongestio" +
-      "nTargetBps\022?\n\034wasm_congestion_factor_mic" +
-      "ro\030\020 \001(\004R\031wasmCongestionFactorMicro\022/\n\024m" +
-      "ax_block_upload_bps\030\021 \001(\rR\021maxBlockUploa" +
-      "dBps\022>\n\034max_queue_timeouts_per_block\030\022 \001" +
-      "(\rR\030maxQueueTimeoutsPerBlock\"e\n\033QueryPen" +
-      "dingMessagesRequest\022F\n\npagination\030\001 \001(\0132" +
-      "&.cosmos.base.query.v1beta1.PageRequestR" +
-      "\npagination\"\303\001\n\034QueryPendingMessagesResp" +
-      "onse\022D\n\010messages\030\001 \003(\0132(.qorechain.cross" +
-      "vm.v1.CrossVMMessageViewR\010messages\022\024\n\005co" +
-      "unt\030\002 \001(\rR\005count\022G\n\npagination\030\003 \001(\0132\'.c" +
-      "osmos.base.query.v1beta1.PageResponseR\np" +
-      "agination\"%\n\023QueryMessageRequest\022\016\n\002id\030\001" +
-      " \001(\tR\002id\"p\n\024QueryMessageResponse\022B\n\007mess" +
-      "age\030\001 \001(\0132(.qorechain.crossvm.v1.CrossVM" +
-      "MessageViewR\007message\022\024\n\005found\030\002 \001(\010R\005fou" +
-      "nd2\276\003\n\005Query\022\203\001\n\006Params\022(.qorechain.cros" +
-      "svm.v1.QueryParamsRequest\032).qorechain.cr" +
-      "ossvm.v1.QueryParamsResponse\"$\202\323\344\223\002\036\022\034/q" +
-      "orechain/crossvm/v1/params\022\237\001\n\017PendingMe" +
-      "ssages\0221.qorechain.crossvm.v1.QueryPendi" +
-      "ngMessagesRequest\0322.qorechain.crossvm.v1" +
-      ".QueryPendingMessagesResponse\"%\202\323\344\223\002\037\022\035/" +
-      "qorechain/crossvm/v1/pending\022\214\001\n\007Message" +
-      "\022).qorechain.crossvm.v1.QueryMessageRequ" +
-      "est\032*.qorechain.crossvm.v1.QueryMessageR" +
-      "esponse\"*\202\323\344\223\002$\022\"/qorechain/crossvm/v1/m" +
-      "essage/{id}B5Z3github.com/qorechain/qore" +
-      "chain-core/x/crossvm/typesb\006proto3"
+      "ain/crossvm/v1/tx.proto\"8\n\034QueryBridgeSV" +
+      "MProgramRequest\022\030\n\007program\030\001 \001(\tR\007progra" +
+      "m\"\217\002\n\035QueryBridgeSVMProgramResponse\022\024\n\005f" +
+      "ound\030\001 \001(\010R\005found\022\030\n\007builtin\030\002 \001(\010R\007buil" +
+      "tin\022+\n\021upgrade_authority\030\003 \001(\tR\020upgradeA" +
+      "uthority\022\033\n\tcode_hash\030\004 \001(\tR\010codeHash\022\037\n" +
+      "\013deploy_slot\030\005 \001(\004R\ndeploySlot\022)\n\020unpinn" +
+      "ed_allowed\030\006 \001(\010R\017unpinnedAllowed\022\026\n\006tar" +
+      "get\030\007 \001(\tR\006target\022\020\n\003abi\030\010 \001(\tR\003abi\"\347\002\n\022" +
+      "CrossVMMessageView\022\016\n\002id\030\001 \001(\tR\002id\022\033\n\tso" +
+      "urce_vm\030\002 \001(\tR\010sourceVm\022\033\n\ttarget_vm\030\003 \001" +
+      "(\tR\010targetVm\022\026\n\006sender\030\004 \001(\tR\006sender\022\'\n\017" +
+      "source_contract\030\005 \001(\tR\016sourceContract\022\'\n" +
+      "\017target_contract\030\006 \001(\tR\016targetContract\022\037" +
+      "\n\013payload_hex\030\007 \001(\tR\npayloadHex\022\026\n\006statu" +
+      "s\030\010 \001(\tR\006status\022%\n\016created_height\030\t \001(\003R" +
+      "\rcreatedHeight\022\'\n\017executed_height\030\n \001(\003R" +
+      "\016executedHeight\022\024\n\005error\030\013 \001(\tR\005error\"\024\n" +
+      "\022QueryParamsRequest\"\302\010\n\023QueryParamsRespo" +
+      "nse\022(\n\020max_message_size\030\001 \001(\004R\016maxMessag" +
+      "eSize\022$\n\016max_queue_size\030\002 \001(\rR\014maxQueueS" +
+      "ize\0220\n\024queue_timeout_blocks\030\003 \001(\003R\022queue" +
+      "TimeoutBlocks\022\030\n\007enabled\030\004 \001(\010R\007enabled\022" +
+      "4\n\026bridge_allowed_targets\030\005 \003(\tR\024bridgeA" +
+      "llowedTargets\022Y\n\022bridge_target_pins\030\006 \003(" +
+      "\0132%.qorechain.crossvm.v1.BridgeTargetPin" +
+      "B\004\310\336\037\000R\020bridgeTargetPins\0223\n\026max_pending_" +
+      "per_sender\030\007 \001(\rR\023maxPendingPerSender\022)\n" +
+      "\021max_cosmos_tx_gas\030\010 \001(\004R\016maxCosmosTxGas" +
+      "\0226\n\027record_retention_blocks\030\t \001(\004R\025recor" +
+      "dRetentionBlocks\022+\n\022max_block_wasm_gas\030\n" +
+      " \001(\004R\017maxBlockWasmGas\0220\n\025max_tx_wasm_sha" +
+      "re_bps\030\013 \001(\rR\021maxTxWasmShareBps\0226\n\030max_b" +
+      "lock_level_wasm_gas\030\014 \001(\004R\024maxBlockLevel" +
+      "WasmGas\0223\n\026queue_wasm_reserve_bps\030\r \001(\rR" +
+      "\023queueWasmReserveBps\022;\n\032wasm_congestion_" +
+      "max_factor\030\016 \001(\rR\027wasmCongestionMaxFacto" +
+      "r\022;\n\032wasm_congestion_target_bps\030\017 \001(\rR\027w" +
+      "asmCongestionTargetBps\022?\n\034wasm_congestio" +
+      "n_factor_micro\030\020 \001(\004R\031wasmCongestionFact" +
+      "orMicro\022/\n\024max_block_upload_bps\030\021 \001(\rR\021m" +
+      "axBlockUploadBps\022>\n\034max_queue_timeouts_p" +
+      "er_block\030\022 \001(\rR\030maxQueueTimeoutsPerBlock" +
+      "\0221\n\025bridge_svm_strict_cpi\030\023 \003(\tR\022bridgeS" +
+      "vmStrictCpi\022;\n\032bridge_svm_strict_deliste" +
+      "d\030\024 \003(\tR\027bridgeSvmStrictDelisted\"e\n\033Quer" +
+      "yPendingMessagesRequest\022F\n\npagination\030\001 " +
+      "\001(\0132&.cosmos.base.query.v1beta1.PageRequ" +
+      "estR\npagination\"\303\001\n\034QueryPendingMessages" +
+      "Response\022D\n\010messages\030\001 \003(\0132(.qorechain.c" +
+      "rossvm.v1.CrossVMMessageViewR\010messages\022\024" +
+      "\n\005count\030\002 \001(\rR\005count\022G\n\npagination\030\003 \001(\013" +
+      "2\'.cosmos.base.query.v1beta1.PageRespons" +
+      "eR\npagination\"%\n\023QueryMessageRequest\022\016\n\002" +
+      "id\030\001 \001(\tR\002id\"p\n\024QueryMessageResponse\022B\n\007" +
+      "message\030\001 \001(\0132(.qorechain.crossvm.v1.Cro" +
+      "ssVMMessageViewR\007message\022\024\n\005found\030\002 \001(\010R" +
+      "\005found2\370\004\n\005Query\022\203\001\n\006Params\022(.qorechain." +
+      "crossvm.v1.QueryParamsRequest\032).qorechai" +
+      "n.crossvm.v1.QueryParamsResponse\"$\202\323\344\223\002\036" +
+      "\022\034/qorechain/crossvm/v1/params\022\237\001\n\017Pendi" +
+      "ngMessages\0221.qorechain.crossvm.v1.QueryP" +
+      "endingMessagesRequest\0322.qorechain.crossv" +
+      "m.v1.QueryPendingMessagesResponse\"%\202\323\344\223\002" +
+      "\037\022\035/qorechain/crossvm/v1/pending\022\214\001\n\007Mes" +
+      "sage\022).qorechain.crossvm.v1.QueryMessage" +
+      "Request\032*.qorechain.crossvm.v1.QueryMess" +
+      "ageResponse\"*\202\323\344\223\002$\022\"/qorechain/crossvm/" +
+      "v1/message/{id}\022\267\001\n\020BridgeSVMProgram\0222.q" +
+      "orechain.crossvm.v1.QueryBridgeSVMProgra" +
+      "mRequest\0323.qorechain.crossvm.v1.QueryBri" +
+      "dgeSVMProgramResponse\":\202\323\344\223\0024\0222/qorechai" +
+      "n/crossvm/v1/bridge_svm_program/{program" +
+      "}B5Z3github.com/qorechain/qorechain-core" +
+      "/x/crossvm/typesb\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -7786,44 +10492,56 @@ public final class QueryOuterClass extends com.google.protobuf.GeneratedFile {
           cosmos.base.query.v1beta1.Pagination.getDescriptor(),
           qorechain.crossvm.v1.Tx.getDescriptor(),
         });
-    internal_static_qorechain_crossvm_v1_CrossVMMessageView_descriptor =
+    internal_static_qorechain_crossvm_v1_QueryBridgeSVMProgramRequest_descriptor =
       getDescriptor().getMessageType(0);
+    internal_static_qorechain_crossvm_v1_QueryBridgeSVMProgramRequest_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_qorechain_crossvm_v1_QueryBridgeSVMProgramRequest_descriptor,
+        new java.lang.String[] { "Program", });
+    internal_static_qorechain_crossvm_v1_QueryBridgeSVMProgramResponse_descriptor =
+      getDescriptor().getMessageType(1);
+    internal_static_qorechain_crossvm_v1_QueryBridgeSVMProgramResponse_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_qorechain_crossvm_v1_QueryBridgeSVMProgramResponse_descriptor,
+        new java.lang.String[] { "Found", "Builtin", "UpgradeAuthority", "CodeHash", "DeploySlot", "UnpinnedAllowed", "Target", "Abi", });
+    internal_static_qorechain_crossvm_v1_CrossVMMessageView_descriptor =
+      getDescriptor().getMessageType(2);
     internal_static_qorechain_crossvm_v1_CrossVMMessageView_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_qorechain_crossvm_v1_CrossVMMessageView_descriptor,
         new java.lang.String[] { "Id", "SourceVm", "TargetVm", "Sender", "SourceContract", "TargetContract", "PayloadHex", "Status", "CreatedHeight", "ExecutedHeight", "Error", });
     internal_static_qorechain_crossvm_v1_QueryParamsRequest_descriptor =
-      getDescriptor().getMessageType(1);
+      getDescriptor().getMessageType(3);
     internal_static_qorechain_crossvm_v1_QueryParamsRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_qorechain_crossvm_v1_QueryParamsRequest_descriptor,
         new java.lang.String[] { });
     internal_static_qorechain_crossvm_v1_QueryParamsResponse_descriptor =
-      getDescriptor().getMessageType(2);
+      getDescriptor().getMessageType(4);
     internal_static_qorechain_crossvm_v1_QueryParamsResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_qorechain_crossvm_v1_QueryParamsResponse_descriptor,
-        new java.lang.String[] { "MaxMessageSize", "MaxQueueSize", "QueueTimeoutBlocks", "Enabled", "BridgeAllowedTargets", "BridgeTargetPins", "MaxPendingPerSender", "MaxCosmosTxGas", "RecordRetentionBlocks", "MaxBlockWasmGas", "MaxTxWasmShareBps", "MaxBlockLevelWasmGas", "QueueWasmReserveBps", "WasmCongestionMaxFactor", "WasmCongestionTargetBps", "WasmCongestionFactorMicro", "MaxBlockUploadBps", "MaxQueueTimeoutsPerBlock", });
+        new java.lang.String[] { "MaxMessageSize", "MaxQueueSize", "QueueTimeoutBlocks", "Enabled", "BridgeAllowedTargets", "BridgeTargetPins", "MaxPendingPerSender", "MaxCosmosTxGas", "RecordRetentionBlocks", "MaxBlockWasmGas", "MaxTxWasmShareBps", "MaxBlockLevelWasmGas", "QueueWasmReserveBps", "WasmCongestionMaxFactor", "WasmCongestionTargetBps", "WasmCongestionFactorMicro", "MaxBlockUploadBps", "MaxQueueTimeoutsPerBlock", "BridgeSvmStrictCpi", "BridgeSvmStrictDelisted", });
     internal_static_qorechain_crossvm_v1_QueryPendingMessagesRequest_descriptor =
-      getDescriptor().getMessageType(3);
+      getDescriptor().getMessageType(5);
     internal_static_qorechain_crossvm_v1_QueryPendingMessagesRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_qorechain_crossvm_v1_QueryPendingMessagesRequest_descriptor,
         new java.lang.String[] { "Pagination", });
     internal_static_qorechain_crossvm_v1_QueryPendingMessagesResponse_descriptor =
-      getDescriptor().getMessageType(4);
+      getDescriptor().getMessageType(6);
     internal_static_qorechain_crossvm_v1_QueryPendingMessagesResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_qorechain_crossvm_v1_QueryPendingMessagesResponse_descriptor,
         new java.lang.String[] { "Messages", "Count", "Pagination", });
     internal_static_qorechain_crossvm_v1_QueryMessageRequest_descriptor =
-      getDescriptor().getMessageType(5);
+      getDescriptor().getMessageType(7);
     internal_static_qorechain_crossvm_v1_QueryMessageRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_qorechain_crossvm_v1_QueryMessageRequest_descriptor,
         new java.lang.String[] { "Id", });
     internal_static_qorechain_crossvm_v1_QueryMessageResponse_descriptor =
-      getDescriptor().getMessageType(6);
+      getDescriptor().getMessageType(8);
     internal_static_qorechain_crossvm_v1_QueryMessageResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_qorechain_crossvm_v1_QueryMessageResponse_descriptor,

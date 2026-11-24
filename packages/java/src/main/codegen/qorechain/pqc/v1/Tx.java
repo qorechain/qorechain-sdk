@@ -15483,6 +15483,48 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
      */
     com.google.protobuf.ByteString
         getOnBehalfMaxValueBytes();
+
+    /**
+     * <pre>
+     * bridge_max_txs is how many calls into the SVM the window admits that come
+     * through the EVM bridge precompile 0x0901 for this account: calls made by
+     * the account's own classical (EVM-lane) key, and by any code the account
+     * delegated to with EIP-7702, which anyone can invoke. Zero (the default)
+     * admits none. This budget is separate from max_txs and from the
+     * on-behalf budget, so a budget given to authz grantees never authorises
+     * the EVM side (v3.2.10, crossvm-bridge-svm; set from that switch only).
+     * </pre>
+     *
+     * <code>uint64 bridge_max_txs = 10 [json_name = "bridgeMaxTxs"];</code>
+     * @return The bridgeMaxTxs.
+     */
+    long getBridgeMaxTxs();
+
+    /**
+     * <pre>
+     * bridge_max_value is the total outflow, in uqor, those calls may cause
+     * (gross lamports leaving the accounts they touch). Token changes need
+     * allowed_programs to name the token program, as for the on-behalf budget.
+     * Nullable: a window without a bridge budget encodes as before.
+     * </pre>
+     *
+     * <code>string bridge_max_value = 11 [json_name = "bridgeMaxValue", (.gogoproto.nullable) = true, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+     * @return The bridgeMaxValue.
+     */
+    java.lang.String getBridgeMaxValue();
+    /**
+     * <pre>
+     * bridge_max_value is the total outflow, in uqor, those calls may cause
+     * (gross lamports leaving the accounts they touch). Token changes need
+     * allowed_programs to name the token program, as for the on-behalf budget.
+     * Nullable: a window without a bridge budget encodes as before.
+     * </pre>
+     *
+     * <code>string bridge_max_value = 11 [json_name = "bridgeMaxValue", (.gogoproto.nullable) = true, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+     * @return The bytes for bridgeMaxValue.
+     */
+    com.google.protobuf.ByteString
+        getBridgeMaxValueBytes();
   }
   /**
    * <pre>
@@ -15521,6 +15563,7 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
           com.google.protobuf.LazyStringArrayList.emptyList();
       svmKeyProof_ = com.google.protobuf.ByteString.EMPTY;
       onBehalfMaxValue_ = "";
+      bridgeMaxValue_ = "";
     }
 
     public static final com.google.protobuf.Descriptors.Descriptor
@@ -15876,6 +15919,80 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
       }
     }
 
+    public static final int BRIDGE_MAX_TXS_FIELD_NUMBER = 10;
+    private long bridgeMaxTxs_ = 0L;
+    /**
+     * <pre>
+     * bridge_max_txs is how many calls into the SVM the window admits that come
+     * through the EVM bridge precompile 0x0901 for this account: calls made by
+     * the account's own classical (EVM-lane) key, and by any code the account
+     * delegated to with EIP-7702, which anyone can invoke. Zero (the default)
+     * admits none. This budget is separate from max_txs and from the
+     * on-behalf budget, so a budget given to authz grantees never authorises
+     * the EVM side (v3.2.10, crossvm-bridge-svm; set from that switch only).
+     * </pre>
+     *
+     * <code>uint64 bridge_max_txs = 10 [json_name = "bridgeMaxTxs"];</code>
+     * @return The bridgeMaxTxs.
+     */
+    @java.lang.Override
+    public long getBridgeMaxTxs() {
+      return bridgeMaxTxs_;
+    }
+
+    public static final int BRIDGE_MAX_VALUE_FIELD_NUMBER = 11;
+    @SuppressWarnings("serial")
+    private volatile java.lang.Object bridgeMaxValue_ = "";
+    /**
+     * <pre>
+     * bridge_max_value is the total outflow, in uqor, those calls may cause
+     * (gross lamports leaving the accounts they touch). Token changes need
+     * allowed_programs to name the token program, as for the on-behalf budget.
+     * Nullable: a window without a bridge budget encodes as before.
+     * </pre>
+     *
+     * <code>string bridge_max_value = 11 [json_name = "bridgeMaxValue", (.gogoproto.nullable) = true, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+     * @return The bridgeMaxValue.
+     */
+    @java.lang.Override
+    public java.lang.String getBridgeMaxValue() {
+      java.lang.Object ref = bridgeMaxValue_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        bridgeMaxValue_ = s;
+        return s;
+      }
+    }
+    /**
+     * <pre>
+     * bridge_max_value is the total outflow, in uqor, those calls may cause
+     * (gross lamports leaving the accounts they touch). Token changes need
+     * allowed_programs to name the token program, as for the on-behalf budget.
+     * Nullable: a window without a bridge budget encodes as before.
+     * </pre>
+     *
+     * <code>string bridge_max_value = 11 [json_name = "bridgeMaxValue", (.gogoproto.nullable) = true, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+     * @return The bytes for bridgeMaxValue.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getBridgeMaxValueBytes() {
+      java.lang.Object ref = bridgeMaxValue_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        bridgeMaxValue_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
     private byte memoizedIsInitialized = -1;
     @java.lang.Override
     public final boolean isInitialized() {
@@ -15917,6 +16034,12 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
       if (!com.google.protobuf.GeneratedMessage.isStringEmpty(onBehalfMaxValue_)) {
         com.google.protobuf.GeneratedMessage.writeString(output, 9, onBehalfMaxValue_);
       }
+      if (bridgeMaxTxs_ != 0L) {
+        output.writeUInt64(10, bridgeMaxTxs_);
+      }
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(bridgeMaxValue_)) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 11, bridgeMaxValue_);
+      }
       getUnknownFields().writeTo(output);
     }
     private int computeSerializedSize_0() {
@@ -15957,6 +16080,13 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
       }
       if (!com.google.protobuf.GeneratedMessage.isStringEmpty(onBehalfMaxValue_)) {
         size += com.google.protobuf.GeneratedMessage.computeStringSize(9, onBehalfMaxValue_);
+      }
+      if (bridgeMaxTxs_ != 0L) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeUInt64Size(10, bridgeMaxTxs_);
+      }
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(bridgeMaxValue_)) {
+        size += com.google.protobuf.GeneratedMessage.computeStringSize(11, bridgeMaxValue_);
       }
       return size;
     }
@@ -16000,6 +16130,10 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
           != other.getOnBehalfMaxTxs()) return false;
       if (!getOnBehalfMaxValue()
           .equals(other.getOnBehalfMaxValue())) return false;
+      if (getBridgeMaxTxs()
+          != other.getBridgeMaxTxs()) return false;
+      if (!getBridgeMaxValue()
+          .equals(other.getBridgeMaxValue())) return false;
       if (!getUnknownFields().equals(other.getUnknownFields())) return false;
       return true;
     }
@@ -16034,6 +16168,11 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
           getOnBehalfMaxTxs());
       hash = (37 * hash) + ON_BEHALF_MAX_VALUE_FIELD_NUMBER;
       hash = (53 * hash) + getOnBehalfMaxValue().hashCode();
+      hash = (37 * hash) + BRIDGE_MAX_TXS_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
+          getBridgeMaxTxs());
+      hash = (37 * hash) + BRIDGE_MAX_VALUE_FIELD_NUMBER;
+      hash = (53 * hash) + getBridgeMaxValue().hashCode();
       hash = (29 * hash) + getUnknownFields().hashCode();
       memoizedHashCode = hash;
       return hash;
@@ -16183,6 +16322,8 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
         svmKeyProof_ = com.google.protobuf.ByteString.EMPTY;
         onBehalfMaxTxs_ = 0L;
         onBehalfMaxValue_ = "";
+        bridgeMaxTxs_ = 0L;
+        bridgeMaxValue_ = "";
         return this;
       }
 
@@ -16244,6 +16385,12 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
         if (((from_bitField0_ & 0x00000100) != 0)) {
           result.onBehalfMaxValue_ = onBehalfMaxValue_;
         }
+        if (((from_bitField0_ & 0x00000200) != 0)) {
+          result.bridgeMaxTxs_ = bridgeMaxTxs_;
+        }
+        if (((from_bitField0_ & 0x00000400) != 0)) {
+          result.bridgeMaxValue_ = bridgeMaxValue_;
+        }
       }
 
       @java.lang.Override
@@ -16296,6 +16443,14 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
         if (!other.getOnBehalfMaxValue().isEmpty()) {
           onBehalfMaxValue_ = other.onBehalfMaxValue_;
           bitField0_ |= 0x00000100;
+          onChanged();
+        }
+        if (other.getBridgeMaxTxs() != 0L) {
+          setBridgeMaxTxs(other.getBridgeMaxTxs());
+        }
+        if (!other.getBridgeMaxValue().isEmpty()) {
+          bridgeMaxValue_ = other.bridgeMaxValue_;
+          bitField0_ |= 0x00000400;
           onChanged();
         }
         this.mergeUnknownFields(other.getUnknownFields());
@@ -16369,6 +16524,16 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
                 bitField0_ |= 0x00000100;
                 break;
               } // case 74
+              case 80: {
+                bridgeMaxTxs_ = input.readUInt64();
+                bitField0_ |= 0x00000200;
+                break;
+              } // case 80
+              case 90: {
+                bridgeMaxValue_ = input.readStringRequireUtf8();
+                bitField0_ |= 0x00000400;
+                break;
+              } // case 90
               default: {
                 if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                   done = true; // was an endgroup tag
@@ -17208,6 +17373,175 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
         checkByteStringIsUtf8(value);
         onBehalfMaxValue_ = value;
         bitField0_ |= 0x00000100;
+        onChanged();
+        return this;
+      }
+
+      private long bridgeMaxTxs_ ;
+      /**
+       * <pre>
+       * bridge_max_txs is how many calls into the SVM the window admits that come
+       * through the EVM bridge precompile 0x0901 for this account: calls made by
+       * the account's own classical (EVM-lane) key, and by any code the account
+       * delegated to with EIP-7702, which anyone can invoke. Zero (the default)
+       * admits none. This budget is separate from max_txs and from the
+       * on-behalf budget, so a budget given to authz grantees never authorises
+       * the EVM side (v3.2.10, crossvm-bridge-svm; set from that switch only).
+       * </pre>
+       *
+       * <code>uint64 bridge_max_txs = 10 [json_name = "bridgeMaxTxs"];</code>
+       * @return The bridgeMaxTxs.
+       */
+      @java.lang.Override
+      public long getBridgeMaxTxs() {
+        return bridgeMaxTxs_;
+      }
+      /**
+       * <pre>
+       * bridge_max_txs is how many calls into the SVM the window admits that come
+       * through the EVM bridge precompile 0x0901 for this account: calls made by
+       * the account's own classical (EVM-lane) key, and by any code the account
+       * delegated to with EIP-7702, which anyone can invoke. Zero (the default)
+       * admits none. This budget is separate from max_txs and from the
+       * on-behalf budget, so a budget given to authz grantees never authorises
+       * the EVM side (v3.2.10, crossvm-bridge-svm; set from that switch only).
+       * </pre>
+       *
+       * <code>uint64 bridge_max_txs = 10 [json_name = "bridgeMaxTxs"];</code>
+       * @param value The bridgeMaxTxs to set.
+       * @return This builder for chaining.
+       */
+      public Builder setBridgeMaxTxs(long value) {
+
+        bridgeMaxTxs_ = value;
+        bitField0_ |= 0x00000200;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * bridge_max_txs is how many calls into the SVM the window admits that come
+       * through the EVM bridge precompile 0x0901 for this account: calls made by
+       * the account's own classical (EVM-lane) key, and by any code the account
+       * delegated to with EIP-7702, which anyone can invoke. Zero (the default)
+       * admits none. This budget is separate from max_txs and from the
+       * on-behalf budget, so a budget given to authz grantees never authorises
+       * the EVM side (v3.2.10, crossvm-bridge-svm; set from that switch only).
+       * </pre>
+       *
+       * <code>uint64 bridge_max_txs = 10 [json_name = "bridgeMaxTxs"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearBridgeMaxTxs() {
+        bitField0_ = (bitField0_ & ~0x00000200);
+        bridgeMaxTxs_ = 0L;
+        onChanged();
+        return this;
+      }
+
+      private java.lang.Object bridgeMaxValue_ = "";
+      /**
+       * <pre>
+       * bridge_max_value is the total outflow, in uqor, those calls may cause
+       * (gross lamports leaving the accounts they touch). Token changes need
+       * allowed_programs to name the token program, as for the on-behalf budget.
+       * Nullable: a window without a bridge budget encodes as before.
+       * </pre>
+       *
+       * <code>string bridge_max_value = 11 [json_name = "bridgeMaxValue", (.gogoproto.nullable) = true, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+       * @return The bridgeMaxValue.
+       */
+      public java.lang.String getBridgeMaxValue() {
+        java.lang.Object ref = bridgeMaxValue_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          bridgeMaxValue_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <pre>
+       * bridge_max_value is the total outflow, in uqor, those calls may cause
+       * (gross lamports leaving the accounts they touch). Token changes need
+       * allowed_programs to name the token program, as for the on-behalf budget.
+       * Nullable: a window without a bridge budget encodes as before.
+       * </pre>
+       *
+       * <code>string bridge_max_value = 11 [json_name = "bridgeMaxValue", (.gogoproto.nullable) = true, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+       * @return The bytes for bridgeMaxValue.
+       */
+      public com.google.protobuf.ByteString
+          getBridgeMaxValueBytes() {
+        java.lang.Object ref = bridgeMaxValue_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          bridgeMaxValue_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <pre>
+       * bridge_max_value is the total outflow, in uqor, those calls may cause
+       * (gross lamports leaving the accounts they touch). Token changes need
+       * allowed_programs to name the token program, as for the on-behalf budget.
+       * Nullable: a window without a bridge budget encodes as before.
+       * </pre>
+       *
+       * <code>string bridge_max_value = 11 [json_name = "bridgeMaxValue", (.gogoproto.nullable) = true, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+       * @param value The bridgeMaxValue to set.
+       * @return This builder for chaining.
+       */
+      public Builder setBridgeMaxValue(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        bridgeMaxValue_ = value;
+        bitField0_ |= 0x00000400;
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * bridge_max_value is the total outflow, in uqor, those calls may cause
+       * (gross lamports leaving the accounts they touch). Token changes need
+       * allowed_programs to name the token program, as for the on-behalf budget.
+       * Nullable: a window without a bridge budget encodes as before.
+       * </pre>
+       *
+       * <code>string bridge_max_value = 11 [json_name = "bridgeMaxValue", (.gogoproto.nullable) = true, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearBridgeMaxValue() {
+        bridgeMaxValue_ = getDefaultInstance().getBridgeMaxValue();
+        bitField0_ = (bitField0_ & ~0x00000400);
+        onChanged();
+        return this;
+      }
+      /**
+       * <pre>
+       * bridge_max_value is the total outflow, in uqor, those calls may cause
+       * (gross lamports leaving the accounts they touch). Token changes need
+       * allowed_programs to name the token program, as for the on-behalf budget.
+       * Nullable: a window without a bridge budget encodes as before.
+       * </pre>
+       *
+       * <code>string bridge_max_value = 11 [json_name = "bridgeMaxValue", (.gogoproto.nullable) = true, (.gogoproto.customtype) = "cosmossdk.io/math.Int", (.cosmos_proto.scalar) = "cosmos.Int"];</code>
+       * @param value The bytes for bridgeMaxValue to set.
+       * @return This builder for chaining.
+       */
+      public Builder setBridgeMaxValueBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        bridgeMaxValue_ = value;
+        bitField0_ |= 0x00000400;
         onChanged();
         return this;
       }
@@ -18811,7 +19145,7 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
       "sterKEMKeyResponse\022\032\n\010replaced\030\001 \001(\010R\010re" +
       "placed\"P\n\017MsgRemoveKEMKey\0220\n\006sender\030\001 \001(" +
       "\tB\030\322\264-\024cosmos.AddressStringR\006sender:\013\202\347\260" +
-      "*\006sender\"\031\n\027MsgRemoveKEMKeyResponse\"\341\003\n\020" +
+      "*\006sender\"\031\n\027MsgRemoveKEMKeyResponse\"\336\004\n\020" +
       "MsgOpenSVMWindow\0220\n\006sender\030\001 \001(\tB\030\322\264-\024co" +
       "smos.AddressStringR\006sender\022,\n\nsvm_pubkey" +
       "\030\002 \001(\014B\r\342\336\037\tSVMPubkeyR\tsvmPubkey\022\026\n\006bloc" +
@@ -18823,50 +19157,53 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
       "svmKeyProof\022)\n\021on_behalf_max_txs\030\010 \001(\004R\016" +
       "onBehalfMaxTxs\022Z\n\023on_behalf_max_value\030\t " +
       "\001(\tB+\310\336\037\001\332\336\037\025cosmossdk.io/math.Int\322\264-\nco" +
-      "smos.IntR\020onBehalfMaxValue:\013\202\347\260*\006sender\"" +
-      "?\n\030MsgOpenSVMWindowResponse\022#\n\rexpiry_he" +
-      "ight\030\001 \001(\004R\014expiryHeight\"R\n\021MsgCloseSVMW" +
-      "indow\0220\n\006sender\030\001 \001(\tB\030\322\264-\024cosmos.Addres" +
-      "sStringR\006sender:\013\202\347\260*\006sender\"\033\n\031MsgClose" +
-      "SVMWindowResponse2\253\013\n\003Msg\022b\n\016RegisterPQC" +
-      "Key\022#.qorechain.pqc.v1.MsgRegisterPQCKey" +
-      "\032+.qorechain.pqc.v1.MsgRegisterPQCKeyRes" +
-      "ponse\022h\n\020RegisterPQCKeyV2\022%.qorechain.pq" +
-      "c.v1.MsgRegisterPQCKeyV2\032-.qorechain.pqc" +
-      ".v1.MsgRegisterPQCKeyV2Response\022_\n\rMigra" +
-      "tePQCKey\022\".qorechain.pqc.v1.MsgMigratePQ" +
-      "CKey\032*.qorechain.pqc.v1.MsgMigratePQCKey" +
-      "Response\022\\\n\014RotatePQCKey\022!.qorechain.pqc" +
-      ".v1.MsgRotatePQCKey\032).qorechain.pqc.v1.M" +
-      "sgRotatePQCKeyResponse\022n\n\022DeprecateAlgor" +
-      "ithm\022\'.qorechain.pqc.v1.MsgDeprecateAlgo" +
-      "rithm\032/.qorechain.pqc.v1.MsgDeprecateAlg" +
-      "orithmResponse\022h\n\020DisableAlgorithm\022%.qor" +
-      "echain.pqc.v1.MsgDisableAlgorithm\032-.qore" +
-      "chain.pqc.v1.MsgDisableAlgorithmResponse" +
-      "\022_\n\rOpenEVMWindow\022\".qorechain.pqc.v1.Msg" +
-      "OpenEVMWindow\032*.qorechain.pqc.v1.MsgOpen" +
-      "EVMWindowResponse\022b\n\016CloseEVMWindow\022#.qo" +
-      "rechain.pqc.v1.MsgCloseEVMWindow\032+.qorec" +
-      "hain.pqc.v1.MsgCloseEVMWindowResponse\022z\n" +
-      "\026AuthorizeEVMDelegation\022+.qorechain.pqc." +
-      "v1.MsgAuthorizeEVMDelegation\0323.qorechain" +
-      ".pqc.v1.MsgAuthorizeEVMDelegationRespons" +
-      "e\022n\n\022ClearEVMDelegation\022\'.qorechain.pqc." +
-      "v1.MsgClearEVMDelegation\032/.qorechain.pqc" +
-      ".v1.MsgClearEVMDelegationResponse\022b\n\016Reg" +
-      "isterKEMKey\022#.qorechain.pqc.v1.MsgRegist" +
-      "erKEMKey\032+.qorechain.pqc.v1.MsgRegisterK" +
-      "EMKeyResponse\022\\\n\014RemoveKEMKey\022!.qorechai" +
-      "n.pqc.v1.MsgRemoveKEMKey\032).qorechain.pqc" +
-      ".v1.MsgRemoveKEMKeyResponse\022_\n\rOpenSVMWi" +
-      "ndow\022\".qorechain.pqc.v1.MsgOpenSVMWindow" +
-      "\032*.qorechain.pqc.v1.MsgOpenSVMWindowResp" +
-      "onse\022b\n\016CloseSVMWindow\022#.qorechain.pqc.v" +
-      "1.MsgCloseSVMWindow\032+.qorechain.pqc.v1.M" +
-      "sgCloseSVMWindowResponse\032\005\200\347\260*\001B1Z/githu" +
-      "b.com/qorechain/qorechain-core/x/pqc/typ" +
-      "esb\006proto3"
+      "smos.IntR\020onBehalfMaxValue\022$\n\016bridge_max" +
+      "_txs\030\n \001(\004R\014bridgeMaxTxs\022U\n\020bridge_max_v" +
+      "alue\030\013 \001(\tB+\310\336\037\001\332\336\037\025cosmossdk.io/math.In" +
+      "t\322\264-\ncosmos.IntR\016bridgeMaxValue:\013\202\347\260*\006se" +
+      "nder\"?\n\030MsgOpenSVMWindowResponse\022#\n\rexpi" +
+      "ry_height\030\001 \001(\004R\014expiryHeight\"R\n\021MsgClos" +
+      "eSVMWindow\0220\n\006sender\030\001 \001(\tB\030\322\264-\024cosmos.A" +
+      "ddressStringR\006sender:\013\202\347\260*\006sender\"\033\n\031Msg" +
+      "CloseSVMWindowResponse2\253\013\n\003Msg\022b\n\016Regist" +
+      "erPQCKey\022#.qorechain.pqc.v1.MsgRegisterP" +
+      "QCKey\032+.qorechain.pqc.v1.MsgRegisterPQCK" +
+      "eyResponse\022h\n\020RegisterPQCKeyV2\022%.qorecha" +
+      "in.pqc.v1.MsgRegisterPQCKeyV2\032-.qorechai" +
+      "n.pqc.v1.MsgRegisterPQCKeyV2Response\022_\n\r" +
+      "MigratePQCKey\022\".qorechain.pqc.v1.MsgMigr" +
+      "atePQCKey\032*.qorechain.pqc.v1.MsgMigrateP" +
+      "QCKeyResponse\022\\\n\014RotatePQCKey\022!.qorechai" +
+      "n.pqc.v1.MsgRotatePQCKey\032).qorechain.pqc" +
+      ".v1.MsgRotatePQCKeyResponse\022n\n\022Deprecate" +
+      "Algorithm\022\'.qorechain.pqc.v1.MsgDeprecat" +
+      "eAlgorithm\032/.qorechain.pqc.v1.MsgDepreca" +
+      "teAlgorithmResponse\022h\n\020DisableAlgorithm\022" +
+      "%.qorechain.pqc.v1.MsgDisableAlgorithm\032-" +
+      ".qorechain.pqc.v1.MsgDisableAlgorithmRes" +
+      "ponse\022_\n\rOpenEVMWindow\022\".qorechain.pqc.v" +
+      "1.MsgOpenEVMWindow\032*.qorechain.pqc.v1.Ms" +
+      "gOpenEVMWindowResponse\022b\n\016CloseEVMWindow" +
+      "\022#.qorechain.pqc.v1.MsgCloseEVMWindow\032+." +
+      "qorechain.pqc.v1.MsgCloseEVMWindowRespon" +
+      "se\022z\n\026AuthorizeEVMDelegation\022+.qorechain" +
+      ".pqc.v1.MsgAuthorizeEVMDelegation\0323.qore" +
+      "chain.pqc.v1.MsgAuthorizeEVMDelegationRe" +
+      "sponse\022n\n\022ClearEVMDelegation\022\'.qorechain" +
+      ".pqc.v1.MsgClearEVMDelegation\032/.qorechai" +
+      "n.pqc.v1.MsgClearEVMDelegationResponse\022b" +
+      "\n\016RegisterKEMKey\022#.qorechain.pqc.v1.MsgR" +
+      "egisterKEMKey\032+.qorechain.pqc.v1.MsgRegi" +
+      "sterKEMKeyResponse\022\\\n\014RemoveKEMKey\022!.qor" +
+      "echain.pqc.v1.MsgRemoveKEMKey\032).qorechai" +
+      "n.pqc.v1.MsgRemoveKEMKeyResponse\022_\n\rOpen" +
+      "SVMWindow\022\".qorechain.pqc.v1.MsgOpenSVMW" +
+      "indow\032*.qorechain.pqc.v1.MsgOpenSVMWindo" +
+      "wResponse\022b\n\016CloseSVMWindow\022#.qorechain." +
+      "pqc.v1.MsgCloseSVMWindow\032+.qorechain.pqc" +
+      ".v1.MsgCloseSVMWindowResponse\032\005\200\347\260*\001B1Z/" +
+      "github.com/qorechain/qorechain-core/x/pq" +
+      "c/typesb\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -19024,7 +19361,7 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
     internal_static_qorechain_pqc_v1_MsgOpenSVMWindow_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_qorechain_pqc_v1_MsgOpenSVMWindow_descriptor,
-        new java.lang.String[] { "Sender", "SvmPubkey", "Blocks", "MaxTxs", "MaxValue", "AllowedPrograms", "SvmKeyProof", "OnBehalfMaxTxs", "OnBehalfMaxValue", });
+        new java.lang.String[] { "Sender", "SvmPubkey", "Blocks", "MaxTxs", "MaxValue", "AllowedPrograms", "SvmKeyProof", "OnBehalfMaxTxs", "OnBehalfMaxValue", "BridgeMaxTxs", "BridgeMaxValue", });
     internal_static_qorechain_pqc_v1_MsgOpenSVMWindowResponse_descriptor =
       getDescriptor().getMessageType(25);
     internal_static_qorechain_pqc_v1_MsgOpenSVMWindowResponse_fieldAccessorTable = new

@@ -403,6 +403,17 @@ pub struct QuerySvmWindowResponse {
     /// sign (MsgOpenSVMWindow; set when found).
     #[prost(uint64, tag="18")]
     pub key_proof_nonce: u64,
+    /// The EVM bridge budget (MsgOpenSVMWindow bridge_max_txs and
+    /// bridge_max_value, v3.2.10): what calls through 0x0901 for the account may
+    /// still use. Zero when the window has none.
+    #[prost(uint64, tag="19")]
+    pub bridge_max_txs: u64,
+    #[prost(uint64, tag="20")]
+    pub bridge_used_txs: u64,
+    #[prost(string, tag="21")]
+    pub bridge_max_value: ::prost::alloc::string::String,
+    #[prost(string, tag="22")]
+    pub bridge_used_value: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct QuerySvmWindowKeyProofRequest {
@@ -874,6 +885,21 @@ pub struct MsgOpenSvmWindow {
     /// as before this field existed (the field is omitted).
     #[prost(string, tag="9")]
     pub on_behalf_max_value: ::prost::alloc::string::String,
+    /// bridge_max_txs is how many calls into the SVM the window admits that come
+    /// through the EVM bridge precompile 0x0901 for this account: calls made by
+    /// the account's own classical (EVM-lane) key, and by any code the account
+    /// delegated to with EIP-7702, which anyone can invoke. Zero (the default)
+    /// admits none. This budget is separate from max_txs and from the
+    /// on-behalf budget, so a budget given to authz grantees never authorises
+    /// the EVM side (v3.2.10, crossvm-bridge-svm; set from that switch only).
+    #[prost(uint64, tag="10")]
+    pub bridge_max_txs: u64,
+    /// bridge_max_value is the total outflow, in uqor, those calls may cause
+    /// (gross lamports leaving the accounts they touch). Token changes need
+    /// allowed_programs to name the token program, as for the on-behalf budget.
+    /// Nullable: a window without a bridge budget encodes as before.
+    #[prost(string, tag="11")]
+    pub bridge_max_value: ::prost::alloc::string::String,
 }
 #[derive(Clone, Copy, PartialEq, ::prost::Message)]
 pub struct MsgOpenSvmWindowResponse {
