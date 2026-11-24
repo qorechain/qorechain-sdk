@@ -5,6 +5,38 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased: chain v3.2.10]
+
+Draft, TypeScript and `@qorechain/evm` only so far. From chain v3.2.10 the EVM
+bridge precompile `0x0901` reaches SVM programs that governance has put on the
+crossvm allowlist. Nothing here works on a network below v3.2.10.
+
+### Added
+
+- `encodeCrossVmSvmInstruction` / `decodeCrossVmSvmInstruction` (TypeScript)
+  and `encodeSvmInstruction` (`@qorechain/evm`): the payload of a cross-VM call
+  into an SVM program, the instruction with its accounts and their signer and
+  writable flags. The same payload serves `{ svm: { data } }` in a native
+  `MsgCrossVMCall`.
+- `@qorechain/evm`: `IQORE_CROSSVM_ABI`, `bridgeSvmCallData` /
+  `bridgeSvmCallRequest` for `executeCrossVMCall(2, program, payload)` (no
+  value), and `decodeBridgeAnswer` for the ABI `bytes` answer.
+- `fetchBridgeSvmProgram` (`/qorechain/crossvm/v1/bridge_svm_program/{program}`)
+  and `bridgeSvmAllowlistEntry`, which turns its answer into the
+  `svm:<program>` allowlist entry and its pin (code hash and last deploy
+  slot). Built-in programs are listed unpinned; legacy-ABI programs are refused.
+- `openSvmWindowMsg` takes `bridgeMaxTxs` / `bridgeMaxValue`, the window's
+  budget for bridge calls (checked against the SVM flat fee when
+  `svmFlatFee` is given); `fetchSvmWindow` reports the bridge budget and what
+  is left of it.
+- Governance: `validateCrossVmUpdateParams(value, { svmBridge, currentStrictCpi })`
+  admits `svm:` entries, their pins and `bridgeSvmStrictCpi` on a v3.2.10
+  network and refuses an update that takes a listed entry out of strict CPI
+  mode without `clearBridgeSvmStrictCpi`. `crossvmUpdateParamsFromCurrent`
+  copies SVM pins and strict entries from the params in force and asks the
+  network whether it runs v3.2.10. `CHAIN_UPGRADE_V3_2_10`.
+- Protos and TypeScript codegen for the v3.2.10 crossvm and pqc fields.
+
 ## [Unreleased: chain v3.2.9]
 
 Support for chain v3.2.9. The new messages are refused by a network until it

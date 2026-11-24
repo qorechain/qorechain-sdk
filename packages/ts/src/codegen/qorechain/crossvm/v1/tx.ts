@@ -177,12 +177,34 @@ export interface MsgUpdateParams {
    * this is not zero.
    */
   maxQueueTimeoutsPerBlock: number;
+  /**
+   * bridge_svm_strict_cpi lists "svm:" allowlist entries in strict CPI mode
+   * (crossvm-bridge-svm, v3.2.10): a bridge call to such a program is refused
+   * when any program it invoked is neither built in nor itself on the
+   * allowlist. An allowlisted program can otherwise invoke any program with
+   * the caller's signature. Each must be a listed "svm:" entry; empty (the
+   * default) leaves every entry permissive. Below the switch the update is
+   * refused when this is not empty.
+   */
+  bridgeSvmStrictCpi: string[];
+  /**
+   * clear_bridge_svm_strict_cpi must be set for an update that takes an entry
+   * out of strict CPI mode while it stays on the allowlist. The update
+   * replaces every parameter, so a proposal written without field 19 (an
+   * older client, an old template) would otherwise turn every strict entry
+   * permissive without showing it; such an update is refused. Removing an
+   * entry from the allowlist needs no flag.
+   */
+  clearBridgeSvmStrictCpi: boolean;
 }
 
 export interface MsgUpdateParamsResponse {
 }
 
-/** BridgeTargetPin pins one bridge allowlist entry to a CosmWasm code ID. */
+/**
+ * BridgeTargetPin pins one bridge allowlist entry to a CosmWasm code ID, or
+ * (crossvm-bridge-svm) an SVM program to its code hash and deploy slot.
+ */
 export interface BridgeTargetPin {
   /**
    * target is the allowlist entry, "<vm>:<contract>", exactly as listed in
@@ -198,6 +220,19 @@ export interface BridgeTargetPin {
    * other code rewrite its state) no longer matches the pin.
    */
   historyLen: string;
+  /**
+   * svm_code_hash pins an "svm:<program>" entry (crossvm-bridge-svm): the
+   * SHA-256 of the program's code. The bridge calls the program only while
+   * its code hashes to this and was last deployed at svm_deploy_slot. Empty
+   * for a CosmWasm entry; code_id and history_len are zero for an SVM one.
+   */
+  svmCodeHash: Uint8Array;
+  /**
+   * svm_deploy_slot is the program's last deploy slot the pin was taken at.
+   * Every upgrade sets it, so a program upgraded away and back to the pinned
+   * code (which lets other code rewrite its accounts) no longer matches.
+   */
+  svmDeploySlot: string;
 }
 
 function createBaseMsgCrossVMCall(): MsgCrossVMCall {
@@ -657,6 +692,8 @@ function createBaseMsgUpdateParams(): MsgUpdateParams {
     wasmCongestionTargetBps: 0,
     maxBlockUploadBps: 0,
     maxQueueTimeoutsPerBlock: 0,
+    bridgeSvmStrictCpi: [],
+    clearBridgeSvmStrictCpi: false,
   };
 }
 
@@ -715,6 +752,12 @@ export const MsgUpdateParams: MessageFns<MsgUpdateParams> = {
     }
     if (message.maxQueueTimeoutsPerBlock !== 0) {
       writer.uint32(144).uint32(message.maxQueueTimeoutsPerBlock);
+    }
+    for (const v of message.bridgeSvmStrictCpi) {
+      writer.uint32(154).string(v!);
+    }
+    if (message.clearBridgeSvmStrictCpi !== false) {
+      writer.uint32(160).bool(message.clearBridgeSvmStrictCpi);
     }
     return writer;
   },
@@ -870,6 +913,22 @@ export const MsgUpdateParams: MessageFns<MsgUpdateParams> = {
           message.maxQueueTimeoutsPerBlock = reader.uint32();
           continue;
         }
+        case 19: {
+          if (tag !== 154) {
+            break;
+          }
+
+          message.bridgeSvmStrictCpi.push(reader.string());
+          continue;
+        }
+        case 20: {
+          if (tag !== 160) {
+            break;
+          }
+
+          message.clearBridgeSvmStrictCpi = reader.bool();
+          continue;
+        }
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -963,6 +1022,16 @@ export const MsgUpdateParams: MessageFns<MsgUpdateParams> = {
         : isSet(object.max_queue_timeouts_per_block)
         ? globalThis.Number(object.max_queue_timeouts_per_block)
         : 0,
+      bridgeSvmStrictCpi: globalThis.Array.isArray(object?.bridgeSvmStrictCpi)
+        ? object.bridgeSvmStrictCpi.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.bridge_svm_strict_cpi)
+        ? object.bridge_svm_strict_cpi.map((e: any) => globalThis.String(e))
+        : [],
+      clearBridgeSvmStrictCpi: isSet(object.clearBridgeSvmStrictCpi)
+        ? globalThis.Boolean(object.clearBridgeSvmStrictCpi)
+        : isSet(object.clear_bridge_svm_strict_cpi)
+        ? globalThis.Boolean(object.clear_bridge_svm_strict_cpi)
+        : false,
     };
   },
 
@@ -1022,6 +1091,12 @@ export const MsgUpdateParams: MessageFns<MsgUpdateParams> = {
     if (message.maxQueueTimeoutsPerBlock !== 0) {
       obj.maxQueueTimeoutsPerBlock = Math.round(message.maxQueueTimeoutsPerBlock);
     }
+    if (message.bridgeSvmStrictCpi?.length) {
+      obj.bridgeSvmStrictCpi = message.bridgeSvmStrictCpi;
+    }
+    if (message.clearBridgeSvmStrictCpi !== false) {
+      obj.clearBridgeSvmStrictCpi = message.clearBridgeSvmStrictCpi;
+    }
     return obj;
   },
 
@@ -1048,6 +1123,8 @@ export const MsgUpdateParams: MessageFns<MsgUpdateParams> = {
     message.wasmCongestionTargetBps = object.wasmCongestionTargetBps ?? 0;
     message.maxBlockUploadBps = object.maxBlockUploadBps ?? 0;
     message.maxQueueTimeoutsPerBlock = object.maxQueueTimeoutsPerBlock ?? 0;
+    message.bridgeSvmStrictCpi = object.bridgeSvmStrictCpi?.map((e) => e) || [];
+    message.clearBridgeSvmStrictCpi = object.clearBridgeSvmStrictCpi ?? false;
     return message;
   },
 };
@@ -1096,7 +1173,7 @@ export const MsgUpdateParamsResponse: MessageFns<MsgUpdateParamsResponse> = {
 };
 
 function createBaseBridgeTargetPin(): BridgeTargetPin {
-  return { target: "", codeId: "0", historyLen: "0" };
+  return { target: "", codeId: "0", historyLen: "0", svmCodeHash: new Uint8Array(0), svmDeploySlot: "0" };
 }
 
 export const BridgeTargetPin: MessageFns<BridgeTargetPin> = {
@@ -1109,6 +1186,12 @@ export const BridgeTargetPin: MessageFns<BridgeTargetPin> = {
     }
     if (message.historyLen !== "0") {
       writer.uint32(24).uint64(message.historyLen);
+    }
+    if (message.svmCodeHash.length !== 0) {
+      writer.uint32(34).bytes(message.svmCodeHash);
+    }
+    if (message.svmDeploySlot !== "0") {
+      writer.uint32(40).uint64(message.svmDeploySlot);
     }
     return writer;
   },
@@ -1144,6 +1227,22 @@ export const BridgeTargetPin: MessageFns<BridgeTargetPin> = {
           message.historyLen = reader.uint64().toString();
           continue;
         }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.svmCodeHash = reader.bytes();
+          continue;
+        }
+        case 5: {
+          if (tag !== 40) {
+            break;
+          }
+
+          message.svmDeploySlot = reader.uint64().toString();
+          continue;
+        }
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -1166,6 +1265,16 @@ export const BridgeTargetPin: MessageFns<BridgeTargetPin> = {
         : isSet(object.history_len)
         ? globalThis.String(object.history_len)
         : "0",
+      svmCodeHash: isSet(object.svmCodeHash)
+        ? bytesFromBase64(object.svmCodeHash)
+        : isSet(object.svm_code_hash)
+        ? bytesFromBase64(object.svm_code_hash)
+        : new Uint8Array(0),
+      svmDeploySlot: isSet(object.svmDeploySlot)
+        ? globalThis.String(object.svmDeploySlot)
+        : isSet(object.svm_deploy_slot)
+        ? globalThis.String(object.svm_deploy_slot)
+        : "0",
     };
   },
 
@@ -1180,6 +1289,12 @@ export const BridgeTargetPin: MessageFns<BridgeTargetPin> = {
     if (message.historyLen !== "0") {
       obj.historyLen = message.historyLen;
     }
+    if (message.svmCodeHash.length !== 0) {
+      obj.svmCodeHash = base64FromBytes(message.svmCodeHash);
+    }
+    if (message.svmDeploySlot !== "0") {
+      obj.svmDeploySlot = message.svmDeploySlot;
+    }
     return obj;
   },
 
@@ -1191,6 +1306,8 @@ export const BridgeTargetPin: MessageFns<BridgeTargetPin> = {
     message.target = object.target ?? "";
     message.codeId = object.codeId ?? "0";
     message.historyLen = object.historyLen ?? "0";
+    message.svmCodeHash = object.svmCodeHash ?? new Uint8Array(0);
+    message.svmDeploySlot = object.svmDeploySlot ?? "0";
     return message;
   },
 };

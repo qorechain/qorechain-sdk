@@ -223,6 +223,15 @@ export interface QuerySVMWindowResponse {
    * sign (MsgOpenSVMWindow; set when found).
    */
   keyProofNonce: string;
+  /**
+   * The EVM bridge budget (MsgOpenSVMWindow bridge_max_txs and
+   * bridge_max_value, v3.2.10): what calls through 0x0901 for the account may
+   * still use. Zero when the window has none.
+   */
+  bridgeMaxTxs: string;
+  bridgeUsedTxs: string;
+  bridgeMaxValue: string;
+  bridgeUsedValue: string;
 }
 
 export interface QuerySVMWindowKeyProofRequest {
@@ -1910,6 +1919,10 @@ function createBaseQuerySVMWindowResponse(): QuerySVMWindowResponse {
     keyProofRequired: false,
     keyUsable: false,
     keyProofNonce: "0",
+    bridgeMaxTxs: "0",
+    bridgeUsedTxs: "0",
+    bridgeMaxValue: "",
+    bridgeUsedValue: "",
   };
 }
 
@@ -1968,6 +1981,18 @@ export const QuerySVMWindowResponse: MessageFns<QuerySVMWindowResponse> = {
     }
     if (message.keyProofNonce !== "0") {
       writer.uint32(144).uint64(message.keyProofNonce);
+    }
+    if (message.bridgeMaxTxs !== "0") {
+      writer.uint32(152).uint64(message.bridgeMaxTxs);
+    }
+    if (message.bridgeUsedTxs !== "0") {
+      writer.uint32(160).uint64(message.bridgeUsedTxs);
+    }
+    if (message.bridgeMaxValue !== "") {
+      writer.uint32(170).string(message.bridgeMaxValue);
+    }
+    if (message.bridgeUsedValue !== "") {
+      writer.uint32(178).string(message.bridgeUsedValue);
     }
     return writer;
   },
@@ -2123,6 +2148,38 @@ export const QuerySVMWindowResponse: MessageFns<QuerySVMWindowResponse> = {
           message.keyProofNonce = reader.uint64().toString();
           continue;
         }
+        case 19: {
+          if (tag !== 152) {
+            break;
+          }
+
+          message.bridgeMaxTxs = reader.uint64().toString();
+          continue;
+        }
+        case 20: {
+          if (tag !== 160) {
+            break;
+          }
+
+          message.bridgeUsedTxs = reader.uint64().toString();
+          continue;
+        }
+        case 21: {
+          if (tag !== 170) {
+            break;
+          }
+
+          message.bridgeMaxValue = reader.string();
+          continue;
+        }
+        case 22: {
+          if (tag !== 178) {
+            break;
+          }
+
+          message.bridgeUsedValue = reader.string();
+          continue;
+        }
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -2212,6 +2269,26 @@ export const QuerySVMWindowResponse: MessageFns<QuerySVMWindowResponse> = {
         : isSet(object.key_proof_nonce)
         ? globalThis.String(object.key_proof_nonce)
         : "0",
+      bridgeMaxTxs: isSet(object.bridgeMaxTxs)
+        ? globalThis.String(object.bridgeMaxTxs)
+        : isSet(object.bridge_max_txs)
+        ? globalThis.String(object.bridge_max_txs)
+        : "0",
+      bridgeUsedTxs: isSet(object.bridgeUsedTxs)
+        ? globalThis.String(object.bridgeUsedTxs)
+        : isSet(object.bridge_used_txs)
+        ? globalThis.String(object.bridge_used_txs)
+        : "0",
+      bridgeMaxValue: isSet(object.bridgeMaxValue)
+        ? globalThis.String(object.bridgeMaxValue)
+        : isSet(object.bridge_max_value)
+        ? globalThis.String(object.bridge_max_value)
+        : "",
+      bridgeUsedValue: isSet(object.bridgeUsedValue)
+        ? globalThis.String(object.bridgeUsedValue)
+        : isSet(object.bridge_used_value)
+        ? globalThis.String(object.bridge_used_value)
+        : "",
     };
   },
 
@@ -2271,6 +2348,18 @@ export const QuerySVMWindowResponse: MessageFns<QuerySVMWindowResponse> = {
     if (message.keyProofNonce !== "0") {
       obj.keyProofNonce = message.keyProofNonce;
     }
+    if (message.bridgeMaxTxs !== "0") {
+      obj.bridgeMaxTxs = message.bridgeMaxTxs;
+    }
+    if (message.bridgeUsedTxs !== "0") {
+      obj.bridgeUsedTxs = message.bridgeUsedTxs;
+    }
+    if (message.bridgeMaxValue !== "") {
+      obj.bridgeMaxValue = message.bridgeMaxValue;
+    }
+    if (message.bridgeUsedValue !== "") {
+      obj.bridgeUsedValue = message.bridgeUsedValue;
+    }
     return obj;
   },
 
@@ -2297,6 +2386,10 @@ export const QuerySVMWindowResponse: MessageFns<QuerySVMWindowResponse> = {
     message.keyProofRequired = object.keyProofRequired ?? false;
     message.keyUsable = object.keyUsable ?? false;
     message.keyProofNonce = object.keyProofNonce ?? "0";
+    message.bridgeMaxTxs = object.bridgeMaxTxs ?? "0";
+    message.bridgeUsedTxs = object.bridgeUsedTxs ?? "0";
+    message.bridgeMaxValue = object.bridgeMaxValue ?? "";
+    message.bridgeUsedValue = object.bridgeUsedValue ?? "";
     return message;
   },
 };

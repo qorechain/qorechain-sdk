@@ -448,6 +448,26 @@ export type {
   SvmWindow,
 } from "./pqc/svm-window";
 
+// Cross-VM calls into SVM programs: the payload format, and the EVM bridge
+// allowlist entries for SVM programs (chain v3.2.10).
+export {
+  CROSSVM_BRIDGE_TARGET_VM_SVM,
+  encodeCrossVmSvmInstruction,
+  encodeCrossVmSvmInstructionHex,
+  decodeCrossVmSvmInstruction,
+  isCanonicalSvmProgram,
+  bridgeSvmTarget,
+  parseBridgeSvmProgram,
+  fetchBridgeSvmProgram,
+  bridgeSvmAllowlistEntry,
+} from "./helpers/crossvm-svm";
+export type {
+  SvmAccountMetaInput,
+  SvmAccountMeta,
+  BridgeSvmProgram,
+  BridgeSvmPin,
+} from "./helpers/crossvm-svm";
+
 // QCB bridge, user side (chain v3.2.9).
 export { toQcbHex32, qcbWithdrawMsg, qcbCancelWithdrawalMsg } from "./helpers/qcb";
 export type { QcbWithdrawParams } from "./helpers/qcb";
@@ -494,6 +514,7 @@ export {
   CHAIN_UPGRADE_V3_2_3,
   CHAIN_UPGRADE_V3_2_4,
   CHAIN_UPGRADE_V3_2_5,
+  CHAIN_UPGRADE_V3_2_10,
   fetchUpgradeAppliedHeight,
   isUpgradeApplied,
   requireUpgradeApplied,
@@ -571,7 +592,7 @@ export {
   RDK_MAX_CHALLENGE_WINDOW_SEC,
   RDK_MAX_DA_BLOB_SIZE,
 } from "./governance";
-export type { CrossVmParamsInput, RdkParamsInput } from "./governance";
+export type { CrossVmParamsInput, RdkParamsInput, CrossVmValidateOptions } from "./governance";
 
 export { buildHybridTx, signAndBroadcastHybrid } from "./tx/hybrid-tx";
 

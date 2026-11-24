@@ -331,6 +331,23 @@ export interface MsgOpenSVMWindow {
    * as before this field existed (the field is omitted).
    */
   onBehalfMaxValue: string;
+  /**
+   * bridge_max_txs is how many calls into the SVM the window admits that come
+   * through the EVM bridge precompile 0x0901 for this account: calls made by
+   * the account's own classical (EVM-lane) key, and by any code the account
+   * delegated to with EIP-7702, which anyone can invoke. Zero (the default)
+   * admits none. This budget is separate from max_txs and from the
+   * on-behalf budget, so a budget given to authz grantees never authorises
+   * the EVM side (v3.2.10, crossvm-bridge-svm; set from that switch only).
+   */
+  bridgeMaxTxs: string;
+  /**
+   * bridge_max_value is the total outflow, in uqor, those calls may cause
+   * (gross lamports leaving the accounts they touch). Token changes need
+   * allowed_programs to name the token program, as for the on-behalf budget.
+   * Nullable: a window without a bridge budget encodes as before.
+   */
+  bridgeMaxValue: string;
 }
 
 export interface MsgOpenSVMWindowResponse {
@@ -2334,6 +2351,8 @@ function createBaseMsgOpenSVMWindow(): MsgOpenSVMWindow {
     svmKeyProof: new Uint8Array(0),
     onBehalfMaxTxs: "0",
     onBehalfMaxValue: "",
+    bridgeMaxTxs: "0",
+    bridgeMaxValue: "",
   };
 }
 
@@ -2365,6 +2384,12 @@ export const MsgOpenSVMWindow: MessageFns<MsgOpenSVMWindow> = {
     }
     if (message.onBehalfMaxValue !== "") {
       writer.uint32(74).string(message.onBehalfMaxValue);
+    }
+    if (message.bridgeMaxTxs !== "0") {
+      writer.uint32(80).uint64(message.bridgeMaxTxs);
+    }
+    if (message.bridgeMaxValue !== "") {
+      writer.uint32(90).string(message.bridgeMaxValue);
     }
     return writer;
   },
@@ -2448,6 +2473,22 @@ export const MsgOpenSVMWindow: MessageFns<MsgOpenSVMWindow> = {
           message.onBehalfMaxValue = reader.string();
           continue;
         }
+        case 10: {
+          if (tag !== 80) {
+            break;
+          }
+
+          message.bridgeMaxTxs = reader.uint64().toString();
+          continue;
+        }
+        case 11: {
+          if (tag !== 90) {
+            break;
+          }
+
+          message.bridgeMaxValue = reader.string();
+          continue;
+        }
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -2496,6 +2537,16 @@ export const MsgOpenSVMWindow: MessageFns<MsgOpenSVMWindow> = {
         : isSet(object.on_behalf_max_value)
         ? globalThis.String(object.on_behalf_max_value)
         : "",
+      bridgeMaxTxs: isSet(object.bridgeMaxTxs)
+        ? globalThis.String(object.bridgeMaxTxs)
+        : isSet(object.bridge_max_txs)
+        ? globalThis.String(object.bridge_max_txs)
+        : "0",
+      bridgeMaxValue: isSet(object.bridgeMaxValue)
+        ? globalThis.String(object.bridgeMaxValue)
+        : isSet(object.bridge_max_value)
+        ? globalThis.String(object.bridge_max_value)
+        : "",
     };
   },
 
@@ -2528,6 +2579,12 @@ export const MsgOpenSVMWindow: MessageFns<MsgOpenSVMWindow> = {
     if (message.onBehalfMaxValue !== "") {
       obj.onBehalfMaxValue = message.onBehalfMaxValue;
     }
+    if (message.bridgeMaxTxs !== "0") {
+      obj.bridgeMaxTxs = message.bridgeMaxTxs;
+    }
+    if (message.bridgeMaxValue !== "") {
+      obj.bridgeMaxValue = message.bridgeMaxValue;
+    }
     return obj;
   },
 
@@ -2545,6 +2602,8 @@ export const MsgOpenSVMWindow: MessageFns<MsgOpenSVMWindow> = {
     message.svmKeyProof = object.svmKeyProof ?? new Uint8Array(0);
     message.onBehalfMaxTxs = object.onBehalfMaxTxs ?? "0";
     message.onBehalfMaxValue = object.onBehalfMaxValue ?? "";
+    message.bridgeMaxTxs = object.bridgeMaxTxs ?? "0";
+    message.bridgeMaxValue = object.bridgeMaxValue ?? "";
     return message;
   },
 };

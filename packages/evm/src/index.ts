@@ -138,6 +138,17 @@ export {
 
 export { decodeEvmError, type DecodedEvmError } from "./errors";
 
+// Cross-VM bridge precompile 0x0901; target VM 2 (SVM) from chain v3.2.10.
+export {
+  IQORE_CROSSVM_ABI,
+  BRIDGE_TARGET_VM,
+  encodeSvmInstruction,
+  bridgeSvmCallData,
+  bridgeSvmCallRequest,
+  decodeBridgeAnswer,
+  type SvmInstructionAccount,
+} from "./crossvm-bridge";
+
 export {
   createEvmSubscriptionClient,
   watchBlocks,

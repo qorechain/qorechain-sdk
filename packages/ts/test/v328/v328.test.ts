@@ -457,7 +457,10 @@ describe("governance params composers carry every field (chain v3.2.8)", () => {
     expect(f.mock.calls[0][0]).toBe("https://rest.example/qorechain/crossvm/v1/params");
     const v = m.value as crossvmTx.MsgUpdateParams;
     expect(v).toMatchObject({ authority: GOV, maxQueueSize: 2000, maxBlockWasmGas: "3000000", maxQueueTimeoutsPerBlock: 100 });
-    expect(v.bridgeTargetPins).toEqual([{ target: `cosmwasm:${ADDR}`, codeId: "5", historyLen: "1" }]);
+    // From v3.2.10 a pin also carries the SVM fields, empty for a CosmWasm entry.
+    expect(v.bridgeTargetPins).toEqual([
+      { target: `cosmwasm:${ADDR}`, codeId: "5", historyLen: "1", svmCodeHash: new Uint8Array(), svmDeploySlot: "0" },
+    ]);
   });
 
   it("rdkUpdateParamsFromCurrent reads { params } and applies the changes", async () => {

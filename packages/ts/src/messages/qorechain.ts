@@ -32,6 +32,7 @@ import * as rlconsensusTx from "../codegen/qorechain/rlconsensus/v1/tx";
 import { validateKemPublicKey, KEM_ALGORITHM_ML_KEM_1024 } from "../pqc/kem";
 import { validateUpdateConfig } from "../abstractaccount";
 import { validateCrossVmUpdateParams, validateRdkUpdateParams, validateSvmUpdateParams } from "../governance";
+import type { CrossVmValidateOptions } from "../governance";
 
 /**
  * A generated message type with the methods the composers use.
@@ -600,10 +601,15 @@ export const crossvm = {
    * From chain v3.2.8 every field (1..18) must be given explicitly (a left-out
    * `bridgeTargetPins` would wipe the pins); build it with
    * `crossvmUpdateParamsFromCurrent`. Checked first
-   * ({@link validateCrossVmUpdateParams}).
+   * ({@link validateCrossVmUpdateParams}); on a v3.2.10 network pass
+   * `{ svmBridge: true }` to admit `svm:` entries, and `currentStrictCpi` to
+   * have a silent strict-CPI drop refused.
    */
-  updateParams: (value: PartialMsg<crossvmTx.MsgUpdateParams>): EncodeObject => {
-    validateCrossVmUpdateParams(value);
+  updateParams: (
+    value: PartialMsg<crossvmTx.MsgUpdateParams>,
+    opts?: CrossVmValidateOptions,
+  ): EncodeObject => {
+    validateCrossVmUpdateParams(value, opts);
     return composer("/qorechain.crossvm.v1.MsgUpdateParams", crossvmTx.MsgUpdateParams)(value);
   },
 };

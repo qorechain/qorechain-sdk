@@ -11,6 +11,49 @@ import { BridgeTargetPin } from "./tx";
 
 export const protobufPackage = "qorechain.crossvm.v1";
 
+export interface QueryBridgeSVMProgramRequest {
+  /** program is the program address, canonical base58. */
+  program: string;
+}
+
+export interface QueryBridgeSVMProgramResponse {
+  /** found reports whether the address names a deployed or built-in program. */
+  found: boolean;
+  /**
+   * builtin: a built-in program (System, SPL Token, ATA, Memo), listed
+   * unpinned only.
+   */
+  builtin: boolean;
+  /**
+   * upgrade_authority is the program's upgrade authority, base58; empty when
+   * the program is immutable.
+   */
+  upgradeAuthority: string;
+  /**
+   * code_hash is the SHA-256 of the program's runnable code, hex; with
+   * deploy_slot it is a pin (bridge_target_pins svm_code_hash, as base64 in
+   * the proposal JSON, and svm_deploy_slot).
+   */
+  codeHash: string;
+  deploySlot: string;
+  /**
+   * unpinned_allowed reports whether the program may be listed without a pin
+   * (built-in, or a Solana-ABI program that is immutable or upgradable only
+   * by governance). The code hash is read within a bounded amount of query
+   * gas; a program too large for it is answered with an error until a
+   * transaction (a bridge call or an allowlist update) records its hash.
+   */
+  unpinnedAllowed: boolean;
+  /** target is the allowlist entry, "svm:<program>". */
+  target: string;
+  /**
+   * abi is "builtin", "solana" or "legacy". A legacy-ABI program cannot be
+   * listed, pinned or not (unpinned_allowed is then false, and a pin is
+   * refused too).
+   */
+  abi: string;
+}
+
 export interface CrossVMMessageView {
   id: string;
   sourceVm: string;
@@ -97,6 +140,8 @@ export interface QueryParamsResponse {
    * out in force.
    */
   maxQueueTimeoutsPerBlock: number;
+  /** bridge_svm_strict_cpi lists the "svm:" entries in strict CPI mode. */
+  bridgeSvmStrictCpi: string[];
 }
 
 /**
@@ -123,6 +168,261 @@ export interface QueryMessageResponse {
   message?: CrossVMMessageView | undefined;
   found: boolean;
 }
+
+function createBaseQueryBridgeSVMProgramRequest(): QueryBridgeSVMProgramRequest {
+  return { program: "" };
+}
+
+export const QueryBridgeSVMProgramRequest: MessageFns<QueryBridgeSVMProgramRequest> = {
+  encode(message: QueryBridgeSVMProgramRequest, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.program !== "") {
+      writer.uint32(10).string(message.program);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): QueryBridgeSVMProgramRequest {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryBridgeSVMProgramRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.program = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QueryBridgeSVMProgramRequest {
+    return { program: isSet(object.program) ? globalThis.String(object.program) : "" };
+  },
+
+  toJSON(message: QueryBridgeSVMProgramRequest): unknown {
+    const obj: any = {};
+    if (message.program !== "") {
+      obj.program = message.program;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<QueryBridgeSVMProgramRequest>): QueryBridgeSVMProgramRequest {
+    return QueryBridgeSVMProgramRequest.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<QueryBridgeSVMProgramRequest>): QueryBridgeSVMProgramRequest {
+    const message = createBaseQueryBridgeSVMProgramRequest();
+    message.program = object.program ?? "";
+    return message;
+  },
+};
+
+function createBaseQueryBridgeSVMProgramResponse(): QueryBridgeSVMProgramResponse {
+  return {
+    found: false,
+    builtin: false,
+    upgradeAuthority: "",
+    codeHash: "",
+    deploySlot: "0",
+    unpinnedAllowed: false,
+    target: "",
+    abi: "",
+  };
+}
+
+export const QueryBridgeSVMProgramResponse: MessageFns<QueryBridgeSVMProgramResponse> = {
+  encode(message: QueryBridgeSVMProgramResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.found !== false) {
+      writer.uint32(8).bool(message.found);
+    }
+    if (message.builtin !== false) {
+      writer.uint32(16).bool(message.builtin);
+    }
+    if (message.upgradeAuthority !== "") {
+      writer.uint32(26).string(message.upgradeAuthority);
+    }
+    if (message.codeHash !== "") {
+      writer.uint32(34).string(message.codeHash);
+    }
+    if (message.deploySlot !== "0") {
+      writer.uint32(40).uint64(message.deploySlot);
+    }
+    if (message.unpinnedAllowed !== false) {
+      writer.uint32(48).bool(message.unpinnedAllowed);
+    }
+    if (message.target !== "") {
+      writer.uint32(58).string(message.target);
+    }
+    if (message.abi !== "") {
+      writer.uint32(66).string(message.abi);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): QueryBridgeSVMProgramResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryBridgeSVMProgramResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 8) {
+            break;
+          }
+
+          message.found = reader.bool();
+          continue;
+        }
+        case 2: {
+          if (tag !== 16) {
+            break;
+          }
+
+          message.builtin = reader.bool();
+          continue;
+        }
+        case 3: {
+          if (tag !== 26) {
+            break;
+          }
+
+          message.upgradeAuthority = reader.string();
+          continue;
+        }
+        case 4: {
+          if (tag !== 34) {
+            break;
+          }
+
+          message.codeHash = reader.string();
+          continue;
+        }
+        case 5: {
+          if (tag !== 40) {
+            break;
+          }
+
+          message.deploySlot = reader.uint64().toString();
+          continue;
+        }
+        case 6: {
+          if (tag !== 48) {
+            break;
+          }
+
+          message.unpinnedAllowed = reader.bool();
+          continue;
+        }
+        case 7: {
+          if (tag !== 58) {
+            break;
+          }
+
+          message.target = reader.string();
+          continue;
+        }
+        case 8: {
+          if (tag !== 66) {
+            break;
+          }
+
+          message.abi = reader.string();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QueryBridgeSVMProgramResponse {
+    return {
+      found: isSet(object.found) ? globalThis.Boolean(object.found) : false,
+      builtin: isSet(object.builtin) ? globalThis.Boolean(object.builtin) : false,
+      upgradeAuthority: isSet(object.upgradeAuthority)
+        ? globalThis.String(object.upgradeAuthority)
+        : isSet(object.upgrade_authority)
+        ? globalThis.String(object.upgrade_authority)
+        : "",
+      codeHash: isSet(object.codeHash)
+        ? globalThis.String(object.codeHash)
+        : isSet(object.code_hash)
+        ? globalThis.String(object.code_hash)
+        : "",
+      deploySlot: isSet(object.deploySlot)
+        ? globalThis.String(object.deploySlot)
+        : isSet(object.deploy_slot)
+        ? globalThis.String(object.deploy_slot)
+        : "0",
+      unpinnedAllowed: isSet(object.unpinnedAllowed)
+        ? globalThis.Boolean(object.unpinnedAllowed)
+        : isSet(object.unpinned_allowed)
+        ? globalThis.Boolean(object.unpinned_allowed)
+        : false,
+      target: isSet(object.target) ? globalThis.String(object.target) : "",
+      abi: isSet(object.abi) ? globalThis.String(object.abi) : "",
+    };
+  },
+
+  toJSON(message: QueryBridgeSVMProgramResponse): unknown {
+    const obj: any = {};
+    if (message.found !== false) {
+      obj.found = message.found;
+    }
+    if (message.builtin !== false) {
+      obj.builtin = message.builtin;
+    }
+    if (message.upgradeAuthority !== "") {
+      obj.upgradeAuthority = message.upgradeAuthority;
+    }
+    if (message.codeHash !== "") {
+      obj.codeHash = message.codeHash;
+    }
+    if (message.deploySlot !== "0") {
+      obj.deploySlot = message.deploySlot;
+    }
+    if (message.unpinnedAllowed !== false) {
+      obj.unpinnedAllowed = message.unpinnedAllowed;
+    }
+    if (message.target !== "") {
+      obj.target = message.target;
+    }
+    if (message.abi !== "") {
+      obj.abi = message.abi;
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<QueryBridgeSVMProgramResponse>): QueryBridgeSVMProgramResponse {
+    return QueryBridgeSVMProgramResponse.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<QueryBridgeSVMProgramResponse>): QueryBridgeSVMProgramResponse {
+    const message = createBaseQueryBridgeSVMProgramResponse();
+    message.found = object.found ?? false;
+    message.builtin = object.builtin ?? false;
+    message.upgradeAuthority = object.upgradeAuthority ?? "";
+    message.codeHash = object.codeHash ?? "";
+    message.deploySlot = object.deploySlot ?? "0";
+    message.unpinnedAllowed = object.unpinnedAllowed ?? false;
+    message.target = object.target ?? "";
+    message.abi = object.abi ?? "";
+    return message;
+  },
+};
 
 function createBaseCrossVMMessageView(): CrossVMMessageView {
   return {
@@ -447,6 +747,7 @@ function createBaseQueryParamsResponse(): QueryParamsResponse {
     wasmCongestionFactorMicro: "0",
     maxBlockUploadBps: 0,
     maxQueueTimeoutsPerBlock: 0,
+    bridgeSvmStrictCpi: [],
   };
 }
 
@@ -505,6 +806,9 @@ export const QueryParamsResponse: MessageFns<QueryParamsResponse> = {
     }
     if (message.maxQueueTimeoutsPerBlock !== 0) {
       writer.uint32(144).uint32(message.maxQueueTimeoutsPerBlock);
+    }
+    for (const v of message.bridgeSvmStrictCpi) {
+      writer.uint32(154).string(v!);
     }
     return writer;
   },
@@ -660,6 +964,14 @@ export const QueryParamsResponse: MessageFns<QueryParamsResponse> = {
           message.maxQueueTimeoutsPerBlock = reader.uint32();
           continue;
         }
+        case 19: {
+          if (tag !== 154) {
+            break;
+          }
+
+          message.bridgeSvmStrictCpi.push(reader.string());
+          continue;
+        }
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -757,6 +1069,11 @@ export const QueryParamsResponse: MessageFns<QueryParamsResponse> = {
         : isSet(object.max_queue_timeouts_per_block)
         ? globalThis.Number(object.max_queue_timeouts_per_block)
         : 0,
+      bridgeSvmStrictCpi: globalThis.Array.isArray(object?.bridgeSvmStrictCpi)
+        ? object.bridgeSvmStrictCpi.map((e: any) => globalThis.String(e))
+        : globalThis.Array.isArray(object?.bridge_svm_strict_cpi)
+        ? object.bridge_svm_strict_cpi.map((e: any) => globalThis.String(e))
+        : [],
     };
   },
 
@@ -816,6 +1133,9 @@ export const QueryParamsResponse: MessageFns<QueryParamsResponse> = {
     if (message.maxQueueTimeoutsPerBlock !== 0) {
       obj.maxQueueTimeoutsPerBlock = Math.round(message.maxQueueTimeoutsPerBlock);
     }
+    if (message.bridgeSvmStrictCpi?.length) {
+      obj.bridgeSvmStrictCpi = message.bridgeSvmStrictCpi;
+    }
     return obj;
   },
 
@@ -842,6 +1162,7 @@ export const QueryParamsResponse: MessageFns<QueryParamsResponse> = {
     message.wasmCongestionFactorMicro = object.wasmCongestionFactorMicro ?? "0";
     message.maxBlockUploadBps = object.maxBlockUploadBps ?? 0;
     message.maxQueueTimeoutsPerBlock = object.maxQueueTimeoutsPerBlock ?? 0;
+    message.bridgeSvmStrictCpi = object.bridgeSvmStrictCpi?.map((e) => e) || [];
     return message;
   },
 };
@@ -1286,6 +1607,80 @@ export const QueryDefinition = {
               123,
               105,
               100,
+              125,
+            ]) as Uint8Array,
+          ],
+        },
+      },
+    },
+    /**
+     * BridgeSVMProgram returns what a governance proposal needs to list an SVM
+     * program on the EVM bridge allowlist (crossvm-bridge-svm, v3.2.10): the
+     * program's code hash and last deploy slot (a pin), its upgrade authority,
+     * and whether it may be listed unpinned.
+     */
+    bridgeSVMProgram: {
+      name: "BridgeSVMProgram",
+      requestType: QueryBridgeSVMProgramRequest as typeof QueryBridgeSVMProgramRequest,
+      requestStream: false,
+      responseType: QueryBridgeSVMProgramResponse as typeof QueryBridgeSVMProgramResponse,
+      responseStream: false,
+      options: {
+        _unknownFields: {
+          578365826: [
+            new Uint8Array([
+              52,
+              18,
+              50,
+              47,
+              113,
+              111,
+              114,
+              101,
+              99,
+              104,
+              97,
+              105,
+              110,
+              47,
+              99,
+              114,
+              111,
+              115,
+              115,
+              118,
+              109,
+              47,
+              118,
+              49,
+              47,
+              98,
+              114,
+              105,
+              100,
+              103,
+              101,
+              95,
+              115,
+              118,
+              109,
+              95,
+              112,
+              114,
+              111,
+              103,
+              114,
+              97,
+              109,
+              47,
+              123,
+              112,
+              114,
+              111,
+              103,
+              114,
+              97,
+              109,
               125,
             ]) as Uint8Array,
           ],

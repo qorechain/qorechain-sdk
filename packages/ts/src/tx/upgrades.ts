@@ -45,6 +45,13 @@ export const CHAIN_UPGRADE_V3_2_4 = "v3.2.4";
  */
 export const CHAIN_UPGRADE_V3_2_5 = "v3.2.5";
 
+/**
+ * Chain v3.2.10: the EVM bridge precompile reaches allowlisted SVM programs
+ * (`svm:` allowlist entries pinned to code hash and deploy slot, strict CPI
+ * mode, the SVM window's bridge budget).
+ */
+export const CHAIN_UPGRADE_V3_2_10 = "v3.2.10";
+
 /** How long a "not applied yet" answer is trusted before asking again. */
 const NOT_APPLIED_TTL_MS = 60_000;
 

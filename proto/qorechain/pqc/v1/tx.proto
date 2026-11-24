@@ -361,6 +361,23 @@ message MsgOpenSVMWindow {
     (gogoproto.customtype) = "cosmossdk.io/math.Int",
     (gogoproto.nullable) = true
   ];
+  // bridge_max_txs is how many calls into the SVM the window admits that come
+  // through the EVM bridge precompile 0x0901 for this account: calls made by
+  // the account's own classical (EVM-lane) key, and by any code the account
+  // delegated to with EIP-7702, which anyone can invoke. Zero (the default)
+  // admits none. This budget is separate from max_txs and from the
+  // on-behalf budget, so a budget given to authz grantees never authorises
+  // the EVM side (v3.2.10, crossvm-bridge-svm; set from that switch only).
+  uint64 bridge_max_txs = 10;
+  // bridge_max_value is the total outflow, in uqor, those calls may cause
+  // (gross lamports leaving the accounts they touch). Token changes need
+  // allowed_programs to name the token program, as for the on-behalf budget.
+  // Nullable: a window without a bridge budget encodes as before.
+  string bridge_max_value = 11 [
+    (cosmos_proto.scalar) = "cosmos.Int",
+    (gogoproto.customtype) = "cosmossdk.io/math.Int",
+    (gogoproto.nullable) = true
+  ];
 }
 message MsgOpenSVMWindowResponse {
   uint64 expiry_height = 1;

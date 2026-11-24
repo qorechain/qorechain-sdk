@@ -236,6 +236,13 @@ message QuerySVMWindowResponse {
   // key_proof_nonce is the nonce the NEXT svm_key_proof for svm_pubkey must
   // sign (MsgOpenSVMWindow; set when found).
   uint64 key_proof_nonce = 18;
+  // The EVM bridge budget (MsgOpenSVMWindow bridge_max_txs and
+  // bridge_max_value, v3.2.10): what calls through 0x0901 for the account may
+  // still use. Zero when the window has none.
+  uint64 bridge_max_txs = 19;
+  uint64 bridge_used_txs = 20;
+  string bridge_max_value = 21;
+  string bridge_used_value = 22;
 }
 
 message QuerySVMWindowKeyProofRequest {

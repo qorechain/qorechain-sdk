@@ -17,8 +17,10 @@
 import type { EncodeObject } from "@cosmjs/proto-signing";
 
 import { isValidBech32 } from "./utils/address";
+import { isCanonicalSvmProgram } from "./helpers/crossvm-svm";
 import type { FetchLike } from "./query/http";
 import * as crossvmTx from "./codegen/qorechain/crossvm/v1/tx";
+import { CHAIN_UPGRADE_V3_2_10, isUpgradeApplied } from "./tx/upgrades";
 import * as rdkTx from "./codegen/qorechain/rdk/v1/tx";
 import * as svmTx from "./codegen/qorechain/svm/v1/tx";
 
@@ -134,7 +136,33 @@ export const SVM_PARAMS_FIELDS = [
 ] as const;
 
 /** A crossvm bridge pin as a composer accepts it. */
-type PinInput = { target?: string; codeId?: IntLike; historyLen?: IntLike } | undefined;
+type PinInput =
+  | {
+      target?: string;
+      codeId?: IntLike;
+      historyLen?: IntLike;
+      /** v3.2.10, `svm:` entries: SHA-256 of the program's code (32 bytes). */
+      svmCodeHash?: { readonly length?: number };
+      /** v3.2.10, `svm:` entries: the program's last deploy slot. */
+      svmDeploySlot?: IntLike;
+    }
+  | undefined;
+
+/** Options of {@link validateCrossVmUpdateParams}. */
+export interface CrossVmValidateOptions {
+  /**
+   * The network runs chain v3.2.10 (`crossvm-bridge-svm`): `svm:<program>`
+   * entries, their pins and `bridgeSvmStrictCpi` are admitted. Off (the
+   * default), they are refused as the chain below v3.2.10 refuses them.
+   */
+  svmBridge?: boolean;
+  /**
+   * `bridgeSvmStrictCpi` in force. When given, an update that keeps a strict
+   * entry listed but drops it from strict mode is refused unless
+   * `clearBridgeSvmStrictCpi` is set, as the chain refuses it.
+   */
+  currentStrictCpi?: readonly string[];
+}
 
 /**
  * The chain's checks on crossvm `MsgUpdateParams`. Every field (1..18) must be
@@ -164,8 +192,11 @@ export function validateCrossVmUpdateParams(value: {
   wasmCongestionTargetBps?: number;
   maxBlockUploadBps?: number;
   maxQueueTimeoutsPerBlock?: number;
-}): void {
+  bridgeSvmStrictCpi?: readonly (string | undefined)[];
+  clearBridgeSvmStrictCpi?: boolean;
+}, opts: CrossVmValidateOptions = {}): void {
   const what = "crossvm updateParams";
+  const svmBridge = opts.svmBridge === true;
   if (!value.authority) throw new Error(`${what}: authority (the governance module account) is required`);
   requireAll(value, CROSSVM_UPDATE_PARAMS_FIELDS, what);
   positive(value.maxMessageSize, "maxMessageSize", what, CROSSVM_MAX_MESSAGE_SIZE);
@@ -186,8 +217,17 @@ export function validateCrossVmUpdateParams(value: {
     const i = entry.indexOf(":");
     const vm = i < 0 ? entry : entry.slice(0, i);
     const contract = i < 0 ? "" : entry.slice(i + 1);
+    if (vm === "svm" && svmBridge) {
+      if (!isCanonicalSvmProgram(contract)) {
+        throw new Error(`${what}: bridge allowed target ${JSON.stringify(entry)}: invalid program address (canonical base58 of 32 bytes)`);
+      }
+      continue;
+    }
     if (vm !== "cosmwasm") {
-      throw new Error(`${what}: bridge allowed target ${JSON.stringify(entry)}: the bridge only calls cosmwasm contracts`);
+      throw new Error(
+        `${what}: bridge allowed target ${JSON.stringify(entry)}: the bridge only calls cosmwasm contracts` +
+          (vm === "svm" ? " (svm: entries need chain v3.2.10; pass { svmBridge: true } on such a network)" : ""),
+      );
     }
     if (!isValidBech32(contract, "qor")) throw new Error(`${what}: bridge allowed target ${JSON.stringify(entry)}: invalid contract address`);
   }
@@ -199,8 +239,44 @@ export function validateCrossVmUpdateParams(value: {
     }
     if (pinned.has(target)) throw new Error(`${what}: bridge target ${JSON.stringify(target)} is pinned twice`);
     pinned.add(target);
-    positive(pin?.codeId, `bridgeTargetPins[${JSON.stringify(target)}].codeId`, what);
-    positive(pin?.historyLen, `bridgeTargetPins[${JSON.stringify(target)}].historyLen`, what);
+    const name = `bridgeTargetPins[${JSON.stringify(target)}]`;
+    const svmHashLen = pin?.svmCodeHash?.length ?? 0;
+    if (target.startsWith("svm:")) {
+      if (BigInt(pin?.codeId ?? 0) !== 0n || BigInt(pin?.historyLen ?? 0) !== 0n) {
+        throw new Error(`${what}: ${name} names an SVM program and cannot carry a CosmWasm code`);
+      }
+      if (svmHashLen !== 32) throw new Error(`${what}: ${name} has no 32-byte SVM code hash`);
+      continue;
+    }
+    if (svmHashLen !== 0 || BigInt(pin?.svmDeploySlot ?? 0) !== 0n) {
+      throw new Error(`${what}: ${name} names no SVM program and cannot carry an SVM code hash`);
+    }
+    positive(pin?.codeId, `${name}.codeId`, what);
+    positive(pin?.historyLen, `${name}.historyLen`, what);
+  }
+  const strict = (value.bridgeSvmStrictCpi ?? []).map((e) => e ?? "");
+  if (strict.length > 0 && !svmBridge) {
+    throw new Error(`${what}: bridgeSvmStrictCpi needs chain v3.2.10 (pass { svmBridge: true } on such a network)`);
+  }
+  if (value.clearBridgeSvmStrictCpi === true && !svmBridge) {
+    throw new Error(`${what}: clearBridgeSvmStrictCpi needs chain v3.2.10`);
+  }
+  const strictSeen = new Set<string>();
+  for (const e of strict) {
+    if (!e.startsWith("svm:") || !seen.has(e)) {
+      throw new Error(`${what}: bridge strict CPI entry ${JSON.stringify(e)} names no listed svm: entry`);
+    }
+    if (strictSeen.has(e)) throw new Error(`${what}: bridge strict CPI entry ${JSON.stringify(e)} is listed twice`);
+    strictSeen.add(e);
+  }
+  if (opts.currentStrictCpi && value.clearBridgeSvmStrictCpi !== true) {
+    const dropped = opts.currentStrictCpi.filter((e) => seen.has(e) && !strictSeen.has(e));
+    if (dropped.length > 0) {
+      throw new Error(
+        `${what}: the update takes ${dropped.join(", ")} out of strict CPI mode while it stays listed; ` +
+          "set clearBridgeSvmStrictCpi if that is intended",
+      );
+    }
   }
   zeroOrRange(value.maxPendingPerSender, "maxPendingPerSender", what);
   zeroOrRange(value.maxCosmosTxGas, "maxCosmosTxGas", what, [10_000_000, 1_000_000_000]);
@@ -340,6 +416,9 @@ export async function fetchCrossVmUpdateParams(opts: { rest: string; fetch?: Fet
       target: String(pick(p, "target") ?? ""),
       codeId: asStr(pick(p, "code_id")),
       historyLen: asStr(pick(p, "history_len")),
+      // v3.2.10 SVM pins: bytes come as base64 over REST.
+      svmCodeHash: b64(pick(p, "svm_code_hash")),
+      svmDeploySlot: asStr(pick(p, "svm_deploy_slot")),
     })),
     maxPendingPerSender: asNum(pick(o, "max_pending_per_sender")),
     maxCosmosTxGas: asStr(pick(o, "max_cosmos_tx_gas")),
@@ -352,7 +431,18 @@ export async function fetchCrossVmUpdateParams(opts: { rest: string; fetch?: Fet
     wasmCongestionTargetBps: asNum(pick(o, "wasm_congestion_target_bps")),
     maxBlockUploadBps: asNum(pick(o, "max_block_upload_bps")),
     maxQueueTimeoutsPerBlock: asNum(pick(o, "max_queue_timeouts_per_block")),
+    bridgeSvmStrictCpi: ((pick(o, "bridge_svm_strict_cpi") as unknown[]) ?? []).map(String),
+    clearBridgeSvmStrictCpi: false,
   };
+}
+
+function b64(v: unknown): Uint8Array {
+  if (v === undefined || v === null || v === "") return new Uint8Array();
+  if (v instanceof Uint8Array) return v;
+  const bin = atob(String(v));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
 }
 
 /**
@@ -368,10 +458,17 @@ export async function crossvmUpdateParamsFromCurrent(opts: {
   /** The governance module account. */
   authority: string;
   changes?: Partial<CrossVmParamsInput>;
+  /**
+   * Whether the network runs chain v3.2.10 (`svm:` entries). Unset, it is
+   * asked from the network (upgrade plan {@link CHAIN_UPGRADE_V3_2_10}).
+   */
+  svmBridge?: boolean;
 }): Promise<EncodeObject> {
   const current = await fetchCrossVmUpdateParams(opts);
   const value = { ...current, ...(opts.changes ?? {}), authority: opts.authority };
-  validateCrossVmUpdateParams(value);
+  const svmBridge =
+    opts.svmBridge ?? (await isUpgradeApplied({ rest: opts.rest, upgrade: CHAIN_UPGRADE_V3_2_10, fetch: opts.fetch }));
+  validateCrossVmUpdateParams(value, { svmBridge, currentStrictCpi: current.bridgeSvmStrictCpi });
   return { typeUrl: "/qorechain.crossvm.v1.MsgUpdateParams", value: crossvmTx.MsgUpdateParams.fromPartial(value) };
 }
 

@@ -233,6 +233,20 @@ export interface OpenSvmWindowParams {
    * {@link fetchSvmFlatFee}); when given, the on-behalf budget is checked.
    */
   svmFlatFee?: bigint | number | string;
+  /**
+   * Calls into the SVM through the EVM bridge precompile `0x0901` for this
+   * account (its own EVM-lane key, or code it delegated to with EIP-7702)
+   * that the window admits (chain v3.2.10). 0 (the default) admits none. A
+   * separate budget from `maxTxs` and the on-behalf budget. Refused by a
+   * network below v3.2.10, even as 0 with `bridgeMaxValue` set.
+   */
+  bridgeMaxTxs?: bigint | number | string;
+  /**
+   * Total outflow in uqor those bridge calls may cause, the SVM flat fee each
+   * one pays included (checked when `svmFlatFee` is given). Token changes
+   * need `allowedPrograms` to name the token program.
+   */
+  bridgeMaxValue?: bigint | number | string;
   /** When given, refused locally on networks where the SVM lane is off. */
   chainId?: string;
 }
@@ -281,6 +295,16 @@ export function openSvmWindowMsg(p: OpenSvmWindowParams): EncodeObject {
       );
     }
   }
+  const bridgeMaxTxs = nonNeg("bridgeMaxTxs", p.bridgeMaxTxs);
+  const bridgeMaxValue = p.bridgeMaxValue === undefined ? undefined : nonNeg("bridgeMaxValue", p.bridgeMaxValue);
+  if (bridgeMaxTxs > 0n && p.svmFlatFee !== undefined) {
+    const min = bridgeMaxTxs * nonNeg("svmFlatFee", p.svmFlatFee);
+    if ((bridgeMaxValue ?? 0n) < min) {
+      throw new Error(
+        `bridgeMaxValue must be at least bridgeMaxTxs x the SVM flat fee (${min} uqor), plus what the bridge calls are meant to move`,
+      );
+    }
+  }
   return pqcMsg.openSvmWindow({
     sender: p.sender,
     svmPubkey,
@@ -292,6 +316,10 @@ export function openSvmWindowMsg(p: OpenSvmWindowParams): EncodeObject {
     onBehalfMaxTxs: onBehalfMaxTxs.toString(),
     // Nullable on chain: omitted (empty) keeps the encoding of a window without an on-behalf budget.
     onBehalfMaxValue: onBehalfMaxValue === undefined ? "" : onBehalfMaxValue.toString(),
+    // v3.2.10. Zero / empty encode as nothing, so a window without a bridge
+    // budget is the same message an older network accepts.
+    bridgeMaxTxs: bridgeMaxTxs.toString(),
+    bridgeMaxValue: bridgeMaxValue === undefined ? "" : bridgeMaxValue.toString(),
   });
 }
 
@@ -381,6 +409,13 @@ export interface SvmWindow {
   keyUsable: boolean;
   /** The next proof nonce for the bound key. */
   keyProofNonce: bigint;
+  /** The EVM bridge budget (v3.2.10; zero when the window has none). */
+  bridgeMaxTxs: bigint;
+  bridgeUsedTxs: bigint;
+  bridgeMaxValue: bigint;
+  bridgeUsedValue: bigint;
+  bridgeRemainingTxs: bigint;
+  bridgeRemainingValue: bigint;
 }
 
 /** Parse the REST answer of `/qorechain/pqc/v1/svm_window/{address}` (or `svm_window_by_key`). */
@@ -405,6 +440,23 @@ export function parseSvmWindow(body: unknown): SvmWindow {
     keyProofRequired: (b.key_proof_required ?? b.keyProofRequired) === true,
     keyUsable: (b.key_usable ?? b.keyUsable) === true,
     keyProofNonce: big(b.key_proof_nonce ?? b.keyProofNonce),
+    ...bridgeBudget(b),
+  };
+}
+
+function bridgeBudget(b: Record<string, unknown>) {
+  const bridgeMaxTxs = big(b.bridge_max_txs ?? b.bridgeMaxTxs);
+  const bridgeUsedTxs = big(b.bridge_used_txs ?? b.bridgeUsedTxs);
+  const bridgeMaxValue = big(b.bridge_max_value ?? b.bridgeMaxValue);
+  const bridgeUsedValue = big(b.bridge_used_value ?? b.bridgeUsedValue);
+  const left = (max: bigint, used: bigint) => (max > used ? max - used : 0n);
+  return {
+    bridgeMaxTxs,
+    bridgeUsedTxs,
+    bridgeMaxValue,
+    bridgeUsedValue,
+    bridgeRemainingTxs: left(bridgeMaxTxs, bridgeUsedTxs),
+    bridgeRemainingValue: left(bridgeMaxValue, bridgeUsedValue),
   };
 }
 
