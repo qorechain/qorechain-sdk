@@ -109,3 +109,56 @@ describe("withRetry", () => {
     expect(fn).toHaveBeenCalledOnce();
   });
 });
+
+describe("waitForTx result checks", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("keeps polling when tx_response is empty, has no txhash or names another tx", async () => {
+    const other = included(0);
+    other.tx_response!.txhash = "FFFFFF";
+    const noHash = included(0);
+    delete (noHash.tx_response as { txhash?: string }).txhash;
+    const getFn = vi
+      .fn<(h: string) => Promise<GetTxResponse>>()
+      .mockResolvedValueOnce({ tx_response: {} } as unknown as GetTxResponse)
+      .mockResolvedValueOnce(noHash)
+      .mockResolvedValueOnce(other)
+      .mockResolvedValueOnce({ tx_response: "x" } as unknown as GetTxResponse)
+      .mockResolvedValue({} as GetTxResponse);
+    const p = waitForTx(getFn, HASH, { timeoutMs: 5000, pollIntervalMs: 1000 });
+    const assertion = expect(p).rejects.toThrow(/timed out/);
+    await vi.advanceTimersByTimeAsync(6000);
+    await assertion;
+  });
+
+  it("matches the tx hash without regard to case", async () => {
+    const lower = included(0);
+    lower.tx_response!.txhash = HASH.toLowerCase();
+    const res = await waitForTx(vi.fn(async () => lower), HASH, { pollIntervalMs: 100 });
+    expect(res.txHash).toBe(HASH.toLowerCase());
+  });
+
+  it("refuses a result code that is not a non-negative safe integer", async () => {
+    for (const bad of [true, 1.5, -1, "abc", 2 ** 60, {}] as unknown[]) {
+      const r = included(0);
+      (r.tx_response as { code: unknown }).code = bad;
+      const err = await waitForTx(vi.fn(async () => r), HASH, { pollIntervalMs: 100 }).catch(
+        (e) => e,
+      );
+      expect(err).toBeInstanceOf(QoreTxError);
+      expect(err.code).toBe(-1);
+    }
+  });
+
+  it("reads an absent code as success and a digit string as that code", async () => {
+    const r = included(0);
+    delete (r.tx_response as { code?: number }).code;
+    expect((await waitForTx(vi.fn(async () => r), HASH)).code).toBe(0);
+    const s = included(0);
+    (s.tx_response as { code: unknown }).code = "7";
+    const err = await waitForTx(vi.fn(async () => s), HASH).catch((e) => e);
+    expect(err).toBeInstanceOf(QoreTxError);
+    expect(err.code).toBe(7);
+  });
+});
