@@ -130,6 +130,10 @@ public final class Pqc {
      * consensus hazard. The FIPS-204 encoding is fixed-length, so a length that is
      * not exactly right is not a valid signature, and every binding must say so.
      *
+     * <p>A degenerate key (see {@link KeyIntegrity#isDegeneratePublicKey}) returns {@code
+     * false}: signatures for it can be made without any secret, and the chain refuses such
+     * keys.
+     *
      * @return {@code false} for a null, over-long, or short signature or public key,
      *     as for any other verification failure.
      */
@@ -138,6 +142,9 @@ public final class Pqc {
             return false;
         }
         if (signature == null || signature.length != ML_DSA_87_SIGNATURE_LENGTH) {
+            return false;
+        }
+        if (KeyIntegrity.isDegeneratePublicKey(publicKey)) {
             return false;
         }
         MLDSAPublicKeyParameters pub =

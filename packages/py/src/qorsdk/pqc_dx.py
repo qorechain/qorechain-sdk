@@ -425,7 +425,11 @@ def build_migrate_pqc_key(
     Rotates an existing PQC key to ``new_public_key`` (under ``new_algorithm_id``).
     ``old_signature`` / ``new_signature`` prove control of both keys, as required
     by the chain's ``x/pqc`` migration handler.
+
+    :raises ValueError: If the new key is one the chain refuses (empty, or
+        degenerate).
     """
+    validate_registered_pqc_key(None, bytes(new_public_key))
     message: Msg = msg.pqc.migrate_pqc_key(
         sender=sender,
         old_public_key=old_public_key,

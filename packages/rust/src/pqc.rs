@@ -171,6 +171,22 @@ fn decode_secret_key(secret_key: &[u8]) -> Result<ml_dsa_87::PrivateKey> {
         .map_err(|e| Error::Pqc(format!("invalid PQC secret key: {e}")))
 }
 
+/// Size of `rho`, the seed of the public matrix, which opens every ML-DSA
+/// public key; `t1` follows it.
+const MLDSA87_RHO_LEN: usize = 32;
+
+/// Whether `public_key` is an ML-DSA-87 key nobody needs a secret for: right
+/// length, every byte after `rho` (the `t1` part) zero. Keys of another length
+/// are not judged.
+///
+/// This is the one place the SDK decides which keys are too weak to trust:
+/// [`pqc_verify`] returns `false` for them and the registration and migration
+/// builders refuse them.
+pub fn is_degenerate_pqc_public_key(public_key: &[u8]) -> bool {
+    public_key.len() == MLDSA87_PUBLIC_KEY_LEN
+        && public_key[MLDSA87_RHO_LEN..].iter().all(|b| *b == 0)
+}
+
 /// Verifies an ML-DSA-87 (Dilithium-5) signature over a message.
 ///
 /// Both inputs must be **exactly** their FIPS 204 sizes - 2592 bytes of public
@@ -178,8 +194,15 @@ fn decode_secret_key(secret_key: &[u8]) -> Result<ml_dsa_87::PrivateKey> {
 /// extra trailing bytes, or one that is truncated, returns `false`; the length
 /// check happens here, before the underlying library is consulted, so the rule
 /// does not depend on that library's own tolerance.
+///
+/// A degenerate key (see [`is_degenerate_pqc_public_key`]) returns `false`:
+/// signatures for it can be made without any secret, and the chain refuses
+/// such keys.
 pub fn pqc_verify(public_key: &[u8], message: &[u8], signature: &[u8]) -> bool {
     if !is_valid_pqc_public_key_len(public_key) || !is_valid_pqc_signature_len(signature) {
+        return false;
+    }
+    if is_degenerate_pqc_public_key(public_key) {
         return false;
     }
     let pk_bytes: [u8; MLDSA87_PUBLIC_KEY_LEN] = match public_key.try_into() {

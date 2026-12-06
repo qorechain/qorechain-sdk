@@ -632,6 +632,7 @@ export async function migratePqcKey(
   tx: TxClient,
   opts: MigratePqcKeyOptions,
 ): Promise<BroadcastResult> {
+  validateRegisteredPqcKey(undefined, opts.newPublicKey);
   const message = pqcMsg.migratePqcKey({
     sender: tx.senderAddress,
     oldPublicKey: opts.oldPublicKey,
@@ -665,6 +666,7 @@ export type MigratePqcKeyHybridOptions = Omit<SignAndBroadcastHybridOptions, "me
  */
 export async function migratePqcKeyHybrid(opts: MigratePqcKeyHybridOptions): Promise<BroadcastResult> {
   const { sender, oldPublicKey, newPublicKey, newAlgorithmId, oldSignature, newSignature, ...hybrid } = opts;
+  validateRegisteredPqcKey(undefined, newPublicKey);
   const message = pqcMsg.migratePqcKey({
     sender,
     oldPublicKey,

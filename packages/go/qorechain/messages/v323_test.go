@@ -95,3 +95,27 @@ func TestOpenEVMWindowScoped(t *testing.T) {
 		t.Fatal("an unscoped window must leave the new fields off the wire")
 	}
 }
+
+func TestVerifyProofOfPossessionRefusesDegenerateKey(t *testing.T) {
+	// The all-zero key with a proof forged without a secret (z = 0, t1 = 0).
+	pk := make([]byte, pqc.MLDSA87PublicKeyLength)
+	bz, err := ProofOfPossessionSignBytes("qorechain-diana", uint32(pqc.AlgorithmDilithium5), "qor1test", pk)
+	if err != nil {
+		t.Fatal(err)
+	}
+	shake := func(parts ...[]byte) []byte {
+		h := sha3.NewShake256()
+		for _, p := range parts {
+			h.Write(p)
+		}
+		out := make([]byte, 64)
+		h.Read(out)
+		return out
+	}
+	mu := shake(shake(pk), []byte{0, 0}, bz)
+	proof := append(shake(mu, make([]byte, 1024)), bytes.Repeat([]byte{0, 0, 8, 0, 0x80}, 896)...)
+	proof = append(proof, make([]byte, 83)...)
+	if VerifyProofOfPossession("qorechain-diana", "qor1test", pk, proof) {
+		t.Fatal("proof of possession accepted for the all-zero key")
+	}
+}

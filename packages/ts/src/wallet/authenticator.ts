@@ -41,6 +41,7 @@ import { mldsa, shake256 } from "@qorechain/pqc";
 import { generatePqcKeypair, type PqcKeypair } from "../accounts/pqc";
 import { qoreAddresses } from "../accounts/unified";
 import { validateMnemonic } from "../accounts/wallet";
+import { validateRegisteredPqcKey } from "../pqc/key-integrity";
 import {
   evmAuthSignBytes,
   evmAuthSignBytesV2,
@@ -663,10 +664,14 @@ export interface RotatePqcKeyMsgInput {
 /**
  * Build a `MsgRotatePQCKey` (`{ typeUrl, value }`) - sender-signed (hybrid, with
  * the OLD key); dual-signed payload.
+ *
+ * @throws if the new key is one the chain refuses (empty, or degenerate - see
+ *   {@link validateRegisteredPqcKey}).
  */
 export function rotatePqcKeyMsg(input: RotatePqcKeyMsgInput): EncodeObject {
   const { sender, oldPublicKey, newPublicKey, oldSignature, newSignature } =
     input;
+  validateRegisteredPqcKey(undefined, toBytes(newPublicKey));
   return {
     typeUrl: "/qorechain.pqc.v1.MsgRotatePQCKey",
     value: {

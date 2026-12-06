@@ -53,6 +53,10 @@ public final class KeyIntegrity {
      * Whether {@code publicKey} is an ML-DSA-87 key nobody needs a secret for:
      * right length, every byte after {@code rho} zero. Keys of another length
      * are not judged.
+     *
+     * <p>This is the one place the SDK decides which keys are too weak to trust:
+     * {@link Pqc#pqcVerify} returns {@code false} for them and the registration and
+     * migration builders refuse them.
      */
     public static boolean isDegeneratePublicKey(byte[] publicKey) {
         if (publicKey == null || publicKey.length != Pqc.ML_DSA_87_PUBLIC_KEY_LENGTH) {
@@ -113,9 +117,17 @@ public final class KeyIntegrity {
                         chainId, PqcAlgorithm.ALGORITHM_DILITHIUM5, account, keypair.publicKey));
     }
 
-    /** Verify a proof of possession locally, as the chain will. */
+    /**
+     * Verify a proof of possession locally, as the chain will. A key that is not exactly
+     * 2592 bytes, or is degenerate, returns {@code false}.
+     */
     public static boolean verifyProofOfPossession(
             String chainId, String account, byte[] publicKey, byte[] proof) {
+        if (publicKey == null
+                || publicKey.length != Pqc.ML_DSA_87_PUBLIC_KEY_LENGTH
+                || isDegeneratePublicKey(publicKey)) {
+            return false;
+        }
         try {
             return Pqc.pqcVerify(
                     publicKey,

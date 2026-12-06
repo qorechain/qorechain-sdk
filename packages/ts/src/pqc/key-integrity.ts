@@ -48,6 +48,10 @@ function hexLower(b: Uint8Array): string {
 /**
  * True for an ML-DSA-87 public key nobody needs a secret for: right length,
  * every byte after `rho` zero. Keys of another length are not judged.
+ *
+ * This is the one place the SDK decides which keys are too weak to trust:
+ * registration builders refuse them, and {@link ../accounts/pqc.pqcVerify} and
+ * {@link verifyProofOfPossession} return `false` for them.
  */
 export function isDegeneratePqcPublicKey(publicKey: Uint8Array): boolean {
   if (publicKey.length !== ML_DSA_87_PUBLIC_KEY_LENGTH) return false;
@@ -117,6 +121,9 @@ export function signProofOfPossession(
 
 /** Verify a proof of possession locally, as the chain will. */
 export function verifyProofOfPossession(input: ProofOfPossessionInput & { proof: Uint8Array }): boolean {
+  if (!(input.publicKey instanceof Uint8Array)) return false;
+  if (input.publicKey.length !== ML_DSA_87_PUBLIC_KEY_LENGTH) return false;
+  if (isDegeneratePqcPublicKey(input.publicKey)) return false;
   try {
     return mldsa.verify(input.publicKey, proofOfPossessionSignBytes(input), input.proof);
   } catch {

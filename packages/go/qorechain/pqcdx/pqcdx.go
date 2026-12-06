@@ -675,6 +675,9 @@ func (c *Client) migrateMessage(o MigrateOptions) (*pqcv1.MsgMigratePQCKey, erro
 	if len(o.OldSignature) == 0 || len(o.NewSignature) == 0 {
 		return nil, fmt.Errorf("pqcdx: MigrateOptions requires OldSignature and NewSignature")
 	}
+	if err := messages.ValidateRegisteredPQCKey("", o.NewPublicKey); err != nil {
+		return nil, fmt.Errorf("pqcdx: MigrateOptions.NewPublicKey: %w", err)
+	}
 	return messages.Pqc.MigrateKey(
 		c.signer.Account.Address,
 		o.OldPublicKey,

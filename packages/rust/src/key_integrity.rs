@@ -31,6 +31,7 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+pub use crate::pqc::is_degenerate_pqc_public_key;
 use crate::pqc::{pqc_sign, pqc_verify, ALGORITHM_DILITHIUM5};
 use crate::protocol_features::{read_protocol_feature, ProtocolFeatureState};
 use crate::query::RestClient;
@@ -153,15 +154,6 @@ pub const KEY_TYPE_CLASSICAL_ONLY: &str = "classical_only";
 /// Domain of the proof-of-possession sign-bytes.
 pub const PROOF_OF_POSSESSION_DOMAIN: &str = "qorechain-pqc-pop-v1";
 
-const RHO_LENGTH: usize = 32;
-
-/// Whether `public_key` is an ML-DSA-87 key nobody needs a secret for: right
-/// length, every byte after `rho` zero. Keys of another length are not judged.
-pub fn is_degenerate_pqc_public_key(public_key: &[u8]) -> bool {
-    public_key.len() == ML_DSA_87_PUBLIC_KEY_LENGTH
-        && public_key[RHO_LENGTH..].iter().all(|b| *b == 0)
-}
-
 /// Refuses a registration the chain refuses from v3.2.3. Not network-gated:
 /// such a registration protects nothing, or locks the account, on any network.
 ///
@@ -229,13 +221,17 @@ pub fn sign_proof_of_possession(
     pqc_sign(secret_key, &bytes)
 }
 
-/// Verifies a proof of possession locally, as the chain will.
+/// Verifies a proof of possession locally, as the chain will. A key that is
+/// not exactly 2592 bytes, or is degenerate, returns `false`.
 pub fn verify_proof_of_possession(
     chain_id: &str,
     account: &str,
     public_key: &[u8],
     proof: &[u8],
 ) -> bool {
+    if public_key.len() != ML_DSA_87_PUBLIC_KEY_LENGTH || is_degenerate_pqc_public_key(public_key) {
+        return false;
+    }
     match proof_of_possession_sign_bytes(chain_id, ALGORITHM_DILITHIUM5, account, public_key) {
         Ok(bytes) => pqc_verify(public_key, &bytes, proof),
         Err(_) => false,

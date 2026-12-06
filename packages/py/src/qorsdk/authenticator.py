@@ -58,6 +58,7 @@ from urllib.parse import quote
 from cosmpy.protos.cosmos.base.v1beta1.coin_pb2 import Coin
 from dilithium_py.ml_dsa import ML_DSA_87
 
+from .key_integrity import validate_registered_pqc_key
 from .messages._composer import Msg
 from .pqc import ALGORITHM_DILITHIUM5, PqcKeypair
 from .proto.qorechain.abstractaccount.v1 import tx_pb2 as abstractaccount_tx
@@ -450,7 +451,12 @@ def rotate_pqc_key_msg(
     old_signature: bytes,
     new_signature: bytes,
 ) -> Msg:
-    """Compose a ``MsgRotatePQCKey`` (sender-signed hybrid; dual-signed payload)."""
+    """Compose a ``MsgRotatePQCKey`` (sender-signed hybrid; dual-signed payload).
+
+    :raises ValueError: If the new key is one the chain refuses (empty, or
+        degenerate).
+    """
+    validate_registered_pqc_key(None, bytes(new_public_key))
     return Msg(
         type_url=ROTATE_PQC_KEY_TYPE_URL,
         value=pqc_tx.MsgRotatePQCKey(

@@ -43,6 +43,7 @@ from collections.abc import Callable
 import httpx
 
 from .pqc import PqcKeypair, pqc_sign, pqc_verify
+from .pqc import is_degenerate_pqc_public_key as is_degenerate_pqc_public_key
 from .protocol_features import (
     FeatureLookup,
     ProtocolFeatureQueryError,
@@ -65,16 +66,6 @@ KEY_TYPE_CLASSICAL_ONLY = "classical_only"
 
 #: Domain of the proof-of-possession sign-bytes.
 PROOF_OF_POSSESSION_DOMAIN = "qorechain-pqc-pop-v1"
-
-_RHO_LENGTH = 32
-
-
-def is_degenerate_pqc_public_key(public_key: bytes) -> bool:
-    """True for an ML-DSA-87 public key nobody needs a secret for: right length,
-    every byte after ``rho`` zero. Keys of another length are not judged."""
-    if len(public_key) != ML_DSA_87_PUBLIC_KEY_LENGTH:
-        return False
-    return not any(public_key[_RHO_LENGTH:])
 
 
 def validate_registered_pqc_key(key_type: str | None, public_key: bytes) -> None:
@@ -129,7 +120,10 @@ def sign_proof_of_possession(
 def verify_proof_of_possession(
     *, chain_id: str, account: str, public_key: bytes, proof: bytes, algorithm_id: int = 1
 ) -> bool:
-    """Verify a proof of possession locally, as the chain will."""
+    """Verify a proof of possession locally, as the chain will. A key that is
+    not exactly 2592 bytes, or is degenerate, returns ``False``."""
+    if len(public_key) != ML_DSA_87_PUBLIC_KEY_LENGTH or is_degenerate_pqc_public_key(public_key):
+        return False
     try:
         return pqc_verify(
             public_key,

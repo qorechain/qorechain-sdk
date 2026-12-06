@@ -686,8 +686,15 @@ public final class PqcDx {
         public byte[] newSignature;
     }
 
-    /** Build the {@code MsgMigratePQCKey} {@link TypedMessage} for a signer (no broadcasting). */
+    /**
+     * Build the {@code MsgMigratePQCKey} {@link TypedMessage} for a signer (no broadcasting).
+     *
+     * @throws IllegalArgumentException if the new key is one the chain refuses (empty, or
+     *     degenerate).
+     */
     public static TypedMessage buildMigratePqcKeyMsg(Signer signer, MigrateOptions opts) {
+        KeyIntegrity.validateRegisteredKey(
+                null, opts.newPublicKey == null ? new byte[0] : opts.newPublicKey);
         qorechain.pqc.v1.Tx.MsgMigratePQCKey.Builder msg =
                 qorechain.pqc.v1.Tx.MsgMigratePQCKey.newBuilder()
                         .setSender(signer.sender == null ? "" : signer.sender)
