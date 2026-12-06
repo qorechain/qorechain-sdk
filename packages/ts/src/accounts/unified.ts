@@ -39,7 +39,7 @@ import { base58 } from "@scure/base";
 import { shake256 } from "@qorechain/pqc";
 
 import { bytesToBech32, bech32ToHex } from "../utils/address";
-import { validateMnemonic } from "./wallet";
+import { canonicalMnemonic } from "./wallet";
 import { generatePqcKeypair, type PqcKeypair } from "./pqc";
 import { decodeRecoveryCode, pqcKeyFromRecoverySecret } from "./recovery";
 
@@ -244,7 +244,11 @@ function accountFromPrivateKey(
  *
  * HD path: `m/44'/60'/0'/0/{index}` (SLIP-10 secp256k1). The 20-byte address is
  * `keccak256(uncompressedPubkey[1:])[12:]`; the PQC key is deterministically
- * derived from `shake256("qorechain:pqc:v1|" + cosmos + "|" + mnemonic, 32)`.
+ * derived from `shake256("qorechain:pqc:v1|" + cosmos + "|" + phrase, 32)`.
+ *
+ * The phrase is first put in its canonical form ({@link canonicalMnemonic}:
+ * NFKD, lower case, single spaces), so a phrase typed with different case or
+ * spacing gives the same account and the same PQC key as `derivePqcCanonical`.
  *
  * @param mnemonic - A valid BIP-39 English mnemonic. Validated (checksum too).
  * @param index - Zero-based address index (last path segment). Defaults to `0`.
@@ -254,21 +258,19 @@ export async function deriveUnifiedAccount(
   mnemonic: string,
   index = 0,
 ): Promise<UnifiedAccount> {
-  if (!validateMnemonic(mnemonic)) {
-    throw new Error("invalid mnemonic");
-  }
+  const phrase = canonicalMnemonic(mnemonic);
   if (!Number.isInteger(index) || index < 0) {
     throw new Error(`index must be a non-negative integer, got ${index}`);
   }
-  const seed = await mnemonicToSeed(mnemonic);
+  const seed = await mnemonicToSeed(phrase);
   const node = HDKey.fromMasterSeed(seed).derive(`${ETH_HD_PATH_PREFIX}${index}`);
   if (!node.privateKey) {
     throw new Error("failed to derive secp256k1 key from mnemonic");
   }
   const privkey = node.privateKey;
-  const { addresses, publicKey, pqc } = accountFromPrivateKey(privkey, mnemonic);
+  const { addresses, publicKey, pqc } = accountFromPrivateKey(privkey, phrase);
   return {
-    mnemonic,
+    mnemonic: phrase,
     privateKey: toHexPrefixed(privkey),
     publicKey: toHexPrefixed(publicKey),
     ...addresses,

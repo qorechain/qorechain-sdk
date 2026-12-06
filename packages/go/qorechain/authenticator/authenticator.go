@@ -36,7 +36,6 @@ import (
 
 	"github.com/cloudflare/circl/sign/mldsa/mldsa87"
 	"golang.org/x/crypto/sha3"
-	"golang.org/x/text/unicode/norm"
 
 	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/accounts"
 	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/messages"
@@ -427,12 +426,10 @@ func derivePQCCanonical(account, mnemonic string) (pqc.Keypair, error) {
 // as in the TypeScript, Python, Java and Rust SDKs, and a mistyped one is
 // refused instead of giving a different key. The phrase is never put in the
 // error.
+//
+// It is accounts.CanonicalMnemonic.
 func CanonicalMnemonic(mnemonic string) (string, error) {
-	phrase := strings.ToLower(strings.Join(strings.Fields(norm.NFKD.String(mnemonic)), " "))
-	if !accounts.ValidateMnemonic(phrase) {
-		return "", errors.New("invalid mnemonic")
-	}
-	return phrase, nil
+	return accounts.CanonicalMnemonic(mnemonic)
 }
 
 // toCosmos normalizes an account address (bech32 "qor1…" or 0x EVM) to its

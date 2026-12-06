@@ -18,6 +18,8 @@ name = "qorechain"
 [dependencies]
 # Mnemonics & HD derivation
 bip39 = "2"
+# NFKD for the canonical mnemonic form (already a dependency of bip39)
+unicode-normalization = "0.1"
 k256 = { version = "0.13", features = ["ecdsa"] }
 ed25519-dalek = "2"
 rand_core = { version = "0.6", features = ["getrandom"] }

@@ -74,13 +74,19 @@ type UnifiedAccount struct {
 //
 // HD path: m/44'/60'/0'/0/{index}, secp256k1. The 20-byte account address is
 // keccak256(uncompressedPubKey[1:])[12:] (the Ethereum derivation). The PQC key
-// is seeded from shake256("qorechain:pqc:v1|"+cosmos+"|"+mnemonic) so it is
+// is seeded from shake256("qorechain:pqc:v1|"+cosmos+"|"+phrase) so it is
 // deterministic and recoverable from {address, mnemonic}.
+//
+// The phrase is first put in its canonical form (accounts.CanonicalMnemonic:
+// NFKD, lower case, single spaces), so a phrase typed with different case or
+// spacing gives the same account and the same PQC key as
+// authenticator.DerivePQCCanonical.
 func DeriveUnifiedAccount(mnemonic string, index uint32) (UnifiedAccount, error) {
-	if !accounts.ValidateMnemonic(mnemonic) {
-		return UnifiedAccount{}, errors.New("invalid mnemonic")
+	phrase, err := accounts.CanonicalMnemonic(mnemonic)
+	if err != nil {
+		return UnifiedAccount{}, err
 	}
-	seed, err := bip39.NewSeedWithErrorChecking(mnemonic, "")
+	seed, err := bip39.NewSeedWithErrorChecking(phrase, "")
 	if err != nil {
 		return UnifiedAccount{}, err
 	}
@@ -92,7 +98,7 @@ func DeriveUnifiedAccount(mnemonic string, index uint32) (UnifiedAccount, error)
 	if err != nil {
 		return UnifiedAccount{}, err
 	}
-	pqcSeed := shake256([]byte("qorechain:pqc:v1|"+enc.Cosmos+"|"+mnemonic), 32)
+	pqcSeed := shake256([]byte("qorechain:pqc:v1|"+enc.Cosmos+"|"+phrase), 32)
 	pqc, err := pqcFromSeed(pqcSeed)
 	if err != nil {
 		return UnifiedAccount{}, err

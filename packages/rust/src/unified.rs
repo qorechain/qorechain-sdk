@@ -213,12 +213,21 @@ fn pubkeys_from_private(private_key: &[u8; 32]) -> Result<(Vec<u8>, Vec<u8>)> {
 /// Derives a unified eth-native account from a BIP-39 mnemonic at HD path
 /// `m/44'/60'/0'/0/{index}`.
 ///
-/// The PQC seed mixes the derived `cosmos` address with the `mnemonic`.
+/// The PQC seed mixes the derived `cosmos` address with the phrase. The phrase
+/// is first put in its canonical form
+/// ([`crate::authenticator::canonical_mnemonic`]: NFKD, lower case, single
+/// spaces), so a phrase typed with other case or spacing gives the same account
+/// and the same PQC key as [`crate::authenticator::derive_pqc_canonical`].
 pub fn derive_unified_account(mnemonic: &str, index: u32) -> Result<UnifiedAccount> {
-    let (private_key, compressed, uncompressed) = derive_eth_key(mnemonic, index)?;
-    build_account(private_key, compressed, &uncompressed, |cosmos| {
-        Ok(derive_pqc(cosmos, mnemonic))
-    })
+    let mut phrase = crate::authenticator::canonical_mnemonic(mnemonic)?;
+    let account =
+        derive_eth_key(&phrase, index).and_then(|(private_key, compressed, uncompressed)| {
+            build_account(private_key, compressed, &uncompressed, |cosmos| {
+                Ok(derive_pqc(cosmos, &phrase))
+            })
+        });
+    crate::recovery::wipe_string(&mut phrase);
+    account
 }
 
 /// Where [`unified_account_from_seed`] takes the account's ML-DSA-87 key from.

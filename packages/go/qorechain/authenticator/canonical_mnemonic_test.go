@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+
+	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/unified"
 )
 
 func TestDerivePQCCanonicalMnemonicForms(t *testing.T) {
@@ -28,5 +30,22 @@ func TestDerivePQCCanonicalMnemonicForms(t *testing.T) {
 	_, err = DerivePQCCanonical(acc, "abandon abandon secretword")
 	if err == nil || err.Error() != "invalid mnemonic" || strings.Contains(err.Error(), "secretword") {
 		t.Fatalf("invalid phrase: err = %v", err)
+	}
+}
+
+func TestUnifiedAccountMatchesCanonicalDerivation(t *testing.T) {
+	const m = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+	for _, v := range []string{m, strings.ToUpper(m), "  " + m + "\n", strings.ReplaceAll(m, " ", "\t")} {
+		acc, err := unified.DeriveUnifiedAccount(v, 0)
+		if err != nil {
+			t.Fatalf("variant refused: %v", err)
+		}
+		want, err := DerivePQCCanonical(acc.Cosmos, v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(acc.Pqc.PublicKey, want.PublicKey) {
+			t.Fatal("unified account PQC key differs from the canonical derivation")
+		}
 	}
 }

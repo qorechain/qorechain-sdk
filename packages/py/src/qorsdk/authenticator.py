@@ -58,6 +58,7 @@ from urllib.parse import quote
 from cosmpy.protos.cosmos.base.v1beta1.coin_pb2 import Coin
 from dilithium_py.ml_dsa import ML_DSA_87
 
+from .accounts import canonical_mnemonic as canonical_mnemonic
 from .key_integrity import validate_registered_pqc_key
 from .messages._composer import Msg
 from .pqc import ALGORITHM_DILITHIUM5, PqcKeypair
@@ -1123,26 +1124,6 @@ def canonical_account(account: str) -> str:
         raise ValueError(
             f'cannot resolve account "{account}" to a bech32 cosmos address: {exc}'
         ) from exc
-
-
-def canonical_mnemonic(mnemonic: str) -> str:
-    """The one form of a BIP-39 phrase the PQC derivation hashes.
-
-    Unicode NFKD, lower case, words separated by single spaces, no surrounding
-    whitespace, checked against the English wordlist and checksum. A phrase
-    typed with other case or spacing gives the same key; a mistyped one is
-    refused.
-
-    :raises ValueError: ``"invalid mnemonic"`` (the phrase is never echoed).
-    """
-    import unicodedata
-
-    from .accounts import validate_mnemonic
-
-    phrase = " ".join(unicodedata.normalize("NFKD", mnemonic).split()).lower()
-    if not validate_mnemonic(phrase):
-        raise ValueError("invalid mnemonic")
-    return phrase
 
 
 def derive_pqc_canonical(account: str, mnemonic: str) -> PqcKeypair:

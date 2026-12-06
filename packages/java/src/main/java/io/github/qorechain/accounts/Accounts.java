@@ -43,6 +43,32 @@ public final class Accounts {
         return Bip39.generate(strengthBits);
     }
 
+    /**
+     * The one form of a BIP-39 phrase every derivation uses: Unicode NFKD, lower case,
+     * words separated by single spaces, no surrounding whitespace, checked against the
+     * English wordlist and checksum. A phrase typed with other case or spacing gives the
+     * same keys; a mistyped one is refused.
+     *
+     * @throws IllegalArgumentException "invalid mnemonic" (the phrase is never echoed)
+     */
+    public static String canonicalMnemonic(String mnemonic) {
+        if (mnemonic == null) {
+            throw new IllegalArgumentException("invalid mnemonic");
+        }
+        String phrase =
+                String.join(
+                                " ",
+                                java.text.Normalizer.normalize(
+                                                mnemonic, java.text.Normalizer.Form.NFKD)
+                                        .trim()
+                                        .split("\\s+"))
+                        .toLowerCase(java.util.Locale.ROOT);
+        if (!validateMnemonic(phrase)) {
+            throw new IllegalArgumentException("invalid mnemonic");
+        }
+        return phrase;
+    }
+
     /** Validate a mnemonic against the English wordlist and its checksum. Never throws. */
     public static boolean validateMnemonic(String mnemonic) {
         return Bip39.validate(mnemonic);

@@ -20,12 +20,14 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/btcsuite/btcd/btcutil/bech32"
 	"github.com/cosmos/go-bip39"
 	"github.com/mr-tron/base58"
 	"golang.org/x/crypto/ripemd160" //nolint:staticcheck // ripemd160 is required by the QoreChain Native address scheme.
 	"golang.org/x/crypto/sha3"
+	"golang.org/x/text/unicode/norm"
 )
 
 // NativePrefix is the bech32 human-readable prefix for native QoreChain
@@ -70,6 +72,21 @@ func GenerateMnemonic(strength int) (string, error) {
 		return "", err
 	}
 	return bip39.NewMnemonic(entropy)
+}
+
+// CanonicalMnemonic returns the one form of a BIP-39 phrase every derivation
+// uses: Unicode NFKD, lower case, words separated by single spaces, no leading
+// or trailing whitespace. It is checked against the English wordlist and
+// checksum, so a phrase typed with different case or spacing gives the same
+// keys as in the TypeScript, Python, Java and Rust SDKs, and a mistyped one is
+// refused instead of giving different keys. The phrase is never put in the
+// error.
+func CanonicalMnemonic(mnemonic string) (string, error) {
+	phrase := strings.ToLower(strings.Join(strings.Fields(norm.NFKD.String(mnemonic)), " "))
+	if !ValidateMnemonic(phrase) {
+		return "", errors.New("invalid mnemonic")
+	}
+	return phrase, nil
 }
 
 // ValidateMnemonic validates a BIP-39 mnemonic against the English wordlist AND
