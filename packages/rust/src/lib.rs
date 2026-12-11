@@ -56,6 +56,7 @@ pub mod accounts;
 pub mod address;
 pub mod ai;
 pub mod authenticator;
+pub mod authorization;
 pub mod classical_key;
 pub mod client;
 pub mod cross_vm;
@@ -112,6 +113,12 @@ pub use authenticator::{
     parse_auth_nonce, rotate_pqc_key_msg_from_mnemonic, rotation_sign_bytes,
     try_derive_pqc_canonical, AuthNonce, AuthPubkey, RotateFromMnemonic, RotateFromMnemonicOptions,
     DERIVATION_CANONICAL, DERIVATION_LEGACY,
+};
+
+pub use authorization::{
+    authorization_is_readable, cosmos_authorization_text, evm_authorization_text,
+    format_wei_as_qor, AA_ED25519_SIGN_READABLE_FEATURE, AA_ETH_SIGN_READABLE_FEATURE,
+    AUTHORIZATION_TEXT_HEADER,
 };
 
 pub use authenticator::{

@@ -666,6 +666,19 @@ export {
 // encode/decode/interface types (e.g. to decode a message read back from chain).
 export * as qorechainTypes from "./codegen";
 
+// What a linked key signs: the readable authorization, or the bare digest.
+export {
+  AUTHORIZATION_TEXT_HEADER,
+  AA_ETH_SIGN_READABLE_FEATURE,
+  AA_ED25519_SIGN_READABLE_FEATURE,
+  formatWeiAsQor,
+  cosmosAuthorizationView,
+  evmAuthorizationView,
+  authorizationText,
+  resolveAuthorizationForm,
+} from "./tx/authorization";
+export type { AuthorizationForm, AuthorizationView } from "./tx/authorization";
+
 // Authenticator-lane wallet DX (v3.1.85): mirror the reference wallet-adapter -
 // link a Phantom (ed25519) or MetaMask (secp256k1) key and build a relayer-ready
 // MsgExecuteEVM / MsgExecuteCosmos, plus the low-level composers, the ETH
@@ -703,6 +716,7 @@ export {
 } from "./wallet/authenticator";
 export type {
   AuthenticatorWallet,
+  AuthorizationFormOptions,
   Eip1193Provider,
   ExecuteEvmMsgInput,
   ExecuteCosmosMsgInput,

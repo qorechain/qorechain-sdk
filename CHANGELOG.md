@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Readable authorizations for linked keys, in all five SDKs.** A network can ask
+  a linked wallet key to sign a text that names the action, the account, the
+  recipient and the amount instead of a bare digest; the testnet does so for
+  MetaMask keys. New: the text builders and the query for what the network asks
+  (TypeScript `authorizationText` / `resolveAuthorizationForm`, Go
+  `authenticator.CosmosAuthorizationText` / `EVMAuthorizationText` /
+  `AuthorizationIsReadable`, Python and Rust `cosmos_authorization_text` /
+  `evm_authorization_text` / `authorization_is_readable`, Java `Authorization`).
+- TypeScript: the Phantom and MetaMask execute builders take `rest` (ask the
+  network, also for an unset `digestVersion`) or `authorizationForm`.
+
+### Changed
+
+- TypeScript: `buildMetaMaskExecuteEvm` and `buildMetaMaskExecuteCosmos` need
+  `rest` or `authorizationForm` and throw without them.
+- TypeScript: `buildPhantomExecuteCosmos` and `buildMetaMaskExecuteCosmos` drop
+  leading zeros from `amount`, as the chain does.
+
 ## [0.15.1] - 2026-11-24
 
 Patch release for the Go and Java SDKs only. The other packages stay at 0.15.0.

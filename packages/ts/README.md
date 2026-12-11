@@ -722,7 +722,12 @@ both keys sign).
 - `MsgExecuteCosmos.nonce` = the **per-authenticator sequence** for
   `(account, pubkey)`: the same kind of counter, kept per linked key.
 
-**Wallet builders** sign the digest and return a ready-to-broadcast message:
+**What the linked key signs** depends on the network: the digest, or a readable text
+that ends with it (on the testnet today, for MetaMask keys). Pass `rest` to the wallet
+builders and they ask the network; the MetaMask ones need it, or an explicit
+`authorizationForm: "readable" | "digest"`. `authorizationText` returns the text.
+
+**Wallet builders** sign and return a ready-to-broadcast message:
 `buildPhantomExecuteEvm` / `buildPhantomExecuteCosmos` (ed25519),
 `buildMetaMaskExecuteEvm` / `buildMetaMaskExecuteCosmos` (secp256k1-by-address),
 and `registerEthAuthenticatorMsg` / `linkAuthenticatorMsgs` to link a key
@@ -757,6 +762,7 @@ const execMsg = await buildPhantomExecuteEvm({
   to: "0xRecipient…",
   value: "1000000000000000000", // 1 QOR in aqor (wei)
   nonce: authenticatorSequence, // tracked per linked key; see "NONCE semantics"
+  rest: "https://api-testnet.qore.host", // ask the network what the key must sign
 });
 
 // One-shot: migrate a legacy shake256(mnemonic) key to the address-bound key.

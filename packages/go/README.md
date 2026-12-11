@@ -924,6 +924,12 @@ chain re-derives: `authenticator.EVMAuthSignBytes` / `CosmosAuthSignBytes`
 (32-byte SHA-256 digests) and `RotationSignBytes` (the domain-separated string
 both keys sign).
 
+A linked key signs either that digest or a readable text that ends with it; the
+network decides and refuses the other form. `authenticator.AuthorizationIsReadable` asks it for your
+key; when true, sign `authenticator.CosmosAuthorizationText` or
+`authenticator.EVMAuthorizationText` (a MetaMask key with EIP-191 `personal_sign`). On
+the testnet this applies to keys linked by a 20-byte Ethereum address.
+
 **NONCE semantics:**
 
 - `MsgExecuteEVM.Nonce` = the linked key's **authenticator sequence**: a counter the

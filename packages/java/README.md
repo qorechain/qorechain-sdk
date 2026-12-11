@@ -838,6 +838,12 @@ Three messages carry the lanes:
 SHA-256 digests) and `Authenticator.rotationSignBytes` (the domain-separated
 string both keys sign).
 
+A linked key signs either that digest or a readable text that ends with it; the
+network decides and refuses the other form. `Authorization.isReadable` asks it for your
+key; when true, sign `Authorization.cosmosText` or
+`Authorization.evmText` (a MetaMask key with EIP-191 `personal_sign`). On
+the testnet this applies to keys linked by a 20-byte Ethereum address.
+
 **NONCE semantics:**
 
 - `MsgExecuteEVM.nonce` = the linked key's **authenticator sequence**: a counter the
