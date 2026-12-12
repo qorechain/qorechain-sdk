@@ -47,9 +47,10 @@
 //     SignDoc(finalBody, A, chainID, accountNumber) and goes in TxRaw.Signatures
 //     (outside the body). The classical signature never signs itself.
 //
-// The signer's PQC key must be registered on-chain (via MsgRegisterPQCKey)
-// before hybrid txs PQC-verify - unless IncludePQCPublicKey is set, which embeds
-// the key for auto-registration on first use. Registering the key is the
+// The signer's PQC key must be registered on-chain (MsgRegisterPQCKeyV2 with its
+// possession proof; Client.EnsurePQCRegistered does this once) before hybrid txs
+// PQC-verify. The chain does not register a key from the extension, so
+// IncludePQCPublicKey only copies the key there. Registering the key is the
 // caller's responsibility.
 //
 // Determinism note (same caveat as the TS SDK): the sign-bytes framing is
@@ -280,9 +281,9 @@ type BuildHybridTxParams struct {
 	Memo string
 	// TimeoutHeight is an optional tx timeout height (0 = none).
 	TimeoutHeight uint64
-	// IncludePQCPublicKey embeds the 2592-byte ML-DSA-87 public key in the
-	// extension for auto-registration on first use. Defaults to false (the key
-	// is expected to be registered already via MsgRegisterPQCKey).
+	// IncludePQCPublicKey copies the 2592-byte ML-DSA-87 public key into the
+	// extension. The chain does not register a key from there; register it
+	// first (Client.EnsurePQCRegistered). Defaults to false.
 	IncludePQCPublicKey bool
 	// SignBytesVersion is the hybrid sign-bytes form to sign (see package
 	// signbytes). signbytes.V1 / signbytes.V2 are used as given. Empty or

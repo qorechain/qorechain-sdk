@@ -66,7 +66,7 @@ public final class HybridTx {
         public long accountNumber;
         public long sequence;
         public long timeoutHeight = 0L;
-        /** When true, embed the PQC public key for auto-registration on first use. */
+        /** When true, copy the PQC public key into the extension; the chain does not register it from there. */
         public boolean includePqcPublicKey = false;
         /**
          * The hybrid sign-bytes form the target network verifies. {@code null}: v2 for

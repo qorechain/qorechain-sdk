@@ -174,7 +174,7 @@ export interface PQCHybridSignature {
   algorithm_id: AlgorithmID;
   /** Raw PQC signature bytes. */
   pqc_signature: Uint8Array;
-  /** Optional PQC public key for auto-registration on first use. */
+  /** Optional PQC public key; the chain does not register a key from it. */
   pqc_public_key?: Uint8Array;
 }
 

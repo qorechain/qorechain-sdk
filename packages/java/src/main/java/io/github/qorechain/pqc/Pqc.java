@@ -172,7 +172,7 @@ public final class Pqc {
      *
      * @param algorithmId PQC algorithm ID (e.g. {@link PqcAlgorithm#ALGORITHM_DILITHIUM5}).
      * @param signature raw PQC signature bytes.
-     * @param publicKey optional PQC public key for auto-registration; omitted from
+     * @param publicKey optional PQC public key (not registered by the chain); omitted from
      *     the JSON when null.
      */
     public static HybridSignatureExtension buildHybridSignatureExtension(

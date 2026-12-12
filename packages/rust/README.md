@@ -232,8 +232,9 @@ end-to-end hybrid (classical secp256k1 + post-quantum ML-DSA-87) signing:
   `PQCHybridSignature` extension. The PQC half signs the per-network hybrid
   sign-bytes of `B0` (the body without the extension) and `A` (authInfo) - see
   below; the classical half signs the final body. The signer's PQC key must
-  be registered on-chain (`MsgRegisterPQCKeyV2`) - or pass `include_pqc_public_key`
-  to embed it for auto-registration.
+  be registered on-chain first (`MsgRegisterPQCKeyV2` with its possession proof;
+  `ensure_pqc_registered` does this once). `include_pqc_public_key` only copies
+  the key into the extension; the chain does not register it from there.
 - `broadcast_hybrid_tx` builds, signs and broadcasts a hybrid tx, choosing the
   sign-bytes version per network and retrying once on a version mismatch.
 

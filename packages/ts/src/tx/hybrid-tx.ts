@@ -42,9 +42,10 @@
  *    accountNumber, and goes in `TxRaw.signatures` (outside the body). There is
  *    no self-reference: the classical signature never signs itself.
  *
- * The signer's PQC key must be registered on-chain (via `MsgRegisterPQCKey`)
- * before hybrid txs PQC-verify - unless `includePqcPublicKey` is set, which
- * embeds the key for auto-registration on first use. Registering the key is the
+ * The signer's PQC key must be registered on-chain (`MsgRegisterPQCKeyV2` with
+ * its possession proof; `ensurePqcRegistered` does this once) before hybrid txs
+ * PQC-verify. The chain does not register a key from the extension, so
+ * `includePqcPublicKey` only copies the key there. Registering the key is the
  * caller's responsibility.
  *
  * Determinism note: the framing above is byte-for-byte deterministic on the
@@ -119,9 +120,9 @@ export interface BuildHybridTxOptions {
   /** Optional `timeoutHeight` for the tx body. */
   timeoutHeight?: bigint;
   /**
-   * When `true`, embed the 2592-byte ML-DSA-87 public key in the extension so
-   * the chain can auto-register it on first use. Defaults to `false` (the key
-   * is expected to already be registered via `MsgRegisterPQCKey`).
+   * When `true`, copy the 2592-byte ML-DSA-87 public key into the extension.
+   * The chain does not register a key from there: register it first
+   * (`ensurePqcRegistered`). Defaults to `false`.
    */
   includePqcPublicKey?: boolean;
   /**

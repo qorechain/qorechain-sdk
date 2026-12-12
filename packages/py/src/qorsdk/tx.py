@@ -51,9 +51,10 @@ extension REMOVED:
   ``TxRaw.signatures`` (outside the body). The classical signature never signs
   itself.
 
-The signer's PQC key must be registered on-chain (via ``MsgRegisterPQCKey``)
-before hybrid txs PQC-verify - unless ``include_pqc_public_key`` is set, which
-embeds the key for auto-registration on first use. Registering the key is the
+The signer's PQC key must be registered on-chain (``MsgRegisterPQCKeyV2`` with
+its possession proof; ``ensure_pqc_registered`` does this once) before hybrid
+txs PQC-verify. The chain does not register a key from the extension, so
+``include_pqc_public_key`` only copies the key there. Registering the key is the
 caller's responsibility.
 
 Determinism note (same caveat as the TS SDK): the sign-bytes framing is byte-for-byte

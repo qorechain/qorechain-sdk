@@ -132,8 +132,9 @@ pub fn sign_classical_eth(params: EthSignParams) -> Result<EthBuiltTx> {
 /// for v2, the chain id) per `params.sign_bytes_version` and signed by
 /// ML-DSA-87; the extension is then attached to the final body, and the
 /// classical `eth_secp256k1` signature covers `SignDoc(finalBody, A, chainId,
-/// accountNumber)`. `include_pqc_public_key` embeds the 2592-byte ML-DSA-87
-/// public key for auto-registration on first use. The returned
+/// accountNumber)`. `include_pqc_public_key` copies the 2592-byte ML-DSA-87
+/// public key into the extension (the chain does not register it from there;
+/// register it first with `ensure_pqc_registered`). The returned
 /// [`EthBuiltTx::sign_bytes_version`] records the form used.
 ///
 /// Fails when `params.sign_bytes_version` is `None` on a legacy chain (see

@@ -5,13 +5,13 @@
  * QoreChain runs three VMs side by side and lets a single signature drive calls
  * across all of them. This example shows:
  *  1. createCrossVMClient(tx, { query }) → an ergonomic cross-VM client
- *  2. buildCall({ ... }) → build a single MsgCrossVMCall offline (per-VM payload)
+ *  2. crossvm.crossVmCall({ ... }) → build a MsgCrossVMCall offline, no node needed
  *  3. call({ evm: { abi, functionName, args } }) → call an EVM contract from a
  *     native account (payload ABI-encoded with viem)
  *  4. callAtomic([...]) → pack multiple calls into ONE tx body so they execute
  *     atomically under one signature (the triple-VM headline)
  *
- * Messages are built offline regardless of connectivity (logged for inspection).
+ * The dry run (default) builds a message offline and needs no node.
  * Actually broadcasting needs a reachable node and a FUNDED account; otherwise it
  * fails cleanly at broadcast. QoreChain requires a hybrid signature (secp256k1 +
  * ML-DSA-87) from an account with a registered PQC key, so before broadcasting
@@ -24,6 +24,7 @@ import {
   createClient,
   connectQueryClients,
   createCrossVMClient,
+  crossvm,
   deriveNativeAccount,
   derivePqcCanonical,
   directSignerFromPrivateKey,
@@ -64,6 +65,29 @@ async function main(): Promise<void> {
   const account = await deriveNativeAccount(mnemonic);
   console.log(`sender: ${account.address}`);
 
+  // Build offline so it can be inspected without a node: the dry run stops here
+  // and never connects. `crossvm.crossVmCall` is the message the helper sends.
+  const offline = crossvm.crossVmCall({
+    sender: account.address,
+    sourceVm: "cosmwasm",
+    targetVm: "svm",
+    targetContract: svmProgram,
+    payload: new Uint8Array([1, 2, 3, 4]),
+    funds: [],
+    async: false,
+    asyncGasLimit: "0",
+    asyncMaxFactor: "0",
+  });
+  console.log("MsgCrossVMCall (svm, raw):", JSON.stringify(offline, (_k, v) =>
+    v instanceof Uint8Array ? `0x${Buffer.from(v).toString("hex")}` : v, 2));
+
+  if (process.env.QORE_BROADCAST !== "1") {
+    console.log(
+      "\nDry run - set QORE_BROADCAST=1 (with a funded account) to call across VMs.",
+    );
+    return;
+  }
+
   const signer = await directSignerFromPrivateKey(account.privateKey, prefix);
   // The account's ML-DSA-87 key; every transaction it sends is signed hybrid.
   const pqcKeypair = derivePqcCanonical(account.address, mnemonic);
@@ -71,24 +95,6 @@ async function main(): Promise<void> {
 
   // The helper signs as `tx.senderAddress`; sourceVm defaults to "evm".
   const xvm = createCrossVMClient(tx);
-
-  // Build offline so it can be inspected without a node (raw + cosmwasm shapes).
-  const rawBuild = xvm.buildCall({
-    sourceVm: "cosmwasm",
-    targetVm: "svm",
-    targetContract: svmProgram,
-    svm: { data: new Uint8Array([1, 2, 3, 4]) },
-  });
-  console.log("buildCall (svm, raw):", JSON.stringify(rawBuild, (_k, v) =>
-    v instanceof Uint8Array ? `0x${Buffer.from(v).toString("hex")}` : v, 2));
-
-  if (process.env.QORE_BROADCAST !== "1") {
-    console.log(
-      "\nDry run - set QORE_BROADCAST=1 (with a funded account) to call across VMs.",
-    );
-    tx.disconnect();
-    return;
-  }
 
   // Register the PQC key once (the one message the chain accepts signed
   // classically); nothing is sent when this key is already registered.
