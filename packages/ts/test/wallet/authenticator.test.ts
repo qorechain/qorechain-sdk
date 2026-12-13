@@ -236,6 +236,7 @@ describe("MetaMask (secp256k1) wallet builders", () => {
       to: "0xabc",
       value: "1",
       nonce: 0,
+      authorizationForm: "digest",
     });
     expect(calls[0][0]).toBe("personal_sign");
     const v = m.value as { scheme: string; pubkey: Uint8Array; signature: Uint8Array };
@@ -255,6 +256,7 @@ describe("MetaMask (secp256k1) wallet builders", () => {
       to: "qor1recv",
       amount: "5uqor",
       nonce: 1,
+      authorizationForm: "digest",
     });
     // personal_sign params[0] is the 0x-hex digest.
     const digestHex = calls[0][1] as string;

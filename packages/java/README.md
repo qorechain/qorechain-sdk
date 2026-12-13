@@ -39,7 +39,7 @@ Go, and Rust SDKs:
 ## Coordinates
 
 ```
-io.github.qorechain:qorechain-sdk:0.14.0
+io.github.qorechain:qorechain-sdk:0.15.1
 ```
 
 Base Java package: `io.github.qorechain` (sub-packages `networks`, `accounts`,
@@ -837,6 +837,12 @@ Three messages carry the lanes:
 `Authenticator.evmAuthSignBytes` / `Authenticator.cosmosAuthSignBytes` (32-byte
 SHA-256 digests) and `Authenticator.rotationSignBytes` (the domain-separated
 string both keys sign).
+
+A linked key signs either that digest or a readable text that ends with it; the
+network decides and refuses the other form. `Authorization.isReadable` asks it for your
+key; when true, sign `Authorization.cosmosText` or
+`Authorization.evmText` (a MetaMask key with EIP-191 `personal_sign`). On
+the testnet this applies to keys linked by a 20-byte Ethereum address.
 
 **NONCE semantics:**
 

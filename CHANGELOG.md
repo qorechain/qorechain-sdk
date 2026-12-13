@@ -115,6 +115,49 @@ applies v3.2.9; mainnet keeps the SVM lane off.
 
 ## [Unreleased]
 
+### Added
+
+- **Readable authorizations for linked keys, in all five SDKs.** A network can ask
+  a linked wallet key to sign a text that names the action, the account, the
+  recipient and the amount instead of a bare digest; the testnet does so for
+  MetaMask keys. New: the text builders and the query for what the network asks
+  (TypeScript `authorizationText` / `resolveAuthorizationForm`, Go
+  `authenticator.CosmosAuthorizationText` / `EVMAuthorizationText` /
+  `AuthorizationIsReadable`, Python and Rust `cosmos_authorization_text` /
+  `evm_authorization_text` / `authorization_is_readable`, Java `Authorization`).
+- TypeScript: the Phantom and MetaMask execute builders take `rest` (ask the
+  network, also for an unset `digestVersion`) or `authorizationForm`.
+
+### Changed
+
+- TypeScript: `buildMetaMaskExecuteEvm` and `buildMetaMaskExecuteCosmos` need
+  `rest` or `authorizationForm` and throw without them.
+- TypeScript: `buildPhantomExecuteCosmos` and `buildMetaMaskExecuteCosmos` drop
+  leading zeros from `amount`, as the chain does.
+
+## [0.15.1] - 2026-11-24
+
+Patch release for the Go and Java SDKs only. The other packages stay at 0.15.0.
+
+### Fixed
+
+- **Go: `authenticator.DerivePQCCanonical` reads the phrase in one form, like
+  the other four SDKs.** It now normalises the mnemonic first (Unicode NFKD,
+  lower case, single spaces, no surrounding whitespace) and checks it against
+  the English wordlist, so a phrase typed with other case or spacing gives the
+  account's key and a mistyped one is refused instead of giving another key.
+  New: `authenticator.CanonicalMnemonic`.
+- **Java: `Base58.decode` of an all-`1` string.** It returned one byte too many,
+  so the System program `11111111111111111111111111111111` decoded to 33 bytes
+  instead of 32 zero bytes. It now gives exactly one zero byte per leading `1`.
+
+## [0.15.0] - 2026-11-19
+
+Fixes and hardening for the five SDKs, `@qorechain/evm`, `@qorechain/svm`,
+`@qorechain/react` and `create-qorechain-dapp`. Breaking in Rust:
+`fetch_version_from_protocol_features` returns `Result<Option<_>>`, and
+`derive_pqc_canonical` returns `Result`.
+
 ### Changed
 
 - **Protocol feature switches first, in all five SDKs.** The automatic choice of
@@ -149,6 +192,14 @@ applies v3.2.9; mainnet keeps the SVM lane off.
   refuse these fields (use `call()` or the `_unchecked` variants).
 
 ### Fixed
+
+- **Subscriptions release their connection on close in every SDK.** Rust:
+  `SubscribeClient::close()` is new, and dropping the client also closes the
+  socket (before, the connection stayed open until the node closed it). Java:
+  `close()` aborts the socket when the node does not answer the close frame,
+  and each subscription now receives only its own events (a second
+  subscription's events went to the first one's handler). Go and Python already
+  closed cleanly.
 
 - **The canonical PQC key derivation now reads the phrase in one form.**
   `derivePqcCanonical` (`derive_pqc_canonical`, `Authenticator.derivePqcCanonical`)

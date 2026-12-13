@@ -84,6 +84,16 @@ from .authenticator import (
     spending_rule_bounds_every_denom,
     verify_link_proof,
 )
+from .authorization import (
+    AA_ED25519_SIGN_READABLE_FEATURE,
+    AA_ETH_SIGN_READABLE_FEATURE,
+    AUTHORIZATION_TEXT_HEADER,
+    AuthorizationFormError,
+    authorization_is_readable,
+    cosmos_authorization_text,
+    evm_authorization_text,
+    format_wei_as_qor,
+)
 from .classical_key import (
     COMPRESSED_SECP256K1_LENGTH,
     validate_classical_key_for_sender,
@@ -550,7 +560,7 @@ from .utils import (
     to_checksum_address,
 )
 
-__version__ = "0.14.0"
+__version__ = "0.15.0"
 
 __all__ = [
     "AUTHENTICATOR_LINK_DOMAIN",
@@ -979,6 +989,15 @@ __all__ = [
     "fetch_kem_key_async",
     "validate_kem_public_key",
     # chain v3.2.5: abstract-account reads and governance checks
+    # readable authorizations for linked keys
+    "AA_ED25519_SIGN_READABLE_FEATURE",
+    "AA_ETH_SIGN_READABLE_FEATURE",
+    "AUTHORIZATION_TEXT_HEADER",
+    "AuthorizationFormError",
+    "authorization_is_readable",
+    "cosmos_authorization_text",
+    "evm_authorization_text",
+    "format_wei_as_qor",
     "AuthenticatorRule",
     "AuthenticatorView",
     "SpendingRules",

@@ -13,8 +13,10 @@
  *   - `ed25519` (Phantom): the chain verifies `ed25519.Verify(pubkey, digest,
  *     sig)`, so a Phantom `signMessage(digest)` matches directly.
  *   - `secp256k1` (MetaMask): the key is linked by its 20-byte ETH ADDRESS; the
- *     wallet produces a 65-byte `personal_sign` (EIP-191) signature over the
- *     same digest.
+ *     wallet produces a 65-byte `personal_sign` (EIP-191) signature.
+ *
+ * What is signed depends on the network: the digest, or a readable text that ends
+ * with it (see {@link ../tx/authorization}). Pass `rest` and the builder asks.
  *
  * Linking a key (chain v3.2.8): `MsgRegisterAuthenticator` carries a
  * possession proof, the linked key's signature over
@@ -44,6 +46,7 @@ import { validateMnemonic } from "../accounts/wallet";
 import {
   evmAuthSignBytes,
   evmAuthSignBytesV2,
+  resolveEvmAuthDigestVersion,
   cosmosAuthSignBytes,
   rotationSignBytes,
   authenticatorLinkMessageBytes,
@@ -51,6 +54,15 @@ import {
   type AuthenticatorScheme,
   type EvmAuthDigestVersion,
 } from "../tx/authenticator";
+import {
+  authorizationText,
+  cosmosAuthorizationView,
+  evmAuthorizationView,
+  resolveAuthorizationForm,
+  type AuthorizationForm,
+  type AuthorizationView,
+} from "../tx/authorization";
+import type { FetchLike } from "../query/http";
 import { abstractaccount as aaMsg, requirePossessionProof } from "../messages/qorechain";
 import { checkValuePermissionRules } from "../messages/spending-rules";
 import * as aaTx from "../codegen/qorechain/abstractaccount/v1/tx";
@@ -679,6 +691,65 @@ export function rotatePqcKeyMsg(input: RotatePqcKeyMsgInput): EncodeObject {
   };
 }
 
+// ---- what the linked key signs ------------------------------------------
+
+/**
+ * How an execute builder learns what the linked key must sign. Networks differ:
+ * some verify a readable text and refuse the bare digest.
+ */
+export interface AuthorizationFormOptions {
+  /** The network's REST URL: the builder asks it, for the form and for an unset `digestVersion`. */
+  rest?: string;
+  /** Choose the form yourself instead of asking the network. */
+  authorizationForm?: AuthorizationForm;
+  /** The `fetch` used with `rest`. */
+  fetch?: FetchLike;
+}
+
+async function authorizationBytes(
+  o: AuthorizationFormOptions,
+  p: {
+    fallback?: AuthorizationForm;
+    scheme: AuthenticatorScheme;
+    pubkey: Uint8Array;
+    view: AuthorizationView;
+    chainId: string;
+    account: string;
+    digest: Uint8Array;
+  },
+): Promise<Uint8Array> {
+  let form = o.authorizationForm;
+  if (form === undefined) {
+    if (o.rest) form = await resolveAuthorizationForm({ rest: o.rest, scheme: p.scheme, pubkey: p.pubkey, fetch: o.fetch });
+    else if (p.fallback) form = p.fallback;
+    else {
+      throw new Error(
+        "pass `rest` (the network's REST URL) or authorizationForm \"readable\" | \"digest\": " +
+          "networks differ in what a linked key must sign",
+      );
+    }
+  }
+  if (form === "digest") return p.digest;
+  if (form !== "readable") throw new Error(`authorizationForm must be "readable" or "digest", got ${String(form)}`);
+  return enc.encode(authorizationText(p));
+}
+
+/** An explicit `digestVersion` wins; with `rest` the network decides; else v1. */
+async function evmDigest(
+  o: AuthorizationFormOptions & { digestVersion?: EvmAuthDigestVersion },
+  input: Parameters<typeof evmAuthSignBytesV2>[0],
+): Promise<Uint8Array> {
+  const version =
+    o.digestVersion ?? (o.rest ? await resolveEvmAuthDigestVersion({ rest: o.rest, fetch: o.fetch }) : "v1");
+  return version === "v2" ? evmAuthSignBytesV2(input) : evmAuthSignBytes(input);
+}
+
+/** The coins string as the chain prints it (`0100uqor` is `100uqor`). */
+function canonicalAmount(amount: string): string {
+  const [c] = parseCoins(amount);
+  return `${BigInt(c.amount)}${c.denom}`;
+}
+
 // ---- Phantom (ed25519) envelope builders --------------------------------
 
 /**
@@ -707,7 +778,7 @@ function normalizeSignature(
 }
 
 /** Fields for {@link buildPhantomExecuteEvm}. */
-export interface BuildPhantomExecuteEvmOptions {
+export interface BuildPhantomExecuteEvmOptions extends AuthorizationFormOptions {
   wallet: AuthenticatorWallet;
   relayer: string;
   chainId: string;
@@ -722,9 +793,9 @@ export interface BuildPhantomExecuteEvmOptions {
    */
   nonce: number | bigint;
   /**
-   * Which digest to sign: `"v1"` (default) below chain v3.2.3, `"v2"` (binds
-   * `gasLimit`) from it. Resolve with `resolveEvmAuthDigestVersion`; the chain
-   * verifies exactly one form per block.
+   * Which digest to build: `"v1"` below chain v3.2.3, `"v2"` (binds `gasLimit`)
+   * from it; the chain verifies exactly one form per block. Unset: read from the
+   * network when `rest` is given, else `"v1"`.
    */
   digestVersion?: EvmAuthDigestVersion;
 }
@@ -749,11 +820,10 @@ export async function buildPhantomExecuteEvm(
   } = opts;
   checkEvmGasLimit(gasLimit);
   const pubkey = walletPubkey(wallet);
-  const digest =
-    opts.digestVersion === "v2"
-      ? evmAuthSignBytesV2({ chainId, account, pubkey, to, value, data, nonce, gasLimit })
-      : evmAuthSignBytes({ chainId, account, pubkey, to, value, data, nonce });
-  const signature = normalizeSignature(await wallet.signMessage(digest));
+  const digest = await evmDigest(opts, { chainId, account, pubkey, to, value, data, nonce, gasLimit });
+  const view = evmAuthorizationView({ to, value, data, gasLimit, nonce });
+  const bytes = await authorizationBytes(opts, { fallback: "digest", scheme: "ed25519", pubkey, view, chainId, account, digest });
+  const signature = normalizeSignature(await wallet.signMessage(bytes));
   return executeEvmMsg({
     relayer,
     account,
@@ -769,7 +839,7 @@ export async function buildPhantomExecuteEvm(
 }
 
 /** Fields for {@link buildPhantomExecuteCosmos}. */
-export interface BuildPhantomExecuteCosmosOptions {
+export interface BuildPhantomExecuteCosmosOptions extends AuthorizationFormOptions {
   wallet: AuthenticatorWallet;
   relayer: string;
   chainId: string;
@@ -788,10 +858,13 @@ export interface BuildPhantomExecuteCosmosOptions {
 export async function buildPhantomExecuteCosmos(
   opts: BuildPhantomExecuteCosmosOptions,
 ): Promise<EncodeObject> {
-  const { wallet, relayer, chainId, account, to, amount, nonce } = opts;
+  const { wallet, relayer, chainId, account, to, nonce } = opts;
+  const amount = canonicalAmount(opts.amount);
   const pubkey = walletPubkey(wallet);
   const digest = cosmosAuthSignBytes({ chainId, account, pubkey, to, amount, nonce });
-  const signature = normalizeSignature(await wallet.signMessage(digest));
+  const view = cosmosAuthorizationView({ to, amount, nonce });
+  const bytes = await authorizationBytes(opts, { fallback: "digest", scheme: "ed25519", pubkey, view, chainId, account, digest });
+  const signature = normalizeSignature(await wallet.signMessage(bytes));
   return executeCosmosMsg({
     relayer,
     account,
@@ -811,21 +884,21 @@ export interface Eip1193Provider {
   request(args: { method: string; params: unknown[] }): Promise<string>;
 }
 
-/** `personal_sign` (EIP-191) over the 32-byte digest via an EIP-1193 provider. */
+/** `personal_sign` (EIP-191) of `bytes` via an EIP-1193 provider. */
 async function ethPersonalSign(
   provider: Eip1193Provider,
   address: string,
-  digest: Uint8Array,
+  bytes: Uint8Array,
 ): Promise<Uint8Array> {
   const sigHex = await provider.request({
     method: "personal_sign",
-    params: [bytesToHex0x(digest), address],
+    params: [bytesToHex0x(bytes), address],
   });
   return hexToBytes(sigHex); // 65 bytes r‖s‖v (v = 27/28)
 }
 
 /** Fields for {@link buildMetaMaskExecuteEvm}. */
-export interface BuildMetaMaskExecuteEvmOptions {
+export interface BuildMetaMaskExecuteEvmOptions extends AuthorizationFormOptions {
   provider: Eip1193Provider;
   /** 0x-hex 20-byte ETH address (the authenticator pubkey). */
   address: string;
@@ -842,9 +915,9 @@ export interface BuildMetaMaskExecuteEvmOptions {
    */
   nonce: number | bigint;
   /**
-   * Which digest to sign: `"v1"` (default) below chain v3.2.3, `"v2"` (binds
-   * `gasLimit`) from it. Resolve with `resolveEvmAuthDigestVersion`; the chain
-   * verifies exactly one form per block.
+   * Which digest to build: `"v1"` below chain v3.2.3, `"v2"` (binds `gasLimit`)
+   * from it; the chain verifies exactly one form per block. Unset: read from the
+   * network when `rest` is given, else `"v1"`.
    */
   digestVersion?: EvmAuthDigestVersion;
 }
@@ -852,7 +925,7 @@ export interface BuildMetaMaskExecuteEvmOptions {
 /**
  * Sign the EVM auth digest via MetaMask (EIP-191 `personal_sign`) and return a
  * `MsgExecuteEVM` ready for the relayer. The key is linked by its 20-byte ETH
- * address (scheme `secp256k1`).
+ * address (scheme `secp256k1`). Needs `rest` or `authorizationForm`.
  */
 export async function buildMetaMaskExecuteEvm(
   opts: BuildMetaMaskExecuteEvmOptions,
@@ -871,11 +944,10 @@ export async function buildMetaMaskExecuteEvm(
   } = opts;
   checkEvmGasLimit(gasLimit);
   const pubkey = hexToBytes(address);
-  const digest =
-    opts.digestVersion === "v2"
-      ? evmAuthSignBytesV2({ chainId, account, pubkey, to, value, data, nonce, gasLimit })
-      : evmAuthSignBytes({ chainId, account, pubkey, to, value, data, nonce });
-  const signature = await ethPersonalSign(provider, address, digest);
+  const digest = await evmDigest(opts, { chainId, account, pubkey, to, value, data, nonce, gasLimit });
+  const view = evmAuthorizationView({ to, value, data, gasLimit, nonce });
+  const bytes = await authorizationBytes(opts, { scheme: "secp256k1", pubkey, view, chainId, account, digest });
+  const signature = await ethPersonalSign(provider, address, bytes);
   return executeEvmMsg({
     relayer,
     account,
@@ -891,7 +963,7 @@ export async function buildMetaMaskExecuteEvm(
 }
 
 /** Fields for {@link buildMetaMaskExecuteCosmos}. */
-export interface BuildMetaMaskExecuteCosmosOptions {
+export interface BuildMetaMaskExecuteCosmosOptions extends AuthorizationFormOptions {
   provider: Eip1193Provider;
   /** 0x-hex 20-byte ETH address (the authenticator pubkey). */
   address: string;
@@ -907,16 +979,19 @@ export interface BuildMetaMaskExecuteCosmosOptions {
 
 /**
  * Sign the Native (Cosmos) auth digest via MetaMask (EIP-191 `personal_sign`)
- * and return a `MsgExecuteCosmos` ready for the relayer.
+ * and return a `MsgExecuteCosmos` ready for the relayer. Needs `rest` or
+ * `authorizationForm`.
  */
 export async function buildMetaMaskExecuteCosmos(
   opts: BuildMetaMaskExecuteCosmosOptions,
 ): Promise<EncodeObject> {
-  const { provider, address, relayer, chainId, account, to, amount, nonce } =
-    opts;
+  const { provider, address, relayer, chainId, account, to, nonce } = opts;
+  const amount = canonicalAmount(opts.amount);
   const pubkey = hexToBytes(address);
   const digest = cosmosAuthSignBytes({ chainId, account, pubkey, to, amount, nonce });
-  const signature = await ethPersonalSign(provider, address, digest);
+  const view = cosmosAuthorizationView({ to, amount, nonce });
+  const bytes = await authorizationBytes(opts, { scheme: "secp256k1", pubkey, view, chainId, account, digest });
+  const signature = await ethPersonalSign(provider, address, bytes);
   return executeCosmosMsg({
     relayer,
     account,

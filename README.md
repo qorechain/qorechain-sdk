@@ -163,8 +163,8 @@ const ok = pqcVerify(keypair.publicKey, message, signature);
 The Python, Go, Rust, and Java SDKs mirror the TypeScript native-chain surface -
 networks, accounts (native/EVM/SVM + PQC), typed messages for every module,
 typed queries, the tx lifecycle (auto-gas, error decoding, tracking, search),
-WebSocket subscriptions, plus AI pre-flight risk scoring, unified cross-VM calls
-(with atomic triple-VM batching), and the PQC key helpers. React hooks
+WebSocket subscriptions, plus AI pre-flight risk scoring, cross-VM call
+builders, and the PQC key helpers. React hooks
 and the viem / `@solana/web3.js` adapters are TypeScript-only.
 
 - **Python** - `pip install qorechain-sdk`, then `import qorsdk`. See [packages/py](./packages/py/README.md).
@@ -204,8 +204,12 @@ native-chain parts. Highlights:
   with typed `multilayer` and `rdk` query clients.
 - **AI pre-flight risk scoring** - `simulateWithRiskScore` runs the on-chain AI
   precompiles to return gas plus a risk/anomaly verdict before you broadcast.
-- **Unified cross-VM calls** - call a contract on any VM (CosmWasm/EVM/SVM) from
-  one account, and batch calls across all three VMs into one atomic transaction.
+- **Cross-VM calls** - build `MsgCrossVMCall` messages for QoreChain Native, EVM
+  and SVM targets from one account. Which calls each network accepts is listed in
+  [who can call what](https://docs.qorechain.io/developer-guide/cross-vm-interoperability#who-can-call-what):
+  on mainnet no cross-VM call can be made; on the testnet a native account can
+  reach all three VMs. For an SVM target the `data` you pass is sent as is, so
+  pack the accounts and instruction data in the layout that page describes.
 - **Hybrid post-quantum signing by default (native lane)** -
   `ensurePqcRegistered` / `migrateToHybrid` register the signer's ML-DSA-87 key
   and switch it to hybrid signing in one call.

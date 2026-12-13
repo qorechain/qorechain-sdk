@@ -263,6 +263,7 @@ const msg = await buildPhantomExecuteCosmos({
   to: recipient,
   amount: "100uqor",
   nonce, // the per-authenticator sequence for (account, pubkey)
+  rest: "https://api-testnet.qore.host", // ask the network what the key must sign
 });
 // hand `msg` to the relayer to sign the envelope + broadcast
 ```
@@ -270,10 +271,49 @@ const msg = await buildPhantomExecuteCosmos({
 MetaMask works the same way via `buildMetaMaskExecuteEvm` /
 `buildMetaMaskExecuteCosmos`, which link the key by its 20-byte ETH address
 (scheme `secp256k1`) and produce a 65-byte `personal_sign` (EIP-191) signature.
+The MetaMask builders need `rest` or an explicit `authorizationForm`.
 There are matching low-level composers (`executeEvmMsg`, `executeCosmosMsg`,
 `registerAuthenticatorMsg`, `registerEthAuthenticatorMsg`,
 `revokeAuthenticatorMsg`, `rotatePqcKeyMsg`); the register composers take the
 `possessionProof` described above.
+
+## What the linked key signs
+
+Networks differ in what a linked key signs. Where the switch for its kind of key is
+enabled, the key signs a text the user can read in the wallet, and the bare digest is
+refused. Elsewhere it signs the 32-byte digest.
+
+| Linked key | Switch | Testnet today |
+| --- | --- | --- |
+| 20-byte address (MetaMask) | `aa-eth-sign-typed` | enabled |
+| ed25519 (Phantom) | `aa-ed25519-sign-readable` | off |
+| 33-byte secp256k1 key | none, always the digest | |
+
+```
+QoreChain authorization v1
+action: send
+chain: qorechain-diana
+account: qor1...
+to: qor1...
+amount: 100uqor
+nonce: 0
+digest: 0x...
+```
+
+With `rest`, the builders ask the network, sign the form it verifies and, on the EVM
+lane, pick the digest version when you do not set `digestVersion`. To decide
+yourself, pass `authorizationForm: "readable"` or `"digest"`
+(`resolveAuthorizationForm` returns the network's answer).
+
+The other SDKs give the text and the network's answer; sign the text with
+`personal_sign` and put the signature in the message:
+
+| | Send | EVM | Ask the network |
+| --- | --- | --- | --- |
+| Go | `authenticator.CosmosAuthorizationText` | `authenticator.EVMAuthorizationText` | `authenticator.AuthorizationIsReadable` |
+| Python | `cosmos_authorization_text` | `evm_authorization_text` | `authorization_is_readable` |
+| Java | `Authorization.cosmosText` | `Authorization.evmText` | `Authorization.isReadable` |
+| Rust | `cosmos_authorization_text` | `evm_authorization_text` | `authorization_is_readable` |
 
 ## Nonces
 
