@@ -106,7 +106,7 @@ const ABSTRACTACCOUNT_CODES: Record<number, { kind: string; message: string }> =
   11: {
     kind: "authenticator_replay",
     message:
-      "authenticator replay - the nonce is not the linked key's current authenticator sequence (a per-key counter, NOT the account's EVM nonce or Cosmos sequence); re-sign with the key's next sequence",
+      "linked key authorization refused - either the nonce is not the key's current authenticator sequence (a per-key counter, NOT the account's EVM nonce or Cosmos sequence), or the key signed the bare digest where the network asks for the readable authorization (MetaMask keys: pass `rest` to the wallet builders); re-sign",
   },
 };
 
@@ -136,7 +136,7 @@ const PQC_CODES: Record<number, { kind: string; message: string }> = {
   231: {
     kind: "pqc_proof_of_possession_invalid",
     message:
-      "the proof of possession does not verify - sign it with the key being registered over the v1 proof-of-possession bytes for this chain and account",
+      "the proof of possession is missing or does not verify - the network requires it on a first registration; sign it with the key being registered over the v1 proof-of-possession bytes for this chain and account (ensurePqcRegistered does this; an SDK version that sends no proof must be upgraded)",
   },
   232: {
     kind: "pqc_key_reused",

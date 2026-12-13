@@ -39,7 +39,7 @@ func TestClassifyEVMDelegation(t *testing.T) {
 func TestDecodeTxErrorV323(t *testing.T) {
 	for code, want := range map[uint32]string{
 		230: "PQC public key gives no post-quantum protection",
-		231: "PQC proof of possession does not verify",
+		231: "PQC proof of possession missing or invalid - sign it with the key being registered (an SDK version that sends no proof must be upgraded)",
 		232: "PQC key was used by this account before",
 		234: "PQC key maintenance from a keyed account needs the hybrid signature",
 	} {

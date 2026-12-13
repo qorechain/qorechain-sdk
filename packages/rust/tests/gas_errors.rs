@@ -99,7 +99,7 @@ fn decode_tx_error_authenticator_lane_codes() {
     );
     assert_eq!(
         decode_tx_error(11, "abstractaccount", "").unwrap().reason,
-        "authenticator signature replay binding mismatch"
+        "linked key authorization refused - the nonce is not the key's authenticator sequence, or the key signed the bare digest where the network asks for the readable authorization"
     );
     // Unmapped abstractaccount code → per-module generic fallback.
     assert_eq!(

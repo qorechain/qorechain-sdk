@@ -97,8 +97,9 @@ public final class TxError {
         aa.put(9, new String[] {"abstractaccount_disabled", "abstract account module is disabled"});
         aa.put(10, new String[] {"permission_denied", "authenticator permission denied"});
         // 11: the nonce is not the linked key's authenticator sequence (a per-key
-        // counter, not the account's EVM nonce).
-        aa.put(11, new String[] {"replay_detected", "authenticator nonce replay detected"});
+        // counter, not the account's EVM nonce), or a bare digest where the network asks
+        // for the readable authorization.
+        aa.put(11, new String[] {"replay_detected", "linked key authorization refused - the nonce is not the key's authenticator sequence, or the key signed the bare digest where the network asks for the readable authorization"});
         MODULE_CODES.put("abstractaccount", aa);
 
         // ---- pqc ----
@@ -124,7 +125,7 @@ public final class TxError {
         pqc.put(61, new String[] {"evm_delegation_invalid", "invalid EIP-7702 delegation request"});
         // Registration integrity and key maintenance (chain v3.2.3).
         pqc.put(230, new String[] {"pqc_key_weak", "PQC public key gives no post-quantum protection"});
-        pqc.put(231, new String[] {"pqc_proof_of_possession_invalid", "PQC proof of possession does not verify"});
+        pqc.put(231, new String[] {"pqc_proof_of_possession_invalid", "PQC proof of possession missing or invalid - sign it with the key being registered (an SDK version that sends no proof must be upgraded)"});
         pqc.put(232, new String[] {"pqc_key_reused", "PQC key was used by this account before"});
         pqc.put(233, new String[] {"pqc_last_signature_algorithm", "no active PQC signature algorithm would remain"});
         pqc.put(

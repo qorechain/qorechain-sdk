@@ -288,8 +288,11 @@ fn module_reason(codespace: &str, code: u32) -> Option<&'static str> {
         ("abstractaccount", 9) => "abstract account module is disabled",
         ("abstractaccount", 10) => "authenticator not permitted for this action",
         // The nonce is not the linked key's authenticator sequence (a per-key
-        // counter, not the account's EVM nonce).
-        ("abstractaccount", 11) => "authenticator signature replay binding mismatch",
+        // counter, not the account's EVM nonce), or a bare digest where the network
+        // asks for the readable authorization.
+        ("abstractaccount", 11) => {
+            "linked key authorization refused - the nonce is not the key's authenticator sequence, or the key signed the bare digest where the network asks for the readable authorization"
+        }
         // pqc hybrid-signature verification (surfaced on a MsgRotatePQCKey whose
         // dual signatures or hybrid cosignature do not verify).
         ("pqc", 21) => "hybrid PQC signature verification failed",
@@ -319,7 +322,9 @@ fn module_reason(codespace: &str, code: u32) -> Option<&'static str> {
             "the registration carries no usable post-quantum key (classical_only, empty, \
              or a degenerate key) - register a real ML-DSA-87 key"
         }
-        ("pqc", 231) => "PQC proof of possession does not verify",
+        ("pqc", 231) => {
+            "PQC proof of possession missing or invalid - sign it with the key being registered (an SDK version that sends no proof must be upgraded)"
+        }
         ("pqc", 232) => {
             "this account used that PQC key before - rotate or migrate to a key it has never had"
         }

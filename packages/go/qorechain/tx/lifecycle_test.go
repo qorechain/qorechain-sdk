@@ -45,7 +45,7 @@ func TestDecodeTxError(t *testing.T) {
 		5:  "spending limit exceeded",
 		6:  "session key expired",
 		10: "permission denied",
-		11: "authenticator replay",
+		11: "linked key authorization refused - the nonce is not the key's authenticator sequence, or the key signed the bare digest where the network asks for the readable authorization",
 	}
 	for code, want := range aaCases {
 		if got := DecodeTxError(code, "abstractaccount", ""); got.Reason != want {

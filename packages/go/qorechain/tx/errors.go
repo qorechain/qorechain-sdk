@@ -127,7 +127,7 @@ var moduleCodespaceReasons = map[string]map[uint32]string{
 		61: "invalid EIP-7702 delegation request",
 		// 230-234: registration integrity and key maintenance (chain v3.2.3).
 		230: "PQC public key gives no post-quantum protection",
-		231: "PQC proof of possession does not verify",
+		231: "PQC proof of possession missing or invalid - sign it with the key being registered (an SDK version that sends no proof must be upgraded)",
 		232: "PQC key was used by this account before",
 		233: "no active PQC signature algorithm would remain",
 		234: "PQC key maintenance from a keyed account needs the hybrid signature",
@@ -155,8 +155,9 @@ var moduleCodespaceReasons = map[string]map[uint32]string{
 		9:  "abstract account module is disabled",
 		10: "permission denied",
 		// 11: the nonce is not the linked key's authenticator sequence (a
-		// per-key counter, not the account's EVM nonce).
-		11: "authenticator replay",
+		// per-key counter, not the account's EVM nonce), or a bare digest where
+		// the network asks for the readable authorization.
+		11: "linked key authorization refused - the nonce is not the key's authenticator sequence, or the key signed the bare digest where the network asks for the readable authorization",
 	},
 	"crossvm":     {},
 	"rlconsensus": {},

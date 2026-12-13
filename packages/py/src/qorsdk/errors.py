@@ -94,9 +94,11 @@ MODULE_CODES: dict[str, dict[int, tuple[str, str]]] = {
         ),
         11: (
             "authenticator_replay",
-            "authenticator replay - the nonce is not the linked key's current "
-            "authenticator sequence (a per-key counter, NOT the account's EVM nonce "
-            "or Cosmos sequence); re-sign with the key's next sequence",
+            "linked key authorization refused - either the nonce is not the key's "
+            "current authenticator sequence (a per-key counter, NOT the account's EVM "
+            "nonce or Cosmos sequence), or the key signed the bare digest where the "
+            "network asks for the readable authorization (see authorization_is_readable); "
+            "re-sign",
         ),
     },
     "pqc": {
@@ -139,8 +141,11 @@ MODULE_CODES: dict[str, dict[int, tuple[str, str]]] = {
         ),
         231: (
             "pqc_proof_of_possession_invalid",
-            "the proof of possession does not verify - sign it with the key being "
-            "registered over the v1 proof-of-possession bytes for this chain and account",
+            "the proof of possession is missing or does not verify - the network "
+            "requires it on a first registration; sign it with the key being registered "
+            "over the v1 proof-of-possession bytes for this chain and account "
+            "(ensure_pqc_registered does this; an SDK version that sends no proof must "
+            "be upgraded)",
         ),
         232: (
             "pqc_key_reused",
