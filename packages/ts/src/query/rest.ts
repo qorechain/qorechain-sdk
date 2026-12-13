@@ -171,9 +171,15 @@ export class RestClient {
     return this.get<T>("/qorechain/ai/v1/stats");
   }
 
-  /** QCAI fee estimate for an urgency level (`/qorechain/ai/v1/fee-estimate`). */
+  /**
+   * Fee estimate for an urgency level (`/qorechain/ai/v1/node/fee_estimate`).
+   * The answer is node-local advice from the node you ask (for example
+   * `{ suggested_fee: "500uqor", estimated_blocks: "3", node_local: true }`),
+   * not a chain-wide value: other nodes may answer differently. The SDK's own
+   * fee helpers do not call it.
+   */
   getFeeEstimate<T = Record<string, unknown>>(urgency: FeeUrgency): Promise<T> {
-    return this.get<T>("/qorechain/ai/v1/fee-estimate", { urgency });
+    return this.get<T>("/qorechain/ai/v1/node/fee_estimate", { urgency });
   }
 
   /** Supported bridge chains (`/qorechain/bridge/v1/chains`). */
@@ -189,12 +195,15 @@ export class RestClient {
     return this.get<T>(`/qorechain/pqc/v1/account/${encodeURIComponent(address)}`);
   }
 
-  /** Validator reputation (`/qorechain/reputation/v1/validators/{address}`). */
+  /**
+   * Validator reputation (`/qorechain/reputation/v1/validator/{address}`,
+   * singular). Answers `{ reputation: {...} }`.
+   */
   getReputation<T = Record<string, unknown>>(
     validatorAddress: string,
   ): Promise<T> {
     return this.get<T>(
-      `/qorechain/reputation/v1/validators/${encodeURIComponent(validatorAddress)}`,
+      `/qorechain/reputation/v1/validator/${encodeURIComponent(validatorAddress)}`,
     );
   }
 

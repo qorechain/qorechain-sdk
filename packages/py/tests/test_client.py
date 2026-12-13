@@ -76,23 +76,25 @@ def test_unknown_endpoint_key_rejected():
 
 
 @respx.mock
-def test_fees_estimate_uses_oracle():
-    respx.get(f"{TESTNET['rest']}/qorechain/ai/v1/fee-estimate").mock(
-        return_value=httpx.Response(200, json={"suggested_fee_uqor": "12345"})
+def test_fees_estimate_is_static_and_sends_no_request():
+    route = respx.get(f"{TESTNET['rest']}/qorechain/ai/v1/node/fee_estimate").mock(
+        return_value=httpx.Response(200, json={"suggested_fee": "500uqor"})
     )
     client = create_client()
     fee = client.fees.estimate("fast")
-    assert fee == {"amount": [{"denom": "uqor", "amount": "12345"}], "gas": "200000"}
+    # ceil(200000 * 0.15) = 30000
+    assert fee == {"amount": [{"denom": "uqor", "amount": "30000"}], "gas": "200000"}
+    assert not route.called
     client.close()
 
 
 @respx.mock
-def test_fees_estimate_static_fallback_on_error():
-    respx.get(f"{TESTNET['rest']}/qorechain/ai/v1/fee-estimate").mock(
-        return_value=httpx.Response(503)
+def test_rest_fee_estimate_reads_the_node_route():
+    respx.get(f"{TESTNET['rest']}/qorechain/ai/v1/node/fee_estimate").mock(
+        return_value=httpx.Response(
+            200, json={"suggested_fee": "500uqor", "estimated_blocks": "3", "node_local": True}
+        )
     )
     client = create_client()
-    fee = client.fees.estimate()
-    # ceil(200000 * 0.15) = 30000
-    assert fee == {"amount": [{"denom": "uqor", "amount": "30000"}], "gas": "200000"}
+    assert client.rest.get_fee_estimate("normal")["node_local"] is True
     client.close()

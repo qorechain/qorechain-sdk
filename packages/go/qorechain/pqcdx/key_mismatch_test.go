@@ -90,7 +90,8 @@ func TestEnsureRefusesWhenAnotherKeyIsRegistered(t *testing.T) {
 	if !bytes.Equal(mm.RegisteredPublicKey, otherKP.PublicKey) || !bytes.Equal(mm.PublicKey, mineKP.PublicKey) {
 		t.Error("error carries the wrong keys")
 	}
-	if !strings.Contains(err.Error(), "different PQC key") || !strings.Contains(err.Error(), "Nothing was sent") {
+	if !strings.Contains(err.Error(), "different PQC key") || !strings.Contains(err.Error(), "Nothing was sent") ||
+		!strings.Contains(err.Error(), "DetectPQCDerivation") || !strings.Contains(err.Error(), "RotateRawSpellingToCanonical") {
 		t.Errorf("message: %s", err)
 	}
 	if ks.broadcasts != 0 {

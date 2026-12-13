@@ -297,7 +297,10 @@ class PqcKeyMismatchError(Exception):
             f"{address} already has a different PQC key registered (registered "
             f"{_key_fingerprint(registered_public_key)}, this keypair "
             f"{_key_fingerprint(public_key)}). Nothing was sent. Sign with the keypair "
-            "that registered the account, or rotate its key with MsgRotatePQCKey."
+            "that registered the account, or rotate its key with MsgRotatePQCKey. If the "
+            "account was created from a phrase typed with different case or spacing, "
+            "detect_pqc_derivation tells which key is registered and "
+            "rotate_pqc_key_msg_from_raw_spelling moves it to the canonical key."
         )
         #: The account.
         self.address = address

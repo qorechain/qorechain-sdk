@@ -52,7 +52,7 @@ import hashlib
 import re
 import time
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import quote
 
 from cosmpy.protos.cosmos.base.v1beta1.coin_pb2 import Coin
@@ -81,6 +81,10 @@ ROTATE_PQC_KEY_TYPE_URL = "/qorechain.pqc.v1.MsgRotatePQCKey"
 CANONICAL_DERIVATION = "adapter"
 #: The legacy (chain-bridge / faucet-api) mnemonic-only PQC derivation label.
 LEGACY_DERIVATION = "bridge"
+#: The address-bound derivation over the phrase exactly as typed (no
+#: normalisation), used by accounts created from a phrase typed with other case
+#: or spacing before the SDK put every phrase in its canonical form.
+RAW_SPELLING_DERIVATION = "raw-spelling"
 
 
 def be64(n: int) -> bytes:
@@ -1147,12 +1151,72 @@ def derive_pqc_canonical(account: str, mnemonic: str) -> PqcKeypair:
     return PqcKeypair(public_key=bytes(public_key), secret_key=bytes(secret_key))
 
 
+def derive_pqc_raw_spelling(account: str, mnemonic: str) -> PqcKeypair:
+    """Derive the address-bound ML-DSA-87 keypair over the phrase AS TYPED.
+
+    Same formula as :func:`derive_pqc_canonical`, but the trailing segment is
+    ``mnemonic`` exactly as given (no NFKD, case or spacing normalisation).
+    Older SDK releases derived the unified account's PQC key this way, so an
+    account created from a phrase typed with other case or spacing (extra
+    spaces, tabs, upper case, full-width characters) registered this key while
+    its classical address stayed the same. Use it only to recover that key and
+    rotate away from it (:func:`rotate_pqc_key_msg_from_raw_spelling`).
+
+    The phrase must still be a valid BIP-39 phrase once put in its canonical
+    form; ``account`` may be any encoding :func:`canonical_account` accepts.
+
+    :raises ValueError: if the phrase is not a valid BIP-39 phrase, or
+        ``account`` is not a valid 20-byte account address.
+    """
+    cosmos = canonical_account(account)
+    canonical_mnemonic(mnemonic)  # refuse anything that is not a BIP-39 phrase
+    material = b"qorechain:pqc:v1|" + _utf8(cosmos) + b"|" + _utf8(mnemonic)
+    seed = hashlib.shake_256(material).digest(32)
+    public_key, secret_key = ML_DSA_87.key_derive(seed)
+    return PqcKeypair(public_key=bytes(public_key), secret_key=bytes(secret_key))
+
+
+#: The answers :func:`detect_pqc_derivation` can give.
+PqcDerivationKind = Literal["canonical", "raw-spelling", "legacy", "unknown"]
+
+
+def detect_pqc_derivation(
+    registered_public_key: bytes, account: str, mnemonic: str
+) -> PqcDerivationKind:
+    """Tell which derivation produced the PQC key registered for an account.
+
+    ``registered_public_key`` is the key the chain holds for ``account`` (for
+    example :func:`qorsdk.pqc_dx.pqc_status_public_key`); ``mnemonic`` is the
+    phrase exactly as the user typed it. Checked in order:
+
+    - ``"canonical"``: :func:`derive_pqc_canonical` (nothing to do);
+    - ``"raw-spelling"``: :func:`derive_pqc_raw_spelling` (rotate with
+      :func:`rotate_pqc_key_msg_from_raw_spelling`);
+    - ``"legacy"``: :func:`derive_pqc_legacy` (rotate with
+      :func:`rotate_pqc_key_msg_from_mnemonic`);
+    - ``"unknown"``: none of these; the key came from another phrase or secret.
+
+    :raises ValueError: if the phrase is not a valid BIP-39 phrase, or
+        ``account`` is not a valid 20-byte account address.
+    """
+    registered = bytes(registered_public_key)
+    if derive_pqc_canonical(account, mnemonic).public_key == registered:
+        return "canonical"
+    if derive_pqc_raw_spelling(account, mnemonic).public_key == registered:
+        return "raw-spelling"
+    if derive_pqc_legacy(mnemonic).public_key == registered:
+        return "legacy"
+    return "unknown"
+
+
 def _derive_pqc_by_scheme(scheme: str, account: str, mnemonic: str) -> PqcKeypair:
     if scheme in (LEGACY_DERIVATION, "mnemonic-only"):
         return derive_pqc_legacy(mnemonic)
+    if scheme == RAW_SPELLING_DERIVATION:
+        return derive_pqc_raw_spelling(account, mnemonic)
     if scheme in (CANONICAL_DERIVATION, ""):
         return derive_pqc_canonical(account, mnemonic)
-    raise ValueError(f'unknown derivation "{scheme}" (use adapter|bridge)')
+    raise ValueError(f'unknown derivation "{scheme}" (use adapter|bridge|raw-spelling)')
 
 
 @dataclass(frozen=True)
@@ -1206,6 +1270,12 @@ def rotate_pqc_key_msg_from_mnemonic(
             f'address-bound derivation ("{CANONICAL_DERIVATION}"). A legacy key can still be '
             "the OLD key of a rotation."
         )
+    if new_derivation == RAW_SPELLING_DERIVATION:
+        raise ValueError(
+            "the raw-spelling derivation is only for recovering an existing key: rotate to the "
+            f'address-bound derivation ("{CANONICAL_DERIVATION}"). A raw-spelling key can still '
+            "be the OLD key of a rotation."
+        )
     new_kp = _derive_pqc_by_scheme(new_derivation, account, mnemonic)
     if old_kp.public_key == new_kp.public_key:
         raise ValueError(
@@ -1226,12 +1296,49 @@ def rotate_pqc_key_msg_from_mnemonic(
     return RotationBuild(msg=msg, old_keypair=old_kp, new_keypair=new_kp)
 
 
+def rotate_pqc_key_msg_from_raw_spelling(
+    account: str,
+    mnemonic: str,
+    chain_id: str,
+    algorithm_id: int = ALGORITHM_DILITHIUM5,
+) -> RotationBuild:
+    """Build a ``MsgRotatePQCKey`` from the raw-spelling key to the canonical key.
+
+    For an account whose registered PQC key is :func:`derive_pqc_raw_spelling`
+    (see :func:`detect_pqc_derivation`): ``mnemonic`` is the phrase exactly as
+    it was typed when the account was created. The old key is the raw-spelling
+    key, the new key is :func:`derive_pqc_canonical`; both dual-sign the
+    rotation bytes through :func:`rotate_pqc_key_msg_from_mnemonic`.
+
+    Broadcast it BY the account, cosigned (hybrid) with the OLD key.
+
+    :raises ValueError: if ``mnemonic`` is already in its canonical form (both
+        derivations give the same key, so there is nothing to rotate), if it is
+        not a valid BIP-39 phrase, or if ``account`` is not a valid address.
+    """
+    if canonical_mnemonic(mnemonic) == mnemonic:
+        raise ValueError(
+            "the phrase is already in its canonical form, so the raw-spelling key is the "
+            "canonical key: there is nothing to rotate. Pass the phrase exactly as it was "
+            "typed when the account was created."
+        )
+    return rotate_pqc_key_msg_from_mnemonic(
+        account,
+        mnemonic,
+        chain_id,
+        algorithm_id=algorithm_id,
+        old_derivation=RAW_SPELLING_DERIVATION,
+        new_derivation=CANONICAL_DERIVATION,
+    )
+
+
 __all__ = [
     "EXECUTE_EVM_TYPE_URL",
     "EXECUTE_COSMOS_TYPE_URL",
     "ROTATE_PQC_KEY_TYPE_URL",
     "CANONICAL_DERIVATION",
     "LEGACY_DERIVATION",
+    "RAW_SPELLING_DERIVATION",
     "be64",
     "lp",
     "evm_auth_sign_bytes",
@@ -1249,6 +1356,10 @@ __all__ = [
     "derive_pqc_canonical",
     "canonical_account",
     "rotate_pqc_key_msg_from_mnemonic",
+    "derive_pqc_raw_spelling",
+    "detect_pqc_derivation",
+    "PqcDerivationKind",
+    "rotate_pqc_key_msg_from_raw_spelling",
     "RotationBuild",
     "AUTHENTICATOR_LINK_DOMAIN",
     "AUTHENTICATOR_SCHEMES",

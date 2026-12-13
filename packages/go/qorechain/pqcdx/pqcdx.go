@@ -325,7 +325,10 @@ func (e *PQCKeyMismatchError) Kind() string { return KindPQCKeyMismatch }
 
 func (e *PQCKeyMismatchError) Error() string {
 	return fmt.Sprintf("%s already has a different PQC key registered (registered %s, this keypair %s). "+
-		"Nothing was sent. Sign with the keypair that registered the account, or rotate its key with MsgRotatePQCKey.",
+		"Nothing was sent. Sign with the keypair that registered the account, or rotate its key with MsgRotatePQCKey. "+
+		"If the account was created from the phrase typed with different case or spacing, "+
+		"authenticator.DetectPQCDerivation tells which key is registered and "+
+		"authenticator.RotateRawSpellingToCanonical builds the rotation to the canonical key.",
 		e.Address, keyFingerprint(e.RegisteredPublicKey), keyFingerprint(e.PublicKey))
 }
 

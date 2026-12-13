@@ -57,33 +57,23 @@ type Fees struct {
 	rest *query.RestClient
 }
 
-// Static-fallback parameters used when the AI fee oracle is unavailable.
+// Static fee parameters used by Estimate.
 const (
 	staticFallbackGasPrice = "0.15" // above the 0.1uqor/gas genesis min-gas-price (BaseFee)
 	staticFallbackDenom    = "uqor"
 	staticFallbackGas      = "200000"
 )
 
-// Estimate estimates a fee for the given urgency via the AI fee oracle, falling
-// back to a deterministic static fee when the oracle is unavailable. The
-// returned value is a Cosmos StdFee-shaped JSON document
-// ({"amount":[...],"gas":...}). The gas is a fixed 200000: do not use it for
-// CosmWasm or cross-VM transactions (see EstimateFor).
+// Estimate returns a deterministic static fee: 200000 gas at 0.15uqor/gas
+// (30000uqor). It makes no request. The node's fee estimate route
+// (query.RestClient.GetFeeEstimate) answers node-local advice only, so it is
+// not used to size fees; urgency is accepted for compatibility and does not
+// change the result. The returned value is a Cosmos StdFee-shaped JSON
+// document ({"amount":[...],"gas":...}). The gas is a fixed 200000: do not use
+// it for CosmWasm or cross-VM transactions (see EstimateFor), and simulate
+// (tx.EstimateFee) when the exact gas matters.
 func (f *Fees) Estimate(urgency string) (json.RawMessage, error) {
-	if urgency == "" {
-		urgency = "normal"
-	}
-	if raw, err := f.rest.GetFeeEstimate(urgency); err == nil {
-		var parsed struct {
-			SuggestedFeeUqor json.Number `json:"suggested_fee_uqor"`
-		}
-		if json.Unmarshal(raw, &parsed) == nil {
-			amount := parsed.SuggestedFeeUqor.String()
-			if amount != "" && amount != "0" {
-				return staticFee(staticFallbackGas, "", staticFallbackDenom, amount)
-			}
-		}
-	}
+	_ = urgency
 	return staticFee(staticFallbackGas, staticFallbackGasPrice, staticFallbackDenom, "")
 }
 

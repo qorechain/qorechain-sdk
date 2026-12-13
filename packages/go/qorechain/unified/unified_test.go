@@ -346,3 +346,13 @@ func TestUnifiedAccountFromSeedRefusesRecoveryCodeEqualToSeed(t *testing.T) {
 		t.Fatalf("independent code refused: %v", err)
 	}
 }
+
+func TestDeriveUnifiedAccountIndexLimit(t *testing.T) {
+	const m = "test test test test test test test test test test test junk"
+	if _, err := DeriveUnifiedAccount(m, 1<<31); err == nil {
+		t.Error("expected index 2^31 to be refused")
+	}
+	if _, err := DeriveUnifiedAccount(m, 1<<31-1); err != nil {
+		t.Errorf("index 2^31-1: %v", err)
+	}
+}

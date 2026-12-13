@@ -423,6 +423,13 @@ pub const DERIVATION_LEGACY: &str = "bridge";
 /// The CANONICAL derivation scheme: `shake256("qorechain:pqc:v1|<account>|<mnemonic>")`
 /// (SDK / wallet-adapter, address-bound).
 pub const DERIVATION_CANONICAL: &str = "adapter";
+/// The RAW-SPELLING derivation scheme: the canonical address-bound formula
+/// `shake256("qorechain:pqc:v1|<account>|<phrase>")`, but over the phrase exactly
+/// as typed (no case, spacing or Unicode normalisation). Accounts created from a
+/// phrase typed with other case or spacing by SDK releases that hashed the phrase
+/// as given registered this key; rotate away from it with
+/// [`rotate_pqc_key_from_raw_spelling`].
+pub const DERIVATION_RAW_SPELLING: &str = "raw-spelling";
 
 /// Derives the LEGACY (chain-bridge) ML-DSA-87 keypair for a mnemonic:
 /// `keygen(shake256(mnemonic, 32))`. This is the key a backend (chain-bridge /
@@ -510,6 +517,133 @@ pub fn canonical_mnemonic(mnemonic: &str) -> Result<String> {
     Ok(phrase)
 }
 
+/// Derives the address-bound ML-DSA-87 keypair over the phrase EXACTLY AS GIVEN:
+/// `keygen(shake256("qorechain:pqc:v1|" + cosmos + "|" + mnemonic, 32))`, with
+/// `cosmos` resolved by [`canonical_account`] (a `0x` address is accepted) and
+/// `mnemonic` NOT normalised.
+///
+/// This is the key an account created from a phrase typed with other case,
+/// extra spaces, tabs or full-width characters registered when the SDK hashed
+/// the phrase as typed. Use it only to recognise ([`detect_pqc_derivation`]) or
+/// rotate away from ([`rotate_pqc_key_from_raw_spelling`]) such a key; new keys
+/// come from [`derive_pqc_canonical`]. When the phrase is already in its
+/// canonical form the result equals [`derive_pqc_canonical`].
+///
+/// Fails if `account` is not a valid 20-byte account address or the phrase,
+/// once put in its canonical form, is not a valid English BIP-39 phrase.
+pub fn derive_pqc_raw_spelling(account: &str, mnemonic: &str) -> Result<PqcKeypair> {
+    let cosmos = canonical_account(account)?;
+    let mut phrase = canonical_mnemonic(mnemonic)?;
+    crate::recovery::wipe_string(&mut phrase);
+    Ok(derive_pqc_canonical_raw(&cosmos, mnemonic))
+}
+
+/// Which derivation produced a registered PQC key, from
+/// [`detect_pqc_derivation`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PqcDerivationKind {
+    /// The canonical address-bound key ([`derive_pqc_canonical`]).
+    Canonical,
+    /// The address-bound key over the phrase as typed
+    /// ([`derive_pqc_raw_spelling`]); rotate it with
+    /// [`rotate_pqc_key_from_raw_spelling`].
+    RawSpelling,
+    /// The legacy `shake256(mnemonic)` key ([`derive_pqc_legacy`]); rotate it
+    /// with [`rotate_pqc_key_msg_from_mnemonic`].
+    Legacy,
+    /// None of the above: the key was not derived from this phrase for this
+    /// account.
+    Unknown,
+}
+
+impl PqcDerivationKind {
+    /// `"canonical"`, `"raw-spelling"`, `"legacy"` or `"unknown"`.
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Canonical => "canonical",
+            Self::RawSpelling => "raw-spelling",
+            Self::Legacy => "legacy",
+            Self::Unknown => "unknown",
+        }
+    }
+}
+
+impl std::fmt::Display for PqcDerivationKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+/// Tells which derivation produced `registered_public_key` (the key the chain
+/// has registered for `account`), given the phrase as the user typed it.
+///
+/// Checked in order: canonical ([`derive_pqc_canonical`]), raw spelling
+/// ([`derive_pqc_raw_spelling`], only when the phrase as typed differs from its
+/// canonical form), legacy ([`derive_pqc_legacy`] over the phrase as typed),
+/// else [`PqcDerivationKind::Unknown`].
+///
+/// Fails if `account` is not a valid 20-byte account address or the phrase is
+/// not a valid English BIP-39 phrase once put in its canonical form.
+pub fn detect_pqc_derivation(
+    registered_public_key: &[u8],
+    account: &str,
+    mnemonic: &str,
+) -> Result<PqcDerivationKind> {
+    let cosmos = canonical_account(account)?;
+    let mut phrase = canonical_mnemonic(mnemonic)?;
+    let canonical = derive_pqc_canonical_raw(&cosmos, &phrase);
+    let differs = phrase != mnemonic;
+    crate::recovery::wipe_string(&mut phrase);
+    if canonical.public_key == registered_public_key {
+        return Ok(PqcDerivationKind::Canonical);
+    }
+    if differs && derive_pqc_canonical_raw(&cosmos, mnemonic).public_key == registered_public_key {
+        return Ok(PqcDerivationKind::RawSpelling);
+    }
+    if derive_pqc_legacy(mnemonic).public_key == registered_public_key {
+        return Ok(PqcDerivationKind::Legacy);
+    }
+    Ok(PqcDerivationKind::Unknown)
+}
+
+/// Builds the dual-signed `MsgRotatePQCKey` that moves `account` from the
+/// raw-spelling key ([`derive_pqc_raw_spelling`]) to the canonical key
+/// ([`derive_pqc_canonical`]), with [`rotate_pqc_key_msg_from_mnemonic`]
+/// (algorithm 1, ML-DSA-87).
+///
+/// Use it when [`detect_pqc_derivation`] answers
+/// [`PqcDerivationKind::RawSpelling`]: the account was created from the phrase
+/// typed with other case or spacing, and the chain holds the key derived from
+/// that spelling. Pass the phrase exactly as it was typed then. Broadcast the
+/// message BY the account, hybrid-cosigned with the OLD (raw-spelling) key,
+/// which stays registered until the rotation lands.
+///
+/// Fails when the phrase as given is already in its canonical form (both keys
+/// are the same, nothing to rotate), and as [`derive_pqc_raw_spelling`].
+pub fn rotate_pqc_key_from_raw_spelling(
+    account: &str,
+    mnemonic: &str,
+    chain_id: &str,
+) -> Result<RotateFromMnemonic> {
+    let mut phrase = canonical_mnemonic(mnemonic)?;
+    let same = phrase == mnemonic;
+    crate::recovery::wipe_string(&mut phrase);
+    if same {
+        return Err(Error::Pqc(
+            "the phrase is already in its canonical form, so the raw-spelling key is the canonical \
+             key and there is nothing to rotate; pass the phrase exactly as it was typed when the \
+             account was created"
+                .into(),
+        ));
+    }
+    let opts = RotateFromMnemonicOptions {
+        old_derivation: DERIVATION_RAW_SPELLING,
+        new_derivation: DERIVATION_CANONICAL,
+        ..RotateFromMnemonicOptions::new(account, mnemonic, chain_id)
+    };
+    rotate_pqc_key_msg_from_mnemonic(&opts)
+}
+
 fn derive_pqc_canonical_raw(cosmos: &str, mnemonic: &str) -> PqcKeypair {
     let mut msg = Vec::new();
     msg.extend_from_slice(b"qorechain:pqc:v1|");
@@ -524,8 +658,9 @@ fn derive_pqc_by_scheme(scheme: &str, account: &str, mnemonic: &str) -> Result<P
     match scheme {
         DERIVATION_LEGACY | "mnemonic-only" => Ok(derive_pqc_legacy(mnemonic)),
         DERIVATION_CANONICAL | "" => try_derive_pqc_canonical(account, mnemonic),
+        DERIVATION_RAW_SPELLING => derive_pqc_raw_spelling(account, mnemonic),
         other => Err(Error::Pqc(format!(
-            "unknown derivation \"{other}\" (use adapter|bridge)"
+            "unknown derivation \"{other}\" (use adapter|bridge|raw-spelling)"
         ))),
     }
 }
@@ -555,7 +690,8 @@ pub struct RotateFromMnemonicOptions<'a> {
     pub chain_id: &'a str,
     /// The algorithm id (1 = ML-DSA-87 / Dilithium-5). Defaults via [`Default`].
     pub algorithm_id: u32,
-    /// The derivation to rotate FROM. Defaults to [`DERIVATION_LEGACY`].
+    /// The derivation to rotate FROM. Defaults to [`DERIVATION_LEGACY`]; may also
+    /// be [`DERIVATION_RAW_SPELLING`] (see [`rotate_pqc_key_from_raw_spelling`]).
     pub old_derivation: &'a str,
     /// The derivation to rotate TO. Defaults to [`DERIVATION_CANONICAL`].
     pub new_derivation: &'a str,
@@ -601,6 +737,13 @@ pub fn rotate_pqc_key_msg_from_mnemonic(
         return Err(Error::Pqc(format!(
             "the legacy (bridge) derivation is deprecated for new keys: rotate to the address-bound \
              derivation (\"{DERIVATION_CANONICAL}\"); a legacy key can still be the OLD key of a rotation"
+        )));
+    }
+    // The raw-spelling key exists only to be rotated away from.
+    if opts.new_derivation == DERIVATION_RAW_SPELLING {
+        return Err(Error::Pqc(format!(
+            "the raw-spelling derivation is only valid as the OLD key of a rotation: rotate to the \
+             address-bound derivation (\"{DERIVATION_CANONICAL}\")"
         )));
     }
     let old_kp = derive_pqc_by_scheme(opts.old_derivation, &account, opts.mnemonic)?;

@@ -151,6 +151,30 @@ applies v3.2.9; mainnet keeps the SVM lane off.
   refused by current networks) is marked deprecated; the messages guide shows
   `registerPqcKeyV2`.
 
+- **All five SDKs: accounts created from a phrase typed with other case,
+  spacing or full-width characters can move to the canonical key.** Earlier
+  releases derived the PQC key of `deriveUnifiedAccount` (and its equivalents)
+  from the phrase exactly as typed; this release derives it from the canonical
+  form. New: the raw-spelling derivation (`derivePqcRawSpelling`, Go
+  `DerivePQCRawSpelling`, Python and Rust `derive_pqc_raw_spelling`, Java
+  `Authenticator.derivePqcRawSpelling`), a detector that says which derivation
+  produced the registered key (`detectPqcDerivation` and equivalents:
+  canonical, raw-spelling, legacy or unknown), and a builder for the
+  `MsgRotatePQCKey` from the raw-spelling key to the canonical key
+  (`rotatePqcKeyMsgFromRawSpelling` and equivalents). The key-mismatch error of
+  the ensure-registered helpers points to them.
+- **All five SDKs: an address index of 2^31 or more is refused** by the native,
+  EVM, SVM and unified derivations. Java's path parser also refuses a path
+  index of 2^31 or more instead of reading it as hardened.
+- **All five SDKs: validator reputation and the fee estimate read the routes the
+  networks serve** (`/qorechain/reputation/v1/validator/{address}`,
+  `/qorechain/ai/v1/node/fee_estimate`; the estimate is node-local advice). The
+  fee helpers (`estimateFee`, `client.fees.estimate` and equivalents) no longer
+  ask for an estimate and return the static fee directly, which is what they
+  returned before.
+- The canonical PQC key does not depend on a BIP-39 passphrase (the SDKs take
+  none); the READMEs say so.
+
 ### Documentation
 
 - The chain never registers a key from a transaction's hybrid extension. The

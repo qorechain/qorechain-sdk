@@ -33,10 +33,10 @@ class _Fees:
         self._rest = rest
 
     def estimate(self, urgency: FeeUrgency = "normal") -> dict[str, Any]:
-        """Estimate a fee for the given urgency via the AI fee oracle.
+        """A static fee (:func:`qorsdk.fees.estimate_fee`); sends no request.
 
-        Falls back to a deterministic static fee when the oracle is unavailable.
         Returns a Native ``StdFee``-shaped dict: ``{"amount": [...], "gas": ...}``.
+        For a simulated gas limit use :func:`qorsdk.gas.auto_fee`.
         """
         return estimate_fee(self._rest, urgency=urgency)
 

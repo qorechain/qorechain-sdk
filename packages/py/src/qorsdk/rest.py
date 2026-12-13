@@ -60,7 +60,8 @@ class _RestPaths:
 
     @staticmethod
     def fee_estimate(urgency: FeeUrgency) -> tuple[str, dict[str, Any] | None]:
-        return "/qorechain/ai/v1/fee-estimate", {"urgency": urgency}
+        # The node-local route; the module route answers 501 on both networks.
+        return "/qorechain/ai/v1/node/fee_estimate", {"urgency": urgency}
 
     @staticmethod
     def bridge_chains() -> tuple[str, dict[str, Any] | None]:
@@ -78,7 +79,7 @@ class _RestPaths:
     @staticmethod
     def reputation(validator_address: str) -> tuple[str, dict[str, Any] | None]:
         return (
-            f"/qorechain/reputation/v1/validators/{quote(validator_address, safe='')}",
+            f"/qorechain/reputation/v1/validator/{quote(validator_address, safe='')}",
             None,
         )
 
@@ -221,6 +222,12 @@ class RestClient:
         return self._get_built(_RestPaths.ai_stats())
 
     def get_fee_estimate(self, urgency: FeeUrgency) -> Any:
+        """The fee advice of the node that answers (``/qorechain/ai/v1/node/fee_estimate``).
+
+        The answer is node-local advice, not a chain-wide value, for example
+        ``{"suggested_fee": "500uqor", "estimated_blocks": "3", ...,
+        "node_local": true}``. :func:`qorsdk.fees.estimate_fee` does not use it.
+        """
         return self._get_built(_RestPaths.fee_estimate(urgency))
 
     def get_bridge_chains(self) -> Any:
@@ -240,6 +247,7 @@ class RestClient:
         return self._get_built(_RestPaths.pqc_evm_window(address))
 
     def get_reputation(self, validator_address: str) -> Any:
+        """A validator's reputation record: ``{"reputation": {...}}``."""
         return self._get_built(_RestPaths.reputation(validator_address))
 
     def get_burn_stats(self) -> Any:
@@ -367,6 +375,7 @@ class AsyncRestClient:
         return await self._get_built(_RestPaths.ai_stats())
 
     async def get_fee_estimate(self, urgency: FeeUrgency) -> Any:
+        """Asynchronous mirror of :meth:`RestClient.get_fee_estimate` (node-local advice)."""
         return await self._get_built(_RestPaths.fee_estimate(urgency))
 
     async def get_bridge_chains(self) -> Any:

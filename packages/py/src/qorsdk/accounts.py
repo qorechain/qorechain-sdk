@@ -104,10 +104,19 @@ def canonical_mnemonic(mnemonic: str) -> str:
     return phrase
 
 
-def _resolve_index(account_index: int) -> int:
+#: The largest account index a derivation accepts (``2**31 - 1``). Indexes from
+#: ``2**31`` up are hardened BIP-32 indexes, which the derivation paths here do
+#: not use for that segment.
+MAX_ACCOUNT_INDEX = 2**31 - 1
+
+
+def _resolve_index(account_index: int, name: str = "account_index") -> int:
     if not isinstance(account_index, int) or isinstance(account_index, bool) or account_index < 0:
+        raise ValueError(f"{name} must be a non-negative integer, got {account_index}")
+    if account_index > MAX_ACCOUNT_INDEX:
         raise ValueError(
-            f"account_index must be a non-negative integer, got {account_index}"
+            f"{name} must be below 2**31 (2147483648), got {account_index}: larger "
+            "values are hardened BIP-32 indexes and would derive a different key"
         )
     return account_index
 

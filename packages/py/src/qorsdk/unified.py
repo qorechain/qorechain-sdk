@@ -36,7 +36,7 @@ import base58
 from bip_utils import Bip32Slip10Secp256k1, Bip39SeedGenerator
 from ecdsa import SECP256k1, SigningKey
 
-from .accounts import canonical_mnemonic
+from .accounts import _resolve_index, canonical_mnemonic
 from .address import DEFAULT_PREFIX
 from .pqc import PqcKeypair
 from .recovery import _decode_recovery_code, _pqc_key_from_secret
@@ -187,11 +187,11 @@ def derive_unified_account(mnemonic: str, index: int = 0) -> UnifiedAccount:
 
     :param mnemonic: A valid BIP-39 mnemonic (validated; a typo'd phrase raises).
     :param index: The account index in the HD path (default ``0``).
-    :raises ValueError: On an invalid mnemonic or a negative index.
+    :raises ValueError: On an invalid mnemonic, or an index that is negative
+        or not below ``2**31``.
     """
     phrase = canonical_mnemonic(mnemonic)
-    if not isinstance(index, int) or isinstance(index, bool) or index < 0:
-        raise ValueError(f"index must be a non-negative integer, got {index}")
+    index = _resolve_index(index, "index")
     seed = bytes(Bip39SeedGenerator(phrase).Generate())
     node = Bip32Slip10Secp256k1.FromSeed(seed).DerivePath(_ETH_HD_PATH.format(index=index))
     private_key = bytes(node.PrivateKey().Raw().ToBytes())

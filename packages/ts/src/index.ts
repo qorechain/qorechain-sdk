@@ -770,10 +770,14 @@ export {
   rotatePqcKeyMsgFromMnemonic,
   derivePqcLegacy,
   derivePqcCanonical,
+  derivePqcRawSpelling,
+  detectPqcDerivation,
+  rotatePqcKeyMsgFromRawSpelling,
   canonicalMnemonic,
   canonicalAccount,
   CANONICAL_DERIVATION,
   LEGACY_DERIVATION,
+  RAW_SPELLING_DERIVATION,
 } from "./wallet/authenticator";
 export type {
   AuthenticatorWallet,
@@ -796,6 +800,8 @@ export type {
   BuildMetaMaskExecuteCosmosOptions,
   RotatePqcKeyMsgFromMnemonicOptions,
   RotatePqcKeyMsgFromMnemonicResult,
+  RotatePqcKeyMsgFromRawSpellingOptions,
+  PqcDerivationKind,
 } from "./wallet/authenticator";
 
 // Browser wallets: Keplr/Leap connection + chain-suggestion helper. The

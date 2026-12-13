@@ -171,13 +171,12 @@ public final class UnifiedAccounts {
      * NFKD, lower case, single spaces), so a phrase typed with other case or spacing gives
      * the same account and the same PQC key as {@code Authenticator.derivePqcCanonical}.
      *
-     * @throws IllegalArgumentException if the mnemonic is invalid or {@code index} is negative.
+     * @throws IllegalArgumentException if the mnemonic is invalid or {@code index} is
+     *     outside 0 to 2147483647 (2^31 - 1).
      */
     public static UnifiedAccount deriveUnifiedAccount(String mnemonic, int index) {
+        Accounts.checkIndex(index);
         String phrase = Accounts.canonicalMnemonic(mnemonic);
-        if (index < 0) {
-            throw new IllegalArgumentException("index must be non-negative, got " + index);
-        }
         byte[] seed = Bip39.toSeed(phrase);
         Hd.Secp256k1Key key = Hd.deriveSecp256k1(seed, ETH_HD_PATH_PREFIX + index);
         return build(phrase, key.privateKey, key.publicKey, phrase);

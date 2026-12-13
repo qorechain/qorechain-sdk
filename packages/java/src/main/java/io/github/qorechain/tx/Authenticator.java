@@ -447,12 +447,16 @@ public final class Authenticator {
 
     /**
      * The dual-signed {@code MsgRotatePQCKey} plus both derived keypairs, returned
-     * by {@link #rotatePqcKeyMsgFromMnemonic}.
+     * by {@link #rotatePqcKeyMsgFromMnemonic} and {@link #rotatePqcKeyMsgFromRawSpelling}.
      */
     public static final class RotationResult {
         /** The dual-signed rotation message, ready to broadcast (envelope signed by the OLD key). */
         public final TypedMessage msg;
-        /** The LEGACY (chain-bridge) keypair rotated out. */
+        /**
+         * The keypair rotated out: the LEGACY (chain-bridge) key for {@link
+         * #rotatePqcKeyMsgFromMnemonic}, the raw-spelling key for {@link
+         * #rotatePqcKeyMsgFromRawSpelling}.
+         */
         public final PqcKeypair oldKeypair;
         /** The CANONICAL (SDK address-bound) keypair rotated in. */
         public final PqcKeypair newKeypair;
@@ -566,6 +570,12 @@ public final class Authenticator {
         account = canonicalAccount(account);
         PqcKeypair oldKp = derivePqcLegacy(mnemonic);
         PqcKeypair newKp = derivePqcCanonical(account, mnemonic);
+        return buildRotation(account, oldKp, newKp, chainId, algorithmId);
+    }
+
+    /** Dual-sign the rotation bytes with both keys and build the message. {@code account} is canonical. */
+    private static RotationResult buildRotation(
+            String account, PqcKeypair oldKp, PqcKeypair newKp, String chainId, int algorithmId) {
         if (Hex.encode(oldKp.publicKey).equals(Hex.encode(newKp.publicKey))) {
             throw new IllegalArgumentException(
                     "old and new derivations produce the same key - rotation would be a no-op");
@@ -587,6 +597,128 @@ public final class Authenticator {
     public static RotationResult rotatePqcKeyMsgFromMnemonic(
             String account, String mnemonic, String chainId) {
         return rotatePqcKeyMsgFromMnemonic(account, mnemonic, chainId, 1);
+    }
+
+    // ---- accounts created from a phrase typed with other case or spacing ----
+
+    /**
+     * The PQC key derived from the phrase EXACTLY as given (no normalisation):
+     * {@code ML-DSA-87 keygen(shake256("qorechain:pqc:v1|" + cosmos + "|" + mnemonic, 32))},
+     * where {@code cosmos} is {@code account} resolved by {@link #canonicalAccount}.
+     *
+     * <p>Earlier SDK releases hashed the phrase as typed, so an account created from a
+     * phrase with extra spaces, tabs, upper case or full-width characters registered
+     * this key, while {@link #derivePqcCanonical} now derives the key from the
+     * canonical phrase. Use this key to sign the rotation away from it ({@link
+     * #rotatePqcKeyMsgFromRawSpelling}). The phrase must still be a valid BIP-39 phrase
+     * once canonicalised.
+     *
+     * @throws IllegalArgumentException "invalid mnemonic" (the phrase is never echoed), or
+     *     if {@code account} is not a valid account address.
+     */
+    public static PqcKeypair derivePqcRawSpelling(String account, String mnemonic) {
+        canonicalMnemonic(mnemonic); // refuse a phrase that is not BIP-39 in any spelling
+        String cosmos = canonicalAccount(account);
+        byte[] seed = Hashing.shake256("qorechain:pqc:v1|" + cosmos + "|" + mnemonic, 32);
+        try {
+            return Pqc.generatePqcKeypair(seed);
+        } finally {
+            java.util.Arrays.fill(seed, (byte) 0);
+        }
+    }
+
+    /** Which derivation produced a registered PQC key (see {@link #detectPqcDerivation}). */
+    public enum PqcDerivation {
+        /** The address-bound key over the canonical phrase ({@link #derivePqcCanonical}). */
+        CANONICAL("canonical"),
+        /** The address-bound key over the phrase as typed ({@link #derivePqcRawSpelling}). */
+        RAW_SPELLING("raw-spelling"),
+        /** The chain-bridge key {@code shake256(mnemonic)} ({@link #derivePqcLegacy}). */
+        LEGACY("legacy"),
+        /** None of the derivations above. */
+        UNKNOWN("unknown");
+
+        private final String id;
+
+        PqcDerivation(String id) {
+            this.id = id;
+        }
+
+        /** The stable identifier: "canonical", "raw-spelling", "legacy" or "unknown". */
+        public String id() {
+            return id;
+        }
+
+        @Override
+        public String toString() {
+            return id;
+        }
+    }
+
+    /**
+     * Tell which derivation produced {@code registeredPublicKey} for {@code account} and
+     * the phrase as the user typed it. Checked in order: canonical, raw spelling,
+     * legacy; {@link PqcDerivation#UNKNOWN} when none match.
+     *
+     * <p>{@link PqcDerivation#CANONICAL}: nothing to do. {@link
+     * PqcDerivation#RAW_SPELLING}: rotate with {@link #rotatePqcKeyMsgFromRawSpelling}.
+     * {@link PqcDerivation#LEGACY}: rotate with {@link #rotatePqcKeyMsgFromMnemonic}.
+     *
+     * @param registeredPublicKey the PQC public key the chain holds for the account.
+     * @param account the account: bech32 ({@code qor1…}, either case) or {@code 0x}.
+     * @param mnemonic the phrase exactly as the user typed it.
+     * @throws IllegalArgumentException "invalid mnemonic", or if {@code account} is not
+     *     a valid account address.
+     */
+    public static PqcDerivation detectPqcDerivation(
+            byte[] registeredPublicKey, String account, String mnemonic) {
+        byte[] registered = nz(registeredPublicKey);
+        if (java.util.Arrays.equals(registered, derivePqcCanonical(account, mnemonic).publicKey)) {
+            return PqcDerivation.CANONICAL;
+        }
+        if (java.util.Arrays.equals(registered, derivePqcRawSpelling(account, mnemonic).publicKey)) {
+            return PqcDerivation.RAW_SPELLING;
+        }
+        if (java.util.Arrays.equals(registered, derivePqcLegacy(mnemonic).publicKey)) {
+            return PqcDerivation.LEGACY;
+        }
+        return PqcDerivation.UNKNOWN;
+    }
+
+    /**
+     * Build a {@code MsgRotatePQCKey} from the raw-spelling key ({@link
+     * #derivePqcRawSpelling}) to the canonical key ({@link #derivePqcCanonical}), for an
+     * account created from a phrase typed with other case or spacing. Both keys
+     * dual-sign the rotation bytes, exactly as {@link #rotatePqcKeyMsgFromMnemonic}
+     * does. Broadcast it BY the account, cosigned (hybrid) with the OLD (raw-spelling)
+     * key, which stays registered until the rotation lands.
+     *
+     * @param account the account: bech32 ({@code qor1…}, either case) or {@code 0x}.
+     * @param mnemonic the phrase exactly as the user typed it when the account was created.
+     * @param chainId the chain id bound into the rotation bytes.
+     * @param algorithmId the algorithm id bound into the rotation bytes (ML-DSA-87 = 1).
+     * @throws IllegalArgumentException if the phrase is already in its canonical form
+     *     (both keys are the same, nothing to rotate), the phrase is invalid, or {@code
+     *     account} is not a valid account address.
+     */
+    public static RotationResult rotatePqcKeyMsgFromRawSpelling(
+            String account, String mnemonic, String chainId, int algorithmId) {
+        String phrase = canonicalMnemonic(mnemonic);
+        if (phrase.equals(mnemonic)) {
+            throw new IllegalArgumentException(
+                    "the phrase is already in its canonical form, so the raw-spelling key is the"
+                            + " canonical key: nothing to rotate");
+        }
+        account = canonicalAccount(account);
+        PqcKeypair oldKp = derivePqcRawSpelling(account, mnemonic);
+        PqcKeypair newKp = derivePqcCanonical(account, mnemonic);
+        return buildRotation(account, oldKp, newKp, chainId, algorithmId);
+    }
+
+    /** Convenience overload with the default ML-DSA-87 algorithm id ({@code 1}). */
+    public static RotationResult rotatePqcKeyMsgFromRawSpelling(
+            String account, String mnemonic, String chainId) {
+        return rotatePqcKeyMsgFromRawSpelling(account, mnemonic, chainId, 1);
     }
 
     // ---- linking a key: possession proof + spending rule (chain v3.2.8) ----

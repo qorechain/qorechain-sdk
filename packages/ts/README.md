@@ -672,6 +672,27 @@ pqcKeyFromRecoveryCode(recoveryCode, account.cosmos); // the same ML-DSA-87 keyp
 
 The mnemonic path (`deriveUnifiedAccount`) is unchanged.
 
+#### Account created from a phrase typed differently
+
+`deriveUnifiedAccount` hashes the canonical form of the phrase (lower case, single
+spaces, NFKD). An account created by an older SDK from a phrase typed with extra
+spaces, tabs or upper case has the same address but a PQC key made from the phrase
+exactly as typed. If signing fails with `PqcKeyMismatchError`, pass the registered
+key and the phrase as the user typed it to `detectPqcDerivation`; when it answers
+`"raw-spelling"`, broadcast the message from `rotatePqcKeyMsgFromRawSpelling`
+(cosigned with the old key, `derivePqcRawSpelling`) to move to the canonical key.
+
+```ts
+import { detectPqcDerivation, rotatePqcKeyMsgFromRawSpelling } from "@qorechain/sdk";
+
+if (detectPqcDerivation(registeredPublicKey, account, typedPhrase) === "raw-spelling") {
+  const { msg, oldKeypair } = rotatePqcKeyMsgFromRawSpelling({ account, mnemonic: typedPhrase, chainId });
+  // sign and broadcast msg from `account`, hybrid with oldKeypair
+}
+```
+
+The canonical PQC key does not depend on a BIP-39 passphrase: the SDK takes none.
+
 See the [unified-wallet](https://github.com/qorechain/qorechain-sdk/blob/main/docs/docs/guides/unified-wallet.md) guide.
 
 ### Cross-VM message reads

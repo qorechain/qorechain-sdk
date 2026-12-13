@@ -23,13 +23,13 @@ ADDR = "qor15yk64u7zc9g9k2yr2wmzeva5qgwxps6yjecvvu"
 REST_CASES = [
     ("get_all_balances", (ADDR,), f"/cosmos/bank/v1beta1/balances/{ADDR}", {}),
     ("get_ai_stats", (), "/qorechain/ai/v1/stats", {}),
-    ("get_fee_estimate", ("fast",), "/qorechain/ai/v1/fee-estimate", {"urgency": "fast"}),
+    ("get_fee_estimate", ("fast",), "/qorechain/ai/v1/node/fee_estimate", {"urgency": "fast"}),
     ("get_bridge_chains", (), "/qorechain/bridge/v1/chains", {}),
     ("get_pqc_account", (ADDR,), f"/qorechain/pqc/v1/account/{ADDR}", {}),
     (
         "get_reputation",
         ("qorvaloper1abc",),
-        "/qorechain/reputation/v1/validators/qorvaloper1abc",
+        "/qorechain/reputation/v1/validator/qorvaloper1abc",
         {},
     ),
     ("get_burn_stats", (), "/qorechain/burn/v1/stats", {}),

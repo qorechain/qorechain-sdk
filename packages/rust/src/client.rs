@@ -3,7 +3,7 @@
 //!
 //! [`create_client`] resolves a [`NetworkConfig`](crate::networks::NetworkConfig)
 //! (applying any endpoint overrides) and composes the read clients
-//! ([`RestClient`] and the `qor_*` [`QorClient`]) plus a fee-estimate
+//! ([`RestClient`] and the `qor_*` [`QorClient`]) plus a static fee
 //! convenience.
 //!
 //! Network resolution rules:
@@ -131,7 +131,7 @@ impl ClientBuilder {
         let http = self.http.unwrap_or_else(crate::query::default_http_client);
         let rest = RestClient::with_client(rest_url, http.clone());
         let qor = QorClient::from_jsonrpc(crate::query::JsonRpcClient::with_client(evm_url, http));
-        let fees = Fees { rest: rest.clone() };
+        let fees = Fees { _private: () };
 
         Ok(Client {
             network: resolved,
@@ -151,25 +151,32 @@ pub struct Client {
     pub rest: RestClient,
     /// `qor_*` JSON-RPC read client.
     pub qor: QorClient,
-    /// Fee-estimate convenience.
+    /// Static fee convenience (sends no request).
     pub fees: Fees,
 }
 
-/// The fee-estimate convenience surface bound to a [`RestClient`].
+/// The fee-sizing convenience surface: a deterministic static fee.
+///
+/// It sends no request. The node fee advice route
+/// ([`RestClient::get_fee_estimate`]) is node-local, so it is not used to size
+/// fees; for an exact gas limit simulate with [`crate::tx::estimate_fee`].
 #[derive(Debug, Clone)]
 pub struct Fees {
-    rest: RestClient,
+    _private: (),
 }
 
-// Static-fallback parameters used when the AI fee oracle is unavailable.
+// Static fee parameters.
 // Above the 0.1uqor/gas genesis min-gas-price (BaseFee) enforced on both networks.
 const STATIC_FALLBACK_GAS_PRICE: &str = "0.15";
 const STATIC_FALLBACK_DENOM: &str = "uqor";
 const STATIC_FALLBACK_GAS: &str = "200000";
 
 impl Fees {
-    /// Estimates a fee for the given urgency via the AI fee oracle, falling back
-    /// to a deterministic static fee when the oracle is unavailable.
+    /// Returns the deterministic static fee: 200,000 gas at 0.15 uqor per gas.
+    /// It sends no request (it used to ask the fee advice route first and fall
+    /// back to this same fee; that route is node-local advice, so it is no
+    /// longer asked). `urgency` is accepted for compatibility and does not change
+    /// the result.
     ///
     /// The gas is a fixed 200,000: do not use it for a transaction that carries
     /// a CosmWasm execute / instantiate / migrate or a `MsgCrossVMCall` (their
@@ -178,20 +185,7 @@ impl Fees {
     /// value is a Native `StdFee`-shaped JSON document
     /// (`{"amount":[...],"gas":...}`).
     pub async fn estimate(&self, urgency: &str) -> Result<Value> {
-        let urgency = if urgency.is_empty() {
-            "normal"
-        } else {
-            urgency
-        };
-        if let Ok(raw) = self.rest.get_fee_estimate(urgency).await {
-            if let Some(amount) = raw
-                .get("suggested_fee_uqor")
-                .map(value_to_amount_string)
-                .filter(|a| !a.is_empty() && a != "0")
-            {
-                return static_fee(STATIC_FALLBACK_GAS, "", STATIC_FALLBACK_DENOM, &amount);
-            }
-        }
+        let _ = urgency;
         static_fee(
             STATIC_FALLBACK_GAS,
             STATIC_FALLBACK_GAS_PRICE,
@@ -217,14 +211,6 @@ impl Fees {
     ) -> Result<Value> {
         crate::tx::refuse_fixed_gas_for(type_urls)?;
         self.estimate(urgency).await
-    }
-}
-
-fn value_to_amount_string(v: &Value) -> String {
-    match v {
-        Value::String(s) => s.clone(),
-        Value::Number(n) => n.to_string(),
-        _ => String::new(),
     }
 }
 

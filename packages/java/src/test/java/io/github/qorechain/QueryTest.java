@@ -91,10 +91,10 @@ class QueryTest {
         assertTrue(restPaths.contains("/cosmos/bank/v1beta1/balances/qor1abc"));
         assertTrue(restPaths.contains("/cosmos/bank/v1beta1/balances/qor1abc/by_denom?denom=uqor"));
         assertTrue(restPaths.contains("/qorechain/ai/v1/stats"));
-        assertTrue(restPaths.contains("/qorechain/ai/v1/fee-estimate?urgency=normal"));
+        assertTrue(restPaths.contains("/qorechain/ai/v1/node/fee_estimate?urgency=normal"));
         assertTrue(restPaths.contains("/qorechain/bridge/v1/chains"));
         assertTrue(restPaths.contains("/qorechain/pqc/v1/account/qor1abc"));
-        assertTrue(restPaths.contains("/qorechain/reputation/v1/validators/qorvaloper1xyz"));
+        assertTrue(restPaths.contains("/qorechain/reputation/v1/validator/qorvaloper1xyz"));
         assertTrue(restPaths.contains("/qorechain/burn/v1/stats"));
         assertTrue(restPaths.contains("/qorechain/xqore/v1/position/qor1abc"));
         assertTrue(restPaths.contains("/qorechain/inflation/v1/rate"));

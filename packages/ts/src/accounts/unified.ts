@@ -39,7 +39,7 @@ import { base58 } from "@scure/base";
 import { shake256 } from "@qorechain/pqc";
 
 import { bytesToBech32, bech32ToHex } from "../utils/address";
-import { canonicalMnemonic } from "./wallet";
+import { canonicalMnemonic, checkAccountIndex } from "./wallet";
 import { generatePqcKeypair, type PqcKeypair } from "./pqc";
 import { decodeRecoveryCode, pqcKeyFromRecoverySecret } from "./recovery";
 
@@ -252,16 +252,14 @@ function accountFromPrivateKey(
  *
  * @param mnemonic - A valid BIP-39 English mnemonic. Validated (checksum too).
  * @param index - Zero-based address index (last path segment). Defaults to `0`.
- * @throws if the mnemonic is invalid or `index` is not a non-negative integer.
+ * @throws if the mnemonic is invalid or `index` is not an integer in [0, 2^31 - 1].
  */
 export async function deriveUnifiedAccount(
   mnemonic: string,
   index = 0,
 ): Promise<UnifiedAccount> {
   const phrase = canonicalMnemonic(mnemonic);
-  if (!Number.isInteger(index) || index < 0) {
-    throw new Error(`index must be a non-negative integer, got ${index}`);
-  }
+  checkAccountIndex(index, "index");
   const seed = await mnemonicToSeed(phrase);
   const node = HDKey.fromMasterSeed(seed).derive(`${ETH_HD_PATH_PREFIX}${index}`);
   if (!node.privateKey) {

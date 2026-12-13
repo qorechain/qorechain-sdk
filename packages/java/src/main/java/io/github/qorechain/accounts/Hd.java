@@ -52,6 +52,11 @@ public final class Hd {
             boolean hardened = seg.endsWith("'") || seg.endsWith("h") || seg.endsWith("H");
             String num = hardened ? seg.substring(0, seg.length() - 1) : seg;
             long idx = Long.parseLong(num);
+            // Each path index is 31 bits; the top bit only marks a hardened step.
+            if (idx < 0 || idx >= HARDENED) {
+                throw new IllegalArgumentException(
+                        "path index must be between 0 and 2147483647, got " + num);
+            }
             out[i] = hardened ? (idx + HARDENED) : idx;
         }
         return out;

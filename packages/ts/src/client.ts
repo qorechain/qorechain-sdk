@@ -3,7 +3,7 @@
  *
  * {@link createClient} resolves a {@link NetworkConfig} (applying any endpoint
  * overrides) and composes the read clients ({@link RestClient}, the EVM
- * {@link JsonRpcClient}, and the `qor_` {@link QorClient}) plus a fee-estimate
+ * {@link JsonRpcClient}, and the `qor_` {@link QorClient}) plus a static fee
  * convenience over {@link estimateFee}. Signing is opt-in: call
  * {@link QoreChainClient.connectTx} with an offline signer to get a
  * {@link TxClient}.
@@ -89,8 +89,8 @@ export interface ConnectTxOptions {
 /** Fee convenience surface exposed by {@link QoreChainClient}. */
 export interface ClientFees {
   /**
-   * Estimate a fee for the given urgency via the AI fee oracle (with a static
-   * fallback). See {@link estimateFee}.
+   * The static fee for the default gas limit, with no network request. See
+   * {@link estimateFee}; `urgency` is accepted for compatibility.
    */
   estimate(urgency?: FeeUrgency): Promise<StdFee>;
 }

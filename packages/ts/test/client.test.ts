@@ -106,16 +106,14 @@ describe("createClient network resolution", () => {
 });
 
 describe("createClient sub-clients and fees", () => {
-  it("fees.estimate calls the fee-estimate endpoint with the urgency", async () => {
+  it("fees.estimate returns the static fee without a request", async () => {
     const fetchMock = vi.fn(async () =>
-      jsonResponse({ suggested_fee_uqor: "1200" }),
+      jsonResponse({ suggested_fee: "1200uqor", node_local: true }),
     );
     const client = createClient({ fetch: fetchMock });
     const fee = await client.fees.estimate("fast");
-    expect(calledUrl(fetchMock)).toBe(
-      `${TESTNET.rest}/qorechain/ai/v1/fee-estimate?urgency=fast`,
-    );
-    expect(fee.amount).toEqual([{ denom: "uqor", amount: "1200" }]);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fee).toEqual({ amount: [{ denom: "uqor", amount: "30000" }], gas: "200000" });
   });
 
   it("crossvm.message hits the crossvm message path via the rest client", async () => {

@@ -104,10 +104,14 @@ func (c *RestClient) GetAIStats() (json.RawMessage, error) {
 	return c.Get("/qorechain/ai/v1/stats", nil)
 }
 
-// GetFeeEstimate returns an AI-assisted fee estimate for the given urgency
-// ("fast", "normal", "slow").
+// GetFeeEstimate returns the fee advice of the node that answers the request
+// for the given urgency ("fast", "normal", "slow"), from
+// /qorechain/ai/v1/node/fee_estimate. The answer is node-local advice (for
+// example {"suggested_fee":"500uqor","estimated_blocks":"3",...,"node_local":true}),
+// not a value agreed by the network: size real fees by simulation
+// (tx.EstimateFee) or the static gas price.
 func (c *RestClient) GetFeeEstimate(urgency string) (json.RawMessage, error) {
-	return c.Get("/qorechain/ai/v1/fee-estimate", map[string]string{"urgency": urgency})
+	return c.Get("/qorechain/ai/v1/node/fee_estimate", map[string]string{"urgency": urgency})
 }
 
 // GetBridgeChains returns the supported bridge chains.
@@ -121,9 +125,10 @@ func (c *RestClient) GetPQCAccount(address string) (json.RawMessage, error) {
 	return c.Get("/qorechain/pqc/v1/account/"+url.PathEscape(address), nil)
 }
 
-// GetReputation returns the reputation record for a validator address.
+// GetReputation returns the reputation record for a validator address
+// (/qorechain/reputation/v1/validator/{address}, answers {"reputation": {...}}).
 func (c *RestClient) GetReputation(validatorAddress string) (json.RawMessage, error) {
-	return c.Get("/qorechain/reputation/v1/validators/"+url.PathEscape(validatorAddress), nil)
+	return c.Get("/qorechain/reputation/v1/validator/"+url.PathEscape(validatorAddress), nil)
 }
 
 // GetBurnStats returns the token burn statistics.

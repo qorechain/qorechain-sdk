@@ -1,14 +1,13 @@
-"""Native-transaction fee estimation for QoreChain.
+"""Native-transaction fee sizing for QoreChain.
 
-QoreChain exposes an AI-assisted fee oracle at the REST route
-``/qorechain/ai/v1/fee-estimate?urgency=fast|normal|slow``. :func:`estimate_fee`
-queries it via the shared :class:`~qorechain.rest.RestClient` and shapes the
-answer as a Native ``StdFee``-style dict (``{"amount": [...], "gas": ...}``).
-
-The oracle can be unavailable, so this falls back to a deterministic static fee
-computed from a configurable gas price in the base denom - ``ceil(gas *
-gas_price)`` - using integer math (no floats). The fallback is transparent and
-never raises on a missing/erroring endpoint.
+:func:`estimate_fee` returns a deterministic static fee shaped as a Native
+``StdFee``-style dict (``{"amount": [...], "gas": ...}``), computed from a
+configurable gas price in the base denom - ``ceil(gas * gas_price)`` - using
+integer math (no floats). It sends no request: the chain-wide fee estimate
+route is not served, and the node-local advice at
+``/qorechain/ai/v1/node/fee_estimate`` (:meth:`qorsdk.rest.RestClient.get_fee_estimate`)
+is one node's view, so the static fee is used directly. The result is the same
+as before, with one request less.
 
 The fixed fallback gas (:data:`STATIC_FALLBACK_GAS`) is NOT used for a
 transaction that carries a CosmWasm execute / instantiate / migrate or a
@@ -26,7 +25,7 @@ from typing import Any
 from .gas import needs_simulated_gas
 from .rest import FeeUrgency, RestClient
 
-#: Default static-fallback parameters used when the AI fee oracle is unavailable.
+#: Default static fee parameters used by :func:`estimate_fee`.
 #: Sits above the chain's genesis min-gas-price (BaseFee) of ``0.1uqor``/gas,
 #: which is enforced on both networks.
 STATIC_FALLBACK_GAS_PRICE = "0.15"
@@ -57,18 +56,19 @@ def estimate_fee(
     denom: str = STATIC_FALLBACK_DENOM,
     messages: Iterable[Any] | None = None,
 ) -> dict[str, Any]:
-    """Estimate a transaction fee for the given urgency.
+    """Size a transaction fee from the static gas price.
 
-    Queries the QoreChain AI fee oracle and returns a Native ``StdFee``-shaped
-    dict. Falls back to a deterministic static fee when the oracle is
-    unavailable or returns no usable amount. ``gas`` defaults to
-    :data:`STATIC_FALLBACK_GAS`.
+    Returns a Native ``StdFee``-shaped dict, ``ceil(gas * fallback_gas_price)``
+    in ``denom``. ``gas`` defaults to :data:`STATIC_FALLBACK_GAS`. No request is
+    sent: ``rest`` and ``urgency`` are kept so existing calls keep working. For
+    a simulated gas limit use :func:`qorsdk.gas.auto_fee`.
 
     :param messages: The tx's messages. When they include a CosmWasm execute /
         instantiate / migrate or a ``MsgCrossVMCall`` and ``gas`` is not given,
         the fixed fallback is refused.
     :raises ValueError: For such a tx without an explicit ``gas``.
     """
+    del rest, urgency  # kept for compatibility; the static fee needs neither
     if gas is None:
         if messages is not None and needs_simulated_gas(messages):
             raise ValueError(
@@ -79,16 +79,4 @@ def estimate_fee(
             )
         gas = STATIC_FALLBACK_GAS
     gas_str = str(int(gas)) if isinstance(gas, int) else gas
-
-    try:
-        res = rest.get_fee_estimate(urgency)
-        suggested = res.get("suggested_fee_uqor") if isinstance(res, dict) else None
-        if suggested is not None:
-            amount = str(int(suggested)) if isinstance(suggested, (int, float)) else str(suggested)
-            if amount not in ("", "0"):
-                return {"amount": [{"denom": denom, "amount": amount}], "gas": gas_str}
-    except Exception:
-        # Oracle unavailable - fall through to the static fee.
-        pass
-
     return _static_fee(gas_str, fallback_gas_price, denom)

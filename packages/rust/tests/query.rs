@@ -112,7 +112,7 @@ async fn rest_paths_are_correct() {
 
     rest.get_fee_estimate("fast").await.unwrap();
     let last = server.last();
-    assert_eq!(last.path, "/qorechain/ai/v1/fee-estimate");
+    assert_eq!(last.path, "/qorechain/ai/v1/node/fee_estimate");
     assert_eq!(last.query.as_deref(), Some("urgency=fast"));
 
     rest.get_bridge_chains().await.unwrap();
@@ -124,7 +124,7 @@ async fn rest_paths_are_correct() {
     rest.get_reputation("qorvaloper1xyz").await.unwrap();
     assert_eq!(
         server.last().path,
-        "/qorechain/reputation/v1/validators/qorvaloper1xyz"
+        "/qorechain/reputation/v1/validator/qorvaloper1xyz"
     );
 
     rest.get_burn_stats().await.unwrap();
@@ -358,8 +358,8 @@ fn client_unknown_network_errors() {
 }
 
 #[tokio::test]
-async fn client_fee_estimate_uses_oracle_then_falls_back() {
-    // Oracle returns a suggested fee.
+async fn client_fee_estimate_is_static_and_sends_no_request() {
+    // Even when a node would answer with advice, the static fee is used.
     let server = MockServer::start(r#"{"suggested_fee_uqor":"1234"}"#).await;
     let client = ClientBuilder::new()
         .rest(server.base_url.clone())
@@ -367,7 +367,9 @@ async fn client_fee_estimate_uses_oracle_then_falls_back() {
         .build()
         .unwrap();
     let fee = client.fees.estimate("fast").await.unwrap();
-    assert_eq!(fee["amount"][0]["amount"], "1234");
+    // ceil(200000 * 0.15) = 30000
+    assert_eq!(fee["amount"][0]["amount"], "30000");
     assert_eq!(fee["amount"][0]["denom"], "uqor");
     assert_eq!(fee["gas"], "200000");
+    assert!(server.all().is_empty(), "no request is sent");
 }

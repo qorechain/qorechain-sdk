@@ -891,6 +891,28 @@ Authenticator.RotationResult rotation =
 TypedMessage rotateMsg = rotation.msg; // broadcast BY the account, hybrid-cosigned
 ```
 
+### Account created from a phrase typed differently
+
+The PQC key is derived from the canonical phrase (NFKD, lower case, single
+spaces). Earlier releases hashed the phrase exactly as typed, so an account created
+from a phrase with extra spaces, tabs or upper case may have a different PQC key
+registered; `ensurePqcRegistered` then throws `PqcKeyMismatchException`. Ask
+`Authenticator.detectPqcDerivation` which key the chain holds and, for
+`RAW_SPELLING`, rotate with `Authenticator.rotatePqcKeyMsgFromRawSpelling` (it
+refuses a phrase that is already canonical). The canonical PQC key does not depend
+on a BIP-39 passphrase: the SDK takes none.
+
+```java
+byte[] registered = keyOnChain; // the account's PQC public key, read from the chain
+Authenticator.PqcDerivation d =
+        Authenticator.detectPqcDerivation(registered, "qor1…", phraseAsTyped);
+if (d == Authenticator.PqcDerivation.RAW_SPELLING) {
+    Authenticator.RotationResult r =
+            Authenticator.rotatePqcKeyMsgFromRawSpelling("qor1…", phraseAsTyped, chainId);
+    // broadcast r.msg BY the account, hybrid-cosigned with r.oldKeypair
+}
+```
+
 See the [authenticators](https://docs.qorechain.io/sdk/guides/authenticators) guide.
 
 ## Regenerating the protobuf classes

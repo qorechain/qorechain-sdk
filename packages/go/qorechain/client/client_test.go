@@ -134,9 +134,11 @@ func TestUnknownNetwork(t *testing.T) {
 	}
 }
 
-func TestFeesEstimateUsesOracle(t *testing.T) {
+func TestFeesEstimateMakesNoRequest(t *testing.T) {
+	requests := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte(`{"suggested_fee_uqor":"12345"}`))
+		requests++
+		_, _ = w.Write([]byte(`{"suggested_fee":"500uqor","node_local":true}`))
 	}))
 	defer srv.Close()
 	c, err := CreateClient(Options{
@@ -150,6 +152,9 @@ func TestFeesEstimateUsesOracle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if requests != 0 {
+		t.Errorf("Estimate made %d requests, want 0", requests)
+	}
 	var fee struct {
 		Amount []struct {
 			Denom  string `json:"denom"`
@@ -160,7 +165,7 @@ func TestFeesEstimateUsesOracle(t *testing.T) {
 	if err := json.Unmarshal(raw, &fee); err != nil {
 		t.Fatal(err)
 	}
-	if len(fee.Amount) != 1 || fee.Amount[0].Amount != "12345" || fee.Amount[0].Denom != "uqor" {
+	if len(fee.Amount) != 1 || fee.Amount[0].Amount != "30000" || fee.Amount[0].Denom != "uqor" {
 		t.Errorf("fee = %+v", fee)
 	}
 	if fee.Gas != "200000" {

@@ -105,6 +105,19 @@ func ValidateMnemonic(mnemonic string) bool {
 	return err == nil
 }
 
+// MaxAccountIndex is the largest address index the derive functions accept
+// (2^31 - 1). A larger index would collide with the hardened child range.
+const MaxAccountIndex uint32 = 1<<31 - 1
+
+// CheckAccountIndex returns an error when index is above MaxAccountIndex. The
+// derive functions call it before deriving anything.
+func CheckAccountIndex(index uint32) error {
+	if index > MaxAccountIndex {
+		return fmt.Errorf("account index %d is out of range: it must be below 2^31 (2147483648)", index)
+	}
+	return nil
+}
+
 // seedFromMnemonic validates a mnemonic and derives its BIP-39 seed.
 //
 // Centralizing this guards against the fund-loss footgun where a typo'd phrase
@@ -123,6 +136,9 @@ func seedFromMnemonic(mnemonic string) ([]byte, error) {
 // Path: m/44'/118'/0'/0/{index}. The address is the bech32 ("qor") encoding of
 // ripemd160(sha256(compressedPublicKey)).
 func DeriveNativeAccount(mnemonic string, index uint32) (Secp256k1Account, error) {
+	if err := CheckAccountIndex(index); err != nil {
+		return Secp256k1Account{}, err
+	}
 	seed, err := seedFromMnemonic(mnemonic)
 	if err != nil {
 		return Secp256k1Account{}, err
@@ -168,6 +184,9 @@ func DeriveNativeAccount(mnemonic string, index uint32) (Secp256k1Account, error
 // Path: m/44'/60'/0'/0/{index}. The address is the last 20 bytes of
 // keccak256(uncompressedPublicKey[1:]), EIP-55 checksummed.
 func DeriveEVMAccount(mnemonic string, index uint32) (Secp256k1Account, error) {
+	if err := CheckAccountIndex(index); err != nil {
+		return Secp256k1Account{}, err
+	}
 	seed, err := seedFromMnemonic(mnemonic)
 	if err != nil {
 		return Secp256k1Account{}, err
@@ -208,6 +227,9 @@ func DeriveEVMAccount(mnemonic string, index uint32) (Secp256k1Account, error) {
 // address is the base58 encoding of the 32-byte public key. The returned
 // SecretKey is the 64-byte Solana form (privateSeed32 || publicKey32).
 func DeriveSVMAccount(mnemonic string, index uint32) (Ed25519Account, error) {
+	if err := CheckAccountIndex(index); err != nil {
+		return Ed25519Account{}, err
+	}
 	seed, err := seedFromMnemonic(mnemonic)
 	if err != nil {
 		return Ed25519Account{}, err

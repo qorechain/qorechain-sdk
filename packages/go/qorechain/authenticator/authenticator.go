@@ -23,6 +23,7 @@
 package authenticator
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
@@ -61,6 +62,11 @@ const (
 	// DerivationLegacy is the chain-bridge/faucet-api derivation: ML-DSA-87 seeded
 	// keygen of shake256(mnemonic, 32).
 	DerivationLegacy = "bridge"
+	// DerivationRawSpelling is the address-bound derivation over the phrase
+	// exactly as typed (no case or spacing normalisation): ML-DSA-87 seeded
+	// keygen of shake256("qorechain:pqc:v1|"+account+"|"+phraseAsTyped). It is
+	// only valid as the OLD key of a rotation (see RotateRawSpellingToCanonical).
+	DerivationRawSpelling = "raw-spelling"
 )
 
 // be64 returns the 8-byte big-endian encoding of n (chain's binary.BigEndian).
@@ -334,7 +340,8 @@ type RotationResult struct {
 //
 // The returned message must be broadcast BY the account, hybrid-cosigned with the
 // OLD key (still the registered key until the rotation lands). oldDerivation /
-// newDerivation are DerivationLegacy ("bridge") or DerivationCanonical ("adapter").
+// newDerivation are DerivationLegacy ("bridge"), DerivationRawSpelling
+// ("raw-spelling", old key only) or DerivationCanonical ("adapter").
 func RotatePQCKeyMsgFromMnemonic(account, mnemonic, chainID string, algorithmID uint32, oldDerivation, newDerivation string) (RotationResult, error) {
 	// The sender and the account in the rotation sign-bytes use the canonical
 	// lower-case bech32 form too, so an upper-case or 0x input builds the same
@@ -347,6 +354,9 @@ func RotatePQCKeyMsgFromMnemonic(account, mnemonic, chainID string, algorithmID 
 	// stays valid as the OLD key of a rotation.
 	if newDerivation == DerivationLegacy || newDerivation == "mnemonic-only" {
 		return RotationResult{}, fmt.Errorf("the legacy (bridge) derivation is deprecated for new keys: rotate to the address-bound derivation (%q); a legacy key can still be the OLD key of a rotation", DerivationCanonical)
+	}
+	if newDerivation == DerivationRawSpelling {
+		return RotationResult{}, fmt.Errorf("the raw-spelling derivation cannot be the new key: rotate to the canonical derivation (%q)", DerivationCanonical)
 	}
 	oldKp, err := derivePQCByScheme(oldDerivation, account, mnemonic)
 	if err != nil {
@@ -391,8 +401,10 @@ func derivePQCByScheme(scheme, account, mnemonic string) (pqc.Keypair, error) {
 		return DerivePQCLegacy(mnemonic)
 	case DerivationCanonical, "":
 		return derivePQCCanonical(account, mnemonic)
+	case DerivationRawSpelling:
+		return DerivePQCRawSpelling(account, mnemonic)
 	default:
-		return pqc.Keypair{}, fmt.Errorf("unknown derivation %q (use adapter|bridge)", scheme)
+		return pqc.Keypair{}, fmt.Errorf("unknown derivation %q (use adapter|bridge|raw-spelling)", scheme)
 	}
 }
 
@@ -417,6 +429,94 @@ func derivePQCCanonical(account, mnemonic string) (pqc.Keypair, error) {
 		return pqc.Keypair{}, err
 	}
 	return pqcFromSeed(shake256([]byte("qorechain:pqc:v1|"+cosmos+"|"+phrase), 32))
+}
+
+// DerivePQCRawSpelling returns the PQC keypair an account got when it was
+// created from the phrase exactly as typed, before the SDK put the phrase in
+// its canonical form: ML-DSA-87 seeded keygen of
+// shake256("qorechain:pqc:v1|"+account+"|"+mnemonic) over the raw string, with
+// no case, spacing or Unicode normalisation. The classical address is the same
+// either way. Use it only to recover, or rotate away from, such a key
+// (RotateRawSpellingToCanonical); new keys use DerivePQCCanonical.
+//
+// The phrase must still be a valid BIP-39 phrase once canonicalised, so a
+// mistyped phrase is refused. account may be a bech32 or 0x address, as in
+// DerivePQCCanonical.
+func DerivePQCRawSpelling(account, mnemonic string) (pqc.Keypair, error) {
+	cosmos, err := toCosmos(account)
+	if err != nil {
+		return pqc.Keypair{}, err
+	}
+	if _, err := CanonicalMnemonic(mnemonic); err != nil {
+		return pqc.Keypair{}, err
+	}
+	return pqcFromSeed(shake256([]byte("qorechain:pqc:v1|"+cosmos+"|"+mnemonic), 32))
+}
+
+// DetectedDerivation names the derivation that produced a registered PQC key
+// (DetectPQCDerivation's answer).
+type DetectedDerivation string
+
+// DetectPQCDerivation answers.
+const (
+	// DetectedCanonical: the registered key is DerivePQCCanonical's key.
+	DetectedCanonical DetectedDerivation = "canonical"
+	// DetectedRawSpelling: the registered key is DerivePQCRawSpelling's key
+	// (rotate it with RotateRawSpellingToCanonical).
+	DetectedRawSpelling DetectedDerivation = "raw-spelling"
+	// DetectedLegacy: the registered key is DerivePQCLegacy's key (rotate it
+	// with RotatePQCKeyMsgFromMnemonic from DerivationLegacy).
+	DetectedLegacy DetectedDerivation = "legacy"
+	// DetectedUnknown: none of the derivations from this phrase gives the key.
+	DetectedUnknown DetectedDerivation = "unknown"
+)
+
+// DetectPQCDerivation tells which derivation of mnemonic (the phrase as the
+// user typed it) produced registered, the PQC public key registered on chain
+// for account. The canonical key is checked first, then the raw-spelling key,
+// then the legacy key; DetectedUnknown means none of them matches. An invalid
+// phrase or account returns an error.
+func DetectPQCDerivation(registered []byte, account, mnemonic string) (DetectedDerivation, error) {
+	canonical, err := derivePQCCanonical(account, mnemonic)
+	if err != nil {
+		return DetectedUnknown, err
+	}
+	if bytes.Equal(registered, canonical.PublicKey) {
+		return DetectedCanonical, nil
+	}
+	raw, err := DerivePQCRawSpelling(account, mnemonic)
+	if err != nil {
+		return DetectedUnknown, err
+	}
+	if bytes.Equal(registered, raw.PublicKey) {
+		return DetectedRawSpelling, nil
+	}
+	legacy, err := DerivePQCLegacy(mnemonic)
+	if err != nil {
+		return DetectedUnknown, err
+	}
+	if bytes.Equal(registered, legacy.PublicKey) {
+		return DetectedLegacy, nil
+	}
+	return DetectedUnknown, nil
+}
+
+// RotateRawSpellingToCanonical builds the MsgRotatePQCKey that moves an account
+// from the key derived from the phrase exactly as typed (DerivePQCRawSpelling)
+// to the canonical key (DerivePQCCanonical). It is RotatePQCKeyMsgFromMnemonic
+// from DerivationRawSpelling to DerivationCanonical, so both keys dual-sign
+// the rotation bytes and the message must be broadcast by the account,
+// hybrid-cosigned with the old (raw-spelling) key. It refuses a phrase that is
+// already in canonical form, because both keys are then the same.
+func RotateRawSpellingToCanonical(account, mnemonic, chainID string, algorithmID uint32) (RotationResult, error) {
+	phrase, err := CanonicalMnemonic(mnemonic)
+	if err != nil {
+		return RotationResult{}, err
+	}
+	if phrase == mnemonic {
+		return RotationResult{}, errors.New("the phrase is already in canonical form, so the raw-spelling key is the canonical key: nothing to rotate")
+	}
+	return RotatePQCKeyMsgFromMnemonic(account, mnemonic, chainID, algorithmID, DerivationRawSpelling, DerivationCanonical)
 }
 
 // CanonicalMnemonic returns the one form of a BIP-39 phrase the PQC derivation

@@ -23,39 +23,20 @@ function errorResponse(status: number) {
 }
 
 describe("estimateFee", () => {
-  it("calls the fee-estimate REST route with the urgency query", async () => {
+  it("makes no request and returns the static fee for any urgency", async () => {
     const fetchMock = vi.fn(async () =>
-      jsonResponse({ suggested_fee_uqor: "1200", estimated_blocks: 1 }),
+      jsonResponse({ suggested_fee: "1200uqor", node_local: true }),
     );
     const rest = new RestClient("http://host:1317", { fetch: fetchMock });
-    await estimateFee(rest, { urgency: "fast" });
-    expect(fetchMock.mock.calls[0][0]).toBe(
-      "http://host:1317/qorechain/ai/v1/fee-estimate?urgency=fast",
-    );
+    const fast = await estimateFee(rest, { urgency: "fast", gas: 250000 });
+    const normal = await estimateFee(rest, { gas: 250000 });
+    expect(fetchMock).not.toHaveBeenCalled();
+    // 250000 gas * 0.15 uqor/gas = 37500 uqor.
+    expect(fast).toEqual({ amount: [{ denom: "uqor", amount: "37500" }], gas: "250000" });
+    expect(normal).toEqual(fast);
   });
 
-  it("defaults to normal urgency", async () => {
-    const fetchMock = vi.fn(async () =>
-      jsonResponse({ suggested_fee_uqor: "1200" }),
-    );
-    const rest = new RestClient("http://host:1317", { fetch: fetchMock });
-    await estimateFee(rest);
-    expect(fetchMock.mock.calls[0][0]).toBe(
-      "http://host:1317/qorechain/ai/v1/fee-estimate?urgency=normal",
-    );
-  });
-
-  it("parses the endpoint fee into an StdFee shape", async () => {
-    const fetchMock = vi.fn(async () =>
-      jsonResponse({ suggested_fee_uqor: "1200", estimated_blocks: 2 }),
-    );
-    const rest = new RestClient("http://host:1317", { fetch: fetchMock });
-    const fee = await estimateFee(rest, { urgency: "fast", gas: 250000 });
-    expect(fee.amount).toEqual([{ denom: "uqor", amount: "1200" }]);
-    expect(fee.gas).toBe("250000");
-  });
-
-  it("falls back to a static gas-price fee when the endpoint errors", async () => {
+  it("returns a static gas-price fee", async () => {
     const fetchMock = vi.fn(async () => errorResponse(503));
     const rest = new RestClient("http://host:1317", {
       fetch: fetchMock,

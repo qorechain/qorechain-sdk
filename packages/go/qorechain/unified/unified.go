@@ -82,6 +82,9 @@ type UnifiedAccount struct {
 // spacing gives the same account and the same PQC key as
 // authenticator.DerivePQCCanonical.
 func DeriveUnifiedAccount(mnemonic string, index uint32) (UnifiedAccount, error) {
+	if err := accounts.CheckAccountIndex(index); err != nil {
+		return UnifiedAccount{}, err
+	}
 	phrase, err := accounts.CanonicalMnemonic(mnemonic)
 	if err != nil {
 		return UnifiedAccount{}, err

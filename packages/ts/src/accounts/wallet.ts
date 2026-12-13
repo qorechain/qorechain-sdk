@@ -91,13 +91,34 @@ export function canonicalMnemonic(mnemonic: string): string {
   return phrase;
 }
 
-/** Resolve the address index from options, defaulting to 0. */
-function addressIndex(opts?: DerivationOptions): number {
-  const index = opts?.accountIndex ?? 0;
+/**
+ * The first address index that is refused: 2^31. A BIP-32 path segment at or
+ * above it is a hardened index, so it would not name the address the caller
+ * asked for.
+ */
+export const ACCOUNT_INDEX_LIMIT = 2 ** 31;
+
+/**
+ * Check an address index: a non-negative integer below
+ * {@link ACCOUNT_INDEX_LIMIT} (2^31). `name` is the option name used in the error.
+ *
+ * @throws if `index` is not an integer in [0, 2^31 - 1].
+ */
+export function checkAccountIndex(index: number, name = "accountIndex"): number {
   if (!Number.isInteger(index) || index < 0) {
-    throw new Error(`accountIndex must be a non-negative integer, got ${index}`);
+    throw new Error(`${name} must be a non-negative integer, got ${index}`);
+  }
+  if (index >= ACCOUNT_INDEX_LIMIT) {
+    throw new Error(
+      `${name} must be below 2^31 (${ACCOUNT_INDEX_LIMIT}), got ${index}: larger values are hardened path indexes`,
+    );
   }
   return index;
+}
+
+/** Resolve the address index from options, defaulting to 0. */
+function addressIndex(opts?: DerivationOptions): number {
+  return checkAccountIndex(opts?.accountIndex ?? 0);
 }
 
 /**

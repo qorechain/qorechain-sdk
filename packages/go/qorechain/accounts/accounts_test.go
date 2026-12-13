@@ -158,3 +158,26 @@ func TestGenerateMnemonic(t *testing.T) {
 		t.Error("unsupported strength should error")
 	}
 }
+
+func TestAccountIndexLimit(t *testing.T) {
+	const m = "test test test test test test test test test test test junk"
+	const top uint32 = 1<<31 - 1
+	if _, err := DeriveNativeAccount(m, top+1); err == nil {
+		t.Error("native: expected index 2^31 to be refused")
+	}
+	if _, err := DeriveEVMAccount(m, top+1); err == nil {
+		t.Error("evm: expected index 2^31 to be refused")
+	}
+	if _, err := DeriveSVMAccount(m, top+1); err == nil {
+		t.Error("svm: expected index 2^31 to be refused")
+	}
+	if _, err := DeriveNativeAccount(m, top); err != nil {
+		t.Errorf("native: index 2^31-1: %v", err)
+	}
+	if _, err := DeriveEVMAccount(m, top); err != nil {
+		t.Errorf("evm: index 2^31-1: %v", err)
+	}
+	if _, err := DeriveSVMAccount(m, top); err != nil {
+		t.Errorf("svm: index 2^31-1: %v", err)
+	}
+}

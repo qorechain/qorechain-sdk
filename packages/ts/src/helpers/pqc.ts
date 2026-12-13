@@ -303,7 +303,9 @@ export function isRegisteredPqcKey(status: PqcStatus, publicKey: Uint8Array): bo
  * broadcast: the chain refuses a second registration after charging the fee,
  * and every hybrid transaction signed with the caller's key would be refused.
  * Sign with the keypair that registered the account, or rotate the key
- * (`MsgRotatePQCKey`, see `rotatePqcKeyMsgFromMnemonic`).
+ * (`MsgRotatePQCKey`, see `rotatePqcKeyMsgFromMnemonic`, or
+ * `detectPqcDerivation` and `rotatePqcKeyMsgFromRawSpelling` for an account
+ * created from a phrase typed with different case or spacing).
  */
 export class PqcKeyMismatchError extends Error {
   /** A short stable identifier, like {@link QoreTxError.kind}. */
@@ -319,7 +321,9 @@ export class PqcKeyMismatchError extends Error {
     super(
       `${address} already has a different PQC key registered (registered ${keyFingerprint(registeredPublicKey)}, ` +
         `this keypair ${keyFingerprint(publicKey)}). Nothing was sent. Sign with the keypair that registered ` +
-        "the account, or rotate its key with MsgRotatePQCKey.",
+        "the account, or rotate its key with MsgRotatePQCKey. If the account was created from a phrase typed " +
+        "with different case or spacing, detectPqcDerivation tells which key is registered and " +
+        "rotatePqcKeyMsgFromRawSpelling builds the rotation to the canonical key.",
     );
     this.name = "PqcKeyMismatchError";
     Object.setPrototypeOf(this, PqcKeyMismatchError.prototype);

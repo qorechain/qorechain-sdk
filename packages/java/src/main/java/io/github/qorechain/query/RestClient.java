@@ -67,11 +67,17 @@ public final class RestClient {
         return get("/qorechain/ai/v1/stats");
     }
 
-    /** {@code /qorechain/ai/v1/fee-estimate?urgency={urgency}}. */
+    /**
+     * {@code /qorechain/ai/v1/node/fee_estimate?urgency={urgency}}: a fee suggestion
+     * from the node that answers, e.g. {@code {"suggested_fee":"500uqor",
+     * "estimated_blocks":"3",...,"node_local":true}}. The answer is node-local advice,
+     * not a value the chain enforces; size fees from simulation and the network's
+     * minimum gas price instead.
+     */
     public JsonNode getFeeEstimate(String urgency) {
         Map<String, String> q = Http.query();
         q.put("urgency", urgency);
-        return get("/qorechain/ai/v1/fee-estimate", q);
+        return get("/qorechain/ai/v1/node/fee_estimate", q);
     }
 
     /** {@code /qorechain/bridge/v1/chains}. */
@@ -151,9 +157,9 @@ public final class RestClient {
         return io.github.qorechain.evm.EvmLimits.fetch(this);
     }
 
-    /** {@code /qorechain/reputation/v1/validators/{address}}. */
+    /** {@code /qorechain/reputation/v1/validator/{address}}: answers {@code {"reputation": {...}}}. */
     public JsonNode getReputation(String validatorAddress) {
-        return get("/qorechain/reputation/v1/validators/" + enc(validatorAddress));
+        return get("/qorechain/reputation/v1/validator/" + enc(validatorAddress));
     }
 
     /** {@code /qorechain/burn/v1/stats}. */

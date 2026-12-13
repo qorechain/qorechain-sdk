@@ -37,6 +37,17 @@ const COIN_TYPE_NATIVE: u32 = 118; // QoreChain Native
 const COIN_TYPE_EVM: u32 = 60; // Ethereum
 const COIN_TYPE_SVM: u32 = 501; // Solana
 
+/// Refuses an address index that is not a normal (non-hardened) BIP-32 index:
+/// `index` must be below 2^31, so it never aliases a hardened child.
+fn check_account_index(index: u32) -> Result<()> {
+    if index >= HARDENED_OFFSET {
+        return Err(Error::Derivation(format!(
+            "account index {index} is out of range: it must be below 2^31 (2147483648)"
+        )));
+    }
+    Ok(())
+}
+
 /// A secp256k1-based account (native or EVM). Treat `private_key` as a secret.
 #[derive(Debug, Clone)]
 pub struct Secp256k1Account {
@@ -252,6 +263,7 @@ impl Ed25519Node {
 /// Path: `m/44'/118'/0'/0/{index}`. The address is the bech32 (`qor`) encoding
 /// of `ripemd160(sha256(compressed_public_key))`.
 pub fn derive_native_account(mnemonic: &str, index: u32) -> Result<Secp256k1Account> {
+    check_account_index(index)?;
     let seed = seed_from_mnemonic(mnemonic)?;
     let master = Secp256k1Node::master(&seed)?;
     let node = master.derive_path(&[
@@ -282,6 +294,7 @@ pub fn derive_native_account(mnemonic: &str, index: u32) -> Result<Secp256k1Acco
 /// Shared by [`derive_evm_account`] and the unified eth-native wallet
 /// ([`crate::unified`]) so both derive the identical key from a phrase.
 pub(crate) fn derive_eth_key(mnemonic: &str, index: u32) -> Result<([u8; 32], Vec<u8>, Vec<u8>)> {
+    check_account_index(index)?;
     let seed = seed_from_mnemonic(mnemonic)?;
     let master = Secp256k1Node::master(&seed)?;
     let node = master.derive_path(&[
@@ -303,6 +316,7 @@ pub(crate) fn derive_eth_key(mnemonic: &str, index: u32) -> Result<([u8; 32], Ve
 /// Path: `m/44'/60'/0'/0/{index}`. The address is the last 20 bytes of
 /// `keccak256(uncompressed_public_key[1..])`, EIP-55 checksummed.
 pub fn derive_evm_account(mnemonic: &str, index: u32) -> Result<Secp256k1Account> {
+    check_account_index(index)?;
     let seed = seed_from_mnemonic(mnemonic)?;
     let master = Secp256k1Node::master(&seed)?;
     let node = master.derive_path(&[
@@ -332,6 +346,7 @@ pub fn derive_evm_account(mnemonic: &str, index: u32) -> Result<Secp256k1Account
 /// the 32-byte public key. The returned `secret_key` is the 64-byte Solana form
 /// (`private_seed32 || public_key32`).
 pub fn derive_svm_account(mnemonic: &str, index: u32) -> Result<Ed25519Account> {
+    check_account_index(index)?;
     let seed = seed_from_mnemonic(mnemonic)?;
     let master = Ed25519Node::master(&seed);
     let node = master.derive_path(&[44, COIN_TYPE_SVM, index, 0]);

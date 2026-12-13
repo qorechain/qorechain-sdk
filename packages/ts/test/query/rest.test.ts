@@ -70,7 +70,7 @@ describe("RestClient custom QoreChain module reads", () => {
     [
       "getFeeEstimate",
       (c) => c.getFeeEstimate("fast"),
-      "http://host:1317/qorechain/ai/v1/fee-estimate?urgency=fast",
+      "http://host:1317/qorechain/ai/v1/node/fee_estimate?urgency=fast",
     ],
     ["getBridgeChains", (c) => c.getBridgeChains(), "http://host:1317/qorechain/bridge/v1/chains"],
     [
@@ -81,7 +81,7 @@ describe("RestClient custom QoreChain module reads", () => {
     [
       "getReputation",
       (c) => c.getReputation("qorvaloper1xyz"),
-      "http://host:1317/qorechain/reputation/v1/validators/qorvaloper1xyz",
+      "http://host:1317/qorechain/reputation/v1/validator/qorvaloper1xyz",
     ],
     ["getBurnStats", (c) => c.getBurnStats(), "http://host:1317/qorechain/burn/v1/stats"],
     [

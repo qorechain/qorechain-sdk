@@ -367,7 +367,10 @@ public final class PqcDx {
                     address + " already has a different PQC key registered (registered "
                             + keyFingerprint(registeredPublicKey) + ", this keypair "
                             + keyFingerprint(publicKey) + "). Nothing was sent. Sign with the keypair"
-                            + " that registered the account, or rotate its key with MsgRotatePQCKey.");
+                            + " that registered the account, or rotate its key with MsgRotatePQCKey."
+                            + " If the account was created from a phrase typed with different case or"
+                            + " spacing, Authenticator.detectPqcDerivation tells which key is registered"
+                            + " and Authenticator.rotatePqcKeyMsgFromRawSpelling builds the rotation.");
             this.address = address;
             this.registeredPublicKey = registeredPublicKey;
             this.publicKey = publicKey;

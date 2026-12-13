@@ -74,9 +74,18 @@ public final class Accounts {
         return Bip39.validate(mnemonic);
     }
 
-    private static void checkIndex(int index) {
-        if (index < 0) {
-            throw new IllegalArgumentException("accountIndex must be non-negative, got " + index);
+    /** The first index that is not a valid BIP-32 child index (2^31). */
+    static final long MAX_INDEX_EXCLUSIVE = 0x80000000L;
+
+    /**
+     * Refuse an account index outside 0 to 2^31 - 1 before deriving. An {@code int}
+     * cannot hold 2^31 or more; such a value cast to {@code int} wraps to a negative
+     * number, which is refused here.
+     */
+    static void checkIndex(long index) {
+        if (index < 0 || index >= MAX_INDEX_EXCLUSIVE) {
+            throw new IllegalArgumentException(
+                    "accountIndex must be between 0 and 2147483647, got " + index);
         }
     }
 

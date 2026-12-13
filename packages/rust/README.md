@@ -102,7 +102,7 @@ async fn main() -> qorechain::Result<()> {
         .get_all_balances("qor15yk64u7zc9g9k2yr2wmzeva5qgwxps6yjecvvu")
         .await?;
     let stats = client.qor.get_ai_stats().await?;
-    let fee = client.fees.estimate("fast").await?;
+    let fee = client.fees.estimate("fast").await?; // static fee, no request
     let _ = (balances, stats, fee);
     Ok(())
 }
@@ -166,7 +166,9 @@ let svm = derive_svm_account(&mnemonic, 0).unwrap();       // base58 ed25519
 ```
 
 Derivation paths: native `m/44'/118'/0'/0/{i}`, EVM `m/44'/60'/0'/0/{i}`,
-SVM `m/44'/501'/{i}'/0'`. Invalid mnemonics (wrong checksum) return an error.
+SVM `m/44'/501'/{i}'/0'`. Invalid mnemonics (wrong checksum) return an error,
+and so does an index of 2^31 (2147483648) or more; the largest index is
+2147483647.
 
 ### Post-quantum signing
 
@@ -226,7 +228,11 @@ end-to-end hybrid (classical secp256k1 + post-quantum ML-DSA-87) signing:
   broadcast-ready `TxRaw` (`SIGN_MODE_DIRECT`).
 - `broadcast` POSTs signed bytes to the REST `/cosmos/tx/v1beta1/txs` endpoint
   (`sync` / `async` / `block`).
-- `fee_from_estimate` turns an AI fee-oracle response into a `Fee`.
+- `fee_from_estimate` turns a fee estimate body carrying `suggested_fee_uqor`
+  into a `Fee`. `RestClient::get_fee_estimate` reads the node fee advice route
+  (`/qorechain/ai/v1/node/fee_estimate`), which is node-local advice; size real
+  fees with `tx::estimate_fee` (simulation) or `client.fees.estimate` (the
+  static fee, which sends no request).
 - `build_hybrid_tx` produces a tx carrying the classical signature in
   `TxRaw.signatures` PLUS an ML-DSA-87 signature in the `TxBody`
   `PQCHybridSignature` extension. The PQC half signs the per-network hybrid
@@ -717,6 +723,33 @@ let _ = rotation.msg; // MsgRotatePQCKey, broadcast BY the account, hybrid-cosig
 # Ok(())
 # }
 # fn phantom_sign(_d: &[u8; 32]) -> Vec<u8> { vec![] }
+```
+
+### Account created from a phrase typed differently
+
+Older SDK releases hashed the phrase exactly as typed when deriving the PQC key,
+so an account created from a phrase with other case, extra spaces, tabs or
+full-width characters registered a key the SDK no longer derives (the address is
+the same). When `ensure_pqc_registered` reports a key mismatch, pass the
+registered key and the phrase exactly as it was typed then to
+`authenticator::detect_pqc_derivation`; if it answers `RawSpelling`,
+`authenticator::rotate_pqc_key_from_raw_spelling` builds the `MsgRotatePQCKey`
+to the canonical key. The canonical PQC key does not depend on a BIP-39
+passphrase (the SDK takes none).
+
+```rust,no_run
+use qorechain::authenticator::{
+    detect_pqc_derivation, rotate_pqc_key_from_raw_spelling, PqcDerivationKind,
+};
+
+# fn run(registered_key: &[u8], typed_phrase: &str) -> qorechain::Result<()> {
+let account = "qor1canonical…";
+if detect_pqc_derivation(registered_key, account, typed_phrase)? == PqcDerivationKind::RawSpelling {
+    let rotation = rotate_pqc_key_from_raw_spelling(account, typed_phrase, "qorechain-diana")?;
+    let _ = rotation.msg; // broadcast BY the account, hybrid-cosigned with rotation.old_keypair
+}
+# Ok(())
+# }
 ```
 
 See the [authenticators](https://docs.qorechain.io/sdk/guides/authenticators) guide.

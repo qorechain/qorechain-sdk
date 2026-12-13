@@ -742,7 +742,9 @@ impl std::fmt::Display for PqcKeyMismatchError {
             f,
             "{} already has a different PQC key registered (registered {}, this keypair {}). \
              Nothing was sent. Sign with the keypair that registered the account, or rotate \
-             its key with MsgRotatePQCKey.",
+             its key with MsgRotatePQCKey. If the account was created from a phrase typed \
+             with different case or spacing, find out with authenticator::detect_pqc_derivation \
+             and rotate with authenticator::rotate_pqc_key_from_raw_spelling.",
             self.address,
             key_fingerprint(&self.registered_public_key),
             key_fingerprint(&self.public_key),
@@ -979,8 +981,12 @@ mod tests {
         assert!(msg.starts_with("qor1abc already has a different PQC key registered (registered "));
         assert!(msg.contains(&key_fingerprint(&[1, 2, 3])));
         assert!(msg.contains(&format!("this keypair {})", key_fingerprint(&[4, 5, 6]))));
-        assert!(msg.ends_with(
+        assert!(msg.contains(
             "Nothing was sent. Sign with the keypair that registered the account, or rotate its key with MsgRotatePQCKey."
+        ));
+        assert!(msg.ends_with(
+            "If the account was created from a phrase typed with different case or spacing, find out with \
+             authenticator::detect_pqc_derivation and rotate with authenticator::rotate_pqc_key_from_raw_spelling."
         ));
         assert_eq!(key_fingerprint(&[1, 2, 3]), "aa79c890c9483a63");
     }

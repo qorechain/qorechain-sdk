@@ -1,18 +1,17 @@
 /**
- * Native-transaction fee estimation for QoreChain.
+ * Native-transaction fee sizing for QoreChain.
  *
- * QoreChain exposes an AI-assisted fee oracle at the REST route
- * `/qorechain/ai/v1/fee-estimate?urgency=fast|normal|slow` (see the core
- * `AI_ENGINE.md` / `API_REFERENCE.md`). {@link estimateFee} queries it via the
- * shared {@link RestClient} and shapes the answer as a Native `StdFee`
- * (`{ amount: Coin[]; gas: string }`).
+ * {@link estimateFee} returns a deterministic static fee computed from a
+ * configurable gas price in the base denom - `ceil(gas * gasPrice)` - exactly as
+ * a wallet would compute a minimum-gas-price fee, shaped as a Native `StdFee`
+ * (`{ amount: Coin[]; gas: string }`). For a gas limit sized to the
+ * transaction, simulate it (`TxClient.simulate`, or fee `"auto"`).
  *
- * The oracle can be unavailable (node still syncing, sidecar down, custom RPC
- * without the AI module). To keep transaction building robust, this falls back
- * to a deterministic static fee computed from a configurable gas price in the
- * base denom - `ceil(gas * gasPrice)` - exactly as a wallet would compute a
- * minimum-gas-price fee. The fallback is transparent and never throws on a
- * missing/erroring endpoint; only a successful response is preferred.
+ * It makes no network request. The node's fee estimate
+ * (`/qorechain/ai/v1/node/fee_estimate`, {@link RestClient.getFeeEstimate}) is
+ * node-local advice, and the result here was the static fee whenever it was not
+ * served, so asking first only cost a request. Call `getFeeEstimate` directly to
+ * read that advice.
  */
 
 import type { StdFee } from "@cosmjs/amino";
@@ -28,8 +27,8 @@ import type { FetchLike } from "../query/http";
 export type { StdFee };
 
 /**
- * Default static-fallback parameters, used when the AI fee oracle is
- * unavailable. The gas price (`uqor` per unit of gas) sits above the chain's
+ * Default static fee parameters used by {@link estimateFee}. The gas price
+ * (`uqor` per unit of gas) sits above the chain's
  * genesis min-gas-price (BaseFee) of `0.1uqor` per unit of gas, which is
  * enforced on both networks.
  */
@@ -44,17 +43,20 @@ export const STATIC_FALLBACK = {
 
 /** Options for {@link estimateFee}. */
 export interface EstimateFeeOptions {
-  /** Relative urgency tier passed to the oracle. Defaults to `"normal"`. */
+  /**
+   * Relative urgency tier. Accepted for compatibility; the static fee does not
+   * depend on it.
+   */
   urgency?: FeeUrgency;
   /**
-   * Gas limit to request, as a number or decimal string. Defaults to
-   * {@link STATIC_FALLBACK.gas}. The oracle only suggests a *fee amount*; the
-   * gas limit is chosen by the caller (or via {@link TxClient.simulate}).
+   * Gas limit, as a number or decimal string. Defaults to
+   * {@link STATIC_FALLBACK.gas}. Choose it yourself or via
+   * {@link TxClient.simulate}.
    */
   gas?: number | string;
   /**
-   * Static-fallback gas price (base denom per gas unit) used only when the
-   * oracle is unavailable. Defaults to {@link STATIC_FALLBACK.gasPrice}.
+   * Gas price (base denom per gas unit) of the static fee. Defaults to
+   * {@link STATIC_FALLBACK.gasPrice}.
    */
   fallbackGasPrice?: string;
   /** Base denomination for the fee. Defaults to {@link STATIC_FALLBACK.denom}. */
@@ -65,20 +67,6 @@ export interface EstimateFeeOptions {
    * fixed {@link STATIC_FALLBACK.gas} is refused (see {@link carriesWasmExecution}).
    */
   messages?: ReadonlyArray<{ typeUrl: string }>;
-}
-
-/**
- * Shape of the AI fee-estimate REST response.
- *
- * Mirrors the core `FeeEstimateResponse` proto (gateway JSON): `suggested_fee_uqor`
- * is a `uint64`, which proto3 JSON encodes as a string, but tolerate a number too.
- */
-interface FeeEstimateResponse {
-  suggested_fee_uqor?: string | number;
-  estimated_blocks?: number;
-  current_congestion?: number;
-  predicted_congestion?: number;
-  confidence?: number;
 }
 
 /** Normalize a `number | string` gas value to a decimal string. */
@@ -106,46 +94,28 @@ function staticFee(gas: string, gasPrice: string, denom: string): StdFee {
 }
 
 /**
- * Estimate a transaction fee for the given urgency.
+ * Size a transaction fee: the static fee `ceil(gas * gasPrice)` in `denom`
+ * ({@link EstimateFeeOptions.fallbackGasPrice}, {@link STATIC_FALLBACK}).
  *
- * Queries the QoreChain AI fee oracle and returns a Native `StdFee`. If the
- * oracle is unavailable or returns no usable fee, falls back to a deterministic
- * static fee computed from {@link EstimateFeeOptions.fallbackGasPrice}.
+ * Makes no network request: it no longer asks the node's fee estimate, whose
+ * answer it fell back from to this same static fee. `rest` is kept so existing
+ * calls compile unchanged.
  *
- * @param rest - A {@link RestClient} bound to the network's REST endpoint.
- * @param opts - Urgency, gas limit, and static-fallback parameters.
+ * @param _rest - A {@link RestClient} for the network (not called).
+ * @param opts - Gas limit and static fee parameters.
  */
 export async function estimateFee(
-  rest: RestClient,
+  _rest: RestClient,
   opts: EstimateFeeOptions = {},
 ): Promise<StdFee> {
-  const urgency: FeeUrgency = opts.urgency ?? "normal";
   if (opts.gas === undefined && opts.messages && carriesWasmExecution(opts.messages)) {
     throw new Error(WASM_FIXED_GAS_REFUSAL);
   }
   const gas = gasString(opts.gas);
   checkCosmosGasLimit(gas);
   const denom = opts.denom ?? STATIC_FALLBACK.denom;
-  const fallbackGasPrice = opts.fallbackGasPrice ?? STATIC_FALLBACK.gasPrice;
-
-  try {
-    const res = await rest.getFeeEstimate<FeeEstimateResponse>(urgency);
-    const suggested = res?.suggested_fee_uqor;
-    if (suggested !== undefined && suggested !== null) {
-      const amount =
-        typeof suggested === "number"
-          ? Math.ceil(suggested).toString()
-          : suggested;
-      // Treat a zero/empty suggestion as "no answer" and fall through.
-      if (amount !== "" && amount !== "0") {
-        return { amount: [{ denom, amount }], gas };
-      }
-    }
-  } catch {
-    // Oracle unavailable - fall through to the static fee.
-  }
-
-  return staticFee(gas, fallbackGasPrice, denom);
+  const gasPrice = opts.fallbackGasPrice ?? STATIC_FALLBACK.gasPrice;
+  return staticFee(gas, gasPrice, denom);
 }
 
 // ---- gas caps and wasm gas (chain v3.2.8) -------------------------------

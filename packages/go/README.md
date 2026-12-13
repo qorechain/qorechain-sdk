@@ -62,7 +62,7 @@ fmt.Println(c.Network.ChainID) // qorechain-diana
 
 balances, err := c.REST.GetAllBalances("qor15yk64u7zc9g9k2yr2wmzeva5qgwxps6yjecvvu")
 stats, err := c.Qor.GetAIStats()
-fee, err := c.Fees.Estimate("fast") // fixed 200000 gas: not for CosmWasm or cross-VM txs
+fee, err := c.Fees.Estimate("fast") // static fee, no request; fixed 200000 gas: not for CosmWasm or cross-VM txs
 fee, err = c.Fees.EstimateFor("fast", msgs) // refuses CosmWasm / cross-VM messages: simulate those
 ```
 
@@ -984,6 +984,26 @@ _ = res.Msg // *pqcv1.MsgRotatePQCKey, broadcast BY the account, hybrid-cosigned
 ```
 
 See the [authenticators](https://docs.qorechain.io/sdk/guides/authenticators) guide.
+
+### Account created from a phrase typed differently
+
+Older SDK releases hashed the phrase exactly as typed when deriving the PQC key, so an account
+created from a phrase with extra spaces, tabs, upper case or full-width characters may have a
+registered PQC key that the current SDK no longer derives (the address is the same). When
+`pqcdx.EnsurePQCRegistered` reports a key mismatch, read the registered key and call
+`authenticator.DetectPQCDerivation`; if it answers `raw-spelling`, build the rotation to the
+canonical key with `authenticator.RotateRawSpellingToCanonical` and broadcast it from the
+account, cosigned with the old key (`authenticator.DerivePQCRawSpelling` gives that key).
+
+```go
+kind, err := authenticator.DetectPQCDerivation(registeredPubKey, address, phraseAsTyped)
+if err == nil && kind == authenticator.DetectedRawSpelling {
+    res, _ := authenticator.RotateRawSpellingToCanonical(address, phraseAsTyped, chainID, 1)
+    _ = res.Msg // *pqcv1.MsgRotatePQCKey, hybrid-cosigned with res.OldKeypair
+}
+```
+
+The canonical PQC key does not depend on a BIP-39 passphrase: the SDK takes none.
 
 ## Development
 

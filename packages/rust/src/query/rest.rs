@@ -78,11 +78,20 @@ impl RestClient {
         self.get("/qorechain/ai/v1/stats", &[]).await
     }
 
-    /// Returns an AI-assisted fee estimate for the given urgency
-    /// (`"fast"`, `"normal"`, `"slow"`).
+    /// Returns the queried node's fee advice for the given urgency (`"fast"`,
+    /// `"normal"`, `"slow"`), from `/qorechain/ai/v1/node/fee_estimate`.
+    ///
+    /// The answer is node-local advice (it says `"node_local": true`), not a
+    /// network-wide value, for example
+    /// `{"suggested_fee":"500uqor","estimated_blocks":"3",...,"node_local":true}`.
+    /// Size real fees with simulation ([`crate::tx::estimate_fee`]) or the
+    /// static fee ([`crate::client::Fees::estimate`]).
     pub async fn get_fee_estimate(&self, urgency: &str) -> Result<Value> {
-        self.get("/qorechain/ai/v1/fee-estimate", &[("urgency", urgency)])
-            .await
+        self.get(
+            "/qorechain/ai/v1/node/fee_estimate",
+            &[("urgency", urgency)],
+        )
+        .await
     }
 
     /// Returns the supported bridge chains.
@@ -108,10 +117,12 @@ impl RestClient {
             .await
     }
 
-    /// Returns the reputation record for a validator address.
+    /// Returns the reputation record for a validator address, from
+    /// `/qorechain/reputation/v1/validator/{address}` (answers
+    /// `{"reputation": {...}}`).
     pub async fn get_reputation(&self, validator_address: &str) -> Result<Value> {
         self.get(
-            &format!("/qorechain/reputation/v1/validators/{validator_address}"),
+            &format!("/qorechain/reputation/v1/validator/{validator_address}"),
             &[],
         )
         .await

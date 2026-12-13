@@ -32,7 +32,8 @@ balances = client.rest.get_all_balances("qor15yk64u7zc9g9k2yr2wmzeva5qgwxps6yjec
 # Call the qor_ JSON-RPC namespace.
 stats = client.qor.get_ai_stats()
 
-# Estimate a fee (AI oracle with a deterministic static fallback).
+# A static fee (ceil(gas x 0.15uqor), sends no request). For node-local fee
+# advice read client.rest.get_fee_estimate("normal") (/qorechain/ai/v1/node/fee_estimate).
 fee = client.fees.estimate("fast")
 
 client.close()
@@ -116,7 +117,9 @@ Derivation schemes:
 | svm    | ed25519   | `m/44'/501'/{i}'/0'`  | base58 of the 32-byte public key |
 
 The mnemonic is validated (words **and** checksum) before any key is derived, so
-a typo'd phrase raises rather than silently producing a wrong account.
+a typo'd phrase raises rather than silently producing a wrong account. The index
+must be below 2^31 (2147483648); a larger index raises instead of deriving a
+hardened key.
 
 ### Denomination math
 
@@ -398,6 +401,27 @@ path = migrate_to_hybrid(account=native, pqc_keypair=pqc_keypair, ...)
 # Rotate an account's on-chain PQC key (MsgMigratePQCKey).
 migrate_pqc_key(account=native, ...)
 ```
+
+#### Account created from a phrase typed differently
+
+Older releases derived the unified account's PQC key from the phrase exactly as
+typed, so an account created from a phrase with other case or spacing (extra
+spaces, tabs, upper case) registered a key the SDK no longer derives, and
+`ensure_pqc_registered` raises `PqcKeyMismatchError`. `detect_pqc_derivation`
+tells which derivation produced the registered key; for `"raw-spelling"`,
+`rotate_pqc_key_msg_from_raw_spelling` builds the `MsgRotatePQCKey` to the
+canonical key (broadcast it by the account, signed with the old key).
+
+```python
+from qorsdk import detect_pqc_derivation, pqc_status_public_key, rotate_pqc_key_msg_from_raw_spelling
+
+typed = "  Word1 word2 ..."  # the phrase exactly as typed at creation
+registered = pqc_status_public_key(fetch_pqc_status(REST, address))
+if detect_pqc_derivation(registered, address, typed) == "raw-spelling":
+    build = rotate_pqc_key_msg_from_raw_spelling(address, typed, "qorechain-vladi")
+```
+
+The canonical PQC key does not depend on a BIP-39 passphrase: the SDK takes none.
 
 Async status reads are available as `is_pqc_registered_async` /
 `get_pqc_status_async`. See the
