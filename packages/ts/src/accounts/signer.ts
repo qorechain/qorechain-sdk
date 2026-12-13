@@ -34,7 +34,8 @@ export interface PqcSignaturePart {
   /** Raw PQC signature bytes (ML-DSA-87 / Dilithium-5: 4627 bytes). */
   signature: Uint8Array;
   /**
-   * The PQC public key, included so the chain can auto-register it on first use.
+   * The PQC public key, copied into the extension. The chain does not register
+   * a key from there; register it first (`ensurePqcRegistered`).
    * ML-DSA-87 / Dilithium-5: 2592 bytes.
    */
   publicKey?: Uint8Array;

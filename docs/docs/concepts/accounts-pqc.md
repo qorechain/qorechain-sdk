@@ -126,9 +126,11 @@ const signer = await directSignerFromPrivateKey(account.privateKey, "qor");
 ### On-chain prerequisite
 
 Before a hybrid transaction will PQC-verify on-chain, the signer's PQC public
-key must be **registered** via the chain's `MsgRegisterPQCKeyV2` - *unless* you set
-`includePqcPublicKey: true`, which embeds the key in the extension so the chain
-can auto-register it on first use.
+key must be **registered** via the chain's `MsgRegisterPQCKeyV2`, with the proof
+that the account holds it. `ensurePqcRegistered` sends that registration once and
+does nothing when the key is already registered. The chain never registers a key
+from a transaction's extension: `includePqcPublicKey: true` only copies the key
+into the extension.
 
 ### Which sign-bytes the PQC key signs
 

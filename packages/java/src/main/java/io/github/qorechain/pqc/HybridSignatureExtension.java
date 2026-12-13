@@ -13,7 +13,7 @@ package io.github.qorechain.pqc;
  * the chain's tx decoder rejected at CheckTx - the leading JSON open-brace byte
  * {@code 0x7b} was misread as protobuf field 15 {@code start_group}.)
  *
- * <p>{@code pqcPublicKey} is optional (auto-registration on first use) and is
+ * <p>{@code pqcPublicKey} is optional (the chain does not register a key from it) and is
  * omitted from the protobuf message when null or empty.
  */
 public final class HybridSignatureExtension {

@@ -11,11 +11,12 @@
  *    PQCHybridSignature extension.
  *
  * On-chain prerequisite for hybrid txs: the signer's PQC public key must be
- * registered via the chain's MsgRegisterPQCKeyV2 before a hybrid tx will
- * PQC-verify - UNLESS you set `includePqcPublicKey: true`, which embeds the key
- * in the extension for auto-registration on first use. This example just builds
- * the signed bytes locally; broadcasting them needs a reachable node and a
- * funded, sequence-correct account.
+ * registered first, with MsgRegisterPQCKeyV2 and the proof that the account
+ * holds the key. `ensurePqcRegistered(classicalTx, { pqcKeypair, rest })` sends
+ * that registration once and does nothing when the key is already registered.
+ * The chain never registers a key from a transaction's extension. This example
+ * just builds the signed bytes locally; broadcasting them needs a reachable
+ * node, a funded, sequence-correct account and the registered key.
  */
 
 import {
@@ -93,8 +94,6 @@ async function buildHybrid(): Promise<void> {
     // Offline demo values: a live build would read these from the chain.
     accountNumber: 0,
     sequence: 0,
-    // Embed the PQC public key so the chain can auto-register on first use.
-    includePqcPublicKey: true,
   });
 
   console.log(`sender:            ${account.address}`);

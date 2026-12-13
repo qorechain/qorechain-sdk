@@ -12,11 +12,12 @@ Post-quantum signing on QoreChain with ML-DSA-87 (Dilithium-5, NIST FIPS 204).
 
 ## On-chain prerequisite (for actually broadcasting hybrid txs)
 
-The signer's PQC public key must be registered on-chain via the chain's
-`MsgRegisterPQCKeyV2` before a hybrid tx will PQC-verify - **unless** you set
-`includePqcPublicKey: true` (as this example does), which embeds the key in the
-extension so the chain can auto-register it on first use. Broadcasting also
-requires a reachable node and a funded, sequence-correct account. This example
+The signer's PQC public key must be registered on-chain first, with the chain's
+`MsgRegisterPQCKeyV2` and the proof that the account holds the key.
+`ensurePqcRegistered(classicalTx, { pqcKeypair, rest })` sends that registration
+once and does nothing when the key is already registered; the chain never
+registers a key from a transaction's extension. Broadcasting also requires a
+reachable node and a funded, sequence-correct account. This example
 only builds and locally verifies the bytes.
 
 ## Run

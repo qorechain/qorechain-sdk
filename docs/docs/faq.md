@@ -91,7 +91,7 @@ account. Re-check the words; use `validateMnemonic` to test a phrase.
 
 Local ML-DSA-87 sign/verify and the hybrid tx-building helpers are available
 today. Before a hybrid tx PQC-verifies on-chain, the signer's PQC public key
-must be registered (`MsgRegisterPQCKeyV2`), or you must set
-`includePqcPublicKey: true` to embed it for auto-registration. Full hybrid
+must be registered (`MsgRegisterPQCKeyV2`, with the proof that the account
+holds it; `ensurePqcRegistered` does this once). Full hybrid
 submission is being finalized for the live network. See
 [Accounts & PQC signing](concepts/accounts-pqc.md).

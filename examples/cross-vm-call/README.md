@@ -4,7 +4,8 @@ Invoke contracts across **EVM, SVM, and CosmWasm from one native account** with 
 single signature - QoreChain's triple-VM headline. Uses the high-level
 `createCrossVMClient` helper from `@qorechain/sdk` to:
 
-- `buildCall({ ... })` - build a single `MsgCrossVMCall` offline (per-VM payload)
+- `crossvm.crossVmCall({ ... })` - build a `MsgCrossVMCall` offline; the dry run
+  stops there and needs no node
 - `call({ evm: { abi, functionName, args } })` - call an EVM contract from a
   native account, payload ABI-encoded with viem
 - `callAtomic([...])` - pack multiple calls into ONE transaction body so they
@@ -18,7 +19,7 @@ Per-VM payload shapes (pick one per call): `{ payload }` (raw bytes/hex),
 
 ## Prerequisites
 
-- A reachable QoreChain node: consensus RPC (`QORE_RPC_URL`, default
+- For broadcast only, a reachable QoreChain node: consensus RPC (`QORE_RPC_URL`, default
   `http://localhost:26657`) and REST (`QORE_REST_URL`, default
   `http://localhost:1317`).
 - For broadcast (`QORE_BROADCAST=1`): a FUNDED account via `QORE_MNEMONIC`.

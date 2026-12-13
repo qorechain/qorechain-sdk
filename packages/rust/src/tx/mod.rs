@@ -47,10 +47,11 @@
 //!     `TxRaw.signatures` (outside the body). The classical signature never signs
 //!     itself.
 //!
-//! The signer's PQC key must be registered on-chain (via `MsgRegisterPQCKey`)
-//! before hybrid txs PQC-verify - unless `include_pqc_public_key` is set, which
-//! embeds the key for auto-registration on first use. Registering the key is the
-//! caller's responsibility.
+//! The signer's PQC key must be registered on-chain (`MsgRegisterPQCKeyV2` with
+//! its possession proof; `ensure_pqc_registered` does this once) before hybrid
+//! txs PQC-verify. The chain does not register a key from the extension, so
+//! `include_pqc_public_key` only copies the key there. Registering the key is
+//! the caller's responsibility.
 //!
 //! Determinism note (same caveat as the other SDKs): the sign-bytes framing is
 //! byte-for-byte deterministic on the wallet side. Cross-implementation
@@ -403,9 +404,9 @@ pub struct BuildHybridTxParams {
     pub memo: String,
     /// An optional tx timeout height (`0` = none).
     pub timeout_height: u64,
-    /// Embeds the 2592-byte ML-DSA-87 public key in the extension for
-    /// auto-registration on first use. Defaults to `false` (the key is expected
-    /// to be registered already via `MsgRegisterPQCKey`).
+    /// Copies the 2592-byte ML-DSA-87 public key into the extension. The chain
+    /// does not register a key from there; register it first
+    /// (`ensure_pqc_registered`). Defaults to `false`.
     pub include_pqc_public_key: bool,
     /// The hybrid sign-bytes version to frame (see [`crate::signbytes`]).
     ///
@@ -437,9 +438,9 @@ pub struct BuildHybridTxParams {
 /// Fails when `sign_bytes_version` is `None` on a legacy chain (see
 /// [`BuildHybridTxParams::sign_bytes_version`]).
 ///
-/// On-chain prerequisite: the signer's PQC key must already be registered via
-/// `MsgRegisterPQCKey` for the chain to PQC-verify the tx, unless
-/// `include_pqc_public_key` is set to embed the key for auto-registration.
+/// On-chain prerequisite: the signer's PQC key must already be registered
+/// (`MsgRegisterPQCKeyV2` with its possession proof) for the chain to PQC-verify
+/// the tx; `include_pqc_public_key` does not register it.
 ///
 /// SVM writes (see [`crate::svm_window::SVM_WRITE_TYPE_URLS`]) are refused
 /// before signing on a network whose SVM lane is off (`qorechain-vladi`).
