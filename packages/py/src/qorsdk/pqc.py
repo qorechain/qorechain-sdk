@@ -97,6 +97,23 @@ def pqc_sign(secret_key: bytes, message: bytes, *, hedged: bool = False) -> byte
     return bytes(ML_DSA_87.sign(secret_key, message, deterministic=not hedged))
 
 
+_ML_DSA_87_RHO_LENGTH = 32
+
+
+def is_degenerate_pqc_public_key(public_key: bytes) -> bool:
+    """True for an ML-DSA-87 public key nobody needs a secret for: right length,
+    every byte after ``rho`` (the ``t1`` part) zero. Keys of another length are
+    not judged.
+
+    This is the one place the SDK decides which keys are too weak to trust:
+    :func:`pqc_verify` returns ``False`` for them and the registration, rotation
+    and migration builders refuse them.
+    """
+    if len(public_key) != ML_DSA_87_PUBLIC_KEY_LENGTH:
+        return False
+    return not any(public_key[_ML_DSA_87_RHO_LENGTH:])
+
+
 def pqc_verify(public_key: bytes, message: bytes, signature: bytes) -> bool:
     """Verify an ML-DSA-87 (Dilithium-5) signature over a message.
 
@@ -113,11 +130,17 @@ def pqc_verify(public_key: bytes, message: bytes, signature: bytes) -> bool:
     refuses is a consensus hazard and a malleability surface (the same signature
     re-encoded N ways), so every binding pins the exact FIPS 204 sizes.
 
+    A degenerate key (see :func:`is_degenerate_pqc_public_key`) returns
+    ``False``: signatures for it can be made without any secret, and the chain
+    refuses such keys.
+
     :returns: ``True`` only for an exactly-sized, valid signature.
     """
     if len(public_key) != ML_DSA_87_PUBLIC_KEY_LENGTH:
         return False
     if len(signature) != ML_DSA_87_SIGNATURE_LENGTH:
+        return False
+    if is_degenerate_pqc_public_key(public_key):
         return False
     return bool(ML_DSA_87.verify(public_key, message, signature))
 

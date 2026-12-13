@@ -454,7 +454,12 @@ impl PqcDx {
 
     /// Builds + signs (but does not broadcast) the `MsgMigratePQCKey` for the
     /// signer.
+    ///
+    /// # Errors
+    ///
+    /// Refuses a new key the chain refuses (empty, or degenerate).
     pub fn build_migrate_pqc_key(&self, opts: &MigrateKeyOptions) -> Result<BuiltTx> {
+        crate::key_integrity::validate_registered_pqc_key("", &opts.new_public_key)?;
         let algorithm_id = if opts.new_algorithm_id == 0 {
             ALGORITHM_DILITHIUM5
         } else {

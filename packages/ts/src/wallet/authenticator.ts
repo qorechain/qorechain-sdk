@@ -42,7 +42,8 @@ import { keccak_256 } from "@noble/hashes/sha3";
 import { mldsa, shake256 } from "@qorechain/pqc";
 import { generatePqcKeypair, type PqcKeypair } from "../accounts/pqc";
 import { qoreAddresses } from "../accounts/unified";
-import { validateMnemonic } from "../accounts/wallet";
+import { canonicalMnemonic } from "../accounts/wallet";
+import { validateRegisteredPqcKey } from "../pqc/key-integrity";
 import {
   evmAuthSignBytes,
   evmAuthSignBytesV2,
@@ -675,10 +676,14 @@ export interface RotatePqcKeyMsgInput {
 /**
  * Build a `MsgRotatePQCKey` (`{ typeUrl, value }`) - sender-signed (hybrid, with
  * the OLD key); dual-signed payload.
+ *
+ * @throws if the new key is one the chain refuses (empty, or degenerate - see
+ *   {@link validateRegisteredPqcKey}).
  */
 export function rotatePqcKeyMsg(input: RotatePqcKeyMsgInput): EncodeObject {
   const { sender, oldPublicKey, newPublicKey, oldSignature, newSignature } =
     input;
+  validateRegisteredPqcKey(undefined, toBytes(newPublicKey));
   return {
     typeUrl: "/qorechain.pqc.v1.MsgRotatePQCKey",
     value: {
@@ -1070,21 +1075,7 @@ export function derivePqcCanonical(account: string, mnemonic: string): PqcKeypai
   );
 }
 
-/**
- * The one form of a BIP-39 phrase the PQC derivation hashes: Unicode NFKD,
- * lower case, words separated by single spaces, no leading or trailing
- * whitespace. Checked against the English wordlist and checksum, so a phrase
- * typed with different case or spacing gives the same key as the phrase the
- * account was created from, and a mistyped one is refused instead of giving a
- * different key.
- *
- * @throws "invalid mnemonic" (the phrase itself is never put in the error).
- */
-export function canonicalMnemonic(mnemonic: string): string {
-  const phrase = mnemonic.normalize("NFKD").trim().split(/\s+/).join(" ").toLowerCase();
-  if (!validateMnemonic(phrase)) throw new Error("invalid mnemonic");
-  return phrase;
-}
+export { canonicalMnemonic };
 
 /** Resolve a derivation name to its ML-DSA-87 keypair. */
 function derivePqcByScheme(

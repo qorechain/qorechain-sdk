@@ -535,18 +535,7 @@ public final class Authenticator {
      * @throws IllegalArgumentException "invalid mnemonic" (the phrase is never echoed)
      */
     public static String canonicalMnemonic(String mnemonic) {
-        if (mnemonic == null) {
-            throw new IllegalArgumentException("invalid mnemonic");
-        }
-        String phrase = String.join(" ",
-                        java.text.Normalizer.normalize(mnemonic, java.text.Normalizer.Form.NFKD)
-                                .trim()
-                                .split("\\s+"))
-                .toLowerCase(java.util.Locale.ROOT);
-        if (!io.github.qorechain.accounts.Accounts.validateMnemonic(phrase)) {
-            throw new IllegalArgumentException("invalid mnemonic");
-        }
-        return phrase;
+        return io.github.qorechain.accounts.Accounts.canonicalMnemonic(mnemonic);
     }
 
     /**

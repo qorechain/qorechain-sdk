@@ -112,6 +112,28 @@ func PQCSign(secretKey, message []byte) ([]byte, error) {
 	return sig, nil
 }
 
+// mldsa87RhoLength is the size of rho, the seed of the public matrix, which
+// opens every ML-DSA public key; t1 follows it.
+const mldsa87RhoLength = 32
+
+// IsDegeneratePQCPublicKey reports whether publicKey is an ML-DSA-87 key
+// nobody needs a secret for: right length, every byte after rho (the t1 part)
+// zero. Keys of another length are not judged.
+//
+// This is the one place the SDK decides which keys are too weak to trust:
+// PQCVerify returns false for them and the registration builders refuse them.
+func IsDegeneratePQCPublicKey(publicKey []byte) bool {
+	if len(publicKey) != MLDSA87PublicKeyLength {
+		return false
+	}
+	for _, b := range publicKey[mldsa87RhoLength:] {
+		if b != 0 {
+			return false
+		}
+	}
+	return true
+}
+
 // PQCVerify verifies an ML-DSA-87 (Dilithium-5) signature over a message.
 //
 // SIZES ARE EXACT, and are checked HERE, before the library is called. The
@@ -123,8 +145,14 @@ func PQCSign(secretKey, message []byte) ([]byte, error) {
 // is signed. Enforcing the exact lengths in every binding removes the
 // disagreement, and no correct caller is affected: a signature ML-DSA-87
 // produces is always exactly MLDSA87SignatureLength bytes.
+//
+// A degenerate key (see IsDegeneratePQCPublicKey) returns false: signatures for
+// it can be made without any secret, and the chain refuses such keys.
 func PQCVerify(publicKey, message, signature []byte) bool {
 	if len(publicKey) != MLDSA87PublicKeyLength || len(signature) != MLDSA87SignatureLength {
+		return false
+	}
+	if IsDegeneratePQCPublicKey(publicKey) {
 		return false
 	}
 	var pub mldsa87.PublicKey

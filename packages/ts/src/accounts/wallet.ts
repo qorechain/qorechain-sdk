@@ -75,6 +75,22 @@ export function validateMnemonic(mnemonic: string): boolean {
   return bip39Validate(mnemonic, wordlist);
 }
 
+/**
+ * The one form of a BIP-39 phrase the PQC derivation hashes: Unicode NFKD,
+ * lower case, words separated by single spaces, no leading or trailing
+ * whitespace. Checked against the English wordlist and checksum, so a phrase
+ * typed with different case or spacing gives the same key as the phrase the
+ * account was created from, and a mistyped one is refused instead of giving a
+ * different key.
+ *
+ * @throws "invalid mnemonic" (the phrase itself is never put in the error).
+ */
+export function canonicalMnemonic(mnemonic: string): string {
+  const phrase = mnemonic.normalize("NFKD").trim().split(/\s+/).join(" ").toLowerCase();
+  if (!validateMnemonic(phrase)) throw new Error("invalid mnemonic");
+  return phrase;
+}
+
 /** Resolve the address index from options, defaulting to 0. */
 function addressIndex(opts?: DerivationOptions): number {
   const index = opts?.accountIndex ?? 0;

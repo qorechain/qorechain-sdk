@@ -104,7 +104,11 @@ pub struct EvmWindowScope {
     pub native_only: bool,
     /// The recipients the window is narrowed to, 0x addresses (v3.2.3).
     pub allowed_targets: Vec<String>,
-    /// Validator contracts the window may call, 0x 20-byte addresses (v3.2.8).
+    /// Contracts (0x 20-byte addresses) whose check of the account's signature
+    /// counts for the account's own actions: a validator module its code
+    /// consults, or an ERC-4337 entry point (v3.2.8). These are contracts
+    /// granted validation trust, not a list of contracts the window may call:
+    /// they do not narrow where transactions may go.
     pub validators: Vec<String>,
     /// Validators staking delegate / redelegate may use, `qorvaloper1...`
     /// (v3.2.8).

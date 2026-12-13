@@ -165,20 +165,22 @@ public final class UnifiedAccounts {
      * <p>HD path {@code m/44'/60'/0'/0/{index}} (secp256k1). The 20-byte address is
      * {@code keccak256(uncompressedPubkey[1:])[12:]}; the PQC key is
      * deterministically derived from
-     * {@code shake256("qorechain:pqc:v1|" + cosmos + "|" + mnemonic, 32)}.
+     * {@code shake256("qorechain:pqc:v1|" + cosmos + "|" + phrase, 32)}.
+     *
+     * <p>The phrase is first put in its canonical form ({@link Accounts#canonicalMnemonic}:
+     * NFKD, lower case, single spaces), so a phrase typed with other case or spacing gives
+     * the same account and the same PQC key as {@code Authenticator.derivePqcCanonical}.
      *
      * @throws IllegalArgumentException if the mnemonic is invalid or {@code index} is negative.
      */
     public static UnifiedAccount deriveUnifiedAccount(String mnemonic, int index) {
-        if (!Bip39.validate(mnemonic)) {
-            throw new IllegalArgumentException("invalid mnemonic");
-        }
+        String phrase = Accounts.canonicalMnemonic(mnemonic);
         if (index < 0) {
             throw new IllegalArgumentException("index must be non-negative, got " + index);
         }
-        byte[] seed = Bip39.toSeed(mnemonic);
+        byte[] seed = Bip39.toSeed(phrase);
         Hd.Secp256k1Key key = Hd.deriveSecp256k1(seed, ETH_HD_PATH_PREFIX + index);
-        return build(mnemonic, key.privateKey, key.publicKey, mnemonic);
+        return build(phrase, key.privateKey, key.publicKey, phrase);
     }
 
     /** Convenience overload deriving at index 0. */

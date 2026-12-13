@@ -489,15 +489,19 @@ pub fn derive_pqc_canonical(account: &str, mnemonic: &str) -> Result<PqcKeypair>
     try_derive_pqc_canonical(account, mnemonic)
 }
 
-/// The one form of a BIP-39 phrase the PQC derivation hashes: lower case, words
-/// separated by single spaces, no surrounding whitespace, checked against the
-/// English wordlist and checksum. The error never contains the phrase.
+/// The one form of a BIP-39 phrase every derivation uses: Unicode NFKD, lower
+/// case, words separated by single spaces, no surrounding whitespace, checked
+/// against the English wordlist and checksum. The error never contains the
+/// phrase.
 pub fn canonical_mnemonic(mnemonic: &str) -> Result<String> {
-    let phrase = mnemonic
+    use unicode_normalization::UnicodeNormalization;
+    let mut nfkd: String = mnemonic.nfkd().collect();
+    let phrase = nfkd
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ")
         .to_lowercase();
+    crate::recovery::wipe_string(&mut nfkd);
     if bip39::Mnemonic::parse_normalized(&phrase).is_err() {
         let mut p = phrase;
         crate::recovery::wipe_string(&mut p);

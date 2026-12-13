@@ -38,23 +38,13 @@ const (
 	KeyTypeClassicalOnly = "classical_only"
 	// ProofOfPossessionDomain prefixes the proof-of-possession sign-bytes.
 	ProofOfPossessionDomain = "qorechain-pqc-pop-v1"
-
-	mldsa87RhoLength = 32
 )
 
 // IsDegeneratePQCPublicKey reports whether publicKey is an ML-DSA-87 key
 // nobody needs a secret for: right length, every byte after rho zero. Keys of
-// another length are not judged.
+// another length are not judged. It is pqc.IsDegeneratePQCPublicKey.
 func IsDegeneratePQCPublicKey(publicKey []byte) bool {
-	if len(publicKey) != MLDSA87PublicKeyLength {
-		return false
-	}
-	for _, b := range publicKey[mldsa87RhoLength:] {
-		if b != 0 {
-			return false
-		}
-	}
-	return true
+	return pqc.IsDegeneratePQCPublicKey(publicKey)
 }
 
 // ValidateRegisteredPQCKey refuses a registration the chain refuses from

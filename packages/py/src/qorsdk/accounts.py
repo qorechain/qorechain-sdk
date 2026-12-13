@@ -17,6 +17,7 @@ material is returned explicitly from the derive functions and is never logged.
 from __future__ import annotations
 
 import hashlib
+import unicodedata
 from dataclasses import dataclass
 
 import base58
@@ -85,6 +86,22 @@ def validate_mnemonic(mnemonic: str) -> bool:
     :returns: ``True`` if valid; ``False`` otherwise. Never raises.
     """
     return bool(Bip39MnemonicValidator().IsValid(mnemonic))
+
+
+def canonical_mnemonic(mnemonic: str) -> str:
+    """The one form of a BIP-39 phrase every derivation uses.
+
+    Unicode NFKD, lower case, words separated by single spaces, no surrounding
+    whitespace, checked against the English wordlist and checksum. A phrase
+    typed with other case or spacing gives the same keys; a mistyped one is
+    refused.
+
+    :raises ValueError: ``"invalid mnemonic"`` (the phrase is never echoed).
+    """
+    phrase = " ".join(unicodedata.normalize("NFKD", mnemonic).split()).lower()
+    if not validate_mnemonic(phrase):
+        raise ValueError("invalid mnemonic")
+    return phrase
 
 
 def _resolve_index(account_index: int) -> int:

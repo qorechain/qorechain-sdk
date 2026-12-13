@@ -12,7 +12,7 @@
  */
 
 import { QoreHttpError } from "./query/http";
-import { txErrorFrom } from "./errors";
+import { QoreTxError, txErrorFrom } from "./errors";
 import { getTx, type GetTxResponse } from "./search";
 import type { RestClient } from "./query/rest";
 
@@ -62,18 +62,64 @@ function isNotFound(err: unknown): boolean {
   return false;
 }
 
-/** Map a REST tx response into the decoded {@link IncludedTx}. */
-function toIncludedTx(hash: string, res: GetTxResponse): IncludedTx {
-  const r = res.tx_response;
-  const code = r?.code ?? 0;
+/**
+ * Read an ABCI result `code` from a JSON tx response.
+ *
+ * An absent code is `0` (proto3 JSON leaves a zero field out). A non-negative
+ * safe integer, or a string of decimal digits within the safe range, is that
+ * number. Anything else returns `undefined`: the answer cannot be read as a
+ * success.
+ */
+export function parseTxCode(raw: unknown): number | undefined {
+  if (raw === undefined || raw === null) return 0;
+  if (typeof raw === "number") {
+    return Number.isSafeInteger(raw) && raw >= 0 ? raw : undefined;
+  }
+  if (typeof raw === "string" && /^[0-9]+$/.test(raw)) {
+    const n = Number(raw);
+    return Number.isSafeInteger(n) ? n : undefined;
+  }
+  return undefined;
+}
+
+/**
+ * Map a REST tx response into the decoded {@link IncludedTx}.
+ *
+ * An answer without a `tx_response` object, or whose `tx_response` has no
+ * `txhash` or names a different transaction, is not an inclusion and returns
+ * `undefined` (still pending). A `code` that cannot be read as an integer
+ * throws a {@link QoreTxError} with code `-1`.
+ */
+function toIncludedTx(hash: string, res: GetTxResponse | undefined): IncludedTx | undefined {
+  const r: unknown = res?.tx_response;
+  if (typeof r !== "object" || r === null || Array.isArray(r)) return undefined;
+  const tr = r as NonNullable<GetTxResponse["tx_response"]>;
+  if (typeof tr.txhash !== "string" || tr.txhash === "") return undefined;
+  if (tr.txhash.toUpperCase() !== hash.toUpperCase()) return undefined;
+  const rawLog = typeof tr.raw_log === "string" ? tr.raw_log : undefined;
+  const code = parseTxCode(tr.code as unknown);
+  if (code === undefined) {
+    throw new QoreTxError(
+      {
+        code: -1,
+        codespace: typeof tr.codespace === "string" && tr.codespace ? tr.codespace : "sdk",
+        kind: "unreadable_code",
+        message: `the transaction result has a code that is not an integer: ${String(
+          JSON.stringify(tr.code as unknown),
+        )}${rawLog ? ` (${rawLog})` : ""}`,
+        rawLog,
+      },
+      tr.txhash,
+    );
+  }
   return {
-    txHash: r?.txhash ?? hash,
-    height: r?.height ? Number(r.height) : 0,
+    txHash: tr.txhash,
+    height: tr.height ? Number(tr.height) : 0,
     code,
-    gasUsed: r?.gas_used ? BigInt(r.gas_used) : undefined,
-    gasWanted: r?.gas_wanted ? BigInt(r.gas_wanted) : undefined,
-    rawLog: r?.raw_log,
-    raw: res,
+    gasUsed: tr.gas_used ? BigInt(tr.gas_used) : undefined,
+    gasWanted: tr.gas_wanted ? BigInt(tr.gas_wanted) : undefined,
+    rawLog,
+    raw: res as GetTxResponse,
   };
 }
 
@@ -107,12 +153,12 @@ export async function waitForTx(
       if (!isNotFound(err)) throw err;
     }
 
-    if (res?.tx_response) {
-      const included = toIncludedTx(txHash, res);
+    const included = toIncludedTx(txHash, res);
+    if (included) {
       if (included.code !== 0) {
         throw txErrorFrom({
           code: included.code,
-          codespace: res.tx_response.codespace,
+          codespace: res?.tx_response?.codespace,
           rawLog: included.rawLog,
           txHash: included.txHash,
         });

@@ -134,6 +134,48 @@ applies v3.2.9; mainnet keeps the SVM lane off.
   `rest` or `authorizationForm` and throw without them.
 - TypeScript: `buildPhantomExecuteCosmos` and `buildMetaMaskExecuteCosmos` drop
   leading zeros from `amount`, as the chain does.
+## [Unreleased: security fixes]
+
+### Fixed
+
+- **TypeScript: `waitForTx` no longer reads an empty or foreign answer as an
+  inclusion.** An answer whose `tx_response` is not an object, has no `txhash`,
+  or names another transaction now counts as still pending, as in the Python
+  SDK. A result `code` that is not a non-negative safe integer (a boolean, a
+  fraction, a negative number, other text) throws a `QoreTxError` with code
+  `-1` and kind `unreadable_code` instead of reading as success; an absent
+  code is `0` and a string of digits is that number. New: `parseTxCode`.
+- **All five SDKs: verification refuses a degenerate ML-DSA-87 key.**
+  `pqcVerify` (`PQCVerify`, `pqc_verify`) and `verifyProofOfPossession` return
+  `false` for a public key whose `t1` part is all zero, after the exact
+  2592-byte length check: anyone can make signatures for such a key without a
+  secret, and the chain refuses it. The predicate lives in one function per
+  SDK (`isDegeneratePqcPublicKey`, Go `pqc.IsDegeneratePQCPublicKey`, Python
+  and Rust `is_degenerate_pqc_public_key`, Java
+  `KeyIntegrity.isDegeneratePublicKey`).
+- **Rotation and migration builders check the new key.** TypeScript
+  `rotatePqcKeyMsg`, `migratePqcKey`, `migratePqcKeyHybrid`; Python
+  `rotate_pqc_key_msg`, `build_migrate_pqc_key` (and `migrate_pqc_key`); Go
+  `pqcdx` migration; Rust `PqcDx::build_migrate_pqc_key`; Java
+  `PqcDx.buildMigratePqcKeyMsg` now refuse an empty or degenerate new key, as
+  registration already did, instead of building a message the chain refuses
+  after the fee is charged.
+- **All five SDKs: `deriveUnifiedAccount` uses the canonical form of the
+  phrase.** The phrase is normalised (Unicode NFKD, lower case, single spaces,
+  no surrounding whitespace) before the BIP-39 seed and the PQC seed are
+  computed, so a phrase typed with other case or spacing gives the same
+  account and the same ML-DSA-87 key as `derivePqcCanonical`. Before, Python,
+  TypeScript, Java and Rust could accept such a phrase and give the same
+  address with a different PQC key, and Go refused it. An account whose PQC
+  key was registered from a non-canonical spelling with an earlier release
+  keeps that key on chain: rotate it with that release before upgrading.
+  Rust `canonical_mnemonic` now applies NFKD too.
+
+### Documentation
+
+- **Rust: `EvmWindowScope.validators`** is described as the contracts granted
+  validation trust for the account's own actions, not a list of contracts the
+  window may call.
 
 ## [0.15.1] - 2026-11-24
 

@@ -341,7 +341,7 @@ export type {
 
 // Tx tracking + retry: poll for inclusion, broadcast-and-wait, and a transient
 // error retry helper.
-export { waitForTx, broadcastAndWait, withRetry } from "./track";
+export { waitForTx, broadcastAndWait, withRetry, parseTxCode } from "./track";
 export type {
   GetTxFn,
   WaitForTxOptions,

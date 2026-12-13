@@ -36,7 +36,7 @@ import base58
 from bip_utils import Bip32Slip10Secp256k1, Bip39SeedGenerator
 from ecdsa import SECP256k1, SigningKey
 
-from .accounts import validate_mnemonic
+from .accounts import canonical_mnemonic
 from .address import DEFAULT_PREFIX
 from .pqc import PqcKeypair
 from .recovery import _decode_recovery_code, _pqc_key_from_secret
@@ -180,18 +180,22 @@ def derive_unified_account(mnemonic: str, index: int = 0) -> UnifiedAccount:
     encodings. The PQC key is a deterministic ML-DSA-87 keypair recoverable from
     ``{cosmos_address, mnemonic}``.
 
+    The phrase is first put in its canonical form
+    (:func:`~qorsdk.accounts.canonical_mnemonic`: NFKD, lower case, single
+    spaces), so a phrase typed with other case or spacing gives the same account
+    and the same PQC key as :func:`~qorsdk.authenticator.derive_pqc_canonical`.
+
     :param mnemonic: A valid BIP-39 mnemonic (validated; a typo'd phrase raises).
     :param index: The account index in the HD path (default ``0``).
     :raises ValueError: On an invalid mnemonic or a negative index.
     """
-    if not validate_mnemonic(mnemonic):
-        raise ValueError("invalid mnemonic")
+    phrase = canonical_mnemonic(mnemonic)
     if not isinstance(index, int) or isinstance(index, bool) or index < 0:
         raise ValueError(f"index must be a non-negative integer, got {index}")
-    seed = bytes(Bip39SeedGenerator(mnemonic).Generate())
+    seed = bytes(Bip39SeedGenerator(phrase).Generate())
     node = Bip32Slip10Secp256k1.FromSeed(seed).DerivePath(_ETH_HD_PATH.format(index=index))
     private_key = bytes(node.PrivateKey().Raw().ToBytes())
-    return _account_from_privkey(private_key, mnemonic)
+    return _account_from_privkey(private_key, phrase)
 
 
 #: The error raised when :func:`unified_account_from_seed` gets no PQC option.

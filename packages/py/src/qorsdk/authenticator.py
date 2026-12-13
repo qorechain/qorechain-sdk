@@ -58,6 +58,8 @@ from urllib.parse import quote
 from cosmpy.protos.cosmos.base.v1beta1.coin_pb2 import Coin
 from dilithium_py.ml_dsa import ML_DSA_87
 
+from .accounts import canonical_mnemonic as canonical_mnemonic
+from .key_integrity import validate_registered_pqc_key
 from .messages._composer import Msg
 from .pqc import ALGORITHM_DILITHIUM5, PqcKeypair
 from .proto.qorechain.abstractaccount.v1 import tx_pb2 as abstractaccount_tx
@@ -450,7 +452,12 @@ def rotate_pqc_key_msg(
     old_signature: bytes,
     new_signature: bytes,
 ) -> Msg:
-    """Compose a ``MsgRotatePQCKey`` (sender-signed hybrid; dual-signed payload)."""
+    """Compose a ``MsgRotatePQCKey`` (sender-signed hybrid; dual-signed payload).
+
+    :raises ValueError: If the new key is one the chain refuses (empty, or
+        degenerate).
+    """
+    validate_registered_pqc_key(None, bytes(new_public_key))
     return Msg(
         type_url=ROTATE_PQC_KEY_TYPE_URL,
         value=pqc_tx.MsgRotatePQCKey(
@@ -1117,26 +1124,6 @@ def canonical_account(account: str) -> str:
         raise ValueError(
             f'cannot resolve account "{account}" to a bech32 cosmos address: {exc}'
         ) from exc
-
-
-def canonical_mnemonic(mnemonic: str) -> str:
-    """The one form of a BIP-39 phrase the PQC derivation hashes.
-
-    Unicode NFKD, lower case, words separated by single spaces, no surrounding
-    whitespace, checked against the English wordlist and checksum. A phrase
-    typed with other case or spacing gives the same key; a mistyped one is
-    refused.
-
-    :raises ValueError: ``"invalid mnemonic"`` (the phrase is never echoed).
-    """
-    import unicodedata
-
-    from .accounts import validate_mnemonic
-
-    phrase = " ".join(unicodedata.normalize("NFKD", mnemonic).split()).lower()
-    if not validate_mnemonic(phrase):
-        raise ValueError("invalid mnemonic")
-    return phrase
 
 
 def derive_pqc_canonical(account: str, mnemonic: str) -> PqcKeypair:

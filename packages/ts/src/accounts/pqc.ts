@@ -35,6 +35,7 @@ import {
   type AlgorithmID,
 } from "./pqc-algorithm";
 import type { Signer, SignOutput, PqcSignaturePart } from "./signer";
+import { isDegeneratePqcPublicKey } from "../pqc/key-integrity";
 
 export {
   AlgorithmUnspecified,
@@ -141,6 +142,10 @@ export function pqcSign(
  * binding accepts and another rejects is a consensus hazard, so every QoreChain
  * binding applies the same exact-length rule before verifying.
  *
+ * DEGENERATE KEYS. A key whose `t1` part is all zero (see
+ * {@link isDegeneratePqcPublicKey}) verifies signatures anyone can make
+ * without a secret, so it returns `false` here as the chain refuses it.
+ *
  * @returns `false` for a malformed input, exactly as for a bad signature.
  */
 export function pqcVerify(
@@ -150,6 +155,7 @@ export function pqcVerify(
 ): boolean {
   if (publicKey.length !== ML_DSA_87_PUBLIC_KEY_LENGTH) return false;
   if (signature.length !== ML_DSA_87_SIGNATURE_LENGTH) return false;
+  if (isDegeneratePqcPublicKey(publicKey)) return false;
   return mldsa87.verify(publicKey, message, signature);
 }
 
