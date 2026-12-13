@@ -9,7 +9,7 @@
  *
  * Composers are grouped by module and re-exported as a single `qorechain`
  * object (see {@link messages.ts}) so callers write e.g.
- * `msg.amm.swapExactIn({ ... })` or `msg.pqc.registerPqcKey({ ... })`.
+ * `msg.amm.swapExactIn({ ... })` or `msg.pqc.registerPqcKeyV2({ ... })`.
  */
 
 import type { EncodeObject } from "@cosmjs/proto-signing";
@@ -258,6 +258,10 @@ export const multilayer = {
 
 /** PQC (post-quantum key) message composers. */
 export const pqc = {
+  /**
+   * @deprecated The original registration message, refused by current networks.
+   * Use {@link ensurePqcRegistered}, or `registerPqcKeyV2` with its proof of possession.
+   */
   registerPqcKey: composer(
     "/qorechain.pqc.v1.MsgRegisterPQCKey",
     pqcTx.MsgRegisterPQCKey,

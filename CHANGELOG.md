@@ -134,6 +134,31 @@ applies v3.2.9; mainnet keeps the SVM lane off.
   `rest` or `authorizationForm` and throw without them.
 - TypeScript: `buildPhantomExecuteCosmos` and `buildMetaMaskExecuteCosmos` drop
   leading zeros from `amount`, as the chain does.
+- **TypeScript, Go and Java: registering a PQC key without a REST URL now
+  attaches the proof of possession.** `ensurePqcRegistered` (Go
+  `Client.EnsurePQCRegistered`, Java `PqcDx.ensurePqcRegistered`) attaches the
+  proof whenever it cannot ask the network, since every live network reads it
+  and a registration without it is refused (pqc code 231). TypeScript takes the
+  chain id from `chainId`, `rest` or the connected client (new
+  `TxClient.getChainId`) and throws when none of them names it.
+- **All five SDKs: the EVM gas cap used when the network is not asked is
+  16,777,216 (2^24)**, down from 30,000,000. The live value from
+  `fetchEvmLimits` (and its equivalents) still wins.
+- **Error hints.** pqc code 231 now says the proof may be missing (an SDK
+  version that sends none must be upgraded); abstractaccount code 11 also names
+  a bare digest sent where the network asks for the readable authorization.
+- TypeScript: `msg.pqc.registerPqcKey` (the original registration message,
+  refused by current networks) is marked deprecated; the messages guide shows
+  `registerPqcKeyV2`.
+
+### Documentation
+
+- The chain never registers a key from a transaction's hybrid extension. The
+  docs, the `pqc-hybrid-sign` example and the doc comments in all five SDKs no
+  longer say so; `includePqcPublicKey` only copies the key into the extension.
+- The `cross-vm-call` example's dry run builds its message offline and no
+  longer needs a node.
+
 ## [Unreleased: security fixes]
 
 ### Fixed

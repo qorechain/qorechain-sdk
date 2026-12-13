@@ -39,8 +39,9 @@ const delegate = msg.staking.delegate({
 // Governance vote
 const vote = msg.gov.vote({ proposalId: 7n, voter: sender, option: 1 });
 
-// PQC key registration
-const reg = msg.pqc.registerPqcKey({ /* module-specific fields */ });
+// PQC key registration (with its proof of possession; `ensurePqcRegistered`
+// builds and sends it for you)
+const reg = msg.pqc.registerPqcKeyV2({ /* module-specific fields */ });
 ```
 
 The composers use the generated `fromPartial`, so you only supply the fields you
