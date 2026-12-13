@@ -393,7 +393,7 @@ def execute_evm_msg(
     """Compose a ``MsgExecuteEVM`` - the relayer broadcasts it (fee payer).
 
     :raises ValueError: If ``gas_limit`` is above the chain's EVM gas cap
-        (:data:`~qorsdk.gas.EVM_TX_MAX_GAS`, 30,000,000 on v3.2.8).
+        (:data:`~qorsdk.gas.EVM_TX_MAX_GAS`, 16,777,216 when not asked).
     """
     from .gas import check_evm_gas_limit
 

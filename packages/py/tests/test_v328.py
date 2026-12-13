@@ -555,10 +555,10 @@ def test_evm_limits_query_and_cap() -> None:
     assert top.tx_max_gas == 25_000_000 and top.precompile_input_max_bytes == 4096
     fallback = fetch_evm_limits(FakeRest({path: {"limits": {"tx_max_gas": "20000000"}}}))
     assert fallback.tx_max_gas == 20_000_000
-    assert fetch_evm_limits(FakeRest({path: {}})).tx_max_gas == EVM_TX_MAX_GAS == 30_000_000
-    assert check_evm_gas_limit(30_000_000) == 30_000_000
+    assert fetch_evm_limits(FakeRest({path: {}})).tx_max_gas == EVM_TX_MAX_GAS == 16_777_216
+    assert check_evm_gas_limit(16_777_216) == 16_777_216
     with pytest.raises(ValueError, match="EVM transaction gas cap"):
-        check_evm_gas_limit(30_000_001)
+        check_evm_gas_limit(16_777_217)
     with pytest.raises(ValueError, match="cap of 20,000,000"):
         check_evm_gas_limit(25_000_000, cap=20_000_000)
     with pytest.raises(ValueError, match="EVM transaction gas cap"):

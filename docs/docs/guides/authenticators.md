@@ -183,8 +183,8 @@ const results = decodeAuthenticatorExecutions(res, [msg]);
 assertAuthenticatorExecutionsSucceeded(res, [msg]);
 ```
 
-`MsgExecuteEVM` also refuses a `gasLimit` above the chain's EVM cap (30,000,000
-on v3.2.8; read it with `fetchEvmLimits`) before anything is signed.
+`MsgExecuteEVM` also refuses a `gasLimit` above the chain's EVM cap (16,777,216
+today; read it with `fetchEvmLimits`) before anything is signed.
 
 ## The relayer model
 

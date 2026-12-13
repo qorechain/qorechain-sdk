@@ -15,6 +15,7 @@ import {
   PQC_KEY_STATUS_PRECOMPILE_ADDRESS,
 } from "../../src/helpers";
 import { generatePqcKeypair } from "../../src/accounts/pqc";
+import { verifyProofOfPossession } from "../../src/pqc/key-integrity";
 import type { TxClient } from "../../src/tx/builder";
 import type { QorClient } from "../../src/query/qor";
 import { MsgRegisterPQCKeyV2, MsgMigratePQCKey } from "../../src/codegen/qorechain/pqc/v1/tx";
@@ -32,12 +33,13 @@ function fakeQor(payload: unknown) {
 }
 
 /** A fake TxClient capturing the messages handed to signAndBroadcast. */
-function fakeTx() {
+function fakeTx(chainId: string | null = "qorechain-diana") {
   const signAndBroadcast = vi.fn(async () => ({
     transactionHash: "DEADBEEF",
     code: 0,
   }));
-  const tx = { senderAddress: ADDR, signAndBroadcast } as unknown as TxClient;
+  const getChainId = async () => chainId ?? undefined;
+  const tx = { senderAddress: ADDR, signAndBroadcast, getChainId } as unknown as TxClient;
   return { tx, signAndBroadcast };
 }
 
@@ -156,6 +158,18 @@ describe("ensurePqcRegistered", () => {
     const [messages] = signAndBroadcast.mock.calls[0];
     const v = (messages as { value: MsgRegisterPQCKeyV2 }[])[0].value;
     expect(v.publicKey).toEqual(kp.publicKey);
+    // No `rest`: the proof is attached anyway, signed for the connected chain.
+    expect(
+      verifyProofOfPossession({ chainId: "qorechain-diana", account: ADDR, publicKey: kp.publicKey, proof: v.proofOfPossession }),
+    ).toBe(true);
+  });
+
+  it("refuses to register without a proof when the chain id is unknown", async () => {
+    const { tx, signAndBroadcast } = fakeTx(null);
+    await expect(
+      ensurePqcRegistered(tx, { pqcKeypair: generatePqcKeypair(), force: true }),
+    ).rejects.toThrow(/pass `chainId` or `rest`/);
+    expect(signAndBroadcast).not.toHaveBeenCalled();
   });
 
   it("refuses to register blind when it has no way to check", async () => {
@@ -221,6 +235,7 @@ describe("ensurePqcRegistered", () => {
   it("treats the chain's 'already registered' refusal as success", async () => {
     const tx = {
       senderAddress: ADDR,
+      getChainId: async () => "qorechain-diana",
       signAndBroadcast: vi.fn(async () => {
         throw Object.assign(new Error("tx failed"), { code: 7, codespace: "pqc", rawLog: "PQC account already registered" });
       }),

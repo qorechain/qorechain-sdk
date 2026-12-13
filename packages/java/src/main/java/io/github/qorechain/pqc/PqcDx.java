@@ -585,7 +585,9 @@ public final class PqcDx {
             return o.attachProofOfPossession;
         }
         if (!hasRest(signer)) {
-            return false;
+            // No switch to read: attach it. Every live network is past v3.2.3, and from
+            // v3.3.0 a registration without the proof is refused (pqc code 231).
+            return true;
         }
         return proofOfPossessionAccepted(signer.restUrl, signer.chainId);
     }

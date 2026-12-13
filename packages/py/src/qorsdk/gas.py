@@ -31,7 +31,7 @@ How the limit is sized:
 
 Caps (chain v3.2.8): a Cosmos transaction above 50,000,000 gas
 (:data:`~qorsdk.tx.COSMOS_TX_MAX_GAS`) is refused before signing, and an EVM
-transaction above the EVM gas cap (30,000,000 by default,
+transaction above the EVM gas cap (16,777,216 by default,
 :data:`EVM_TX_MAX_GAS`; read the value in force with :func:`fetch_evm_limits`)
 by :func:`check_evm_gas_limit`.
 
@@ -73,7 +73,7 @@ DEFAULT_GAS_PRICE = "0.15uqor"
 WASM_MIN_GAS_MULTIPLIER = 1.3
 #: Default EVM gas cap of chain v3.2.8 (``tx_max_gas`` while governance has not
 #: set another).
-EVM_TX_MAX_GAS = 30_000_000
+EVM_TX_MAX_GAS = 16_777_216
 #: Default largest guarded precompile input (bytes) when not queried.
 EVM_PRECOMPILE_INPUT_MAX_BYTES = 0
 #: REST route of the EVM limits query.
@@ -132,7 +132,7 @@ def check_evm_gas_limit(gas: int, *, cap: int = EVM_TX_MAX_GAS) -> int:
     """Refuse an EVM gas limit above the chain's EVM gas cap before signing.
 
     :param cap: The cap in force (from :func:`fetch_evm_limits`), default
-        30,000,000.
+        16,777,216.
     :raises ValueError: If ``gas`` is above ``cap``.
     """
     if gas > cap:

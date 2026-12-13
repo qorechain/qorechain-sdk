@@ -131,7 +131,7 @@ export interface ExecuteEvmMsgInput {
 /**
  * Build a `MsgExecuteEVM` (`{ typeUrl, value }`) - the relayer broadcasts this
  * and is the fee payer. `to` is a 0x-hex address, `value` a decimal wei string.
- * A `gasLimit` above the chain's EVM cap (30,000,000 on v3.2.8, see
+ * A `gasLimit` above the chain's EVM cap (16,777,216 unless the network says otherwise, see
  * `fetchEvmLimits`) is refused.
  */
 export function executeEvmMsg(input: ExecuteEvmMsgInput): EncodeObject {

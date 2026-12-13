@@ -94,7 +94,7 @@ Read live on both networks:
 The base fee sits at the chain's floor of 0.1 uqor per gas (100 gwei).
 
 From chain v3.2.8 an EVM transaction above the chain's EVM gas cap is refused
-(30,000,000 on v3.2.8; `GET /qorechain/pqc/v1/evm_limits` answers `tx_max_gas`
+(16,777,216 today, 2^24; `GET /qorechain/pqc/v1/evm_limits` answers `tx_max_gas`
 and `precompile_input_max_bytes`, `fetchEvmLimits` in `@qorechain/sdk`). The
 SDK refuses an authenticator `MsgExecuteEVM` above the cap before signing. A
 native-lane transaction is capped at 50,000,000 gas.

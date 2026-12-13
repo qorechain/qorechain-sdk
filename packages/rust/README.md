@@ -1119,7 +1119,7 @@ transaction). Rotating, migrating or re-registering the PQC key closes the windo
 
 - Cosmos transactions above 50,000,000 gas (`tx::MAX_COSMOS_TX_GAS`) are refused
   before signing. EVM gas above the cap (`tx::DEFAULT_EVM_TX_MAX_GAS`,
-  30,000,000, or `tx::fetch_evm_limits(&rest)`) is refused by
+  16,777,216, or `tx::fetch_evm_limits(&rest)`) is refused by
   `tx::validate_evm_gas_limit` and by `evm_auth_sign_bytes_v2`.
 - Use auto / simulation for wasm and cross-VM gas: the first call of a contract
   code in a block costs much more than a repeat (a cw20 transfer about 533k gas,

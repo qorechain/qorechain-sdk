@@ -45,9 +45,9 @@ pub const EXACT_GAS_HEADROOM: u64 = 2000;
 /// signing.
 pub const MAX_COSMOS_TX_GAS: u64 = 50_000_000;
 
-/// The EVM transaction gas cap in force on chain v3.2.8, used when it is not
+/// The EVM transaction gas cap (2^24) used when it is not
 /// queried ([`fetch_evm_limits`]). A transaction above it is refused.
-pub const DEFAULT_EVM_TX_MAX_GAS: u64 = 30_000_000;
+pub const DEFAULT_EVM_TX_MAX_GAS: u64 = 16_777_216;
 
 /// The smallest multiplier the auto-gas path puts on a simulated transaction
 /// that carries a CosmWasm execute / instantiate / migrate or a

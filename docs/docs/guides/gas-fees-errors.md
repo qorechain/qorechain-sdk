@@ -77,8 +77,8 @@ default path makes this network call.
 
 - A native-lane transaction may declare at most **50,000,000** gas; the SDK
   refuses a larger limit before signing (`COSMOS_TX_MAX_GAS`).
-- An EVM transaction may ask for at most the chain's EVM cap (30,000,000 on
-  v3.2.8). Read it with `fetchEvmLimits({ rest })`
+- An EVM transaction may ask for at most the chain's EVM cap (16,777,216
+  today). Read it with `fetchEvmLimits({ rest })`
   (`GET /qorechain/pqc/v1/evm_limits`); `checkEvmGasLimit` refuses a larger
   limit.
 - **Use `"auto"` (simulation) for CosmWasm and cross-VM gas.** The first call

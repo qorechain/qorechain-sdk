@@ -11,7 +11,7 @@ import java.util.Set;
  *   <li>A Cosmos-lane transaction may declare at most {@link #MAX_COSMOS_TX_GAS}
  *       (50,000,000) gas. The builders in this package refuse a larger gas limit.
  *   <li>One EVM transaction may ask for at most the chain's EVM gas cap,
- *       {@link #DEFAULT_EVM_TX_MAX_GAS} (30,000,000) on v3.2.8. Read the value in
+ *       {@link #DEFAULT_EVM_TX_MAX_GAS} (16,777,216) when not asked. Read the value in
  *       force with {@link io.github.qorechain.evm.EvmLimits#fetch}.
  *   <li>CosmWasm and cross-VM: the first call of a contract code in a block costs
  *       much more than a repeat (a cw20 transfer about 533k gas, repeats about
@@ -28,7 +28,7 @@ public final class GasLimits {
     public static final long MAX_COSMOS_TX_GAS = 50_000_000L;
 
     /** The chain's EVM per-transaction gas cap on v3.2.8, used when not queried. */
-    public static final long DEFAULT_EVM_TX_MAX_GAS = 30_000_000L;
+    public static final long DEFAULT_EVM_TX_MAX_GAS = 16_777_216L;
 
     /** Message types whose gas depends on CosmWasm execution (first call in a block costs more). */
     public static final Set<String> WASM_OR_CROSSVM_TYPE_URLS =

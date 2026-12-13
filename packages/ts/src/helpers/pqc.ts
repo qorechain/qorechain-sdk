@@ -381,13 +381,15 @@ export interface EnsurePqcRegisteredOptions {
    * transaction when it is set, so pass it only once the network has applied
    * v3.2.3.
    *
-   * {@link ensurePqcRegistered} signs it itself when given `rest` and the
-   * network has applied v3.2.3; pass it here to override.
+   * {@link ensurePqcRegistered} signs it itself: with `rest`, when the network
+   * reads it; without `rest`, always (every live network is past v3.2.3, and
+   * from v3.3.0 a registration without it is refused). Pass it to override.
    */
   proofOfPossession?: Uint8Array;
   /**
    * The chain id, for the proof of possession. When omitted,
-   * {@link ensurePqcRegistered} reads it from the node at `rest`.
+   * {@link ensurePqcRegistered} reads it from the node at `rest`, or from the
+   * connected client.
    */
   chainId?: string;
   /** Fee: explicit `StdFee` or `"auto"` (simulate + price). Default `"auto"`. */
@@ -534,16 +536,29 @@ export async function ensurePqcRegistered(
   // holds the key. Sign it when the network's "pqc-possession-flag" switch is
   // on (or, on a node that does not list it, when v3.2.3 is applied), and never
   // before: a node below it refuses the whole transaction for the field.
+  // Without `rest` there is no switch to read: the proof is attached, because
+  // every live network is past v3.2.3 and from v3.3.0 a registration without
+  // it is refused (pqc code 231).
   let proofOfPossession = opts.proofOfPossession;
-  if (!proofOfPossession && opts.rest) {
+  if (!proofOfPossession) {
     const rest = opts.rest;
-    const applied = await isProofOfPossessionExpected({
-      rest,
-      fetch: opts.fetch,
-      fallback: () => isUpgradeApplied({ rest, upgrade: CHAIN_UPGRADE_V3_2_3, fetch: opts.fetch }),
-    });
+    const applied = rest
+      ? await isProofOfPossessionExpected({
+          rest,
+          fetch: opts.fetch,
+          fallback: () => isUpgradeApplied({ rest, upgrade: CHAIN_UPGRADE_V3_2_3, fetch: opts.fetch }),
+        })
+      : true;
     if (applied) {
-      const chainId = opts.chainId ?? (await fetchChainId(opts.rest, opts.fetch));
+      const chainId =
+        opts.chainId ??
+        (rest ? await fetchChainId(rest, opts.fetch) : await tx.getChainId());
+      if (!chainId) {
+        throw new Error(
+          "ensurePqcRegistered: the registration needs a proof of possession, which names the chain; pass " +
+            "`chainId` or `rest`",
+        );
+      }
       proofOfPossession = signProofOfPossession({ chainId, account: sender, keypair: opts.pqcKeypair });
     }
   }

@@ -30,7 +30,7 @@ import (
 type Client struct {
 	*query.JSONRPCClient
 	// TxMaxGas is the EVM transaction gas cap EthEstimateGas checks against.
-	// Zero uses query.DefaultEVMTxMaxGas (30,000,000 on chain v3.2.8); set it
+	// Zero uses query.DefaultEVMTxMaxGas (16,777,216, 2^24); set it
 	// from query.RestClient.GetEVMLimits to follow governance.
 	TxMaxGas uint64
 }

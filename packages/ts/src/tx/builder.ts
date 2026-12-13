@@ -458,6 +458,11 @@ export class TxClient {
     this.hybrid = opts.hybrid;
   }
 
+  /** The connected chain's id, or `undefined` when the signing client cannot say. */
+  async getChainId(): Promise<string | undefined> {
+    return this.client.getChainId?.();
+  }
+
   /**
    * Whether the exact gas rule applies: the network has applied chain v3.2.5.
    * Asked over `rest` (cached per endpoint) or, without one, over the client's

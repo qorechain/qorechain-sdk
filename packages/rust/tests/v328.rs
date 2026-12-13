@@ -1062,9 +1062,9 @@ async fn evm_gas_cap_and_limits_query() {
     assert!(validate_evm_gas_limit(DEFAULT_EVM_TX_MAX_GAS + 1, None).is_err());
     assert!(validate_evm_gas_limit(20_000_001, Some(20_000_000)).is_err());
     assert!(
-        evm_auth_sign_bytes_v2(CHAIN, ACCOUNT, &[1; 32], "0x", "0", &[], 0, 30_000_001).is_err()
+        evm_auth_sign_bytes_v2(CHAIN, ACCOUNT, &[1; 32], "0x", "0", &[], 0, 16_777_217).is_err()
     );
-    evm_auth_sign_bytes_v2(CHAIN, ACCOUNT, &[1; 32], "0x", "0", &[], 0, 30_000_000).unwrap();
+    evm_auth_sign_bytes_v2(CHAIN, ACCOUNT, &[1; 32], "0x", "0", &[], 0, 16_777_216).unwrap();
 
     let top = parse_evm_limits(&json!({"limits": null, "tx_max_gas": "30000000",
         "precompile_input_max_bytes": "131072"}))

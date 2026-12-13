@@ -559,11 +559,12 @@ describe("gas caps and wasm gas (chain v3.2.8)", () => {
     f = json({ limits: { tx_max_gas: "20000000", precompile_input_max_bytes: "1024" } });
     expect(await fetchEvmLimits({ rest: "https://r", fetch: f as never })).toEqual({ txMaxGas: 20_000_000n, precompileInputMaxBytes: 1024n });
     f = json({});
-    expect((await fetchEvmLimits({ rest: "https://r", fetch: f as never })).txMaxGas).toBe(30_000_000n);
+    expect((await fetchEvmLimits({ rest: "https://r", fetch: f as never })).txMaxGas).toBe(16_777_216n);
   });
 
   it("refuses EVM gas above the cap before signing", async () => {
-    expect(() => checkEvmGasLimit(30_000_001)).toThrow(/EVM transaction cap of 30000000/);
+    expect(checkEvmGasLimit(16_777_216)).toBeUndefined();
+    expect(() => checkEvmGasLimit(16_777_217)).toThrow(/EVM transaction cap of 16777216/);
     expect(() => checkEvmGasLimit(25_000_000, 20_000_000n)).toThrow(/cap of 20000000/);
     const base = { relayer: ADDR, account: ADDR, scheme: "ed25519" as const, pubkey: new Uint8Array(32), signature: new Uint8Array(64), nonce: 0 };
     expect(() => executeEvmMsg({ ...base, gasLimit: 30_000_001 })).toThrow(/cap/);

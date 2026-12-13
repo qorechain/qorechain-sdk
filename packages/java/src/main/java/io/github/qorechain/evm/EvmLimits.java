@@ -9,7 +9,7 @@ import io.github.qorechain.tx.GasLimits;
  * {@code GET {rest}/qorechain/pqc/v1/evm_limits}.
  *
  * <p>An EVM transaction asking for more gas than {@link #txMaxGas} is refused by the
- * chain (30,000,000 on v3.2.8), and a guarded precompile refuses input larger than
+ * chain (16,777,216 unless the network says otherwise), and a guarded precompile refuses input larger than
  * {@link #precompileInputMaxBytes}. The answer carries the values in force in its
  * top-level {@code tx_max_gas} / {@code precompile_input_max_bytes}; the
  * {@code limits} object holds what governance set (zero = not set) and is read only

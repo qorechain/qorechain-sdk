@@ -369,7 +369,7 @@ takes `current`; it refuses `enabled: true` without a `maxCustodyHardUqor`).
 - EVM window: `openEvmWindowMsg` takes `validators`, `stakingValidators`,
   `ibcReceivers`.
 - Gas: native txs capped at 50,000,000 gas, EVM at the chain cap
-  (`fetchEvmLimits`, 30,000,000); CosmWasm / cross-VM txs get at least 1.3x the
+  (`fetchEvmLimits`, 16,777,216 when not asked); CosmWasm / cross-VM txs get at least 1.3x the
   simulation and never the fixed fallback gas. Opt-in
   `fetchMinGasPriceUqor` / `recommendedGasPriceUqor` follow the chain minimum
   gas price; the default `0.15uqor` does not change.

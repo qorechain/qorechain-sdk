@@ -152,8 +152,11 @@ export async function estimateFee(
 
 /** Most gas one Cosmos-lane transaction may declare (chain v3.2.8 default). */
 export const COSMOS_TX_MAX_GAS = 50_000_000;
-/** Most gas one EVM transaction may ask for on chain v3.2.8, when not queried ({@link fetchEvmLimits}). */
-export const EVM_TX_MAX_GAS_DEFAULT = 30_000_000;
+/**
+ * Most gas one EVM transaction may ask for when the network is not asked
+ * ({@link fetchEvmLimits} reads the cap in force): 16,777,216 (2^24).
+ */
+export const EVM_TX_MAX_GAS_DEFAULT = 16_777_216;
 /** Smallest multiplier applied to the simulated gas of a tx that runs CosmWasm or cross-VM code. */
 export const WASM_GAS_MULTIPLIER_MIN = 1.3;
 

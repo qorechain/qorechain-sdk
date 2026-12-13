@@ -77,7 +77,7 @@ public final class EvmPrecompiles {
 
     /**
      * Result of {@link #simulateWithRiskScore}: combined gas + advisory AI checks.
-     * {@link #gas} above the chain's EVM gas cap (30,000,000 on v3.2.8) is refused by
+     * {@link #gas} above the chain's EVM gas cap (16,777,216 unless the network says otherwise) is refused by
      * {@link #simulateWithRiskScore} before anything is signed.
      */
     public static final class Preflight {

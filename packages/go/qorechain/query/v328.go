@@ -127,9 +127,9 @@ func (c *RestClient) GetCrossVMMessage(id string) (*crossvmv1.QueryMessageRespon
 	return out, c.getProto(CrossVMMessagePath(id), out)
 }
 
-// DefaultEVMTxMaxGas is the EVM transaction gas cap on chain v3.2.8, used when
-// the limits are not queried. An EVM transaction asking for more is refused.
-const DefaultEVMTxMaxGas uint64 = 30_000_000
+// DefaultEVMTxMaxGas is the EVM transaction gas cap (2^24) used when the
+// limits are not queried. An EVM transaction asking for more is refused.
+const DefaultEVMTxMaxGas uint64 = 16_777_216
 
 // EVMLimits are the EVM execution limits in force.
 type EVMLimits struct {

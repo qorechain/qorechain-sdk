@@ -153,8 +153,8 @@ transaction). Rotating, migrating or re-registering the PQC key closes the windo
 
 - Cosmos transactions above 50,000,000 gas are refused before signing
   (`GasLimits.MAX_COSMOS_TX_GAS`).
-- EVM: the chain refuses a transaction above its EVM gas cap (30,000,000 on
-  v3.2.8). `rest.evmLimits()` reads `/qorechain/pqc/v1/evm_limits`;
+- EVM: the chain refuses a transaction above its EVM gas cap (16,777,216 today;
+  the SDK uses it when the network is not asked). `rest.evmLimits()` reads `/qorechain/pqc/v1/evm_limits`;
   `Authenticator.executeEvmMsg`, `evmAuthSignBytesV2` and
   `EvmPrecompiles.simulateWithRiskScore` refuse a larger gas limit.
 - Use auto (simulation) or an explicit gas limit for wasm and cross-VM gas: the

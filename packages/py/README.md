@@ -1061,7 +1061,7 @@ migrating or re-registering the PQC key closes the window.
 
 #### Gas
 
-- EVM transactions above the EVM gas cap are refused (30,000,000 by default):
+- EVM transactions above the EVM gas cap are refused (16,777,216 by default):
   `fetch_evm_limits(rest)` reads `/qorechain/pqc/v1/evm_limits`,
   `check_evm_gas_limit(gas, cap=...)` refuses before signing, and
   `execute_evm_msg` checks its `gas_limit`.

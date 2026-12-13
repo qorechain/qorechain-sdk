@@ -640,7 +640,7 @@ undelegate, votes and withdraw-address changes are refused through a window
 (send a PQC-signed Cosmos tx). Rotating, migrating or re-registering the PQC
 key closes the window.
 
-**Gas.** EVM transactions above the chain's cap (30,000,000) are refused:
+**Gas.** EVM transactions above the chain's cap (16,777,216 unless `FetchEVMLimits` says otherwise) are refused:
 `rest.GetEVMLimits()` reads it, `evm.CheckEVMGasLimit` checks a limit, and
 `evm.Client.EthEstimateGas` returns an error for an estimate above
 `Client.TxMaxGas`. Native-lane transactions above 50,000,000 gas are refused

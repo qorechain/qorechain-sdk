@@ -6,10 +6,10 @@ import (
 )
 
 func TestCheckEVMGasLimit(t *testing.T) {
-	if err := CheckEVMGasLimit(30_000_000, 0); err != nil {
+	if err := CheckEVMGasLimit(16_777_216, 0); err != nil {
 		t.Fatalf("cap refused: %v", err)
 	}
-	if err := CheckEVMGasLimit(30_000_001, 0); err == nil {
+	if err := CheckEVMGasLimit(16_777_217, 0); err == nil {
 		t.Fatal("above default cap accepted")
 	}
 	if err := CheckEVMGasLimit(20_000_001, 20_000_000); err == nil {

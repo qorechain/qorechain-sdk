@@ -551,13 +551,20 @@ func (c *Client) EnsurePQCRegistered(opts RegisterOptions) (EnsureResult, error)
 	// holds the key. Attach it only when the network reads the field
 	// (ProofOfPossessionWanted): a node that does not refuses the whole
 	// transaction for it.
+	// Without a REST URL there is no switch to read: the proof is attached,
+	// because every live network is past v3.2.3 and from v3.3.0 a registration
+	// without it is refused (pqc code 231).
 	pop := opts.ProofOfPossession
-	if len(pop) == 0 && !opts.SkipProofOfPossession && c.signer.RestURL != "" {
-		want, err := ProofOfPossessionWanted(context.Background(), c.signer.RestURL, c.signer.ChainID)
-		if err != nil {
-			return EnsureResult{}, err
+	if len(pop) == 0 && !opts.SkipProofOfPossession {
+		want := true
+		if c.signer.RestURL != "" {
+			var err error
+			if want, err = ProofOfPossessionWanted(context.Background(), c.signer.RestURL, c.signer.ChainID); err != nil {
+				return EnsureResult{}, err
+			}
 		}
 		if want {
+			var err error
 			if pop, err = messages.SignProofOfPossession(c.signer.ChainID, c.signer.Account.Address, c.signer.PQCKeypair); err != nil {
 				return EnsureResult{}, err
 			}
