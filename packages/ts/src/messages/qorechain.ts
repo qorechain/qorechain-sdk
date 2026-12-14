@@ -60,6 +60,41 @@ function composer<T>(typeUrl: string, msg: MsgType<T>) {
 }
 
 /**
+ * Require an EVM authorisation window to carry a scope: `nativeOnly: true` or
+ * a non-empty `allowedTargets`. A window without either lets the account's
+ * classical key call any contract with any calldata (and deploy contracts)
+ * until it expires or is used up, so it is built only when the caller asks for
+ * it by name with `unscoped: true`. `unscoped: true` together with a scope is
+ * refused. `validators`, `stakingValidators` and `ibcReceivers` do not count
+ * as scope: they do not narrow where transfers and calls go.
+ *
+ * @throws when the rule is not met. `fn` only shapes the message.
+ */
+export function requireEvmWindowScope(
+  scope: { nativeOnly?: boolean; allowedTargets?: readonly string[]; unscoped?: boolean },
+  fn = "openEvmWindowMsg",
+): void {
+  if (scope.unscoped !== undefined && typeof scope.unscoped !== "boolean") {
+    throw new Error(`${fn}: unscoped must be a boolean`);
+  }
+  if (scope.nativeOnly !== undefined && typeof scope.nativeOnly !== "boolean") {
+    throw new Error(`${fn}: nativeOnly must be a boolean`);
+  }
+  const scoped = scope.nativeOnly === true || (scope.allowedTargets?.length ?? 0) > 0;
+  if (scoped && scope.unscoped === true) {
+    throw new Error(`${fn}: unscoped: true together with a scope (nativeOnly or allowedTargets); pass one or the other`);
+  }
+  if (!scoped && scope.unscoped !== true) {
+    throw new Error(
+      `${fn}: the window has no scope: pass nativeOnly: true or allowedTargets, or unscoped: true ` +
+        "to open a window the classical key may use for any EVM call",
+    );
+  }
+}
+
+const openEvmWindowComposer = composer("/qorechain.pqc.v1.MsgOpenEVMWindow", pqcTx.MsgOpenEVMWindow);
+
+/**
  * Refuse a `MsgRegisterAuthenticator` without a possession proof (required
  * from chain v3.2.8), saying how to make one.
  */
@@ -304,14 +339,22 @@ export const pqc = {
    * {@link ../pqc/evm-window.openEvmWindowMsg} to get the bounds checked before
    * you broadcast.
    *
+   * The window must carry a scope: `nativeOnly: true` or a non-empty
+   * `allowedTargets`. Pass `unscoped: true` (it is not sent) to open a window
+   * without one on purpose; see {@link requireEvmWindowScope}.
+   *
    * NOTE: the identity is unified, so the Cosmos sequence IS the EVM nonce and
    * broadcasting this ADVANCES it. Open the window, then read the nonce, then
    * sign the EVM transaction.
    */
-  openEvmWindow: composer(
-    "/qorechain.pqc.v1.MsgOpenEVMWindow",
-    pqcTx.MsgOpenEVMWindow,
-  ),
+  openEvmWindow: (value: PartialMsg<pqcTx.MsgOpenEVMWindow> & { unscoped?: boolean }): EncodeObject => {
+    const { unscoped, ...msg } = value;
+    requireEvmWindowScope(
+      { nativeOnly: msg.nativeOnly, allowedTargets: msg.allowedTargets as readonly string[] | undefined, unscoped },
+      "msg.pqc.openEvmWindow",
+    );
+    return openEvmWindowComposer(msg);
+  },
   /** Revoke the sender's EVM authorisation window; effective in the same block. */
   closeEvmWindow: composer(
     "/qorechain.pqc.v1.MsgCloseEVMWindow",

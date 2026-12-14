@@ -254,7 +254,14 @@ fn all_custom_type_urls_are_produced() {
         ),
         (
             "/qorechain.pqc.v1.MsgOpenEVMWindow",
-            msg::pqc::open_evm_window_any(addr, 300, 5, "2000000").unwrap(),
+            msg::pqc::open_evm_window_any(
+                addr,
+                300,
+                5,
+                "2000000",
+                &qorechain::evm_window::EvmWindowScope::native_only(),
+            )
+            .unwrap(),
         ),
         (
             "/qorechain.pqc.v1.MsgCloseEVMWindow",

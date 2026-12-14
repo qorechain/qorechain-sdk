@@ -69,6 +69,15 @@ export interface OpenEvmWindowParams {
    * contract creation is refused (chain v3.2.3). Same caveat as `nativeOnly`.
    */
   allowedTargets?: readonly string[];
+  /**
+   * Open the window without a scope, on purpose. A window must say where its
+   * transactions may go: `nativeOnly: true` or a non-empty `allowedTargets`.
+   * One without either lets the classical key call any contract with any
+   * calldata (and deploy contracts) until it expires or is used up, so it is
+   * built only when this is `true`. Setting it together with a scope is
+   * refused.
+   */
+  unscoped?: boolean;
 }
 
 /**
@@ -109,6 +118,36 @@ function checkTargets(targets: readonly string[]): string[] {
   });
 }
 
+/**
+ * Require a scope (`nativeOnly: true` or a non-empty `allowedTargets`), or an
+ * explicit `unscoped: true`, and refuse both at once. `fn` only shapes the
+ * error message.
+ *
+ * @throws when the window has no scope and `unscoped` is not `true`, or when
+ * `unscoped: true` comes with a scope.
+ */
+export function requireEvmWindowScope(
+  params: { nativeOnly?: boolean; allowedTargets?: readonly string[]; unscoped?: boolean },
+  fn = "openEvmWindowMessage",
+): void {
+  if (params.unscoped !== undefined && typeof params.unscoped !== "boolean") {
+    throw new Error(`${fn}: unscoped must be a boolean`);
+  }
+  if (params.nativeOnly !== undefined && typeof params.nativeOnly !== "boolean") {
+    throw new Error(`${fn}: nativeOnly must be a boolean`);
+  }
+  const scoped = params.nativeOnly === true || (params.allowedTargets?.length ?? 0) > 0;
+  if (scoped && params.unscoped === true) {
+    throw new Error(`${fn}: unscoped: true together with a scope (nativeOnly or allowedTargets); pass one or the other`);
+  }
+  if (!scoped && params.unscoped !== true) {
+    throw new Error(
+      `${fn}: the window has no scope: pass nativeOnly: true or allowedTargets, or unscoped: true ` +
+        "to open a window the classical key may use for any EVM call",
+    );
+  }
+}
+
 function requireRange(name: string, value: bigint, max: bigint): void {
   if (value <= 0n) {
     throw new Error(`${name} must be greater than 0 (the chain refuses a window that admits nothing)`);
@@ -129,9 +168,11 @@ function toBigInt(name: string, v: number | bigint | string): bigint {
 /**
  * Check the window parameters against the chain's bounds and return the
  * message fields, so a mistake fails here instead of costing a refused
- * transaction.
+ * transaction. The window must carry a scope (`nativeOnly: true` or a
+ * non-empty `allowedTargets`) unless `unscoped: true` asks for one without.
  *
- * @throws when a bound is violated or a field is malformed.
+ * @throws when a bound is violated, a field is malformed, or the scope rule is
+ * not met.
  */
 export function checkOpenEvmWindowParams(params: OpenEvmWindowParams): OpenEvmWindowValue {
   const blocks = toBigInt("blocks", params.blocks);
@@ -143,19 +184,23 @@ export function checkOpenEvmWindowParams(params: OpenEvmWindowParams): OpenEvmWi
     throw new Error("maxValue must be greater than 0 uqor (it bounds value plus the maximum fee)");
   }
   if (!params.sender) throw new Error("sender is required");
+  const allowedTargets = checkTargets(params.allowedTargets ?? []);
+  requireEvmWindowScope({ nativeOnly: params.nativeOnly, allowedTargets, unscoped: params.unscoped }, "checkOpenEvmWindowParams");
   return {
     sender: params.sender,
     blocks: blocks.toString(),
     maxTxs: maxTxs.toString(),
     maxValue: maxValue.toString(),
     nativeOnly: params.nativeOnly === true,
-    allowedTargets: checkTargets(params.allowedTargets ?? []),
+    allowedTargets,
   };
 }
 
 /**
  * Compose the native-lane `MsgOpenEVMWindow` that opens the sender's EVM
- * authorisation window, after checking the chain's bounds.
+ * authorisation window, after checking the chain's bounds and the scope
+ * (`nativeOnly: true`, a non-empty `allowedTargets`, or an explicit
+ * `unscoped: true`).
  *
  * The result is a plain `{ typeUrl, value }`. Sign it hybrid on the native lane
  * (for example `EthNativeSigner.signAndBroadcast` in `@qorechain/sdk`, whose

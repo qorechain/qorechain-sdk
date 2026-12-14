@@ -132,8 +132,15 @@ const msg = openEvmWindowMessage({
   blocks: 600,
   maxTxs: 5,
   maxValue: evmWindowCost({ gas: 3_000_000n, maxFeePerGas: 112_500_000_000n }) * 5n,
+  allowedTargets: ["0x..."], // the contracts this window may call
 });
 ```
+
+The window must say where its transactions may go: `nativeOnly: true` (plain
+QOR transfers only) or `allowedTargets` (up to 16 `0x` recipients). A window
+with neither lets the account's classical key call any contract with any
+calldata, and deploy contracts, until it runs out, so the SDKs build one only
+when you pass `unscoped: true`. Deploying a contract needs such a window.
 
 `toQorAddress("0x...")` gives the `qor1...` form of the same account. Opening a
 window advances the account's EVM nonce, so open first, then read the nonce,

@@ -37,7 +37,7 @@ class EvmWindowTest {
 
     @Test
     void openWindowRoundTripsThroughTheRegistry() throws Exception {
-        TypedMessage tm = EvmWindow.open(SENDER, 300, 5, "2000000");
+        TypedMessage tm = EvmWindow.open(SENDER, 300, 5, "2000000", EvmWindow.scope().nativeOnly());
         assertEquals("/qorechain.pqc.v1.MsgOpenEVMWindow", tm.typeUrl);
 
         Any any = Messages.pack(tm);
@@ -80,9 +80,10 @@ class EvmWindowTest {
 
     @Test
     void boundsThemselvesAreAccepted() {
-        assertEquals(1L, EvmWindow.openMessage(SENDER, 1, 1, "1").getBlocks());
+        assertEquals(1L, EvmWindow.openMessage(SENDER, 1, 1, "1", EvmWindow.scope().nativeOnly()).getBlocks());
         qorechain.pqc.v1.Tx.MsgOpenEVMWindow max =
-                EvmWindow.openMessage(SENDER, EvmWindow.MAX_BLOCKS, EvmWindow.MAX_TXS, "1");
+                EvmWindow.openMessage(
+                        SENDER, EvmWindow.MAX_BLOCKS, EvmWindow.MAX_TXS, "1", EvmWindow.scope().nativeOnly());
         assertEquals(17280L, max.getBlocks());
         assertEquals(1000L, max.getMaxTxs());
     }
@@ -90,13 +91,13 @@ class EvmWindowTest {
     @Test
     void senderIsRequiredAndMustBeAQorAddress() {
         assertTrue(
-                assertThrows(IllegalArgumentException.class, () -> EvmWindow.open("", 300, 5, "1000"))
+                assertThrows(IllegalArgumentException.class, () -> EvmWindow.open("", 300, 5, "1000", EvmWindow.scope().nativeOnly()))
                         .getMessage()
                         .contains("sender is required"));
         assertTrue(
                 assertThrows(
                                 IllegalArgumentException.class,
-                                () -> EvmWindow.open("qor1nope", 300, 5, "1000"))
+                                () -> EvmWindow.open("qor1nope", 300, 5, "1000", EvmWindow.scope().nativeOnly()))
                         .getMessage()
                         .contains("not a valid qor bech32 address"));
         assertTrue(
@@ -108,8 +109,66 @@ class EvmWindowTest {
     private static String refusal(long blocks, long maxTxs, String maxValue) {
         return assertThrows(
                         IllegalArgumentException.class,
-                        () -> EvmWindow.open(SENDER, blocks, maxTxs, maxValue))
+                        () -> EvmWindow.open(SENDER, blocks, maxTxs, maxValue, EvmWindow.scope().nativeOnly()))
                 .getMessage();
+    }
+
+    // ---- scope ----
+
+    private static final String TARGET = "0x63C0c19a282a1B52b07dD5a65b58948A07DAE32B";
+
+    private static qorechain.pqc.v1.Tx.MsgOpenEVMWindow openWith(EvmWindow.Scope scope) {
+        return EvmWindow.openMessage(SENDER, 10, 1, "1", scope);
+    }
+
+    private static String scopeRefusal(EvmWindow.Scope scope) {
+        return assertThrows(IllegalArgumentException.class, () -> openWith(scope)).getMessage();
+    }
+
+    @Test
+    void aWindowWithoutAScopeIsRefused() {
+        assertTrue(scopeRefusal(EvmWindow.scope()).contains("the window has no scope"));
+        assertTrue(scopeRefusal(EvmWindow.scope().allowedTargets(java.util.List.of())).contains("no scope"));
+        // The v3.2.8 grants do not count as scope.
+        assertTrue(scopeRefusal(EvmWindow.scope().ibcReceivers(java.util.List.of("channel-0/cosmos1abc")))
+                .contains("no scope"));
+        assertTrue(scopeRefusal(null).contains("scope is required"));
+        assertTrue(assertThrows(IllegalArgumentException.class,
+                        () -> EvmWindow.openScoped(SENDER, 10, 1, "1", false, null))
+                .getMessage().contains("no scope"));
+        assertTrue(assertThrows(IllegalArgumentException.class,
+                        () -> EvmWindow.openWithPolicy(SENDER, 10, 1, "1", false, null, null, null, null))
+                .getMessage().contains("no scope"));
+    }
+
+    @Test
+    void anExplicitlyUnscopedWindowIsAccepted() {
+        qorechain.pqc.v1.Tx.MsgOpenEVMWindow m = openWith(EvmWindow.scope().unscoped());
+        assertFalse(m.getNativeOnly());
+        assertEquals(0, m.getAllowedTargetsCount());
+    }
+
+    @Test
+    void unscopedTogetherWithAScopeIsRefused() {
+        assertTrue(scopeRefusal(EvmWindow.scope().unscoped().nativeOnly()).contains("pass one or the other"));
+        assertTrue(scopeRefusal(EvmWindow.scope().unscoped().allowedTargets(java.util.List.of(TARGET)))
+                .contains("pass one or the other"));
+    }
+
+    @Test
+    void nativeOnlyIsAccepted() {
+        assertTrue(openWith(EvmWindow.scope().nativeOnly()).getNativeOnly());
+    }
+
+    @Test
+    void allowedTargetsAreAccepted() {
+        assertEquals(java.util.List.of(TARGET),
+                openWith(EvmWindow.scope().allowedTargets(java.util.List.of(TARGET))).getAllowedTargetsList());
+    }
+
+    @Test
+    void aBadTargetIsRefused() {
+        assertTrue(scopeRefusal(EvmWindow.scope().allowedTargets(java.util.List.of("0x1234"))).contains("20-byte"));
     }
 
     // ---- query ----

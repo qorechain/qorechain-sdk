@@ -116,6 +116,42 @@ def validate_evm_window_targets(targets: list[str] | tuple[str, ...]) -> list[st
         out.append(t)
     return out
 
+
+def require_evm_window_scope(
+    *,
+    native_only: bool,
+    allowed_targets: list[str] | tuple[str, ...],
+    unscoped: bool,
+) -> None:
+    """Require a window to say where its transactions may go.
+
+    The window must carry ``native_only=True`` or a non-empty
+    ``allowed_targets``. A window without either lets the account's classical
+    key call any contract with any calldata (and deploy contracts) until it
+    expires or is used up, so it is allowed only with ``unscoped=True``.
+    ``unscoped=True`` together with a scope is refused. ``validators``,
+    ``staking_validators`` and ``ibc_receivers`` do not count as scope: they do
+    not narrow where transfers and calls go.
+
+    :raises ValueError: When the rule is not met.
+    """
+    if not isinstance(unscoped, bool):
+        raise ValueError("open_evm_window: unscoped must be a bool")
+    if not isinstance(native_only, bool):
+        raise ValueError("open_evm_window: native_only must be a bool")
+    scoped = native_only or len(allowed_targets) > 0
+    if scoped and unscoped:
+        raise ValueError(
+            "open_evm_window: unscoped=True together with a scope (native_only or "
+            "allowed_targets); pass one or the other"
+        )
+    if not scoped and not unscoped:
+        raise ValueError(
+            "open_evm_window: the window has no scope: pass native_only=True or "
+            "allowed_targets, or unscoped=True to open a window the classical key "
+            "may use for any EVM call"
+        )
+
 #: Longest ``ibc_receivers`` entry the chain accepts.
 MAX_IBC_RECEIVER_LEN = 256
 

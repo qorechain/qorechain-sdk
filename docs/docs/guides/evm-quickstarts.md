@@ -327,6 +327,16 @@ Each QoreChain SDK builds and checks the window message:
 | Rust | `qorechain::msg::pqc::open_evm_window` | REST `/qorechain/pqc/v1/evm_window/{address}` |
 | Java | `io.github.qorechain.evm.EvmWindow.open` | `EvmWindow.restPath` |
 
+Every SDK requires the window to say where its transactions may go: plain QOR
+transfers only (`nativeOnly`) or a list of up to 16 `0x` recipients
+(`allowedTargets`). A window with neither lets the account's classical key call
+any contract with any calldata, and deploy contracts, until it runs out, so the
+SDKs build one only when you ask for it by name: `unscoped: true` (TypeScript),
+`unscoped=True` (Python), `EVMWindowScope{Unscoped: true}` (Go),
+`EvmWindowScope::unscoped()` (Rust), `EvmWindow.scope().unscoped()` (Java).
+Passing both is refused. Deploying a contract needs an unscoped window; once it
+is deployed, open a window scoped to its address.
+
 In TypeScript, for an eth-native account (one key for `0x...` and `qor1...`):
 
 ```ts
@@ -342,7 +352,15 @@ await signer.signAndBroadcast(transport, {
   accountNumber, // from /cosmos/auth/v1beta1/accounts/{qor1...}
   sequence,
   fee: { amount: [{ denom: "uqor", amount: "100000" }], gas: "800000" },
-  messages: [openEvmWindowMsg({ sender: account.cosmos, blocks: 600, maxTxs: 5, maxValue: "3750000" })],
+  messages: [
+    openEvmWindowMsg({
+      sender: account.cosmos,
+      blocks: 600,
+      maxTxs: 5,
+      maxValue: "3750000",
+      allowedTargets: [contractAddress], // or nativeOnly: true, or unscoped: true to deploy
+    }),
+  ],
 });
 // Now read the nonce and send with viem, ethers, Foundry or Hardhat.
 ```

@@ -142,8 +142,9 @@ fields 0 need no request.
 
 ### EVM window policy
 
-`EvmWindow.openWithPolicy(..., validators, stakingValidators, ibcReceivers)` sets
-fields 7..9. Standard precompile methods are deny-by-default through a window:
+`EvmWindow.openWithPolicy(..., validators, stakingValidators, ibcReceivers)` (or
+`EvmWindow.scope()...validators(...).stakingValidators(...).ibcReceivers(...)`)
+sets fields 7..9. Standard precompile methods are deny-by-default through a window:
 staking delegate/redelegate need `stakingValidators` (`qorvaloper...`), ICS-20
 needs `ibcReceivers` (`"channel-0/cosmos1..."`), and undelegate, votes and
 withdraw-address changes are refused through the window (send a PQC-signed Cosmos
@@ -570,8 +571,9 @@ import io.github.qorechain.evm.EvmWindowStatus;
 import io.github.qorechain.messages.TypedMessage;
 import io.github.qorechain.query.RestClient;
 
-// 1. Authorise: 300 blocks, at most 5 transactions, at most 2,000,000 uqor.
-TypedMessage open = EvmWindow.open(sender, 300, 5, "2000000");
+// 1. Authorise: 300 blocks, at most 5 transactions, at most 2,000,000 uqor,
+//    plain QOR transfers only.
+TypedMessage open = EvmWindow.open(sender, 300, 5, "2000000", EvmWindow.scope().nativeOnly());
 // … hybrid-sign and broadcast `open` like any other message …
 
 // 2. Read the status (200 with found:false when there is none, so polling is safe).
@@ -588,9 +590,22 @@ throw `IllegalArgumentException` naming the bound, so a wrong value costs
 nothing: `blocks` in 1..`EvmWindow.MAX_BLOCKS` (17280), `maxTxs` in
 1..`EvmWindow.MAX_TXS` (1000), `maxValue` a positive integer amount of uqor.
 **Every field is required** - the chain refuses a missing one rather than
-defaulting it. `QorechainMessages.pqc.openEvmWindow` / `closeEvmWindow` are the
-plain composers for a message you built yourself, and both type URLs are in the
-registry like every other pqc message.
+defaulting it.
+
+**A window must carry a scope.** `EvmWindow.scope().nativeOnly()` admits plain
+QOR transfers only; `EvmWindow.scope().allowedTargets(list)` (up to
+`EvmWindow.MAX_TARGETS` `0x` addresses, no duplicates) admits only those
+recipients and no contract creation. A window with neither lets the classical
+key call any contract with any calldata, and deploy contracts, until it runs
+out, so `EvmWindow.open` (and `openMessage`, `openScoped`, `openWithPolicy`)
+build one only from `EvmWindow.scope().unscoped()` (not sent), and refuse
+`unscoped()` together with a scope. `EvmWindow.requireScope` checks the rule on
+its own.
+
+`QorechainMessages.pqc.openEvmWindow` / `closeEvmWindow` are the plain
+composers for a message you built yourself (no checks: an open message without
+`native_only` or `allowed_targets` is an unscoped window), and both type URLs
+are in the registry like every other pqc message.
 
 `EvmWindowStatus` keeps every number exact: counters are `long`, and
 `maxValue` / `usedValue` / `remainingValue` are `BigInteger` (`cosmos.Int`) -

@@ -405,6 +405,7 @@ export {
   MAX_EVM_WINDOW_TARGETS,
   openEvmWindowMsg,
   checkOpenEvmWindowScope,
+  requireEvmWindowScope,
   closeEvmWindowMsg,
   fetchEvmWindow,
   classifyEvmWindowRejection,

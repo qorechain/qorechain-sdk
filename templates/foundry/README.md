@@ -79,6 +79,10 @@ What to know about the window:
   the testnet priced a deploy at 200 gwei), so `pnpm window open` sizes the
   window for transactions of up to 3,000,000 gas at 250 gwei. Set
   `QORE_WINDOW_MAX_UQOR` to choose the total yourself.
+- With `QORE_WINDOW_TARGETS` empty, `pnpm window open` opens a window without a
+  scope: any call or deploy, which deploying needs. Once your contracts exist,
+  set `QORE_WINDOW_TARGETS` to their addresses (comma separated) so the window
+  admits calls to them and nothing else.
 - `blocks` is a block count, not a duration.
 - Opening a window is a native-lane transaction, and it **advances the
   account's nonce**. Open the window first, then deploy; Foundry reads the

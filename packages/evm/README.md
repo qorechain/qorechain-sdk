@@ -68,9 +68,18 @@ const msg = openEvmWindowMessage({
   blocks: 600,
   maxTxs: 5,
   maxValue: evmWindowCost({ gas: 3_000_000n, maxFeePerGas: 112_500_000_000n }) * 5n,
+  allowedTargets: ["0x..."], // the contracts this window may call
 });
 // Sign `msg` hybrid on the native lane, then read the nonce (opening advances it).
 ```
+
+The window must carry a scope: `nativeOnly: true` (plain QOR transfers only) or
+a non-empty `allowedTargets` (up to 16 `0x` recipients, no contract creation).
+A window with neither lets the classical key call any contract with any
+calldata, and deploy contracts, until it runs out, so `openEvmWindowMessage`
+and `checkOpenEvmWindowParams` build one only with `unscoped: true`, and refuse
+`unscoped: true` together with a scope. `requireEvmWindowScope` checks the rule
+on its own, for a form.
 
 `classifyEvmWindowRejection(err)` tells a refused transaction apart:
 `"no-pqc-key"`, `"no-window"`, `"exhausted"` or `"invalid"`. The window helpers

@@ -529,7 +529,7 @@ describe("cross-VM async gas and pending pages (chain v3.2.8)", () => {
 });
 
 describe("EVM window scope fields (chain v3.2.8)", () => {
-  const p = { sender: ADDR, blocks: 100, maxTxs: 5, maxValue: 1000n };
+  const p = { sender: ADDR, blocks: 100, maxTxs: 5, maxValue: 1000n, nativeOnly: true };
 
   it("encodes validators, staking validators and IBC receivers", () => {
     const m = openEvmWindowMsg({

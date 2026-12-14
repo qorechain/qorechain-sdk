@@ -47,9 +47,11 @@ import {
   type WindowFetchLike,
 } from "@qorechain/evm/window";
 
-import { pqc as pqcMsg } from "../messages/qorechain";
+import { pqc as pqcMsg, requireEvmWindowScope } from "../messages/qorechain";
 import { isValidBech32 } from "../utils/address";
 import type { FetchLike } from "../query/http";
+
+export { requireEvmWindowScope };
 
 export {
   MAX_EVM_WINDOW_BLOCKS,
@@ -141,10 +143,22 @@ export function checkOpenEvmWindowScope(scope: OpenEvmWindowScope): {
  * fails here instead of costing a refused transaction. Takes the v3.2.8 scope
  * fields too ({@link OpenEvmWindowScope}).
  *
+ * The window must say where its transactions may go: `nativeOnly: true`, or a
+ * non-empty `allowedTargets` (0x 20-byte addresses, at most
+ * `MAX_EVM_WINDOW_TARGETS`, no duplicates). A window without either lets the
+ * classical key call any contract with any calldata, and deploy contracts,
+ * until it expires or is used up, so it is built only when the caller passes
+ * `unscoped: true`. `unscoped: true` together with a scope is refused.
+ *
  * Remember that broadcasting this advances the account's EVM nonce.
  */
-export function openEvmWindowMsg(params: OpenEvmWindowParams & OpenEvmWindowScope): EncodeObject {
-  return pqcMsg.openEvmWindow({ ...checkOpenEvmWindowParams(params), ...checkOpenEvmWindowScope(params) });
+export function openEvmWindowMsg(
+  params: OpenEvmWindowParams & OpenEvmWindowScope & { unscoped?: boolean },
+): EncodeObject {
+  const { unscoped, ...rest } = params;
+  requireEvmWindowScope({ nativeOnly: rest.nativeOnly, allowedTargets: rest.allowedTargets, unscoped }, "openEvmWindowMsg");
+  const value = checkOpenEvmWindowParams(params);
+  return pqcMsg.openEvmWindow({ ...value, ...checkOpenEvmWindowScope(params), unscoped });
 }
 
 /** Build `MsgCloseEVMWindow`. The revocation takes effect in the same block. */

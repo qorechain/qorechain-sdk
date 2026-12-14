@@ -257,6 +257,24 @@ pub const CLOSE_EVM_WINDOW: &str = "/qorechain.pqc.v1.MsgCloseEVMWindow";
 /// ([`MAX_EVM_WINDOW_TXS`](crate::evm_window::MAX_EVM_WINDOW_TXS)), and
 /// `max_value` a positive integer uqor amount (`cosmos.Int`).
 ///
+/// The window must carry a scope: `native_only`, or a non-empty
+/// `allowed_targets` ([`EvmWindowScope::native_only`],
+/// [`EvmWindowScope::allowed_targets`]). A window without either lets the
+/// classical key call any contract with any calldata until it expires or is
+/// used up, so it is built only from [`EvmWindowScope::unscoped`]; see
+/// [`require_evm_window_scope`](crate::evm_window::require_evm_window_scope).
+/// `native_only` and `allowed_targets` are chain v3.2.3 fields and the
+/// `validators`, `staking_validators` and `ibc_receivers` grants v3.2.8
+/// fields: a node below a field's version refuses a message that sets it.
+///
+/// From v3.2.8 the standard precompile methods are deny-by-default through a
+/// window: staking delegate / redelegate need the validator in
+/// `staking_validators`, an ICS-20 transfer needs `"<channel>/<receiver>"` in
+/// `ibc_receivers`, and undelegate, votes and withdraw-address changes are
+/// refused through the window (send them as a PQC-signed Cosmos
+/// transaction). Rotating, migrating or re-registering the PQC key closes the
+/// window.
+///
 /// Three traps, in full in [`crate::evm_window`]: opening **advances** the
 /// account's sequence, which is also the EVM nonce (open, then read the nonce,
 /// then sign the EVM transaction); `max_value` bounds the transferred value
@@ -265,29 +283,32 @@ pub const CLOSE_EVM_WINDOW: &str = "/qorechain.pqc.v1.MsgCloseEVMWindow";
 ///
 /// # Errors
 ///
-/// Returns [`Error::EvmWindow`](crate::Error::EvmWindow) naming the bound that
-/// was violated.
+/// Returns [`Error::EvmWindow`](crate::Error::EvmWindow) naming the bound or
+/// the scope rule that was violated.
+///
+/// [`EvmWindowScope::native_only`]: crate::evm_window::EvmWindowScope::native_only
+/// [`EvmWindowScope::allowed_targets`]: crate::evm_window::EvmWindowScope::allowed_targets
+/// [`EvmWindowScope::unscoped`]: crate::evm_window::EvmWindowScope::unscoped
 pub fn open_evm_window(
     sender: impl Into<String>,
     blocks: u64,
     max_txs: u64,
     max_value: &str,
+    scope: &crate::evm_window::EvmWindowScope,
 ) -> crate::Result<pb::MsgOpenEvmWindow> {
     let params = crate::evm_window::validate_evm_window_params(blocks, max_txs, max_value)?;
+    crate::evm_window::validate_evm_window_scope(scope)?;
+    crate::evm_window::require_evm_window_scope(scope)?;
     Ok(pb::MsgOpenEvmWindow {
         sender: sender.into(),
         blocks: params.blocks,
         max_txs: params.max_txs,
         max_value: params.max_value,
-        // The optional scope (chain v3.2.3) stays off the wire unless set with
-        // `open_evm_window_scoped`, so a node below v3.2.3 accepts the message.
-        native_only: false,
-        allowed_targets: Vec::new(),
-        // The v3.2.8 grants stay off the wire unless set with
-        // `open_evm_window_with_scope`.
-        validators: Vec::new(),
-        staking_validators: Vec::new(),
-        ibc_receivers: Vec::new(),
+        native_only: scope.native_only,
+        allowed_targets: scope.allowed_targets.clone(),
+        validators: scope.validators.clone(),
+        staking_validators: scope.staking_validators.clone(),
+        ibc_receivers: scope.ibc_receivers.clone(),
     })
 }
 
@@ -295,22 +316,25 @@ pub fn open_evm_window(
 ///
 /// # Errors
 ///
-/// Returns [`Error::EvmWindow`](crate::Error::EvmWindow) naming the violated
-/// bound, exactly as [`open_evm_window`].
+/// As [`open_evm_window`].
 pub fn open_evm_window_any(
     sender: impl Into<String>,
     blocks: u64,
     max_txs: u64,
     max_value: &str,
+    scope: &crate::evm_window::EvmWindowScope,
 ) -> crate::Result<Any> {
     Ok(to_any(
-        &open_evm_window(sender, blocks, max_txs, max_value)?,
+        &open_evm_window(sender, blocks, max_txs, max_value, scope)?,
         OPEN_EVM_WINDOW,
     ))
 }
 
 /// Builds `MsgOpenEVMWindow` narrowed to plain native transfers (`native_only`)
 /// and/or to the recipients in `allowed_targets` (at most 16), chain v3.2.3.
+/// At least one of the two must be set; for a window without a scope use
+/// [`open_evm_window`] with
+/// [`EvmWindowScope::unscoped`](crate::evm_window::EvmWindowScope::unscoped).
 ///
 /// Both are new fields: a node below v3.2.3 refuses the whole transaction when
 /// either is set, so use this only once the network has applied v3.2.3
@@ -327,24 +351,17 @@ pub fn open_evm_window_scoped(
     native_only: bool,
     allowed_targets: Vec<String>,
 ) -> crate::Result<pb::MsgOpenEvmWindow> {
-    crate::evm_window::validate_evm_window_targets(&allowed_targets)?;
-    let mut msg = open_evm_window(sender, blocks, max_txs, max_value)?;
-    msg.native_only = native_only;
-    msg.allowed_targets = allowed_targets;
-    Ok(msg)
+    let scope = crate::evm_window::EvmWindowScope {
+        native_only,
+        allowed_targets,
+        ..Default::default()
+    };
+    open_evm_window(sender, blocks, max_txs, max_value, &scope)
 }
 
-/// Builds `MsgOpenEVMWindow` with a full [`EvmWindowScope`](crate::evm_window::EvmWindowScope):
-/// the v3.2.3 narrowing (`native_only`, `allowed_targets`) plus the v3.2.8
-/// grants (`validators`, `staking_validators`, `ibc_receivers`).
-///
-/// From v3.2.8 the standard precompile methods are deny-by-default through a
-/// window: staking delegate / redelegate need the validator in
-/// `staking_validators`, an ICS-20 transfer needs `"<channel>/<receiver>"` in
-/// `ibc_receivers`, and undelegate, votes and withdraw-address changes are
-/// refused through the window (send them as a PQC-signed Cosmos
-/// transaction). Rotating, migrating or re-registering the PQC key closes the
-/// window. A node below a field's version refuses a message that sets it.
+/// [`open_evm_window`] under its earlier name: builds `MsgOpenEVMWindow` with a
+/// full [`EvmWindowScope`](crate::evm_window::EvmWindowScope), under the same
+/// scope rule.
 ///
 /// # Errors
 ///
@@ -356,21 +373,14 @@ pub fn open_evm_window_with_scope(
     max_value: &str,
     scope: &crate::evm_window::EvmWindowScope,
 ) -> crate::Result<pb::MsgOpenEvmWindow> {
-    crate::evm_window::validate_evm_window_scope(scope)?;
-    let mut msg = open_evm_window(sender, blocks, max_txs, max_value)?;
-    msg.native_only = scope.native_only;
-    msg.allowed_targets = scope.allowed_targets.clone();
-    msg.validators = scope.validators.clone();
-    msg.staking_validators = scope.staking_validators.clone();
-    msg.ibc_receivers = scope.ibc_receivers.clone();
-    Ok(msg)
+    open_evm_window(sender, blocks, max_txs, max_value, scope)
 }
 
 /// Builds `MsgOpenEVMWindow` with a scope, packed into an `Any`.
 ///
 /// # Errors
 ///
-/// As [`open_evm_window_with_scope`].
+/// As [`open_evm_window`].
 pub fn open_evm_window_with_scope_any(
     sender: impl Into<String>,
     blocks: u64,
@@ -378,10 +388,7 @@ pub fn open_evm_window_with_scope_any(
     max_value: &str,
     scope: &crate::evm_window::EvmWindowScope,
 ) -> crate::Result<Any> {
-    Ok(to_any(
-        &open_evm_window_with_scope(sender, blocks, max_txs, max_value, scope)?,
-        OPEN_EVM_WINDOW,
-    ))
+    open_evm_window_any(sender, blocks, max_txs, max_value, scope)
 }
 
 /// Builds `MsgCloseEVMWindow`: closes the sender's window, effective in the same

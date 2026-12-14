@@ -33,6 +33,15 @@ deploy, a transfer or a contract call from an account without them is refused.
   lane either: every native transaction it signs is hybrid.
 - Rotating, migrating or re-registering the PQC key closes the window.
 
+### Where a window may send
+
+A window says where its transactions may go: `nativeOnly` admits plain QOR
+transfers only, `allowedTargets` (up to 16 `0x` addresses) admits only those
+recipients and no contract creation. A window with neither admits any call and
+any deployment until it runs out. The SDKs require one of the two and build a
+window without either only when asked by name (`unscoped: true` in TypeScript,
+the equivalent option in the other SDKs).
+
 ### What a window lets through (chain v3.2.8)
 
 Through a window the standard precompile methods are deny-by-default. Three

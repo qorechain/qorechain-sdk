@@ -75,7 +75,7 @@ class V323Test {
         Tx.MsgOpenEVMWindow back = (Tx.MsgOpenEVMWindow) Messages.unpack(Messages.pack(tm));
         assertTrue(back.getNativeOnly());
         assertEquals(List.of(TARGET), back.getAllowedTargetsList());
-        assertTrue(EvmWindow.openMessage(SENDER, 10, 1, "1").getSerializedSize() < back.getSerializedSize());
+        assertTrue(EvmWindow.openMessage(SENDER, 10, 1, "1", EvmWindow.scope().unscoped()).getSerializedSize() < back.getSerializedSize());
         assertThrows(IllegalArgumentException.class, () -> EvmWindow.openScoped(SENDER, 10, 1, "1", false, List.of("0x12")));
         assertThrows(
                 IllegalArgumentException.class,

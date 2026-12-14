@@ -488,18 +488,18 @@ class V328Test {
     void evmWindowPolicyFields() {
         String sender = Address.bytesToBech32(new byte[20]);
         String valoper = Address.bytesToBech32(new byte[20], "qorvaloper");
-        var m = (qorechain.pqc.v1.Tx.MsgOpenEVMWindow) EvmWindow.openWithPolicy(sender, 100, 10, "1000", false,
+        var m = (qorechain.pqc.v1.Tx.MsgOpenEVMWindow) EvmWindow.openWithPolicy(sender, 100, 10, "1000", true,
                 null, List.of("0x" + "ab".repeat(20)), List.of(valoper), List.of("channel-0/cosmos1abc")).message;
         assertEquals(1, m.getValidatorsCount());
         assertEquals(valoper, m.getStakingValidators(0));
         assertEquals("channel-0/cosmos1abc", m.getIbcReceivers(0));
         assertThrows(IllegalArgumentException.class, () -> EvmWindow.openWithPolicy(sender, 100, 10, "1000",
-                false, null, List.of("0x12"), null, null));
+                true, null, List.of("0x12"), null, null));
         assertThrows(IllegalArgumentException.class, () -> EvmWindow.openWithPolicy(sender, 100, 10, "1000",
-                false, null, null, List.of(sender), null));
+                true, null, null, List.of(sender), null));
         for (String bad : List.of("cosmos1abc", "channel-0/", "/cosmos1", "channel-0/a b", "channel-0/a,b")) {
             assertThrows(IllegalArgumentException.class, () -> EvmWindow.openWithPolicy(sender, 100, 10, "1000",
-                    false, null, null, null, List.of(bad)), bad);
+                    true, null, null, null, List.of(bad)), bad);
         }
     }
 

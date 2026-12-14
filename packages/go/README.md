@@ -338,8 +338,10 @@ import (
     "github.com/qorechain/qorechain-sdk/packages/go/qorechain/tx"
 )
 
-// 1. Authorise: 300 blocks, at most 5 transactions, at most 2,000,000 uqor.
-open, err := messages.NewOpenEVMWindow(sender, 300, 5, "2000000")
+// 1. Authorise: 300 blocks, at most 5 transactions, at most 2,000,000 uqor,
+//    plain QOR transfers only.
+open, err := messages.NewOpenEVMWindow(sender, 300, 5, "2000000",
+    messages.EVMWindowScope{NativeOnly: true})
 // … hybrid-sign and broadcast `open` like any other message …
 
 // 2. Read the status (200 with found:false when there is none, so polling is safe).
@@ -356,10 +358,21 @@ closeMsg, err := messages.NewCloseEVMWindow(sender)
 `blocks` in 1..`messages.MaxEVMWindowBlocks` (17280), `max_txs` in
 1..`messages.MaxEVMWindowTxs` (1000), `max_value` a positive integer amount of
 uqor. **Every field is required** - the chain refuses a missing one rather than
-defaulting it. `messages.Pqc.OpenEVMWindow` / `Pqc.CloseEVMWindow` are the plain
-composers (no validation) for callers that have already checked their input, and
-both messages are registered in the interface registry like every other pqc
-message.
+defaulting it.
+
+**A window must carry a scope.** `NewOpenEVMWindow` (and `NewOpenEVMWindowScoped`,
+`NewOpenEVMWindowWithScope`) require `EVMWindowScope.NativeOnly` (plain QOR
+transfers only) or a non-empty `AllowedTargets` (up to
+`messages.MaxEVMWindowTargets` 0x addresses, no duplicates, no contract
+creation). A window with neither lets the classical key call any contract with
+any calldata, and deploy contracts, until it runs out, so it is built only with
+`EVMWindowScope{Unscoped: true}` (not sent); `Unscoped` together with a scope is
+refused. `messages.RequireEVMWindowScope` checks the rule on its own.
+
+`messages.Pqc.OpenEVMWindow` / `Pqc.CloseEVMWindow` are the plain composers (no
+validation, and no scope: the open message they return is an unscoped window)
+for callers that have already checked their input, and both messages are
+registered in the interface registry like every other pqc message.
 
 `query.EVMWindowStatus` keeps every number exact: the counters are `uint64` and
 `MaxValue` / `UsedValue` / `RemainingValue` are `math.Int` (cosmos.Int, arbitrary
@@ -631,7 +644,7 @@ set `SkipFeatureCheck`. Both fields 0 makes no request. Offline builders
 (`tx.SendMessages`, `tx.BuildHybridMessages`) do not check: call
 `tx.RequireCrossVMAsyncSupport` yourself there.
 
-**EVM window scope.** `messages.NewOpenEVMWindowWithScope` sets
+**EVM window scope.** `messages.EVMWindowScope` also carries
 `Validators` (0x addresses), `StakingValidators` (`qorvaloper...`) and
 `IBCReceivers` (`"channel-0/cosmos1..."`). Standard precompile methods are
 deny-by-default through a window: staking delegate and redelegate need the

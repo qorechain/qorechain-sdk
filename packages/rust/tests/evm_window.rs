@@ -19,9 +19,9 @@ use tokio::net::TcpListener;
 
 use qorechain::evm_window::{
     classify_evm_window_error, classify_tx_error, evm_window_path, get_evm_window,
-    parse_evm_window, validate_evm_window_params, EvmWindowRefusal, EvmWindowStatus,
-    ERR_EVM_WINDOW_EXHAUSTED, ERR_INVALID_EVM_WINDOW, ERR_NO_EVM_WINDOW, EVM_WINDOW_QUERY_PATH,
-    MAX_EVM_WINDOW_BLOCKS, MAX_EVM_WINDOW_TXS,
+    parse_evm_window, require_evm_window_scope, validate_evm_window_params, EvmWindowRefusal,
+    EvmWindowScope, EvmWindowStatus, ERR_EVM_WINDOW_EXHAUSTED, ERR_INVALID_EVM_WINDOW,
+    ERR_NO_EVM_WINDOW, EVM_WINDOW_QUERY_PATH, MAX_EVM_WINDOW_BLOCKS, MAX_EVM_WINDOW_TXS,
 };
 use qorechain::msg;
 use qorechain::proto::qorechain::pqc::v1 as pb;
@@ -49,13 +49,16 @@ const NO_PQC_KEY_TEXT: &str = "account qor1abc has no registered post-quantum ke
 
 #[test]
 fn open_evm_window_round_trips_type_url_and_bytes() {
-    let m = msg::pqc::open_evm_window(ADDR, 300, 5, "2000000").unwrap();
+    let m =
+        msg::pqc::open_evm_window(ADDR, 300, 5, "2000000", &EvmWindowScope::native_only()).unwrap();
     assert_eq!(m.sender, ADDR);
     assert_eq!(m.blocks, 300);
     assert_eq!(m.max_txs, 5);
     assert_eq!(m.max_value, "2000000");
 
-    let any = msg::pqc::open_evm_window_any(ADDR, 300, 5, "2000000").unwrap();
+    let any =
+        msg::pqc::open_evm_window_any(ADDR, 300, 5, "2000000", &EvmWindowScope::native_only())
+            .unwrap();
     assert_eq!(any.type_url, "/qorechain.pqc.v1.MsgOpenEVMWindow");
     assert_eq!(any.type_url, msg::pqc::OPEN_EVM_WINDOW);
     assert_eq!(any.value, m.encode_to_vec());
@@ -83,7 +86,8 @@ fn close_evm_window_round_trips_type_url_and_bytes() {
 #[test]
 fn blocks_outside_the_bound_is_refused_naming_the_bound() {
     for blocks in [0u64, MAX_EVM_WINDOW_BLOCKS + 1] {
-        let err = msg::pqc::open_evm_window(ADDR, blocks, 1, "1").unwrap_err();
+        let err = msg::pqc::open_evm_window(ADDR, blocks, 1, "1", &EvmWindowScope::native_only())
+            .unwrap_err();
         let text = err.to_string();
         assert!(text.contains("blocks"), "{text}");
         assert!(text.contains("17280"), "{text}");
@@ -93,7 +97,8 @@ fn blocks_outside_the_bound_is_refused_naming_the_bound() {
 #[test]
 fn blocks_at_the_bound_is_accepted() {
     for blocks in [1u64, MAX_EVM_WINDOW_BLOCKS] {
-        let m = msg::pqc::open_evm_window(ADDR, blocks, 1, "1").unwrap();
+        let m = msg::pqc::open_evm_window(ADDR, blocks, 1, "1", &EvmWindowScope::native_only())
+            .unwrap();
         assert_eq!(m.blocks, blocks);
     }
 }
@@ -101,7 +106,8 @@ fn blocks_at_the_bound_is_accepted() {
 #[test]
 fn max_txs_outside_the_bound_is_refused_naming_the_bound() {
     for max_txs in [0u64, MAX_EVM_WINDOW_TXS + 1] {
-        let err = msg::pqc::open_evm_window(ADDR, 10, max_txs, "1").unwrap_err();
+        let err = msg::pqc::open_evm_window(ADDR, 10, max_txs, "1", &EvmWindowScope::native_only())
+            .unwrap_err();
         let text = err.to_string();
         assert!(text.contains("max_txs"), "{text}");
         assert!(text.contains("1000"), "{text}");
@@ -111,7 +117,8 @@ fn max_txs_outside_the_bound_is_refused_naming_the_bound() {
 #[test]
 fn max_txs_at_the_bound_is_accepted() {
     for max_txs in [1u64, MAX_EVM_WINDOW_TXS] {
-        let m = msg::pqc::open_evm_window(ADDR, 10, max_txs, "1").unwrap();
+        let m = msg::pqc::open_evm_window(ADDR, 10, max_txs, "1", &EvmWindowScope::native_only())
+            .unwrap();
         assert_eq!(m.max_txs, max_txs);
     }
 }
@@ -119,7 +126,8 @@ fn max_txs_at_the_bound_is_accepted() {
 #[test]
 fn non_positive_max_value_is_refused_naming_the_bound() {
     for max_value in ["0", "-1"] {
-        let err = msg::pqc::open_evm_window(ADDR, 10, 1, max_value).unwrap_err();
+        let err = msg::pqc::open_evm_window(ADDR, 10, 1, max_value, &EvmWindowScope::native_only())
+            .unwrap_err();
         let text = err.to_string();
         assert!(text.contains("max_value"), "{text}");
         assert!(text.contains("greater than 0"), "{text}");
@@ -129,9 +137,82 @@ fn non_positive_max_value_is_refused_naming_the_bound() {
 #[test]
 fn non_integer_max_value_is_refused() {
     for max_value in ["1.5", "abc", "", "1e6"] {
-        let err = msg::pqc::open_evm_window(ADDR, 10, 1, max_value).unwrap_err();
+        let err = msg::pqc::open_evm_window(ADDR, 10, 1, max_value, &EvmWindowScope::native_only())
+            .unwrap_err();
         assert!(err.to_string().contains("max_value"), "{err}");
     }
+}
+
+// --------------------------------------------------------------------------- //
+// Scope: a window must be scoped, or unscoped on purpose
+// --------------------------------------------------------------------------- //
+
+const TARGET: &str = "0x63C0c19a282a1B52b07dD5a65b58948A07DAE32B";
+
+#[test]
+fn open_evm_window_without_a_scope_is_refused() {
+    for scope in [
+        EvmWindowScope::default(),
+        EvmWindowScope {
+            allowed_targets: vec![],
+            ..Default::default()
+        },
+        // validators and ibc_receivers do not count as scope.
+        EvmWindowScope::default().with_validators(vec![format!("0x{}", "0c".repeat(20))]),
+        EvmWindowScope::default().with_ibc_receivers(vec!["channel-0/cosmos1abc".into()]),
+    ] {
+        let err = msg::pqc::open_evm_window(ADDR, 10, 1, "1", &scope).unwrap_err();
+        assert!(err.to_string().contains("the window has no scope"), "{err}");
+    }
+    let err = msg::pqc::open_evm_window_scoped(ADDR, 10, 1, "1", false, vec![]).unwrap_err();
+    assert!(err.to_string().contains("no scope"), "{err}");
+    assert!(require_evm_window_scope(&EvmWindowScope::default()).is_err());
+}
+
+#[test]
+fn open_evm_window_unscoped_is_accepted() {
+    let m = msg::pqc::open_evm_window(ADDR, 10, 1, "1", &EvmWindowScope::unscoped()).unwrap();
+    assert!(!m.native_only);
+    assert!(m.allowed_targets.is_empty());
+}
+
+#[test]
+fn open_evm_window_unscoped_with_a_scope_is_refused() {
+    for scope in [
+        EvmWindowScope {
+            unscoped: true,
+            native_only: true,
+            ..Default::default()
+        },
+        EvmWindowScope {
+            unscoped: true,
+            allowed_targets: vec![TARGET.into()],
+            ..Default::default()
+        },
+    ] {
+        let err = msg::pqc::open_evm_window(ADDR, 10, 1, "1", &scope).unwrap_err();
+        assert!(err.to_string().contains("pass one or the other"), "{err}");
+    }
+}
+
+#[test]
+fn open_evm_window_native_only_is_accepted() {
+    let m = msg::pqc::open_evm_window(ADDR, 10, 1, "1", &EvmWindowScope::native_only()).unwrap();
+    assert!(m.native_only);
+}
+
+#[test]
+fn open_evm_window_allowed_targets_is_accepted() {
+    let scope = EvmWindowScope::allowed_targets([TARGET]);
+    let m = msg::pqc::open_evm_window(ADDR, 10, 1, "1", &scope).unwrap();
+    assert_eq!(m.allowed_targets, vec![TARGET.to_string()]);
+}
+
+#[test]
+fn open_evm_window_bad_target_is_refused() {
+    let scope = EvmWindowScope::allowed_targets(["0x1234"]);
+    let err = msg::pqc::open_evm_window(ADDR, 10, 1, "1", &scope).unwrap_err();
+    assert!(err.to_string().contains("20-byte"), "{err}");
 }
 
 #[test]

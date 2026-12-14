@@ -94,7 +94,7 @@ describe("proof of possession (chain v3.2.3)", () => {
 describe("EVM window scope (chain v3.2.3)", () => {
   it("encodes nativeOnly and allowedTargets, and leaves them off the wire when unset", () => {
     const plain = qorechainRegistry().encodeAsAny(
-      openEvmWindowMsg({ sender: SENDER, blocks: 10, maxTxs: 1, maxValue: 1 }),
+      openEvmWindowMsg({ sender: SENDER, blocks: 10, maxTxs: 1, maxValue: 1, unscoped: true }),
     );
     const scoped = qorechainRegistry().encodeAsAny(
       openEvmWindowMsg({ sender: SENDER, blocks: 10, maxTxs: 1, maxValue: 1, nativeOnly: true, allowedTargets: [TARGET] }),

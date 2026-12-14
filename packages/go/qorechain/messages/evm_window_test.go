@@ -16,7 +16,7 @@ const windowSender = "qor1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5tfman7"
 // decodes it back through the registry: the type URL, the encoded bytes and
 // every field (including the cosmos.Int max_value) must survive.
 func TestOpenEVMWindowRoundTrip(t *testing.T) {
-	original, err := NewOpenEVMWindow(windowSender, 300, 5, "2000000")
+	original, err := NewOpenEVMWindow(windowSender, 300, 5, "2000000", EVMWindowScope{NativeOnly: true})
 	if err != nil {
 		t.Fatalf("new open evm window: %v", err)
 	}
@@ -106,7 +106,7 @@ func TestOpenEVMWindowBounds(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			msg, err := NewOpenEVMWindow(windowSender, tc.blocks, tc.maxTxs, tc.maxValue)
+			msg, err := NewOpenEVMWindow(windowSender, tc.blocks, tc.maxTxs, tc.maxValue, EVMWindowScope{NativeOnly: true})
 			if err == nil {
 				t.Fatalf("expected a refusal, got message %+v", msg)
 			}
@@ -126,7 +126,7 @@ func TestOpenEVMWindowAcceptsTheBoundsThemselves(t *testing.T) {
 		{1, 1},
 		{MaxEVMWindowBlocks, MaxEVMWindowTxs},
 	} {
-		if _, err := NewOpenEVMWindow(windowSender, tc.blocks, tc.maxTxs, "1"); err != nil {
+		if _, err := NewOpenEVMWindow(windowSender, tc.blocks, tc.maxTxs, "1", EVMWindowScope{NativeOnly: true}); err != nil {
 			t.Fatalf("blocks=%d max_txs=%d refused: %v", tc.blocks, tc.maxTxs, err)
 		}
 	}
@@ -134,11 +134,11 @@ func TestOpenEVMWindowAcceptsTheBoundsThemselves(t *testing.T) {
 
 // TestEVMWindowSenderRequired covers the sender checks on both messages.
 func TestEVMWindowSenderRequired(t *testing.T) {
-	if _, err := NewOpenEVMWindow("", 300, 5, "1000"); err == nil ||
+	if _, err := NewOpenEVMWindow("", 300, 5, "1000", EVMWindowScope{NativeOnly: true}); err == nil ||
 		!strings.Contains(err.Error(), "sender is required") {
 		t.Fatalf("empty sender: got %v", err)
 	}
-	if _, err := NewOpenEVMWindow("qor1nope", 300, 5, "1000"); err == nil ||
+	if _, err := NewOpenEVMWindow("qor1nope", 300, 5, "1000", EVMWindowScope{NativeOnly: true}); err == nil ||
 		!strings.Contains(err.Error(), "not a valid qor bech32 address") {
 		t.Fatalf("bad sender: got %v", err)
 	}
@@ -169,5 +169,52 @@ func TestPqcComposersBuildWindowMessages(t *testing.T) {
 	closeMsg := Pqc.CloseEVMWindow(windowSender)
 	if closeMsg.Sender != windowSender {
 		t.Fatalf("close composer mismatch: %+v", closeMsg)
+	}
+}
+
+// TestOpenEVMWindowRequiresScope: a window must carry NativeOnly or
+// AllowedTargets, or say Unscoped on purpose, and not both.
+func TestOpenEVMWindowRequiresScope(t *testing.T) {
+	const target = "0x63C0c19a282a1B52b07dD5a65b58948A07DAE32B"
+	open := func(s EVMWindowScope) (*pqcv1.MsgOpenEVMWindow, error) {
+		return NewOpenEVMWindow(windowSender, 10, 1, "1", s)
+	}
+
+	for name, s := range map[string]EVMWindowScope{
+		"empty":              {},
+		"empty targets":      {AllowedTargets: []string{}},
+		"validators only":    {Validators: []string{"0x" + strings.Repeat("0c", 20)}},
+		"ibc receivers only": {IBCReceivers: []string{"channel-0/cosmos1abc"}},
+	} {
+		if _, err := open(s); err == nil || !strings.Contains(err.Error(), "the window has no scope") {
+			t.Errorf("%s: want a no-scope refusal, got %v", name, err)
+		}
+	}
+	if _, err := NewOpenEVMWindowScoped(windowSender, 10, 1, "1", false, nil); err == nil || !strings.Contains(err.Error(), "no scope") {
+		t.Errorf("NewOpenEVMWindowScoped with no scope: got %v", err)
+	}
+
+	m, err := open(EVMWindowScope{Unscoped: true})
+	if err != nil || m.NativeOnly || len(m.AllowedTargets) != 0 {
+		t.Fatalf("unscoped: %+v %v", m, err)
+	}
+
+	for name, s := range map[string]EVMWindowScope{
+		"unscoped and native only": {Unscoped: true, NativeOnly: true},
+		"unscoped and targets":     {Unscoped: true, AllowedTargets: []string{target}},
+	} {
+		if _, err := open(s); err == nil || !strings.Contains(err.Error(), "pass one or the other") {
+			t.Errorf("%s: want a refusal, got %v", name, err)
+		}
+	}
+
+	if m, err := open(EVMWindowScope{NativeOnly: true}); err != nil || !m.NativeOnly {
+		t.Fatalf("native only: %+v %v", m, err)
+	}
+	if m, err := open(EVMWindowScope{AllowedTargets: []string{target}}); err != nil || len(m.AllowedTargets) != 1 {
+		t.Fatalf("targets: %+v %v", m, err)
+	}
+	if _, err := open(EVMWindowScope{AllowedTargets: []string{"0x1234"}}); err == nil || !strings.Contains(err.Error(), "20-byte") {
+		t.Fatalf("bad target: got %v", err)
 	}
 }

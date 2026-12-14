@@ -174,7 +174,9 @@ QORECHAIN_COMPOSER_CASES = [
     ),
     (pqc.disable_algorithm(authority="qor1"), "/qorechain.pqc.v1.MsgDisableAlgorithm"),
     (
-        pqc.open_evm_window(sender="qor1", blocks=300, max_txs=5, max_value="2000000"),
+        pqc.open_evm_window(
+            sender="qor1", blocks=300, max_txs=5, max_value="2000000", native_only=True
+        ),
         "/qorechain.pqc.v1.MsgOpenEVMWindow",
     ),
     (pqc.close_evm_window(sender="qor1"), "/qorechain.pqc.v1.MsgCloseEVMWindow"),

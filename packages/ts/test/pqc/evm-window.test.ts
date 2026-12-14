@@ -10,13 +10,14 @@ import {
   isEvmWindowRejection,
 } from "../../src/pqc/evm-window";
 import { qorechainRegistry } from "../../src/messages/registry";
+import { pqc as pqcMsg } from "../../src/messages/qorechain";
 import { MsgOpenEVMWindow, MsgCloseEVMWindow } from "../../src/codegen/qorechain/pqc/v1/tx";
 
 const SENDER = "qor18df074t3k0xq8jf7336hpjjsktw354knr650aq";
 
 describe("openEvmWindowMsg", () => {
   it("round-trips through the registry under the chain's type URL", () => {
-    const m = openEvmWindowMsg({ sender: SENDER, blocks: 300, maxTxs: 5, maxValue: "2000000" });
+    const m = openEvmWindowMsg({ sender: SENDER, blocks: 300, maxTxs: 5, maxValue: "2000000", nativeOnly: true });
     expect(m.typeUrl).toBe("/qorechain.pqc.v1.MsgOpenEVMWindow");
     const any = qorechainRegistry().encodeAsAny(m);
     expect(any.typeUrl).toBe("/qorechain.pqc.v1.MsgOpenEVMWindow");
@@ -35,6 +36,7 @@ describe("openEvmWindowMsg", () => {
       blocks: MAX_EVM_WINDOW_BLOCKS,
       maxTxs: MAX_EVM_WINDOW_TXS,
       maxValue: 1,
+      nativeOnly: true,
     });
     expect((m.value as { blocks: string }).blocks).toBe("17280");
     expect((m.value as { maxTxs: string }).maxTxs).toBe("1000");
@@ -42,7 +44,7 @@ describe("openEvmWindowMsg", () => {
 
   it("keeps a maxValue above 2^53 exact", () => {
     const huge = "9007199254740993000";
-    const m = openEvmWindowMsg({ sender: SENDER, blocks: 1, maxTxs: 1, maxValue: huge });
+    const m = openEvmWindowMsg({ sender: SENDER, blocks: 1, maxTxs: 1, maxValue: huge, nativeOnly: true });
     expect((m.value as { maxValue: string }).maxValue).toBe(huge);
   });
 
@@ -56,16 +58,70 @@ describe("openEvmWindowMsg", () => {
     ["maxValue 0", { blocks: 10, maxTxs: 5, maxValue: 0 }, /maxValue must be greater than 0/],
     ["maxValue negative", { blocks: 10, maxTxs: 5, maxValue: -1 }, /maxValue must be greater than 0/],
   ])("refuses %s", (_name, partial, re) => {
-    expect(() => openEvmWindowMsg({ sender: SENDER, ...(partial as never) })).toThrow(re);
+    expect(() => openEvmWindowMsg({ sender: SENDER, nativeOnly: true, ...(partial as never) })).toThrow(re);
   });
 
   it("refuses a missing sender and a non-integer bound", () => {
-    expect(() => openEvmWindowMsg({ sender: "", blocks: 1, maxTxs: 1, maxValue: 1 })).toThrow(
+    expect(() => openEvmWindowMsg({ sender: "", blocks: 1, maxTxs: 1, maxValue: 1, nativeOnly: true })).toThrow(
       /sender is required/,
     );
     expect(() =>
-      openEvmWindowMsg({ sender: SENDER, blocks: 1, maxTxs: 1, maxValue: "1.5" }),
+      openEvmWindowMsg({ sender: SENDER, blocks: 1, maxTxs: 1, maxValue: "1.5", nativeOnly: true }),
     ).toThrow(/maxValue must be an integer/);
+  });
+});
+
+describe("openEvmWindowMsg scope", () => {
+  const base = { sender: SENDER, blocks: 10, maxTxs: 1, maxValue: 1 };
+  const TARGET = "0x" + "ab".repeat(20);
+
+  it("refuses a window with no scope", () => {
+    expect(() => openEvmWindowMsg(base)).toThrow(/no scope: pass nativeOnly: true or allowedTargets, or unscoped: true/);
+    expect(() => openEvmWindowMsg({ ...base, nativeOnly: false, allowedTargets: [] })).toThrow(/no scope/);
+    expect(() => openEvmWindowMsg({ ...base, unscoped: false })).toThrow(/no scope/);
+    // validators, stakingValidators and ibcReceivers do not count as scope.
+    expect(() => openEvmWindowMsg({ ...base, validators: ["0x" + "0c".repeat(20)] })).toThrow(/no scope/);
+  });
+
+  it("accepts an explicit unscoped: true and does not send it", () => {
+    const m = openEvmWindowMsg({ ...base, unscoped: true });
+    const back = MsgOpenEVMWindow.decode(qorechainRegistry().encodeAsAny(m).value);
+    expect(back.nativeOnly).toBe(false);
+    expect(back.allowedTargets).toEqual([]);
+    expect(m.value).not.toHaveProperty("unscoped");
+  });
+
+  it("refuses unscoped: true together with a scope", () => {
+    expect(() => openEvmWindowMsg({ ...base, unscoped: true, nativeOnly: true })).toThrow(/pass one or the other/);
+    expect(() => openEvmWindowMsg({ ...base, unscoped: true, allowedTargets: [TARGET] })).toThrow(/pass one or the other/);
+    expect(() => openEvmWindowMsg({ ...base, unscoped: "yes" as never })).toThrow(/unscoped must be a boolean/);
+  });
+
+  it("accepts nativeOnly alone", () => {
+    const back = MsgOpenEVMWindow.decode(qorechainRegistry().encodeAsAny(openEvmWindowMsg({ ...base, nativeOnly: true })).value);
+    expect(back.nativeOnly).toBe(true);
+  });
+
+  it("accepts allowedTargets alone", () => {
+    const back = MsgOpenEVMWindow.decode(
+      qorechainRegistry().encodeAsAny(openEvmWindowMsg({ ...base, allowedTargets: [TARGET] })).value,
+    );
+    expect(back.allowedTargets).toEqual([TARGET]);
+  });
+
+  it("refuses a bad target", () => {
+    expect(() => openEvmWindowMsg({ ...base, allowedTargets: ["0x1234"] })).toThrow(/20-byte/);
+  });
+
+  it("applies the same rule to msg.pqc.openEvmWindow", () => {
+    expect(() => pqcMsg.openEvmWindow({ sender: SENDER, blocks: "10", maxTxs: "1", maxValue: "1" })).toThrow(/no scope/);
+    expect(() =>
+      pqcMsg.openEvmWindow({ sender: SENDER, blocks: "10", maxTxs: "1", maxValue: "1", nativeOnly: true, unscoped: true }),
+    ).toThrow(/pass one or the other/);
+    const open = pqcMsg.openEvmWindow({ sender: SENDER, blocks: "10", maxTxs: "1", maxValue: "1", unscoped: true });
+    expect(open.value).not.toHaveProperty("unscoped");
+    const scoped = pqcMsg.openEvmWindow({ sender: SENDER, blocks: "10", maxTxs: "1", maxValue: "1", allowedTargets: [TARGET] });
+    expect((scoped.value as { allowedTargets: string[] }).allowedTargets).toEqual([TARGET]);
   });
 });
 

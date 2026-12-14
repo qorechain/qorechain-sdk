@@ -169,11 +169,11 @@ pub use signbytes::{
 
 pub use evm_window::{
     classify_evm_window_error, classify_tx_error, evm_window_path, get_evm_window,
-    parse_evm_window, validate_evm_window_blocks, validate_evm_window_max_txs,
-    validate_evm_window_max_value, validate_evm_window_params, validate_evm_window_scope,
-    EvmWindowParams, EvmWindowRefusal, EvmWindowScope, EvmWindowStatus, ERR_EVM_WINDOW_EXHAUSTED,
-    ERR_INVALID_EVM_WINDOW, ERR_NO_EVM_WINDOW, EVM_WINDOW_CODESPACE, EVM_WINDOW_QUERY_PATH,
-    MAX_EVM_WINDOW_BLOCKS, MAX_EVM_WINDOW_TXS,
+    parse_evm_window, require_evm_window_scope, validate_evm_window_blocks,
+    validate_evm_window_max_txs, validate_evm_window_max_value, validate_evm_window_params,
+    validate_evm_window_scope, EvmWindowParams, EvmWindowRefusal, EvmWindowScope, EvmWindowStatus,
+    ERR_EVM_WINDOW_EXHAUSTED, ERR_INVALID_EVM_WINDOW, ERR_NO_EVM_WINDOW, EVM_WINDOW_CODESPACE,
+    EVM_WINDOW_QUERY_PATH, MAX_EVM_WINDOW_BLOCKS, MAX_EVM_WINDOW_TARGETS, MAX_EVM_WINDOW_TXS,
 };
 
 pub use classical_key::{validate_classical_key_for_sender, ClassicalKeyMatch};

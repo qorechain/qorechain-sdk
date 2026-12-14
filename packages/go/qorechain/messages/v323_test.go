@@ -88,7 +88,7 @@ func TestOpenEVMWindowScoped(t *testing.T) {
 	if _, err := NewOpenEVMWindowScoped(v322Sender, 10, 1, "1", false, many); err == nil || !strings.Contains(err.Error(), "maximum is 16") {
 		t.Fatalf("too many targets: %v", err)
 	}
-	plain, _ := NewOpenEVMWindow(v322Sender, 10, 1, "1")
+	plain, _ := NewOpenEVMWindow(v322Sender, 10, 1, "1", EVMWindowScope{Unscoped: true})
 	pb, _ := plain.Marshal()
 	sb, _ := m.Marshal()
 	if len(pb) >= len(sb) {

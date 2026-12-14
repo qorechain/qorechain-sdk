@@ -130,6 +130,34 @@ applies v3.2.9; mainnet keeps the SVM lane off.
 
 ### Changed
 
+- **All five SDKs and `@qorechain/evm`: opening an EVM window needs a scope
+  (breaking for callers that opened windows without one).** The composers that
+  build `MsgOpenEVMWindow` now require `nativeOnly` (plain QOR transfers only)
+  or a non-empty `allowedTargets` (0x 20-byte addresses, at most 16, no
+  duplicates), like the chain CLI and `@qorechain/wallet-adapter`. A window
+  with neither lets the account's classical key call any contract with any
+  calldata, and deploy contracts, until it runs out, so it is built only when
+  asked for by name, and asking for it together with a scope is refused. The
+  option is not sent to the chain. TypeScript: `unscoped: true` on
+  `openEvmWindowMsg`, `msg.pqc.openEvmWindow` and `openEvmWindowMessage` /
+  `checkOpenEvmWindowParams` (`@qorechain/evm`), plus
+  `requireEvmWindowScope`. Go: `EVMWindowScope.Unscoped`;
+  `messages.NewOpenEVMWindow` now takes an `EVMWindowScope` as its last
+  argument, `NewOpenEVMWindowScoped` and `NewOpenEVMWindowWithScope` apply the
+  same rule, and `messages.RequireEVMWindowScope` checks it. Python:
+  `unscoped=True` on `msg.pqc.open_evm_window`, plus
+  `require_evm_window_scope`. Rust: `EvmWindowScope::native_only()`,
+  `EvmWindowScope::allowed_targets(...)`, `EvmWindowScope::unscoped()` (new
+  `unscoped` field); `msg::pqc::open_evm_window` and `open_evm_window_any` now
+  take a `&EvmWindowScope`, and `evm_window::require_evm_window_scope` checks
+  the rule. Java: `EvmWindow.scope().nativeOnly()`, `.allowedTargets(...)`,
+  `.unscoped()`; `EvmWindow.open` and `openMessage` now take a `Scope`,
+  `openScoped` and `openWithPolicy` apply the same rule, and
+  `EvmWindow.requireScope` checks it. The plain Go `Pqc.OpenEVMWindow` and Java
+  `QorechainMessages.pqc.openEvmWindow` wrappers check nothing, as before. The
+  `foundry` and `hardhat` templates open a window for `QORE_WINDOW_TARGETS`
+  when it is set, and a window without a scope (which deploying needs)
+  otherwise.
 - TypeScript: `buildMetaMaskExecuteEvm` and `buildMetaMaskExecuteCosmos` need
   `rest` or `authorizationForm` and throw without them.
 - TypeScript: `buildPhantomExecuteCosmos` and `buildMetaMaskExecuteCosmos` drop

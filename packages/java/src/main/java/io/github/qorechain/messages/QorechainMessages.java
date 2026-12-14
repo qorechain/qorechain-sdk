@@ -321,8 +321,11 @@ public final class QorechainMessages {
          * an ordinary protobuf message travelling the normal hybrid signing path, so
          * the classical key alone can never open a window.
          *
-         * <p>Prefer {@link io.github.qorechain.evm.EvmWindow#open} , which checks the
-         * chain's {@code ValidateBasic} bounds locally. Opening replaces any existing
+         * <p>This plain wrapper checks nothing: a message without {@code native_only}
+         * or {@code allowed_targets} is an unscoped window the classical key may use for
+         * any EVM call. Prefer {@link io.github.qorechain.evm.EvmWindow#open} , which
+         * checks the chain's {@code ValidateBasic} bounds locally and requires a scope
+         * unless {@code EvmWindow.scope().unscoped()} asks for none. Opening replaces any existing
          * window and advances the account sequence - which on QoreChain is also the
          * EVM nonce: open the window, THEN read the nonce, THEN sign the EVM tx.
          */

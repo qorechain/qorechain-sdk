@@ -107,7 +107,9 @@ def test_evm_window_scope() -> None:
     )
     assert scoped.value.native_only is True
     assert list(scoped.value.allowed_targets) == [TARGET]
-    plain = msg.pqc.open_evm_window(sender=SENDER, blocks=10, max_txs=1, max_value=1)
+    plain = msg.pqc.open_evm_window(
+        sender=SENDER, blocks=10, max_txs=1, max_value=1, unscoped=True
+    )
     assert len(plain.value.SerializeToString()) < len(scoped.value.SerializeToString())
     base: dict[str, Any] = {"sender": SENDER, "blocks": 10, "max_txs": 1, "max_value": 1}
     with pytest.raises(ValueError, match="20-byte"):

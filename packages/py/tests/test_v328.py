@@ -512,7 +512,7 @@ VALOPER = bytes_to_bech32(b"\x01" * 20, "qorvaloper")
 
 def test_open_evm_window_scope_fields() -> None:
     m = msg.pqc.open_evm_window(
-        sender=ACCOUNT, blocks=10, max_txs=1, max_value="100",
+        sender=ACCOUNT, blocks=10, max_txs=1, max_value="100", native_only=True,
         validators=["0x" + "ab" * 20],
         staking_validators=[VALOPER],
         ibc_receivers=["channel-0/cosmos1receiver"],
@@ -520,7 +520,9 @@ def test_open_evm_window_scope_fields() -> None:
     assert list(m.value.validators) == ["0x" + "ab" * 20]
     assert list(m.value.staking_validators) == [VALOPER]
     assert list(m.value.ibc_receivers) == ["channel-0/cosmos1receiver"]
-    base: dict[str, Any] = dict(sender=ACCOUNT, blocks=10, max_txs=1, max_value="100")
+    base: dict[str, Any] = dict(
+        sender=ACCOUNT, blocks=10, max_txs=1, max_value="100", native_only=True
+    )
     for field, value, match in [
         ("validators", ["0x12"], "20-byte"),
         ("staking_validators", [ACCOUNT], "qorvaloper"),

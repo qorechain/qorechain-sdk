@@ -32,6 +32,7 @@ export {
   parseEvmWindow,
   openEvmWindowMessage,
   checkOpenEvmWindowParams,
+  requireEvmWindowScope,
   classifyEvmWindowRejection,
   isEvmWindowRejection,
   evmWindowCost,

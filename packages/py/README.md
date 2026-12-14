@@ -806,6 +806,7 @@ open_msg = msg.pqc.open_evm_window(
     blocks=300,             # 1..17280 (MAX_EVM_WINDOW_BLOCKS)
     max_txs=5,              # 1..1000  (MAX_EVM_WINDOW_TXS)
     max_value="2000000",    # > 0, uqor, integer string (cosmos.Int)
+    native_only=True,       # or allowed_targets=["0x..."], or unscoped=True
 )
 # …broadcast it through the usual hybrid path (build_hybrid_tx / send_messages).
 
@@ -822,6 +823,14 @@ if refusal:
 ```
 
 Opening replaces any existing window rather than adding to it.
+
+**A window must carry a scope.** `native_only=True` admits plain QOR transfers
+only; `allowed_targets` (up to 16 `0x` addresses, no duplicates) admits only
+those recipients and no contract creation. A window with neither lets the
+classical key call any contract with any calldata, and deploy contracts, until
+it runs out, so `msg.pqc.open_evm_window` builds one only with `unscoped=True`
+(not sent), and refuses `unscoped=True` together with a scope.
+`require_evm_window_scope` checks the rule on its own.
 
 **The SDK never opens a window for you.** There is no implicit "open before
 send": a window authorises spending, so the step must be explicit and visible to

@@ -983,11 +983,12 @@ fn evm_window_scope_fields() {
         bech32::encode::<bech32::Bech32>(bech32::Hrp::parse("qorvaloper").unwrap(), &[1u8; 20])
             .unwrap();
     let scope = EvmWindowScope {
-        native_only: false,
+        native_only: true,
         allowed_targets: vec![],
         validators: vec!["0x00000000000000000000000000000000000000aa".into()],
         staking_validators: vec![valoper.clone()],
         ibc_receivers: vec!["channel-0/cosmos1abc".into()],
+        unscoped: false,
     };
     let m = msg::pqc::open_evm_window_with_scope(ACCOUNT, 100, 5, "1000", &scope).unwrap();
     assert_eq!(m.validators, scope.validators);
@@ -996,7 +997,8 @@ fn evm_window_scope_fields() {
     let any = msg::pqc::open_evm_window_with_scope_any(ACCOUNT, 100, 5, "1000", &scope).unwrap();
     assert_eq!(any.type_url, msg::pqc::OPEN_EVM_WINDOW);
     // An unscoped window keeps the new fields off the wire.
-    let plain = msg::pqc::open_evm_window(ACCOUNT, 100, 5, "1000").unwrap();
+    let plain =
+        msg::pqc::open_evm_window(ACCOUNT, 100, 5, "1000", &EvmWindowScope::unscoped()).unwrap();
     assert!(plain.validators.is_empty() && plain.ibc_receivers.is_empty());
 
     for bad in [

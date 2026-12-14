@@ -141,44 +141,49 @@ type EVMWindowScope struct {
 	// IBCReceivers lists "<source channel>/<receiver>" pairs ICS-20 may send
 	// to, for example "channel-0/cosmos1..." (field 9, v3.2.8).
 	IBCReceivers []string
+	// Unscoped opens the window without NativeOnly or AllowedTargets, on
+	// purpose. It is not sent; it only lifts the SDK's scope requirement (see
+	// RequireEVMWindowScope). Setting it together with a scope is refused.
+	Unscoped bool
 }
 
-// NewOpenEVMWindowWithScope builds a validated MsgOpenEVMWindow with every
-// scope field. The v3.2.8 fields (Validators, StakingValidators,
-// IBCReceivers) make a node below v3.2.8 refuse the transaction, so set them
-// only once the network has applied v3.2.8.
+// NewOpenEVMWindowWithScope is NewOpenEVMWindow under its earlier name: it
+// builds a validated MsgOpenEVMWindow with every scope field, and the same
+// scope rule applies (NativeOnly, a non-empty AllowedTargets, or Unscoped).
+// The v3.2.8 fields (Validators, StakingValidators, IBCReceivers) make a node
+// below v3.2.8 refuse the transaction, so set them only once the network has
+// applied v3.2.8.
 func NewOpenEVMWindowWithScope(sender string, blocks, maxTxs uint64, maxValue string, scope EVMWindowScope) (*pqcv1.MsgOpenEVMWindow, error) {
-	msg, err := NewOpenEVMWindow(sender, blocks, maxTxs, maxValue)
-	if err != nil {
-		return nil, err
-	}
-	msg.NativeOnly = scope.NativeOnly
-	msg.AllowedTargets = scope.AllowedTargets
-	msg.Validators = scope.Validators
-	msg.StakingValidators = scope.StakingValidators
-	msg.IbcReceivers = scope.IBCReceivers
-	if err := ValidateOpenEVMWindow(msg); err != nil {
-		return nil, err
-	}
-	return msg, nil
+	return NewOpenEVMWindow(sender, blocks, maxTxs, maxValue, scope)
 }
 
 // NewOpenEVMWindowScoped builds a validated MsgOpenEVMWindow narrowed to plain
 // native transfers (nativeOnly) and/or to the recipients in allowedTargets (at
-// most 16), chain v3.2.3. Both are new fields: a node below v3.2.3 refuses the
-// whole transaction when either is set, so use this only once the network has
-// applied v3.2.3 (query.RestClient.RequireUpgradeApplied).
+// most 16), chain v3.2.3. At least one of the two must be set: for a window
+// without a scope use NewOpenEVMWindow with EVMWindowScope{Unscoped: true}.
+// Both are new fields: a node below v3.2.3 refuses the whole transaction when
+// either is set, so use this only once the network has applied v3.2.3
+// (query.RestClient.RequireUpgradeApplied).
 func NewOpenEVMWindowScoped(sender string, blocks, maxTxs uint64, maxValue string, nativeOnly bool, allowedTargets []string) (*pqcv1.MsgOpenEVMWindow, error) {
-	msg, err := NewOpenEVMWindow(sender, blocks, maxTxs, maxValue)
-	if err != nil {
-		return nil, err
+	return NewOpenEVMWindow(sender, blocks, maxTxs, maxValue, EVMWindowScope{NativeOnly: nativeOnly, AllowedTargets: allowedTargets})
+}
+
+// RequireEVMWindowScope checks that a window says where its transactions may
+// go: NativeOnly, or a non-empty AllowedTargets. A window without either lets
+// the account's classical key call any contract with any calldata (and deploy
+// contracts) until it expires or is used up, so it is allowed only when
+// Unscoped is set. Unscoped together with a scope is refused. Validators,
+// StakingValidators and IBCReceivers do not count as scope: they do not narrow
+// where transfers and calls go.
+func RequireEVMWindowScope(scope EVMWindowScope) error {
+	scoped := scope.NativeOnly || len(scope.AllowedTargets) > 0
+	if scoped && scope.Unscoped {
+		return fmt.Errorf("open evm window: Unscoped together with a scope (NativeOnly or AllowedTargets); pass one or the other")
 	}
-	msg.NativeOnly = nativeOnly
-	msg.AllowedTargets = allowedTargets
-	if err := ValidateOpenEVMWindow(msg); err != nil {
-		return nil, err
+	if !scoped && !scope.Unscoped {
+		return fmt.Errorf("open evm window: the window has no scope: set NativeOnly or AllowedTargets, or Unscoped: true to open a window the classical key may use for any EVM call")
 	}
-	return msg, nil
+	return nil
 }
 
 // ValidateCloseEVMWindow mirrors the chain's ValidateBasic for
@@ -207,7 +212,13 @@ func validateWindowSender(sender string) error {
 // amount of uqor as a decimal string (it is a cosmos.Int on the wire, so it is
 // never parsed through a float).
 //
-// It bounds the transferred value PLUS the maximum fee each admitted
+// The window must carry a scope: scope.NativeOnly, or a non-empty
+// scope.AllowedTargets (0x 20-byte addresses, at most MaxEVMWindowTargets, no
+// duplicates). A window without either lets the classical key call any
+// contract with any calldata until it expires or is used up, so it is built
+// only with scope.Unscoped set (see RequireEVMWindowScope).
+//
+// maxValue bounds the transferred value PLUS the maximum fee each admitted
 // transaction could pay (gas limit × gas fee cap), because the holder of the
 // classical key sets the gas price: measured on the testnet, a 1,000 uqor
 // transfer with a 21,000 gas limit at 112.5 gwei consumed 3,363 uqor of the
@@ -217,7 +228,7 @@ func validateWindowSender(sender string) error {
 // QoreChain unifies the identity - it advances the account sequence, which is
 // also the EVM nonce. Open the window, THEN read the nonce, THEN sign the EVM
 // transaction; the other order gives "nonce too low".
-func NewOpenEVMWindow(sender string, blocks, maxTxs uint64, maxValue string) (*pqcv1.MsgOpenEVMWindow, error) {
+func NewOpenEVMWindow(sender string, blocks, maxTxs uint64, maxValue string, scope EVMWindowScope) (*pqcv1.MsgOpenEVMWindow, error) {
 	if maxValue == "" {
 		return nil, fmt.Errorf("open evm window: max_value is required (an integer amount of uqor greater than 0)")
 	}
@@ -226,7 +237,15 @@ func NewOpenEVMWindow(sender string, blocks, maxTxs uint64, maxValue string) (*p
 		return nil, fmt.Errorf("open evm window: max_value %q is not an integer amount of uqor", maxValue)
 	}
 	msg := Pqc.OpenEVMWindow(sender, blocks, maxTxs, value)
+	msg.NativeOnly = scope.NativeOnly
+	msg.AllowedTargets = scope.AllowedTargets
+	msg.Validators = scope.Validators
+	msg.StakingValidators = scope.StakingValidators
+	msg.IbcReceivers = scope.IBCReceivers
 	if err := ValidateOpenEVMWindow(msg); err != nil {
+		return nil, err
+	}
+	if err := RequireEVMWindowScope(scope); err != nil {
 		return nil, err
 	}
 	return msg, nil

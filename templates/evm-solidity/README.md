@@ -16,8 +16,9 @@ increment → read) using [`@qorechain/evm`](https://github.com/qorechain/qorech
   account holds a post-quantum key, and the chain admits an EVM transaction only
   inside a window that key opened. This template does not open one: use the
   `window` helper of the `hardhat` or `foundry` template (`register`, then
-  `open`), or the SDK's `openEvmWindowMsg`. Opening a window advances the
-  account's nonce, so deploy after it lands.
+  `open`), or the SDK's `openEvmWindowMsg` (deploying needs a window opened with
+  `unscoped: true`; calls alone can use `allowedTargets`). Opening a window
+  advances the account's nonce, so deploy after it lands.
 
 ## Setup
 

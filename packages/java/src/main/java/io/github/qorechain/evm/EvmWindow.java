@@ -63,32 +63,144 @@ public final class EvmWindow {
     }
 
     /**
-     * Build a validated {@code MsgOpenEVMWindow}. {@code maxValueUqor} is an
-     * integer amount of uqor as a decimal string (a {@code cosmos.Int} on the
-     * wire, so it never passes through a float).
-     *
-     * <p>Every field is required: the chain refuses a missing one rather than
-     * defaulting it. Opening replaces any existing window.
-     *
-     * @throws IllegalArgumentException if any bound is broken; the message names
-     *     the bound.
-     */
-    public static TypedMessage open(String sender, long blocks, long maxTxs, String maxValueUqor) {
-        return QorechainMessages.pqc.openEvmWindow(openMessage(sender, blocks, maxTxs, maxValueUqor));
-    }
-
-    /**
      * The most {@code allowed_targets} one window may list ({@code MaxEVMWindowTargets},
      * chain v3.2.3).
      */
     public static final int MAX_TARGETS = 16;
 
     /**
+     * Where a window's transactions may go, built step by step:
+     * {@code EvmWindow.scope().nativeOnly()}, {@code EvmWindow.scope().allowedTargets(list)},
+     * or {@code EvmWindow.scope().unscoped()}, optionally followed by the chain v3.2.8
+     * grants ({@link #validators}, {@link #stakingValidators}, {@link #ibcReceivers}).
+     *
+     * <p>A window must carry a scope: {@code nativeOnly} or a non-empty
+     * {@code allowedTargets}. A window without either lets the classical key call any
+     * contract with any calldata (and deploy contracts) until it expires or is used up,
+     * so it is built only when {@link #unscoped} is called. {@code unscoped} together
+     * with a scope is refused. The v3.2.8 grants do not count as scope: they do not
+     * narrow where transfers and calls go.
+     */
+    public static final class Scope {
+        private boolean nativeOnly;
+        private java.util.List<String> allowedTargets = java.util.List.of();
+        private java.util.List<String> validators = java.util.List.of();
+        private java.util.List<String> stakingValidators = java.util.List.of();
+        private java.util.List<String> ibcReceivers = java.util.List.of();
+        private boolean unscoped;
+
+        private Scope() {}
+
+        /** Narrow the window to plain native transfers (chain v3.2.3). */
+        public Scope nativeOnly() {
+            this.nativeOnly = true;
+            return this;
+        }
+
+        /**
+         * Narrow the window to these recipients: {@code 0x} 20-byte addresses, at most
+         * {@value EvmWindow#MAX_TARGETS}, no duplicates (chain v3.2.3). Contract creation is
+         * refused.
+         */
+        public Scope allowedTargets(java.util.List<String> targets) {
+            this.allowedTargets = orEmpty(targets);
+            return this;
+        }
+
+        /** Contracts whose check of the account's signature counts for it (chain v3.2.8). */
+        public Scope validators(java.util.List<String> list) {
+            this.validators = orEmpty(list);
+            return this;
+        }
+
+        /** Validators ({@code qorvaloper...}) staking may delegate to through the window (chain v3.2.8). */
+        public Scope stakingValidators(java.util.List<String> list) {
+            this.stakingValidators = orEmpty(list);
+            return this;
+        }
+
+        /** ICS-20 destinations, each {@code "<source channel>/<receiver>"} (chain v3.2.8). */
+        public Scope ibcReceivers(java.util.List<String> list) {
+            this.ibcReceivers = orEmpty(list);
+            return this;
+        }
+
+        /**
+         * Open the window without {@code nativeOnly} or {@code allowedTargets}, on
+         * purpose: the classical key may use it for any EVM call until it expires or is
+         * used up. Not sent; it only lifts the scope requirement.
+         */
+        public Scope unscoped() {
+            this.unscoped = true;
+            return this;
+        }
+
+        public boolean isNativeOnly() {
+            return nativeOnly;
+        }
+
+        public java.util.List<String> getAllowedTargets() {
+            return allowedTargets;
+        }
+
+        public boolean isUnscoped() {
+            return unscoped;
+        }
+    }
+
+    /** Start a {@link Scope}. */
+    public static Scope scope() {
+        return new Scope();
+    }
+
+    /**
+     * Require a window to say where its transactions may go: {@code nativeOnly}, or a
+     * non-empty {@code allowedTargets}, unless {@code unscoped} asks for a window
+     * without a scope on purpose; refuse {@code unscoped} together with a scope.
+     *
+     * @throws IllegalArgumentException when the rule is not met.
+     */
+    public static void requireScope(boolean nativeOnly, java.util.List<String> allowedTargets, boolean unscoped) {
+        boolean scoped = nativeOnly || (allowedTargets != null && !allowedTargets.isEmpty());
+        if (scoped && unscoped) {
+            throw new IllegalArgumentException(
+                    "open evm window: unscoped together with a scope (nativeOnly or allowedTargets);"
+                            + " pass one or the other");
+        }
+        if (!scoped && !unscoped) {
+            throw new IllegalArgumentException(
+                    "open evm window: the window has no scope: use EvmWindow.scope().nativeOnly() or"
+                            + " .allowedTargets(...), or .unscoped() to open a window the classical key"
+                            + " may use for any EVM call");
+        }
+    }
+
+    /**
+     * Build a validated {@code MsgOpenEVMWindow}. {@code maxValueUqor} is an
+     * integer amount of uqor as a decimal string (a {@code cosmos.Int} on the
+     * wire, so it never passes through a float).
+     *
+     * <p>Every field is required: the chain refuses a missing one rather than
+     * defaulting it. Opening replaces any existing window. The window must carry a
+     * scope (see {@link Scope}); {@code nativeOnly} and {@code allowedTargets} need
+     * chain v3.2.3 and the grants v3.2.8: a node below a field's version refuses a
+     * message that sets it.
+     *
+     * @throws IllegalArgumentException if any bound or the scope rule is broken; the
+     *     message names it.
+     */
+    public static TypedMessage open(String sender, long blocks, long maxTxs, String maxValueUqor, Scope scope) {
+        return QorechainMessages.pqc.openEvmWindow(openMessage(sender, blocks, maxTxs, maxValueUqor, scope));
+    }
+
+    /**
      * Build a validated {@code MsgOpenEVMWindow} narrowed to plain native transfers
      * ({@code nativeOnly}) and/or to the recipients in {@code allowedTargets} (at
-     * most 16), chain v3.2.3. Both are new fields: a node below v3.2.3 refuses the
-     * whole transaction when either is set, so use this only once the network has
-     * applied v3.2.3 ({@code ChainUpgrades.requireApplied}).
+     * most 16), chain v3.2.3. At least one of the two must be set; for a window
+     * without a scope use {@link #open} with {@code EvmWindow.scope().unscoped()}.
+     * Both are new fields: a node below v3.2.3 refuses the whole transaction when
+     * either is set, so use this only once the network has applied v3.2.3
+     * ({@code ChainUpgrades.requireApplied}).
      */
     public static TypedMessage openScoped(
             String sender,
@@ -97,13 +209,11 @@ public final class EvmWindow {
             String maxValueUqor,
             boolean nativeOnly,
             java.util.List<String> allowedTargets) {
-        Tx.MsgOpenEVMWindow msg =
-                openMessage(sender, blocks, maxTxs, maxValueUqor).toBuilder()
-                        .setNativeOnly(nativeOnly)
-                        .addAllAllowedTargets(allowedTargets == null ? java.util.List.of() : allowedTargets)
-                        .build();
-        validateOpen(msg);
-        return QorechainMessages.pqc.openEvmWindow(msg);
+        Scope scope = scope().allowedTargets(allowedTargets);
+        if (nativeOnly) {
+            scope.nativeOnly();
+        }
+        return open(sender, blocks, maxTxs, maxValueUqor, scope);
     }
 
     /**
@@ -127,6 +237,9 @@ public final class EvmWindow {
      * changes are refused through the window (send them as PQC-signed Cosmos
      * transactions). Rotating, migrating or re-registering the PQC key closes the
      * window. A node below v3.2.8 does not honour these fields.
+     *
+     * <p>{@code nativeOnly} or a non-empty {@code allowedTargets} is required; for a
+     * window without a scope use {@link #open} with {@code EvmWindow.scope().unscoped()}.
      */
     public static TypedMessage openWithPolicy(
             String sender,
@@ -138,16 +251,15 @@ public final class EvmWindow {
             java.util.List<String> validators,
             java.util.List<String> stakingValidators,
             java.util.List<String> ibcReceivers) {
-        Tx.MsgOpenEVMWindow msg =
-                openMessage(sender, blocks, maxTxs, maxValueUqor).toBuilder()
-                        .setNativeOnly(nativeOnly)
-                        .addAllAllowedTargets(orEmpty(allowedTargets))
-                        .addAllValidators(orEmpty(validators))
-                        .addAllStakingValidators(orEmpty(stakingValidators))
-                        .addAllIbcReceivers(orEmpty(ibcReceivers))
-                        .build();
-        validateOpen(msg);
-        return QorechainMessages.pqc.openEvmWindow(msg);
+        Scope scope =
+                scope().allowedTargets(allowedTargets)
+                        .validators(validators)
+                        .stakingValidators(stakingValidators)
+                        .ibcReceivers(ibcReceivers);
+        if (nativeOnly) {
+            scope.nativeOnly();
+        }
+        return open(sender, blocks, maxTxs, maxValueUqor, scope);
     }
 
     private static java.util.List<String> orEmpty(java.util.List<String> l) {
@@ -156,15 +268,26 @@ public final class EvmWindow {
 
     /** The same as {@link #open} , returning the bare protobuf message. */
     public static Tx.MsgOpenEVMWindow openMessage(
-            String sender, long blocks, long maxTxs, String maxValueUqor) {
+            String sender, long blocks, long maxTxs, String maxValueUqor, Scope scope) {
+        if (scope == null) {
+            throw new IllegalArgumentException(
+                    "open evm window: scope is required (EvmWindow.scope().nativeOnly(),"
+                            + " .allowedTargets(...) or .unscoped())");
+        }
         Tx.MsgOpenEVMWindow msg =
                 Tx.MsgOpenEVMWindow.newBuilder()
                         .setSender(sender == null ? "" : sender)
                         .setBlocks(blocks)
                         .setMaxTxs(maxTxs)
                         .setMaxValue(maxValueUqor == null ? "" : maxValueUqor.trim())
+                        .setNativeOnly(scope.nativeOnly)
+                        .addAllAllowedTargets(scope.allowedTargets)
+                        .addAllValidators(scope.validators)
+                        .addAllStakingValidators(scope.stakingValidators)
+                        .addAllIbcReceivers(scope.ibcReceivers)
                         .build();
         validateOpen(msg);
+        requireScope(scope.nativeOnly, scope.allowedTargets, scope.unscoped);
         return msg;
     }
 

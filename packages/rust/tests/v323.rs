@@ -6,7 +6,7 @@ use serde_json::json;
 use sha3::digest::{ExtendableOutput, Update, XofReader};
 
 use qorechain::authenticator::{evm_auth_sign_bytes, evm_auth_sign_bytes_v2};
-use qorechain::evm_window::{parse_evm_window, MAX_EVM_WINDOW_TARGETS};
+use qorechain::evm_window::{parse_evm_window, EvmWindowScope, MAX_EVM_WINDOW_TARGETS};
 use qorechain::key_integrity::{
     is_degenerate_pqc_public_key, proof_of_possession_sign_bytes, sign_proof_of_possession,
     validate_registered_pqc_key, verify_proof_of_possession, KEY_TYPE_CLASSICAL_ONLY,
@@ -76,7 +76,7 @@ fn evm_window_scope() {
     let scoped = open_evm_window_scoped(SENDER, 10, 1, "1", true, vec![TARGET.into()]).unwrap();
     assert!(scoped.native_only);
     assert_eq!(scoped.allowed_targets, vec![TARGET.to_string()]);
-    let plain = open_evm_window(SENDER, 10, 1, "1").unwrap();
+    let plain = open_evm_window(SENDER, 10, 1, "1", &EvmWindowScope::unscoped()).unwrap();
     assert!(plain.encode_to_vec().len() < scoped.encode_to_vec().len());
     assert!(open_evm_window_scoped(SENDER, 10, 1, "1", false, vec!["0x12".into()]).is_err());
     assert!(open_evm_window_scoped(

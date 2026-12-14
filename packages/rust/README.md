@@ -773,7 +773,7 @@ never open a window. MetaMask and any other EVM client keep working unmodified
 *inside* a window.
 
 ```rust,no_run
-use qorechain::evm_window::{classify_evm_window_error, get_evm_window};
+use qorechain::evm_window::{classify_evm_window_error, get_evm_window, EvmWindowScope};
 use qorechain::msg;
 use qorechain::query::RestClient;
 
@@ -795,6 +795,9 @@ let open = msg::pqc::open_evm_window_any(
     300,          // blocks:    1..=17280 (MAX_EVM_WINDOW_BLOCKS)
     5,            // max_txs:   1..=1000  (MAX_EVM_WINDOW_TXS)
     "2000000",    // max_value: > 0, uqor, integer string (cosmos.Int)
+    // Where its transactions may go: plain QOR transfers only. Or
+    // EvmWindowScope::allowed_targets(["0x..."]), or EvmWindowScope::unscoped().
+    &EvmWindowScope::native_only(),
 )?;
 // …broadcast it through the usual hybrid path (tx::build_hybrid_tx).
 
@@ -811,6 +814,15 @@ if let Some(refusal) = classify_evm_window_error(Some(26), "pqc", "…") {
 # let _ = (open, close); Ok(())
 # }
 ```
+
+**A window must carry a scope.** `EvmWindowScope::native_only()` admits plain
+QOR transfers only; `EvmWindowScope::allowed_targets(...)` (up to 16 `0x`
+addresses, no duplicates) admits only those recipients and no contract creation.
+A window with neither lets the classical key call any contract with any
+calldata, and deploy contracts, until it runs out, so `open_evm_window` (and
+`_any`, `_scoped`, `_with_scope`) build one only from
+`EvmWindowScope::unscoped()` (not sent), and refuse `unscoped` together with a
+scope. `evm_window::require_evm_window_scope` checks the rule on its own.
 
 `evm_window::classify_tx_error` does the same for a decoded `tx::QoreTxError`.
 Opening replaces any existing window rather than adding to it.
@@ -1140,7 +1152,7 @@ opening the lane.
 
 ### EVM window grants
 
-`msg::pqc::open_evm_window_with_scope` takes an `EvmWindowScope` with the new
+`msg::pqc::open_evm_window` takes an `EvmWindowScope` with the new
 `validators` (0x contract addresses), `staking_validators` (`qorvaloper1...`) and
 `ibc_receivers` (`"channel-0/cosmos1..."`). Standard precompile methods are
 deny-by-default through a window: staking delegate / redelegate need

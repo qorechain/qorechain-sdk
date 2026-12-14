@@ -238,9 +238,10 @@ await signer.signAndBroadcast(transport, {
   chainId, accountNumber, sequence, fee,
   messages: [openEvmWindowMsg({
     sender: account.cosmos,
-    blocks: 300,        // 1…17280
-    maxTxs: 5,          // 1…1000
-    maxValue: "2000000" // uqor: value PLUS the maximum fee
+    blocks: 300,         // 1…17280
+    maxTxs: 5,           // 1…1000
+    maxValue: "2000000", // uqor: value PLUS the maximum fee
+    nativeOnly: true,    // or allowedTargets: ["0x..."], or unscoped: true
   })],
 });
 
@@ -262,6 +263,13 @@ const w = await fetchEvmWindow({ rest, address: account.cosmos });
 - **`blocks` is a block count.** 17,280 is roughly 5 hours on the testnet
   (~1.03 s blocks) and 15 on mainnet (~3.1 s) - not the "24 hours" the chain
   constant's comment suggests. Show blocks, or compute from recent block time.
+- **A window must carry a scope.** `nativeOnly: true` admits plain QOR
+  transfers only; `allowedTargets` (up to 16 `0x` addresses) admits only those
+  recipients and no contract creation. A window with neither lets the classical
+  key call any contract with any calldata, and deploy contracts, until it runs
+  out, so `openEvmWindowMsg` and `msg.pqc.openEvmWindow` build one only with
+  `unscoped: true` (not sent), and refuse `unscoped: true` together with a
+  scope. `requireEvmWindowScope` checks the rule on its own.
 - There is no "open automatically before sending" helper, on purpose: a window
   opened on every send is a click nobody reads. Show the limits and let the user
   authorise, then reuse the live window until it is exhausted.

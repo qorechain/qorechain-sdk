@@ -153,9 +153,23 @@ async function open(): Promise<void> {
   // (tools commonly set the cap near twice the 100 gwei base fee).
   const perTx = evmWindowCost({ gas: 3_000_000n, maxFeePerGas: 250_000_000_000n });
   const maxValue = BigInt(process.env.QORE_WINDOW_MAX_UQOR ?? (perTx * maxTxs).toString());
-  const msg = openEvmWindowMsg({ sender: acc.cosmos, blocks, maxTxs, maxValue });
+  // A window says where its transactions may go. Deploying a contract needs a
+  // window without a scope, which the SDK opens only when asked by name. Once
+  // the contracts exist, set QORE_WINDOW_TARGETS to their addresses (comma
+  // separated) so the window admits calls to them and nothing else.
+  const targets = (process.env.QORE_WINDOW_TARGETS ?? "")
+    .split(",")
+    .map((t) => t.trim())
+    .filter((t) => t !== "");
+  const scope = targets.length > 0 ? { allowedTargets: targets } : { unscoped: true };
+  const msg = openEvmWindowMsg({ sender: acc.cosmos, blocks, maxTxs, maxValue, ...scope });
   console.log(`opened: ${await broadcast(acc, "hybrid", [msg])}`);
   console.log(`window: ${blocks} blocks, ${maxTxs} txs, ${maxValue} uqor (value plus fees)`);
+  console.log(
+    targets.length > 0
+      ? `scope: calls to ${targets.join(", ")} only`
+      : "scope: none (any call or deploy); set QORE_WINDOW_TARGETS to narrow it",
+  );
   console.log("Opening advanced the account's nonce; deploy now.");
 }
 

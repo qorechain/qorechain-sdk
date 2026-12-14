@@ -8,6 +8,8 @@ over codes, the chain's own texts, and an unrelated error.
 
 from __future__ import annotations
 
+from typing import Any
+
 import httpx
 import pytest
 import respx
@@ -72,7 +74,7 @@ NO_PQC_KEY_TEXT = f"account {ADDR} has no registered post-quantum key"
 
 def test_open_evm_window_composer_round_trips_through_the_registry() -> None:
     m = msg.pqc.open_evm_window(
-        sender=ADDR, blocks=300, max_txs=5, max_value="2000000"
+        sender=ADDR, blocks=300, max_txs=5, max_value="2000000", native_only=True
     )
     assert isinstance(m, Msg)
     assert m.type_url == OPEN_EVM_WINDOW_TYPE_URL
@@ -104,7 +106,9 @@ def test_both_window_messages_are_registered() -> None:
 
 
 def test_open_evm_window_accepts_an_integer_max_value() -> None:
-    m = msg.pqc.open_evm_window(sender=ADDR, blocks=1, max_txs=1, max_value=2_000_000)
+    m = msg.pqc.open_evm_window(
+        sender=ADDR, blocks=1, max_txs=1, max_value=2_000_000, native_only=True
+    )
     assert m.value.max_value == "2000000"
 
 
@@ -117,7 +121,7 @@ def test_open_evm_window_accepts_an_integer_max_value() -> None:
 def test_blocks_outside_the_bound_is_refused_naming_the_bound(blocks: int) -> None:
     with pytest.raises(ValueError) as excinfo:
         msg.pqc.open_evm_window(
-            sender=ADDR, blocks=blocks, max_txs=1, max_value="1"
+            sender=ADDR, blocks=blocks, max_txs=1, max_value="1", native_only=True
         )
     text = str(excinfo.value)
     assert "blocks" in text
@@ -126,7 +130,9 @@ def test_blocks_outside_the_bound_is_refused_naming_the_bound(blocks: int) -> No
 
 @pytest.mark.parametrize("blocks", [1, MAX_EVM_WINDOW_BLOCKS])
 def test_blocks_at_the_bound_is_accepted(blocks: int) -> None:
-    m = msg.pqc.open_evm_window(sender=ADDR, blocks=blocks, max_txs=1, max_value="1")
+    m = msg.pqc.open_evm_window(
+        sender=ADDR, blocks=blocks, max_txs=1, max_value="1", native_only=True
+    )
     assert m.value.blocks == blocks
 
 
@@ -134,7 +140,7 @@ def test_blocks_at_the_bound_is_accepted(blocks: int) -> None:
 def test_max_txs_outside_the_bound_is_refused_naming_the_bound(max_txs: int) -> None:
     with pytest.raises(ValueError) as excinfo:
         msg.pqc.open_evm_window(
-            sender=ADDR, blocks=10, max_txs=max_txs, max_value="1"
+            sender=ADDR, blocks=10, max_txs=max_txs, max_value="1", native_only=True
         )
     text = str(excinfo.value)
     assert "max_txs" in text
@@ -143,7 +149,9 @@ def test_max_txs_outside_the_bound_is_refused_naming_the_bound(max_txs: int) -> 
 
 @pytest.mark.parametrize("max_txs", [1, MAX_EVM_WINDOW_TXS])
 def test_max_txs_at_the_bound_is_accepted(max_txs: int) -> None:
-    m = msg.pqc.open_evm_window(sender=ADDR, blocks=10, max_txs=max_txs, max_value="1")
+    m = msg.pqc.open_evm_window(
+        sender=ADDR, blocks=10, max_txs=max_txs, max_value="1", native_only=True
+    )
     assert m.value.max_txs == max_txs
 
 
@@ -153,7 +161,7 @@ def test_non_positive_max_value_is_refused_naming_the_bound(
 ) -> None:
     with pytest.raises(ValueError) as excinfo:
         msg.pqc.open_evm_window(
-            sender=ADDR, blocks=10, max_txs=1, max_value=max_value
+            sender=ADDR, blocks=10, max_txs=1, max_value=max_value, native_only=True
         )
     text = str(excinfo.value)
     assert "max_value" in text
@@ -164,7 +172,7 @@ def test_non_positive_max_value_is_refused_naming_the_bound(
 def test_non_integer_max_value_is_refused(max_value: str) -> None:
     with pytest.raises(ValueError) as excinfo:
         msg.pqc.open_evm_window(
-            sender=ADDR, blocks=10, max_txs=1, max_value=max_value
+            sender=ADDR, blocks=10, max_txs=1, max_value=max_value, native_only=True
         )
     assert "max_value" in str(excinfo.value)
 
@@ -174,6 +182,57 @@ def test_validate_evm_window_params_returns_the_normalized_bounds() -> None:
     assert params.blocks == 300
     assert params.max_txs == 5
     assert params.max_value == "2000000"
+
+
+# --------------------------------------------------------------------------- #
+# Scope: a window must be scoped, or unscoped on purpose
+# --------------------------------------------------------------------------- #
+
+TARGET = "0x" + "ab" * 20
+BASE: dict[str, Any] = {"sender": ADDR, "blocks": 10, "max_txs": 1, "max_value": "1"}
+
+
+def test_open_evm_window_without_a_scope_is_refused() -> None:
+    with pytest.raises(ValueError, match="no scope: pass native_only=True or allowed_targets"):
+        msg.pqc.open_evm_window(**BASE)
+    with pytest.raises(ValueError, match="no scope"):
+        msg.pqc.open_evm_window(**BASE, native_only=False, allowed_targets=[])
+    # validators, staking_validators and ibc_receivers do not count as scope.
+    with pytest.raises(ValueError, match="no scope"):
+        msg.pqc.open_evm_window(**BASE, validators=["0x" + "0c" * 20])
+
+
+def test_open_evm_window_unscoped_is_accepted() -> None:
+    m = msg.pqc.open_evm_window(**BASE, unscoped=True)
+    assert m.value.native_only is False
+    assert list(m.value.allowed_targets) == []
+
+
+@pytest.mark.parametrize(
+    "scope", [{"native_only": True}, {"allowed_targets": [TARGET]}]
+)
+def test_open_evm_window_unscoped_with_a_scope_is_refused(scope: dict[str, Any]) -> None:
+    with pytest.raises(ValueError, match="pass one or the other"):
+        msg.pqc.open_evm_window(**BASE, unscoped=True, **scope)
+
+
+def test_open_evm_window_unscoped_must_be_a_bool() -> None:
+    with pytest.raises(ValueError, match="unscoped must be a bool"):
+        msg.pqc.open_evm_window(**BASE, unscoped="yes")
+
+
+def test_open_evm_window_native_only_is_accepted() -> None:
+    assert msg.pqc.open_evm_window(**BASE, native_only=True).value.native_only is True
+
+
+def test_open_evm_window_allowed_targets_is_accepted() -> None:
+    m = msg.pqc.open_evm_window(**BASE, allowed_targets=[TARGET])
+    assert list(m.value.allowed_targets) == [TARGET]
+
+
+def test_open_evm_window_bad_target_is_refused() -> None:
+    with pytest.raises(ValueError, match="20-byte"):
+        msg.pqc.open_evm_window(**BASE, allowed_targets=["0x1234"])
 
 
 def test_every_field_is_required_no_defaults() -> None:

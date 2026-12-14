@@ -73,6 +73,10 @@ has a different key registered; `pnpm window status` then shows
   value **plus** the maximum fee (gas limit x fee cap) of each transaction.
   `pnpm window open` sizes it for transactions of up to 3,000,000 gas at a
   250 gwei fee cap; set `QORE_WINDOW_MAX_UQOR` to choose the total yourself.
+- With `QORE_WINDOW_TARGETS` empty, `pnpm window open` opens a window without a
+  scope: any call or deploy, which deploying needs. Once your contracts exist,
+  set `QORE_WINDOW_TARGETS` to their addresses (comma separated) so the window
+  admits calls to them and nothing else.
 - `blocks` is a block count, not a duration.
 - Opening a window **advances the account's nonce**. Open it first, then
   deploy. Hardhat Ignition waits for 5 confirmations of the account's last

@@ -89,7 +89,13 @@ pub fn validate_evm_window_targets(targets: &[String]) -> Result<()> {
 }
 
 /// What an EVM window may reach beyond plain transfers: the v3.2.3 narrowing
-/// and the v3.2.8 grants. All empty / `false` is an unscoped window.
+/// and the v3.2.8 grants. All empty / `false` is an unscoped window, which the
+/// composers build only when [`unscoped`](EvmWindowScope::unscoped) is set
+/// (see [`require_evm_window_scope`]).
+///
+/// Start from [`EvmWindowScope::native_only`],
+/// [`EvmWindowScope::allowed_targets`] or [`EvmWindowScope::unscoped`], then
+/// add the v3.2.8 grants with the `with_*` methods or struct update syntax.
 ///
 /// From chain v3.2.8 the standard precompile methods are deny-by-default
 /// through a window: staking delegate / redelegate need the validator in
@@ -116,6 +122,96 @@ pub struct EvmWindowScope {
     /// ICS-20 destinations, `"<source channel>/<receiver>"`, e.g.
     /// `"channel-0/cosmos1..."` (v3.2.8).
     pub ibc_receivers: Vec<String>,
+    /// Open the window without `native_only` or `allowed_targets`, on purpose.
+    /// It is not sent; it only lifts the scope requirement of the composers.
+    /// Setting it together with a scope is refused.
+    pub unscoped: bool,
+}
+
+impl EvmWindowScope {
+    /// A window narrowed to plain native transfers.
+    #[must_use]
+    pub fn native_only() -> Self {
+        Self {
+            native_only: true,
+            ..Self::default()
+        }
+    }
+
+    /// A window narrowed to these recipients (0x 20-byte addresses, at most
+    /// [`MAX_EVM_WINDOW_TARGETS`], no duplicates).
+    #[must_use]
+    pub fn allowed_targets<I, S>(targets: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        Self {
+            allowed_targets: targets.into_iter().map(Into::into).collect(),
+            ..Self::default()
+        }
+    }
+
+    /// A window without a scope, asked for by name: the classical key may use
+    /// it for any EVM call, including contract creation, until it expires or
+    /// is used up.
+    #[must_use]
+    pub fn unscoped() -> Self {
+        Self {
+            unscoped: true,
+            ..Self::default()
+        }
+    }
+
+    /// Adds the v3.2.8 `validators` list.
+    #[must_use]
+    pub fn with_validators(mut self, validators: Vec<String>) -> Self {
+        self.validators = validators;
+        self
+    }
+
+    /// Adds the v3.2.8 `staking_validators` list.
+    #[must_use]
+    pub fn with_staking_validators(mut self, staking_validators: Vec<String>) -> Self {
+        self.staking_validators = staking_validators;
+        self
+    }
+
+    /// Adds the v3.2.8 `ibc_receivers` list.
+    #[must_use]
+    pub fn with_ibc_receivers(mut self, ibc_receivers: Vec<String>) -> Self {
+        self.ibc_receivers = ibc_receivers;
+        self
+    }
+}
+
+/// Requires a window to say where its transactions may go: `native_only`, or a
+/// non-empty `allowed_targets`. A window without either lets the account's
+/// classical key call any contract with any calldata (and deploy contracts)
+/// until it expires or is used up, so it is allowed only when `unscoped` is
+/// set. `unscoped` together with a scope is refused. `validators`,
+/// `staking_validators` and `ibc_receivers` do not count as scope: they do not
+/// narrow where transfers and calls go.
+///
+/// # Errors
+///
+/// [`Error::EvmWindow`] saying which half of the rule was broken.
+pub fn require_evm_window_scope(scope: &EvmWindowScope) -> Result<()> {
+    let scoped = scope.native_only || !scope.allowed_targets.is_empty();
+    if scoped && scope.unscoped {
+        return Err(Error::EvmWindow(
+            "unscoped together with a scope (native_only or allowed_targets); pass one or the other"
+                .into(),
+        ));
+    }
+    if !scoped && !scope.unscoped {
+        return Err(Error::EvmWindow(
+            "the window has no scope: set native_only or allowed_targets, or use \
+             EvmWindowScope::unscoped() to open a window the classical key may use for any EVM call"
+                .into(),
+        ));
+    }
+    Ok(())
 }
 
 fn is_hex_address(s: &str) -> bool {

@@ -26,6 +26,7 @@ from ..evm_delegation import (
 from ..evm_window import (
     CLOSE_EVM_WINDOW_TYPE_URL,
     OPEN_EVM_WINDOW_TYPE_URL,
+    require_evm_window_scope,
     validate_evm_window_ibc_receivers,
     validate_evm_window_params,
     validate_evm_window_staking_validators,
@@ -253,6 +254,7 @@ def _open_evm_window(
     validators: list[str] | tuple[str, ...] = (),
     staking_validators: list[str] | tuple[str, ...] = (),
     ibc_receivers: list[str] | tuple[str, ...] = (),
+    unscoped: bool = False,
 ) -> Msg:
     """Build ``MsgOpenEVMWindow`` (chain v3.2.0), validating the chain's bounds.
 
@@ -278,12 +280,22 @@ def _open_evm_window(
     new fields: a node below v3.2.3 refuses the whole transaction when either is
     set, so set them only once the network has applied v3.2.3.
 
-    :raises ValueError: If a bound is violated, naming the bound.
+    The window must carry a scope: ``native_only=True`` or a non-empty
+    ``allowed_targets``. A window without either lets the classical key call
+    any contract with any calldata until it expires or is used up, so it is
+    built only with ``unscoped=True`` (which is not sent). ``unscoped=True``
+    together with a scope is refused.
+
+    :raises ValueError: If a bound is violated, naming the bound, or if the
+        scope rule is not met.
     """
     params = validate_evm_window_params(
         blocks=blocks, max_txs=max_txs, max_value=max_value
     )
     targets = validate_evm_window_targets(allowed_targets)
+    require_evm_window_scope(
+        native_only=native_only, allowed_targets=targets, unscoped=unscoped
+    )
     return Msg(
         type_url=OPEN_EVM_WINDOW_TYPE_URL,
         value=pqc_tx.MsgOpenEVMWindow(

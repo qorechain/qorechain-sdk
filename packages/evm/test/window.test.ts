@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import {
   evmWindowStatus,
   openEvmWindowMessage,
+  checkOpenEvmWindowParams,
   classifyEvmWindowRejection,
   isEvmWindowRejection,
   evmWindowCost,
@@ -31,7 +32,7 @@ function jsonFetch(body: unknown, status = 200) {
 
 describe("openEvmWindowMessage", () => {
   it("composes MsgOpenEVMWindow with decimal-string integers", () => {
-    const m = openEvmWindowMessage({ sender: QOR, blocks: 300, maxTxs: 5n, maxValue: "2000000" });
+    const m = openEvmWindowMessage({ sender: QOR, blocks: 300, maxTxs: 5n, maxValue: "2000000", unscoped: true });
     expect(m.typeUrl).toBe(OPEN_EVM_WINDOW_TYPE_URL);
     expect(m.typeUrl).toBe("/qorechain.pqc.v1.MsgOpenEVMWindow");
     expect(m.value).toEqual({
@@ -65,11 +66,11 @@ describe("openEvmWindowMessage", () => {
     [{ blocks: 1, maxTxs: 1, maxValue: 0 }, /maxValue must be greater than 0/],
     [{ blocks: 1, maxTxs: 1, maxValue: "1.5" }, /maxValue must be an integer/],
   ])("refuses out-of-bounds parameters %#", (partial, re) => {
-    expect(() => openEvmWindowMessage({ sender: QOR, ...(partial as never) })).toThrow(re);
+    expect(() => openEvmWindowMessage({ sender: QOR, nativeOnly: true, ...(partial as never) })).toThrow(re);
   });
 
   it("refuses a missing sender and bad targets", () => {
-    expect(() => openEvmWindowMessage({ sender: "", blocks: 1, maxTxs: 1, maxValue: 1 })).toThrow(/sender/);
+    expect(() => openEvmWindowMessage({ sender: "", blocks: 1, maxTxs: 1, maxValue: 1, nativeOnly: true })).toThrow(/sender/);
     expect(() =>
       openEvmWindowMessage({ sender: QOR, blocks: 1, maxTxs: 1, maxValue: 1, allowedTargets: ["0x1234"] }),
     ).toThrow(/not a 0x-prefixed 20-byte address/);
@@ -88,6 +89,42 @@ describe("openEvmWindowMessage", () => {
     expect(() =>
       openEvmWindowMessage({ sender: QOR, blocks: 1, maxTxs: 1, maxValue: 1, allowedTargets: many }),
     ).toThrow(/maximum is 16/);
+  });
+});
+
+describe("openEvmWindowMessage scope", () => {
+  const base = { sender: QOR, blocks: 10, maxTxs: 1, maxValue: 1 };
+
+  it("refuses a window with no scope", () => {
+    expect(() => openEvmWindowMessage(base)).toThrow(/no scope: pass nativeOnly: true or allowedTargets, or unscoped: true/);
+    expect(() => openEvmWindowMessage({ ...base, nativeOnly: false, allowedTargets: [] })).toThrow(/no scope/);
+    expect(() => openEvmWindowMessage({ ...base, unscoped: false })).toThrow(/no scope/);
+    expect(() => checkOpenEvmWindowParams(base)).toThrow(/no scope/);
+  });
+
+  it("accepts an explicit unscoped: true", () => {
+    const m = openEvmWindowMessage({ ...base, unscoped: true });
+    expect(m.value.nativeOnly).toBe(false);
+    expect(m.value.allowedTargets).toEqual([]);
+    expect(m.value).not.toHaveProperty("unscoped");
+  });
+
+  it("refuses unscoped: true together with a scope", () => {
+    expect(() => openEvmWindowMessage({ ...base, unscoped: true, nativeOnly: true })).toThrow(/pass one or the other/);
+    expect(() => openEvmWindowMessage({ ...base, unscoped: true, allowedTargets: [HEX] })).toThrow(/pass one or the other/);
+  });
+
+  it("refuses a non-boolean unscoped", () => {
+    expect(() => openEvmWindowMessage({ ...base, unscoped: "yes" as never })).toThrow(/unscoped must be a boolean/);
+  });
+
+  it("accepts nativeOnly alone and allowedTargets alone", () => {
+    expect(openEvmWindowMessage({ ...base, nativeOnly: true }).value.nativeOnly).toBe(true);
+    expect(openEvmWindowMessage({ ...base, allowedTargets: [HEX] }).value.allowedTargets).toEqual([HEX]);
+  });
+
+  it("refuses a bad target before the scope rule", () => {
+    expect(() => openEvmWindowMessage({ ...base, allowedTargets: ["0xnope"] })).toThrow(/not a 0x-prefixed 20-byte address/);
   });
 });
 

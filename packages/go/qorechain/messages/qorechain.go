@@ -285,8 +285,11 @@ func (PqcComposers) RotatePQCKey(sender string, oldPublicKey, newPublicKey, oldS
 // signing path: the classical key alone can never open a window.
 //
 // blocks (1..MaxEVMWindowBlocks), maxTxs (1..MaxEVMWindowTxs) and maxValue
-// (uqor, > 0) are all required. Use NewOpenEVMWindow for the same message with
-// the chain's ValidateBasic bounds checked locally.
+// (uqor, > 0) are all required. This plain composer checks nothing and sets no
+// scope, so the message it returns is an unscoped window: the classical key may
+// use it for any EVM call. Use NewOpenEVMWindow, which checks the chain's
+// ValidateBasic bounds locally and requires a scope (NativeOnly or
+// AllowedTargets) unless EVMWindowScope.Unscoped is set.
 //
 // Opening replaces any existing window and advances the account sequence, which
 // on QoreChain is also the EVM nonce: open the window, THEN read the nonce,

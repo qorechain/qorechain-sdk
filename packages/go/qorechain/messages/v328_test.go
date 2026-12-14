@@ -309,6 +309,7 @@ func TestOpenEVMWindowScopeV328(t *testing.T) {
 	sender, _ := bech32.ConvertAndEncode("qor", make([]byte, 20))
 	valoper, _ := bech32.ConvertAndEncode("qorvaloper", bytes.Repeat([]byte{1}, 20))
 	scope := EVMWindowScope{
+		NativeOnly:        true,
 		Validators:        []string{"0x" + strings.Repeat("ab", 20)},
 		StakingValidators: []string{valoper},
 		IBCReceivers:      []string{"channel-0/cosmos1abc"},
@@ -330,6 +331,7 @@ func TestOpenEVMWindowScopeV328(t *testing.T) {
 		{IBCReceivers: []string{"channel-0/a", "channel-0/a"}},
 	}
 	for i, s := range bad {
+		s.NativeOnly = true
 		if _, err := NewOpenEVMWindowWithScope(sender, 100, 5, "1000", s); err == nil {
 			t.Errorf("scope %d accepted", i)
 		}
