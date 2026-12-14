@@ -312,6 +312,44 @@ validator attestations; v2 adds the chain id). `signbytes.VersionFor(chainID,
 appliedHeight)` mirrors the chain's own switch (pass the greatest height any of
 `signbytes.V2Upgrades` answered).
 
+### Several signers with different post-quantum keys
+
+A transaction whose signers hold different registered post-quantum keys carries
+one hybrid signature per distinct key, in the order each key first appears among
+the signers (the messages' signers, repeats removed). Signers that share a key
+share one signature. Every signature covers the same hybrid sign-bytes, over the
+body without the hybrid signatures and the full auth info, and none carries a
+public key. The network must have its `pqc-hybrid-multi-signer` feature
+(`tx.PQCHybridMultiSignerFeature`) switched on; without it a transaction carries
+at most one hybrid signature. With one distinct key the result is the same
+transaction `BuildHybridTx` makes.
+
+```go
+built, err := tx.BuildMultiSignerHybridTx(tx.BuildMultiSignerHybridTxParams{
+	Signers: []tx.MultiSigner{ // in the messages' signer order; the first pays the fee
+		{Account: alice, AccountNumber: 12, Sequence: 3, PQCKeypair: &aliceKey},
+		{Account: bob, AccountNumber: 40, Sequence: 0, PQCKeypair: &bobKey},
+	},
+	Messages:         msgs,
+	Fee:              fee,
+	ChainID:          "qorechain-vladi",
+	SignBytesVersion: signbytes.V2,
+})
+// built.TxRawBytes is ready to broadcast
+```
+
+A signer without a post-quantum key (`PQCKeypair: nil`) is refused, because a
+network that requires hybrid signatures refuses the transaction; set
+`AllowKeylessSigners` only for a network in optional mode.
+
+When the keys are held by different parties, sign in two steps:
+`tx.MultiSignerHybridSignBytesFor` returns `SignBytes` and the ordered distinct
+`Keys`; each key holder returns `pqc.PQCSign(secretKey, SignBytes)`;
+`tx.AttachMultiSignerHybridSignatures` checks the count, the order and every
+signature and returns the final body bytes, which each signer then signs
+classically (`SIGN_MODE_DIRECT`, its own account number).
+`tx.MultiSignerAuthInfoBytes` builds the auth info for all the signers.
+
 ### EVM authorisation window (v0.8.2 / chain v3.2.0)
 
 From chain **v3.2.0** the EVM lane is no longer open by default. An EVM

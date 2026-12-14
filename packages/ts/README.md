@@ -205,6 +205,43 @@ const res = await signAndBroadcastHybrid({
 - `rest` is optional in the TypeScript types, so a caller that forgets it compiles cleanly and only fails at runtime on `qorechain-vladi` / `qorechain-diana`. Cover your wiring with a runtime test, not just a type check.
 - In unit tests, pass `signBytesVersion: "v1"` or `"v2"` explicitly (or inject `fetch`): `"auto"` asks the network, so a test that omits it silently depends on a live node.
 
+#### Several signers with different post-quantum keys
+
+A transaction whose signers hold different registered post-quantum keys carries
+one hybrid signature per distinct key, in the order each key first appears among
+the signers (the messages' signers, repeats removed). Signers that share a key
+share one signature. Every signature covers the same hybrid sign-bytes, over the
+body without the hybrid signatures and the full auth info, and none carries a
+public key. The network must have its `pqc-hybrid-multi-signer` feature
+(`PQC_HYBRID_MULTI_SIGNER_FEATURE`) switched on; without it a transaction
+carries at most one hybrid signature. With one distinct key the result is the
+same transaction `buildHybridTx` makes.
+
+```ts
+import { buildMultiSignerHybridTx } from "@qorechain/sdk";
+
+const built = await buildMultiSignerHybridTx({
+  registry, messages, fee, chainId, rest, // rest resolves the sign-bytes form
+  signers: [ // in the messages' signer order; the first pays the fee
+    { signer: alice, accountNumber: 12, sequence: 3, pqcKeypair: aliceKey },
+    { signer: bob, accountNumber: 40, sequence: 0, pqcKeypair: bobKey },
+  ],
+});
+// built.txRawBytes is ready to broadcast
+```
+
+A signer without a post-quantum key is refused, because a network that requires
+hybrid signatures refuses the transaction; pass `allowKeylessSigners: true` only
+for a network in optional mode.
+
+When the keys are held by different parties, sign in two steps:
+`multiSignerHybridSignBytes({ bodyBytes, authInfoBytes, chainId, signBytesVersion, signerPqcPublicKeys })`
+returns `signBytes` and the ordered distinct `keys`; each key holder returns
+`pqcSign(secretKey, signBytes)`; `attachMultiSignerHybridSignatures({ ...same, signatures })`
+checks the count, the order and every signature and returns the final body
+bytes, which each signer then signs classically (`SIGN_MODE_DIRECT`, its own
+account number).
+
 ### EVM authorisation window (v0.8.2, chain v3.2.0)
 
 From chain v3.2.0 an EVM transaction is admitted only from an account that has a

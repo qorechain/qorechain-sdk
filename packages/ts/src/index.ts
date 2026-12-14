@@ -601,6 +601,24 @@ export type { CrossVmParamsInput, RdkParamsInput, CrossVmValidateOptions } from 
 
 export { buildHybridTx, signAndBroadcastHybrid } from "./tx/hybrid-tx";
 
+// Several hybrid signers with different post-quantum keys in one transaction
+// (network feature pqc-hybrid-multi-signer): one-shot builder and the two
+// distributed steps.
+export {
+  PQC_HYBRID_MULTI_SIGNER_FEATURE,
+  buildMultiSignerHybridTx,
+  multiSignerHybridSignBytes,
+  attachMultiSignerHybridSignatures,
+} from "./tx/hybrid-multi";
+export type {
+  MultiSignerHybridSigner,
+  BuildMultiSignerHybridTxOptions,
+  BuiltMultiSignerHybridTx,
+  MultiSignerHybridSignBytesInput,
+  MultiSignerHybridSignBytes,
+  AttachMultiSignerHybridSignaturesInput,
+} from "./tx/hybrid-multi";
+
 // Hybrid / key-migration / bridge-attestation sign-bytes in both forms, and the
 // per-network choice between them (chain v3.1.98 switches legacy networks from
 // v1 to v2 at their own upgrade heights).
