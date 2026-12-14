@@ -82,9 +82,10 @@ pub use gas::{
 };
 pub use multi_signer::{
     attach_multi_signer_hybrid_signatures, build_multi_signer_auth_info,
-    build_multi_signer_hybrid_tx, multi_signer_hybrid_sign_bytes, sign_direct_signature,
+    build_multi_signer_hybrid_tx, build_multi_signer_hybrid_tx_checked,
+    check_multi_signer_registered_keys, multi_signer_hybrid_sign_bytes, sign_direct_signature,
     BuildMultiSignerHybridTxParams, HybridSigner, MultiSignerBuiltTx, MultiSignerHybridSignRequest,
-    PQC_HYBRID_MULTI_SIGNER_FEATURE,
+    MultiSignerRegisteredKey, PQC_HYBRID_MULTI_SIGNER_FEATURE,
 };
 pub use search::{
     build_event_query, get_block, get_latest_block, get_tx, search_txs, TxSearchResult,

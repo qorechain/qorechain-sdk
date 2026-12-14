@@ -32,13 +32,20 @@ Two ways to use it:
   :func:`qorsdk.pqc.pqc_sign`, :func:`attach_multi_signer_hybrid_signatures`
   checks the signatures and returns the final body, and then every signer signs
   it classically (:func:`sign_direct`).
+
+Before signing, :func:`build_multi_signer_hybrid_tx` compares each signer's key
+with the key the network has registered for it whenever ``rest_url`` is given
+(opt out with ``check_registered_keys=False``). The distributed flow runs the
+same check with :func:`check_multi_signer_registered_keys`.
 """
 
 from __future__ import annotations
 
+import base64
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any as TypingAny
+from urllib.parse import quote
 
 from cosmpy.protos.cosmos.tx.signing.v1beta1.signing_pb2 import SignMode
 from cosmpy.protos.cosmos.tx.v1beta1.tx_pb2 import (
@@ -62,6 +69,7 @@ from .pqc import (
     pqc_sign,
     pqc_verify,
 )
+from .rest import RestClient
 from .signbytes import SignBytesVersion, hybrid_sign_bytes, pick_build_sign_bytes_version
 from .svm_window import assert_svm_writes_allowed_in
 from .tx import FeeDict, _encode_message, _encode_pubkey_any, _fee_to_proto, _sign_direct
@@ -281,6 +289,78 @@ def attach_multi_signer_hybrid_signatures(
     return serialized
 
 
+@dataclass(frozen=True)
+class MultiSignerRegisteredKey:
+    """One signer of :func:`check_multi_signer_registered_keys`."""
+
+    #: The signer's ``qor1...`` address.
+    address: str
+    #: The ML-DSA-87 public key the signer will sign with, or ``None``.
+    pqc_public_key: bytes | None = None
+
+
+def _fetch_registered_pqc_key(rest: RestClient, address: str) -> bytes | None:
+    """The key registered for ``address``, ``None`` when it has none.
+
+    An answer that cannot be read is retried once, then raised; it is never
+    read as "no key".
+    """
+    path = f"/qorechain/pqc/v1/account/{quote(address, safe='')}"
+    last: Exception | None = None
+    for _attempt in range(2):
+        try:
+            body = rest.get(path)
+            if not isinstance(body, dict) or not isinstance(body.get("found"), bool):
+                raise ValueError('no "found" field in the answer')
+            if not body["found"]:
+                return None
+            acct = body.get("account")
+            public_key = acct.get("public_key") if isinstance(acct, dict) else None
+            if not isinstance(public_key, str) or not public_key:
+                raise ValueError("the answer carries no public key")
+            return base64.b64decode(public_key, validate=True)
+        except Exception as exc:  # noqa: BLE001 - any failure means "unknown"
+            last = exc
+    raise RuntimeError(
+        f"cannot read the registered post-quantum key of {address}: {last}"
+    ) from last
+
+
+def check_multi_signer_registered_keys(
+    rest_url: str, signers: Sequence[MultiSignerRegisteredKey]
+) -> None:
+    """Compare each signer's post-quantum key with the key the network has
+    registered for its address (``GET {rest_url}/qorechain/pqc/v1/account/{address}``).
+
+    Run it before signing: the network refuses a transaction whose hybrid
+    signatures do not come from the registered keys.
+
+    :raises MultiSignerHybridError: Naming the signer's address, when its key
+        differs from the registered one, when it supplies a key but has none
+        registered, or when it supplies no key but has one registered.
+    :raises RuntimeError: When a registration cannot be read.
+    """
+    with RestClient(rest_url.rstrip("/")) as rest:
+        for s in signers:
+            registered = _fetch_registered_pqc_key(rest, s.address)
+            supplied = bytes(s.pqc_public_key) if s.pqc_public_key else None
+            if supplied is not None and registered is None:
+                raise MultiSignerHybridError(
+                    f"signer {s.address} has no registered post-quantum key: "
+                    "register it first, or sign without one"
+                )
+            if supplied is None and registered is not None:
+                raise MultiSignerHybridError(
+                    f"signer {s.address} has a registered post-quantum key but none was "
+                    "supplied: the network expects its signature"
+                )
+            if supplied is not None and supplied != registered:
+                raise MultiSignerHybridError(
+                    f"signer {s.address}'s post-quantum key differs from the key "
+                    "registered on the network"
+                )
+
+
 def sign_direct(
     private_key: bytes,
     *,
@@ -311,6 +391,8 @@ def build_multi_signer_hybrid_tx(
     timeout_height: int = 0,
     sign_bytes_version: SignBytesVersion | None = None,
     allow_keyless_signers: bool = False,
+    rest_url: str | None = None,
+    check_registered_keys: bool | None = None,
 ) -> MultiSignerBuiltTx:
     """Build and sign a hybrid transaction for several local signers.
 
@@ -321,8 +403,14 @@ def build_multi_signer_hybrid_tx(
     multi-signer support switched on (:data:`PQC_HYBRID_MULTI_SIGNER_FEATURE`)
     for two or more distinct keys.
 
+    With ``rest_url``, each signer's key is first compared with the key
+    registered for its address (:func:`check_multi_signer_registered_keys`);
+    ``check_registered_keys=False`` skips it. The check needs ``rest_url``.
+
     :raises MultiSignerHybridError: See :func:`multi_signer_hybrid_sign_bytes`;
-        also a keypair whose secret does not match its public key.
+        also a keypair whose secret does not match its public key, and a key
+        that is not the signer's registered key.
+    :raises RuntimeError: When a registration cannot be read.
     :raises SignBytesVersionError: Legacy chain and no ``sign_bytes_version``.
     """
     if not messages:
@@ -348,6 +436,21 @@ def build_multi_signer_hybrid_tx(
         sign_bytes_version=sign_bytes_version,
         allow_keyless_signers=allow_keyless_signers,
     )
+    if check_registered_keys is None:
+        check_registered_keys = rest_url is not None
+    if check_registered_keys:
+        if rest_url is None:
+            raise ValueError("check_registered_keys needs rest_url, the network's REST URL")
+        check_multi_signer_registered_keys(
+            rest_url,
+            [
+                MultiSignerRegisteredKey(
+                    s.account.address,
+                    s.pqc_keypair.public_key if s.pqc_keypair is not None else None,
+                )
+                for s in signers
+            ],
+        )
     secrets: dict[bytes, bytes] = {}
     for s in signers:
         if s.pqc_keypair is not None:
@@ -388,6 +491,8 @@ __all__ = [
     "build_multi_signer_auth_info",
     "multi_signer_hybrid_sign_bytes",
     "attach_multi_signer_hybrid_signatures",
+    "MultiSignerRegisteredKey",
+    "check_multi_signer_registered_keys",
     "sign_direct",
     "build_multi_signer_hybrid_tx",
 ]

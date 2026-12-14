@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { Registry, makeAuthInfoBytes, encodePubkey } from "@cosmjs/proto-signing";
 import { encodeSecp256k1Pubkey } from "@cosmjs/amino";
 import { defaultRegistryTypes } from "@cosmjs/stargate";
@@ -9,6 +9,7 @@ import { MsgSend } from "cosmjs-types/cosmos/bank/v1beta1/tx";
 import {
   attachMultiSignerHybridSignatures,
   buildMultiSignerHybridTx,
+  checkMultiSignerRegisteredKeys,
   multiSignerHybridSignBytes,
 } from "../../src/tx/hybrid-multi";
 import { buildHybridTx } from "../../src/tx/hybrid-tx";
@@ -239,5 +240,112 @@ describe("distributed multi-signer hybrid signing", () => {
     expect(() => multiSignerHybridSignBytes({ ...input, signerPqcPublicKeys: [K0.publicKey, weak, K0.publicKey] })).toThrow(
       /all zero/,
     );
+  });
+});
+
+describe("registered key check", () => {
+  const b64 = (b: Uint8Array) => Buffer.from(b).toString("base64");
+  /** A REST mock answering the account route from an address -> key map. */
+  function restWith(registered: Record<string, Uint8Array | null>) {
+    return vi.fn(async (url: string) => {
+      const m = /\/qorechain\/pqc\/v1\/account\/([^/?]+)$/.exec(url);
+      if (!m) return { ok: false, status: 404, json: async () => ({}) } as unknown as Response;
+      const k = registered[decodeURIComponent(m[1])] ?? null;
+      const body = k ? { found: true, account: { public_key: b64(k) } } : { found: false, account: null };
+      return { ok: true, status: 200, json: async () => body } as unknown as Response;
+    });
+  }
+  async function buildChecked(
+    keys: (PqcKeypair | null)[],
+    registered: (PqcKeypair | null)[],
+    extra: { allowKeylessSigners?: boolean; checkRegisteredKeys?: boolean } = {},
+  ) {
+    const parties = await Promise.all(keys.map((_, i) => party(i + 1)));
+    const map: Record<string, Uint8Array | null> = {};
+    parties.forEach((p, i) => (map[p.account.address] = registered[i]?.publicKey ?? null));
+    const fetch = restWith(map);
+    const signDirect = parties.map((p) => vi.spyOn(p.signer, "signDirect"));
+    const run = buildMultiSignerHybridTx({
+      registry: registry(),
+      signers: parties.map((p, i) => ({ signer: p.signer, accountNumber: i, sequence: i, pqcKeypair: keys[i] })),
+      messages: parties.map((p) => p.msg),
+      fee: FEE,
+      chainId: CHAIN_ID,
+      signBytesVersion: "v2",
+      rest: "https://lcd/",
+      fetch,
+      ...extra,
+    });
+    return { parties, fetch, signDirect, run };
+  }
+
+  it("passes when every supplied key is the registered one", async () => {
+    const { run, fetch } = await buildChecked([K0, K1, K0], [K0, K1, K0]);
+    const built = await run;
+    expect(hybridExts(built.bodyBytes)).toHaveLength(2);
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("passes with a keyless signer that has no registered key, when allowed", async () => {
+    const { run } = await buildChecked([K0, null], [K0, null], { allowKeylessSigners: true });
+    expect((await run).signerKeyIndex).toEqual([0, null]);
+  });
+
+  it("refuses a supplied key that differs from the registered one, before signing", async () => {
+    const { run, parties, signDirect } = await buildChecked([K0, K1], [K0, K0]);
+    const err = await run.catch((e: Error) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect((err as Error).message).toMatch(/differs from the key registered/);
+    expect((err as Error).message).toContain(parties[1].account.address);
+    for (const s of signDirect) expect(s).not.toHaveBeenCalled();
+  });
+
+  it("refuses a supplied key for a signer with no registered key", async () => {
+    const { run, parties } = await buildChecked([K0, K1], [K0, null]);
+    const err = (await run.catch((e: Error) => e)) as Error;
+    expect(err.message).toMatch(/has no registered post-quantum key/);
+    expect(err.message).toContain(parties[1].account.address);
+  });
+
+  it("refuses a signer without a supplied key that has a registered key", async () => {
+    const { run, parties } = await buildChecked([K0, null], [K0, K1], { allowKeylessSigners: true });
+    const err = (await run.catch((e: Error) => e)) as Error;
+    expect(err.message).toMatch(/has a registered post-quantum key/);
+    expect(err.message).toContain(parties[1].account.address);
+  });
+
+  it("refuses when the registration cannot be read", async () => {
+    const parties = await Promise.all([party(1)]);
+    const fetch = vi.fn(async () => ({ ok: false, status: 500, json: async () => ({}) }) as unknown as Response);
+    await expect(
+      checkMultiSignerRegisteredKeys({
+        rest: "https://lcd",
+        fetch,
+        signers: [{ address: parties[0].account.address, pqcPublicKey: K0.publicKey }],
+      }),
+    ).rejects.toThrow(new RegExp(`cannot read the registered post-quantum key of ${parties[0].account.address}`));
+  });
+
+  it("checkRegisteredKeys: false skips the lookup", async () => {
+    const { run, fetch } = await buildChecked([K0, K1], [K0, K0], { checkRegisteredKeys: false });
+    expect(hybridExts((await run).bodyBytes)).toHaveLength(2);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("checkMultiSignerRegisteredKeys serves the distributed flow", async () => {
+    const ps = await Promise.all([party(1), party(2)]);
+    const fetch = restWith({ [ps[0].account.address]: K0.publicKey, [ps[1].account.address]: K1.publicKey });
+    const signers = [
+      { address: ps[0].account.address, pqcPublicKey: K0.publicKey },
+      { address: ps[1].account.address, pqcPublicKey: K1.publicKey },
+    ];
+    await expect(checkMultiSignerRegisteredKeys({ rest: "https://lcd", fetch, signers })).resolves.toBeUndefined();
+    await expect(
+      checkMultiSignerRegisteredKeys({
+        rest: "https://lcd",
+        fetch,
+        signers: [signers[0], { address: ps[1].account.address, pqcPublicKey: K0.publicKey }],
+      }),
+    ).rejects.toThrow(/differs from the key registered/);
   });
 });

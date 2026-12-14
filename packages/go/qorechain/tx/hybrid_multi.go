@@ -33,11 +33,19 @@ package tx
 // ordered distinct keys, AttachMultiSignerHybridSignatures checks the
 // signatures and returns the final body, and every signer then signs it
 // classically (MultiSignerAuthInfoBytes builds the auth info).
+//
+// Before signing, BuildMultiSignerHybridTx compares each signer's key with the
+// key the network has registered for it whenever RestURL is set (opt out with
+// SkipRegisteredKeyCheck). The distributed flow runs the same check with
+// CheckMultiSignerRegisteredKeys.
 
 import (
 	"bytes"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	"github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
@@ -47,6 +55,7 @@ import (
 
 	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/accounts"
 	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/pqc"
+	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/query"
 	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/signbytes"
 )
 
@@ -89,6 +98,12 @@ type BuildMultiSignerHybridTxParams struct {
 	// network where hybrid signatures are optional: under the required mode the
 	// network refuses such a transaction.
 	AllowKeylessSigners bool
+	// RestURL is the network's REST base URL. When set, each signer's key is
+	// compared with the key registered for its address before signing
+	// (CheckMultiSignerRegisteredKeys).
+	RestURL string
+	// SkipRegisteredKeyCheck turns off the registered key check RestURL enables.
+	SkipRegisteredKeyCheck bool
 }
 
 // BuiltMultiSignerHybridTx is the result of BuildMultiSignerHybridTx.
@@ -299,6 +314,83 @@ func hybridExtensions(sigs [][]byte) ([]*codectypes.Any, error) {
 	return out, nil
 }
 
+// MultiSignerRegisteredKey is one signer of CheckMultiSignerRegisteredKeys.
+type MultiSignerRegisteredKey struct {
+	// Address is the signer's qor1... address.
+	Address string
+	// PQCPublicKey is the ML-DSA-87 public key the signer will sign with, or
+	// nil for none.
+	PQCPublicKey []byte
+}
+
+// fetchRegisteredPQCKey reads the key registered for address, nil when it has
+// none. An answer that cannot be read is retried once, then returned as an
+// error; it is never read as "no key".
+func fetchRegisteredPQCKey(client *query.RestClient, address string) ([]byte, error) {
+	var lastErr error
+	for attempt := 0; attempt < 2; attempt++ {
+		raw, err := client.GetPQCAccount(address)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		var body struct {
+			Found   *bool `json:"found"`
+			Account *struct {
+				PublicKey string `json:"public_key"`
+			} `json:"account"`
+		}
+		if err := json.Unmarshal(raw, &body); err != nil || body.Found == nil {
+			lastErr = errors.New(`no "found" field in the answer`)
+			continue
+		}
+		if !*body.Found {
+			return nil, nil
+		}
+		if body.Account == nil || body.Account.PublicKey == "" {
+			lastErr = errors.New("the answer carries no public key")
+			continue
+		}
+		key, err := base64.StdEncoding.DecodeString(body.Account.PublicKey)
+		if err != nil {
+			lastErr = fmt.Errorf("the public key is not base64: %w", err)
+			continue
+		}
+		return key, nil
+	}
+	return nil, fmt.Errorf("cannot read the registered post-quantum key of %s: %w", address, lastErr)
+}
+
+// CheckMultiSignerRegisteredKeys compares each signer's post-quantum key with
+// the key the network has registered for its address
+// (GET {restURL}/qorechain/pqc/v1/account/{address}). Run it before signing:
+// the network refuses a transaction whose hybrid signatures do not come from
+// the registered keys.
+//
+// It returns an error naming the signer's address when its key differs from
+// the registered one, when it supplies a key but has none registered, when it
+// supplies no key but has one registered, or when the registration cannot be
+// read.
+func CheckMultiSignerRegisteredKeys(restURL string, signers []MultiSignerRegisteredKey) error {
+	client := query.NewRestClient(strings.TrimRight(restURL, "/"), nil)
+	for _, s := range signers {
+		registered, err := fetchRegisteredPQCKey(client, s.Address)
+		if err != nil {
+			return err
+		}
+		supplied := len(s.PQCPublicKey) > 0
+		switch {
+		case supplied && registered == nil:
+			return fmt.Errorf("signer %s has no registered post-quantum key: register it first, or sign without one", s.Address)
+		case !supplied && registered != nil:
+			return fmt.Errorf("signer %s has a registered post-quantum key but none was supplied: the network expects its signature", s.Address)
+		case supplied && !bytes.Equal(s.PQCPublicKey, registered):
+			return fmt.Errorf("signer %s's post-quantum key differs from the key registered on the network", s.Address)
+		}
+	}
+	return nil
+}
+
 // MultiSignerAuthInfoBytes builds the SIGN_MODE_DIRECT auth info of a
 // transaction with several signers: one signer info per compressed secp256k1
 // public key with its sequence, in signer order, and the fee.
@@ -336,6 +428,9 @@ func MultiSignerAuthInfoBytes(compressedPubKeys [][]byte, sequences []uint64, fe
 // BuildMultiSignerHybridTx builds a fully signed transaction for several
 // signers whose post-quantum keys may differ, when every key is local. See the
 // rule at the top of this file.
+//
+// With RestURL set, each signer's key is first compared with its registered
+// key (CheckMultiSignerRegisteredKeys) unless SkipRegisteredKeyCheck is set.
 func BuildMultiSignerHybridTx(params BuildMultiSignerHybridTxParams) (*BuiltMultiSignerHybridTx, error) {
 	if err := RequireSVMWritesAllowed(params.ChainID, messageTypeURLs(params.Messages)); err != nil {
 		return nil, err
@@ -360,6 +455,15 @@ func BuildMultiSignerHybridTx(params BuildMultiSignerHybridTxParams) (*BuiltMult
 	keys, index, err := orderPQCKeys(pqcKeys, params.AllowKeylessSigners)
 	if err != nil {
 		return nil, err
+	}
+	if params.RestURL != "" && !params.SkipRegisteredKeyCheck {
+		check := make([]MultiSignerRegisteredKey, len(params.Signers))
+		for i, s := range params.Signers {
+			check[i] = MultiSignerRegisteredKey{Address: s.Account.Address, PQCPublicKey: pqcKeys[i]}
+		}
+		if err := CheckMultiSignerRegisteredKeys(params.RestURL, check); err != nil {
+			return nil, err
+		}
 	}
 	encoded, err := encodeMessages(params.Messages)
 	if err != nil {

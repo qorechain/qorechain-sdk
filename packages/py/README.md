@@ -589,6 +589,11 @@ sig = sign_direct(alice.private_key, body_bytes=final_body,
 `build_multi_signer_auth_info([(pubkey, sequence), ...], fee)` builds the
 `AuthInfo` for the distributed flow.
 
+With `rest_url=...`, `build_multi_signer_hybrid_tx` first checks that every
+signer's key is the one the network has registered for its address and refuses
+otherwise, naming the signer (`check_registered_keys=False` skips it); the
+distributed flow runs the same check with `check_multi_signer_registered_keys`.
+
 ### Unified eth-native wallet (v0.6.0)
 
 One `eth_secp256k1` key = ONE 20-byte identity rendered three ways - `qor1…`

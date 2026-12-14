@@ -350,6 +350,11 @@ signature and returns the final body bytes, which each signer then signs
 classically (`SIGN_MODE_DIRECT`, its own account number).
 `tx.MultiSignerAuthInfoBytes` builds the auth info for all the signers.
 
+With `RestURL` set, `tx.BuildMultiSignerHybridTx` first checks that every
+signer's key is the one the network has registered for its address and refuses
+otherwise, naming the signer (`SkipRegisteredKeyCheck: true` skips it); the
+distributed flow runs the same check with `tx.CheckMultiSignerRegisteredKeys`.
+
 ### EVM authorisation window (v0.8.2 / chain v3.2.0)
 
 From chain **v3.2.0** the EVM lane is no longer open by default. An EVM

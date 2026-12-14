@@ -578,6 +578,12 @@ distinct keys), each key holder signs with `Pqc.pqcSign`,
 signature verifies) returns the final body, and each signer signs it with
 `MultiSignerHybridTx.signDirect`.
 
+With `o.restUrl` set (and each `Signer.address`), `MultiSignerHybridTx.build`
+first checks that every signer's key is the one the network has registered for
+its address and refuses otherwise, naming the signer (`o.checkRegisteredKeys =
+false` skips it); the distributed flow runs the same check with
+`MultiSignerHybridTx.checkRegisteredKeys`.
+
 ## EVM authorisation window (0.8.2 / chain v3.2.0)
 
 From chain **v3.2.0** the EVM lane is no longer open by default. An EVM

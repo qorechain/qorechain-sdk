@@ -242,6 +242,11 @@ checks the count, the order and every signature and returns the final body
 bytes, which each signer then signs classically (`SIGN_MODE_DIRECT`, its own
 account number).
 
+With `rest`, `buildMultiSignerHybridTx` first checks that every signer's key is
+the one the network has registered for its address and refuses otherwise,
+naming the signer (`checkRegisteredKeys: false` skips it); the distributed flow
+runs the same check with `checkMultiSignerRegisteredKeys({ rest, signers })`.
+
 ### EVM authorisation window (v0.8.2, chain v3.2.0)
 
 From chain v3.2.0 an EVM transaction is admitted only from an account that has a

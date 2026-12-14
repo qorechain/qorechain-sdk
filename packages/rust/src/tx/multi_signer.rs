@@ -28,6 +28,12 @@
 //! distinct keys, each holder signs with [`crate::pqc::pqc_sign`],
 //! [`attach_multi_signer_hybrid_signatures`] checks the signatures and returns
 //! the final body, then every signer signs it with [`sign_direct_signature`].
+//!
+//! Before signing, [`build_multi_signer_hybrid_tx_checked`] compares each
+//! signer's key with the key the network has registered for it (the plain
+//! [`build_multi_signer_hybrid_tx`] takes no REST URL and skips it). The
+//! distributed flow runs the same check with
+//! [`check_multi_signer_registered_keys`].
 
 use cosmrs::proto::cosmos::tx::signing::v1beta1::SignMode;
 use cosmrs::proto::cosmos::tx::v1beta1::{
@@ -277,6 +283,101 @@ pub fn attach_multi_signer_hybrid_signatures(
     Ok(body.encode_to_vec())
 }
 
+/// One signer of [`check_multi_signer_registered_keys`].
+#[derive(Debug, Clone)]
+pub struct MultiSignerRegisteredKey {
+    /// The signer's `qor1...` address.
+    pub address: String,
+    /// The ML-DSA-87 public key the signer will sign with, `None` for none.
+    pub pqc_public_key: Option<Vec<u8>>,
+}
+
+/// The key registered for `address`, `None` when it has none. An answer that
+/// cannot be read is retried once, then returned as an error; it is never read
+/// as "no key".
+async fn fetch_registered_pqc_key(
+    rest: &crate::query::RestClient,
+    address: &str,
+) -> Result<Option<Vec<u8>>> {
+    use base64::engine::general_purpose::STANDARD;
+    use base64::Engine;
+    let mut last = String::new();
+    for _ in 0..2 {
+        let body = match rest.get_pqc_account(address).await {
+            Ok(body) => body,
+            Err(e) => {
+                last = e.to_string();
+                continue;
+            }
+        };
+        match body.get("found").and_then(serde_json::Value::as_bool) {
+            None => last = "no \"found\" field in the answer".into(),
+            Some(false) => return Ok(None),
+            Some(true) => {
+                let key = body
+                    .get("account")
+                    .and_then(|a| a.get("public_key"))
+                    .and_then(serde_json::Value::as_str)
+                    .filter(|s| !s.is_empty());
+                match key.map(|k| STANDARD.decode(k)) {
+                    Some(Ok(bytes)) => return Ok(Some(bytes)),
+                    Some(Err(e)) => last = format!("the public key is not base64: {e}"),
+                    None => last = "the answer carries no public key".into(),
+                }
+            }
+        }
+    }
+    Err(Error::InvalidResponse(format!(
+        "cannot read the registered post-quantum key of {address}: {last}"
+    )))
+}
+
+/// Compares each signer's post-quantum key with the key the network has
+/// registered for its address (`GET {rest_url}/qorechain/pqc/v1/account/{address}`).
+/// Run it before signing: the network refuses a transaction whose hybrid
+/// signatures do not come from the registered keys.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] naming the signer's address when its key differs
+/// from the registered one, when it supplies a key but has none registered, or
+/// when it supplies no key but has one registered; [`Error::InvalidResponse`]
+/// when a registration cannot be read.
+pub async fn check_multi_signer_registered_keys(
+    rest_url: &str,
+    signers: &[MultiSignerRegisteredKey],
+) -> Result<()> {
+    let rest = crate::query::RestClient::new(rest_url.trim_end_matches('/').to_string());
+    for s in signers {
+        let registered = fetch_registered_pqc_key(&rest, &s.address).await?;
+        let supplied = s.pqc_public_key.as_ref().filter(|k| !k.is_empty());
+        match (supplied, registered) {
+            (Some(_), None) => {
+                return Err(refuse(format!(
+                    "signer {} has no registered post-quantum key: register it first, or sign \
+                     without one",
+                    s.address
+                )))
+            }
+            (None, Some(_)) => {
+                return Err(refuse(format!(
+                    "signer {} has a registered post-quantum key but none was supplied: the \
+                     network expects its signature",
+                    s.address
+                )))
+            }
+            (Some(k), Some(r)) if *k != r => {
+                return Err(refuse(format!(
+                    "signer {}'s post-quantum key differs from the key registered on the network",
+                    s.address
+                )))
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 /// One signer's classical `SIGN_MODE_DIRECT` signature (64 bytes) over the
 /// final body.
 pub fn sign_direct_signature(
@@ -380,4 +481,36 @@ pub fn build_multi_signer_hybrid_tx(
         pqc_public_keys: request.pqc_public_keys,
         sign_bytes_version: request.sign_bytes_version,
     })
+}
+
+/// [`build_multi_signer_hybrid_tx`] after comparing each signer's key with the
+/// key registered for its address on the network at `rest_url`
+/// ([`check_multi_signer_registered_keys`]). Nothing is signed when the check
+/// fails. To skip the check, call [`build_multi_signer_hybrid_tx`].
+///
+/// `signer_addresses` holds each signer's `qor1...` address, in the order of
+/// `params.signers`.
+pub async fn build_multi_signer_hybrid_tx_checked(
+    params: BuildMultiSignerHybridTxParams,
+    rest_url: &str,
+    signer_addresses: &[String],
+) -> Result<MultiSignerBuiltTx> {
+    if signer_addresses.len() != params.signers.len() {
+        return Err(refuse(format!(
+            "need one address per signer, got {} addresses for {} signers",
+            signer_addresses.len(),
+            params.signers.len()
+        )));
+    }
+    let signers = params
+        .signers
+        .iter()
+        .zip(signer_addresses)
+        .map(|(s, address)| MultiSignerRegisteredKey {
+            address: address.clone(),
+            pqc_public_key: s.pqc_keypair.as_ref().map(|k| k.public_key.clone()),
+        })
+        .collect::<Vec<_>>();
+    check_multi_signer_registered_keys(rest_url, &signers).await?;
+    build_multi_signer_hybrid_tx(params)
 }

@@ -32,6 +32,15 @@ and the CLI, Go, Python, Rust, Java).
   `multi_signer_hybrid_sign_bytes`, `attach_multi_signer_hybrid_signatures`.
   Rust: `tx::build_multi_signer_hybrid_tx`, `tx::multi_signer_hybrid_sign_bytes`,
   `tx::attach_multi_signer_hybrid_signatures`. Java: `MultiSignerHybridTx`.
+- **Multi-signer builders check the registered keys before signing.** With a REST
+  URL (on by default, with an opt-out), every signer's post-quantum key must be
+  the key the network has registered for its address; a mismatch, a key the
+  network does not hold, or a missing key for a registered signer is refused
+  with the signer's address. Standalone check for distributed signing: TS
+  `checkMultiSignerRegisteredKeys`, Go `tx.CheckMultiSignerRegisteredKeys`,
+  Python `check_multi_signer_registered_keys`, Rust
+  `check_multi_signer_registered_keys` / `build_multi_signer_hybrid_tx_checked`,
+  Java `MultiSignerHybridTx.checkRegisteredKeys`.
 
 #### Changed
 

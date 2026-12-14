@@ -35,6 +35,11 @@
  *    and the ordered list of distinct keys; each key holder signs them; then
  *    {@link attachMultiSignerHybridSignatures} checks the signatures and
  *    returns the final body, which every signer then signs classically.
+ *
+ * Before signing, {@link buildMultiSignerHybridTx} compares each signer's key
+ * with the key the network has registered for it, whenever `rest` is given
+ * (opt out with `checkRegisteredKeys: false`). The distributed flow runs the
+ * same check with {@link checkMultiSignerRegisteredKeys}.
  */
 
 import type { EncodeObject, OfflineDirectSigner, Registry } from "@cosmjs/proto-signing";
@@ -116,6 +121,12 @@ export interface BuildMultiSignerHybridTxOptions {
   fetch?: FetchLike;
   /** Bypass the cached `"auto"` answer. */
   forceRefreshSignBytesVersion?: boolean;
+  /**
+   * Compare each signer's key with the key registered for its address on the
+   * network ({@link checkMultiSignerRegisteredKeys}) before signing. Defaults
+   * to `true` when `rest` is given; needs `rest`.
+   */
+  checkRegisteredKeys?: boolean;
 }
 
 /** The result of {@link buildMultiSignerHybridTx}. */
@@ -301,6 +312,85 @@ export function attachMultiSignerHybridSignatures(input: AttachMultiSignerHybrid
   return TxBody.encode(body).finish();
 }
 
+/** One signer of {@link checkMultiSignerRegisteredKeys}. */
+export interface MultiSignerRegisteredKeySigner {
+  /** The signer's `qor1...` address. */
+  address: string;
+  /** The ML-DSA-87 public key the signer will sign with; `null` or omitted for none. */
+  pqcPublicKey?: Uint8Array | null;
+}
+
+/** Inputs for {@link checkMultiSignerRegisteredKeys}. */
+export interface CheckMultiSignerRegisteredKeysInput {
+  /** The network's REST base URL. */
+  rest: string;
+  /** The signers, with the key each will sign with. */
+  signers: readonly MultiSignerRegisteredKeySigner[];
+  /** Injectable `fetch`. Defaults to `globalThis.fetch`. */
+  fetch?: FetchLike;
+}
+
+/** The registered key of `address`, or `null` when it has none. Unknown answers throw. */
+async function fetchRegisteredPqcKey(base: string, address: string, fetchImpl: FetchLike): Promise<Uint8Array | null> {
+  const url = `${base}/qorechain/pqc/v1/account/${encodeURIComponent(address)}`;
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetchImpl(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const body = (await res.json()) as Record<string, unknown> | null;
+      if (body == null || typeof body.found !== "boolean") throw new Error('no "found" field in the answer');
+      if (!body.found) return null;
+      const account = (body.account ?? {}) as Record<string, unknown>;
+      if (typeof account.public_key !== "string" || account.public_key === "") {
+        throw new Error("the answer carries no public key");
+      }
+      return fromBase64(account.public_key);
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  throw new Error(
+    `cannot read the registered post-quantum key of ${address}: ${
+      lastError instanceof Error ? lastError.message : String(lastError)
+    }`,
+  );
+}
+
+/**
+ * Compare each signer's post-quantum key with the key the network has
+ * registered for its address (`GET {rest}/qorechain/pqc/v1/account/{address}`).
+ * Run it before signing: the network refuses a transaction whose hybrid
+ * signatures do not come from the registered keys.
+ *
+ * @throws naming the signer's address when its key differs from the registered
+ *   one, when it supplies a key but has none registered, when it supplies no
+ *   key but has one registered, or when the registration cannot be read.
+ */
+export async function checkMultiSignerRegisteredKeys(input: CheckMultiSignerRegisteredKeysInput): Promise<void> {
+  const base = input.rest.replace(/\/+$/, "");
+  const fetchImpl = input.fetch ?? (globalThis.fetch as FetchLike);
+  const signers = input.signers.map((s) => ({ address: s.address, key: s.pqcPublicKey ?? null }));
+  const registered = await Promise.all(signers.map((s) => fetchRegisteredPqcKey(base, s.address, fetchImpl)));
+  signers.forEach((s, i) => {
+    const reg = registered[i];
+    const supplied = s.key !== null && s.key.length > 0 ? s.key : null;
+    if (supplied && !reg) {
+      throw new Error(
+        `signer ${s.address} has no registered post-quantum key: register it first, or sign without one`,
+      );
+    }
+    if (!supplied && reg) {
+      throw new Error(
+        `signer ${s.address} has a registered post-quantum key but none was supplied: the network expects its signature`,
+      );
+    }
+    if (supplied && reg && !bytesEqual(supplied, reg)) {
+      throw new Error(`signer ${s.address}'s post-quantum key differs from the key registered on the network`);
+    }
+  });
+}
+
 /** Decode a standard base64 string to bytes. */
 function fromBase64(b64: string): Uint8Array {
   const binary = atob(b64);
@@ -316,8 +406,11 @@ function fromBase64(b64: string): Uint8Array {
  * The messages, memo, timeout height, fee and signer list are captured when
  * the call starts.
  *
- * @throws for a weak key, a duplicate signer, or a keyless signer unless
- *   `allowKeylessSigners`.
+ * With `rest`, each signer's key is first compared with its registered key
+ * ({@link checkMultiSignerRegisteredKeys}) unless `checkRegisteredKeys: false`.
+ *
+ * @throws for a weak key, a duplicate signer, a keyless signer unless
+ *   `allowKeylessSigners`, or a key that is not the signer's registered key.
  */
 export async function buildMultiSignerHybridTx(
   opts: BuildMultiSignerHybridTxOptions,
@@ -344,6 +437,12 @@ export async function buildMultiSignerHybridTx(
     pqcKeypair: s.pqcKeypair ?? null,
   }));
   const chainId = opts.chainId;
+  const rest = opts.rest;
+  const fetchImpl = opts.fetch;
+  const checkRegistered = opts.checkRegisteredKeys ?? rest !== undefined;
+  if (checkRegistered && rest === undefined) {
+    throw new Error("checkRegisteredKeys needs `rest`, the network's REST URL");
+  }
   const allowKeyless = opts.allowKeylessSigners ?? false;
   const ordered = orderKeys(
     signers.map((s) => s.pqcKeypair?.publicKey),
@@ -361,6 +460,13 @@ export async function buildMultiSignerHybridTx(
     if (addresses.has(a.address)) throw new Error(`signer ${a.address} is listed twice`);
     addresses.add(a.address);
   }
+  if (checkRegistered && rest !== undefined) {
+    await checkMultiSignerRegisteredKeys({
+      rest,
+      fetch: fetchImpl,
+      signers: accounts.map((a, i) => ({ address: a.address, pqcPublicKey: signers[i].pqcKeypair?.publicKey })),
+    });
+  }
 
   const authInfoBytes = makeAuthInfoBytes(
     accounts.map((a, i) => ({ pubkey: encodePubkey(encodeSecp256k1Pubkey(a.pubkey)), sequence: signers[i].sequence })),
@@ -373,9 +479,9 @@ export async function buildMultiSignerHybridTx(
 
   const signBytesVersion = await resolveSignBytesVersion({
     chainId,
-    rest: opts.rest,
+    rest,
     signBytesVersion: opts.signBytesVersion,
-    fetch: opts.fetch,
+    fetch: fetchImpl,
     forceRefresh: opts.forceRefreshSignBytesVersion,
   });
   const pqcSignedMessage = hybridSignBytes(signBytesVersion, chainId, b0, authInfoBytes);

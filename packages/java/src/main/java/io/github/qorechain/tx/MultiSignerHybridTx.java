@@ -1,5 +1,6 @@
 package io.github.qorechain.tx;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.google.protobuf.Any;
 import com.google.protobuf.ByteString;
 import com.google.protobuf.InvalidProtocolBufferException;
@@ -10,8 +11,10 @@ import io.github.qorechain.pqc.KeyIntegrity;
 import io.github.qorechain.pqc.Pqc;
 import io.github.qorechain.pqc.PqcAlgorithm;
 import io.github.qorechain.pqc.PqcKeypair;
+import io.github.qorechain.query.RestClient;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
 
@@ -45,6 +48,11 @@ import java.util.List;
  * to sign and the ordered distinct keys, each holder signs with {@link Pqc#pqcSign}, {@link
  * #attachSignatures} checks the signatures and returns the final body, then every signer
  * signs it with {@link #signDirect}.
+ *
+ * <p>Before signing, {@link #build} compares each signer's key with the key the network has
+ * registered for it whenever {@link Options#restUrl} is set (opt out with {@link
+ * Options#checkRegisteredKeys} {@code = false}). The distributed flow runs the same check with
+ * {@link #checkRegisteredKeys}.
  */
 public final class MultiSignerHybridTx {
 
@@ -66,6 +74,8 @@ public final class MultiSignerHybridTx {
 
     /** One signer with local keys. {@code pqcKeypair} is null for a keyless signer. */
     public static final class Signer {
+        /** The signer's {@code qor1...} address; needed for the registered key check. */
+        public String address;
         public byte[] secp256k1PrivateKey;
         public byte[] secp256k1PublicKey; // 33-byte compressed
         public long accountNumber;
@@ -86,6 +96,17 @@ public final class MultiSignerHybridTx {
             this.sequence = sequence;
             this.pqcKeypair = pqcKeypair;
         }
+
+        public Signer(
+                String address,
+                byte[] secp256k1PrivateKey,
+                byte[] secp256k1PublicKey,
+                long accountNumber,
+                long sequence,
+                PqcKeypair pqcKeypair) {
+            this(secp256k1PrivateKey, secp256k1PublicKey, accountNumber, sequence, pqcKeypair);
+            this.address = address;
+        }
     }
 
     /** Options for {@link #build}. */
@@ -101,6 +122,106 @@ public final class MultiSignerHybridTx {
         public SignBytes.Version signBytesVersion;
         /** Accept a signer with no post-quantum key (a network in the optional mode only). */
         public boolean allowKeylessSigners = false;
+        /**
+         * The network's REST base URL. When set, each signer's key is compared with the key
+         * registered for its {@link Signer#address} before signing ({@link
+         * #checkRegisteredKeys}).
+         */
+        public String restUrl;
+        /**
+         * Whether to run the registered key check; {@code null} (the default) runs it when
+         * {@link #restUrl} is set, {@code false} skips it.
+         */
+        public Boolean checkRegisteredKeys;
+    }
+
+    /** One signer of {@link #checkRegisteredKeys}. */
+    public static final class RegisteredKey {
+        /** The signer's {@code qor1...} address. */
+        public final String address;
+        /** The ML-DSA-87 public key the signer will sign with, null for none. */
+        public final byte[] pqcPublicKey;
+
+        public RegisteredKey(String address, byte[] pqcPublicKey) {
+            this.address = address;
+            this.pqcPublicKey = pqcPublicKey;
+        }
+    }
+
+    /**
+     * The key registered for {@code address}, null when it has none. An answer that cannot be
+     * read is retried once, then thrown; it is never read as "no key".
+     */
+    private static byte[] fetchRegisteredKey(RestClient rest, String address) {
+        RuntimeException last = null;
+        for (int attempt = 0; attempt < 2; attempt++) {
+            try {
+                JsonNode body = rest.getPqcAccount(address);
+                JsonNode found = body == null ? null : body.get("found");
+                if (found == null || !found.isBoolean()) {
+                    throw new IllegalStateException("no \"found\" field in the answer");
+                }
+                if (!found.asBoolean()) {
+                    return null;
+                }
+                JsonNode account = body.get("account");
+                JsonNode key = account == null ? null : account.get("public_key");
+                if (key == null || !key.isTextual() || key.asText().isEmpty()) {
+                    throw new IllegalStateException("the answer carries no public key");
+                }
+                return Base64.getDecoder().decode(key.asText());
+            } catch (RuntimeException e) {
+                last = e;
+            }
+        }
+        throw new IllegalStateException(
+                "cannot read the registered post-quantum key of " + address + ": " + last.getMessage(),
+                last);
+    }
+
+    /**
+     * Compare each signer's post-quantum key with the key the network has registered for its
+     * address ({@code GET {restUrl}/qorechain/pqc/v1/account/{address}}). Run it before
+     * signing: the network refuses a transaction whose hybrid signatures do not come from the
+     * registered keys.
+     *
+     * @throws MultiSignerHybridException naming the signer's address, when its key differs
+     *     from the registered one, when it supplies a key but has none registered, or when it
+     *     supplies no key but has one registered
+     * @throws IllegalStateException when a registration cannot be read
+     */
+    public static void checkRegisteredKeys(String restUrl, List<RegisteredKey> signers) {
+        RestClient rest = new RestClient(restUrl.replaceAll("/+$", ""));
+        for (RegisteredKey s : signers) {
+            if (s.address == null || s.address.isEmpty()) {
+                throw new MultiSignerHybridException(
+                        "the registered key check needs each signer's address");
+            }
+            byte[] registered = fetchRegisteredKey(rest, s.address);
+            byte[] supplied =
+                    s.pqcPublicKey == null || s.pqcPublicKey.length == 0 ? null : s.pqcPublicKey;
+            if (supplied != null && registered == null) {
+                throw new MultiSignerHybridException(
+                        "signer "
+                                + s.address
+                                + " has no registered post-quantum key: register it first, or"
+                                + " sign without one");
+            }
+            if (supplied == null && registered != null) {
+                throw new MultiSignerHybridException(
+                        "signer "
+                                + s.address
+                                + " has a registered post-quantum key but none was supplied: the"
+                                + " network expects its signature");
+            }
+            if (supplied != null && !Arrays.equals(supplied, registered)) {
+                throw new MultiSignerHybridException(
+                        "signer "
+                                + s.address
+                                + "'s post-quantum key differs from the key registered on the"
+                                + " network");
+            }
+        }
     }
 
     /** What every key holder signs, from {@link #signBytes}. */
@@ -401,6 +522,10 @@ public final class MultiSignerHybridTx {
      * one distinct post-quantum key the result is byte for byte what {@link
      * HybridTx#buildHybridTx} builds. Two or more distinct keys need a network with {@link
      * #PQC_HYBRID_MULTI_SIGNER_FEATURE} switched on.
+     *
+     * <p>With {@link Options#restUrl} set, each signer's key is first compared with its
+     * registered key ({@link #checkRegisteredKeys}) unless {@link Options#checkRegisteredKeys}
+     * is {@code false}.
      */
     public static Built build(Options opts) {
         if (opts.messages == null || opts.messages.isEmpty()) {
@@ -426,6 +551,21 @@ public final class MultiSignerHybridTx {
             pqcKeys.add(s.pqcKeypair == null ? null : s.pqcKeypair.publicKey);
         }
         byte[] authInfoBytes = authInfo(classical, opts.fee);
+        boolean check =
+                opts.checkRegisteredKeys == null ? opts.restUrl != null : opts.checkRegisteredKeys;
+        if (check) {
+            if (opts.restUrl == null) {
+                throw new MultiSignerHybridException(
+                        "checkRegisteredKeys needs restUrl, the network's REST URL");
+            }
+            List<RegisteredKey> keys = new ArrayList<>();
+            for (Signer s : opts.signers) {
+                keys.add(
+                        new RegisteredKey(
+                                s.address, s.pqcKeypair == null ? null : s.pqcKeypair.publicKey));
+            }
+            checkRegisteredKeys(opts.restUrl, keys);
+        }
         SignRequest request =
                 signBytes(
                         body.build().toByteArray(),

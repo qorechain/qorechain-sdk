@@ -379,6 +379,12 @@ distinct keys), each key holder signs with `pqc_sign`,
 signature verifies) returns the final body, and each signer signs it with
 `sign_direct_signature`.
 
+`build_multi_signer_hybrid_tx_checked(params, rest_url, &addresses)` first
+checks that every signer's key is the one the network has registered for its
+address and refuses otherwise, naming the signer (the plain
+`build_multi_signer_hybrid_tx` skips it); the distributed flow runs the same
+check with `check_multi_signer_registered_keys`.
+
 ### Generic messages, auto-gas, tracking, and search
 
 ```rust,no_run

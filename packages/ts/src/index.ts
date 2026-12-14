@@ -609,6 +609,7 @@ export {
   buildMultiSignerHybridTx,
   multiSignerHybridSignBytes,
   attachMultiSignerHybridSignatures,
+  checkMultiSignerRegisteredKeys,
 } from "./tx/hybrid-multi";
 export type {
   MultiSignerHybridSigner,
@@ -617,6 +618,8 @@ export type {
   MultiSignerHybridSignBytesInput,
   MultiSignerHybridSignBytes,
   AttachMultiSignerHybridSignaturesInput,
+  CheckMultiSignerRegisteredKeysInput,
+  MultiSignerRegisteredKeySigner,
 } from "./tx/hybrid-multi";
 
 // Hybrid / key-migration / bridge-attestation sign-bytes in both forms, and the
