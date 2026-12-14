@@ -164,6 +164,32 @@ describe("ensurePqcRegistered", () => {
     ).toBe(true);
   });
 
+  it("a keyless vesting account's first transaction is the registration alone, with its proof", async () => {
+    // A vesting account created by someone else has no public key on chain
+    // and no PQC key. The account type does not change the flow: the first
+    // transaction carries one message, the registration with its proof.
+    const vestingAccount = {
+      "@type": "/cosmos.vesting.v1beta1.ContinuousVestingAccount",
+      base_vesting_account: { base_account: { address: ADDR, pub_key: null, sequence: "0" } },
+    };
+    expect(vestingAccount.base_vesting_account.base_account.pub_key).toBeNull();
+    const { tx, signAndBroadcast } = fakeTx();
+    const kp = generatePqcKeypair();
+    const res = await ensurePqcRegistered(tx, {
+      pqcKeypair: kp,
+      status: { registered: false },
+      chainId: "qorechain-diana",
+    });
+    expect(res.alreadyRegistered).toBe(false);
+    expect(signAndBroadcast).toHaveBeenCalledOnce();
+    const [messages] = signAndBroadcast.mock.calls[0] as unknown as [{ typeUrl: string; value: MsgRegisterPQCKeyV2 }[]];
+    expect(messages).toHaveLength(1);
+    expect(messages[0].typeUrl).toBe("/qorechain.pqc.v1.MsgRegisterPQCKeyV2");
+    expect(
+      verifyProofOfPossession({ chainId: "qorechain-diana", account: ADDR, publicKey: kp.publicKey, proof: messages[0].value.proofOfPossession }),
+    ).toBe(true);
+  });
+
   it("refuses to register without a proof when the chain id is unknown", async () => {
     const { tx, signAndBroadcast } = fakeTx(null);
     await expect(
