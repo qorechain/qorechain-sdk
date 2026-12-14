@@ -299,3 +299,16 @@ func TestFetchPQCStatusReadsAURLSafeBase64Key(t *testing.T) {
 		t.Fatalf("%+v", s)
 	}
 }
+
+func TestEnsureWithoutRestURLRefusesBeforeSigning(t *testing.T) {
+	ks := newKeyServer(t, "", nil)
+	signer := restSigner(t, ks.URL)
+	signer.RestURL = ""
+	_, err := New(signer, Options{}).EnsurePQCRegistered(RegisterOptions{Force: true})
+	if err == nil || !strings.Contains(err.Error(), "Signer.RestURL is required") {
+		t.Fatalf("expected a clear REST URL error, got %v", err)
+	}
+	if ks.broadcasts != 0 || ks.reads != 0 {
+		t.Fatalf("reads %d broadcasts %d", ks.reads, ks.broadcasts)
+	}
+}

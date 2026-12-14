@@ -233,8 +233,8 @@ MODULE_CODES: dict[str, dict[int, tuple[str, str]]] = {
 # extension (sign hybrid); only the text tells them apart.
 _PQC_KEY_REQUIREMENT_MESSAGES = {
     "pqc_key_required": (
-        "this account has no registered PQC key - register one (MsgRegisterPQCKeyV2) "
-        "before sending"
+        "this account has no post-quantum key yet - register it first: "
+        "ensure_pqc_registered sends MsgRegisterPQCKeyV2 with its proof"
     ),
     "hybrid_signature_required": (
         "this account has a registered PQC key - sign the transaction with the hybrid "

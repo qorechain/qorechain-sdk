@@ -311,7 +311,7 @@ public final class TxError {
             known = new String[] {
                 keyRequirement,
                 PQC_KEY_REQUIRED.equals(keyRequirement)
-                        ? "this account has no registered PQC key - register one (MsgRegisterPQCKeyV2) before sending"
+                        ? "this account has no post-quantum key yet - register it first: PqcDx.ensurePqcRegistered sends MsgRegisterPQCKeyV2 with its proof"
                         : "this account has a registered PQC key - sign the transaction with the hybrid"
                                 + " (ML-DSA-87) extension"
             };

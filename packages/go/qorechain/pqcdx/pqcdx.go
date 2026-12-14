@@ -446,8 +446,9 @@ type RegisterOptions struct {
 	// decides with ProofOfPossessionWanted against Signer.RestURL: the
 	// protocol feature switch "pqc-possession-flag" first, the v3.2.3 applied
 	// plan only when the node says the switches cannot say, and an error (no
-	// guess) when the node cannot be asked. With no Signer.RestURL no proof is
-	// attached.
+	// guess) when the node cannot be asked. With no Signer.RestURL the proof is
+	// attached (but the registration is sent over Signer.RestURL, so
+	// EnsurePQCRegistered refuses before signing when it is empty).
 	ProofOfPossession []byte
 	// SkipProofOfPossession sends the registration without a proof and makes
 	// no network query for it. Ignored when ProofOfPossession is set.
@@ -549,6 +550,11 @@ func (c *Client) EnsurePQCRegistered(opts RegisterOptions) (EnsureResult, error)
 			}
 			return EnsureResult{AlreadyRegistered: true, KeyVerified: match}, nil
 		}
+	}
+	// The registration is broadcast over REST: say so now, before signing,
+	// rather than fail later in the transport.
+	if c.signer.RestURL == "" {
+		return EnsureResult{}, errors.New("pqcdx: Signer.RestURL is required to send the registration (the client broadcasts over REST)")
 	}
 	// From chain v3.2.3 the registration carries a proof that the registrant
 	// holds the key. Attach it only when the network reads the field

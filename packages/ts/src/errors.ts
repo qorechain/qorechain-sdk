@@ -205,7 +205,7 @@ function classifyPqcKeyRequirement(
 
 const PQC_KEY_REQUIREMENT_MESSAGES = {
   pqc_key_required:
-    "this account has no registered PQC key - register one (MsgRegisterPQCKeyV2) before sending",
+    "this account has no post-quantum key yet - register it first: ensurePqcRegistered sends MsgRegisterPQCKeyV2 with its proof",
   hybrid_signature_required:
     "this account has a registered PQC key - sign the transaction with the hybrid (ML-DSA-87) extension",
 } as const;

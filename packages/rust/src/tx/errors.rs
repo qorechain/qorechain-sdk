@@ -48,7 +48,7 @@ pub const RATE_LIMITED_REASON: &str = "rate limited";
 
 /// The `reason` when the account has no registered PQC key (pqc 8, or pqc 20
 /// from a keyless account): register the key first.
-pub const PQC_KEY_REQUIRED_REASON: &str = "PQC key required: register the account's PQC key first";
+pub const PQC_KEY_REQUIRED_REASON: &str = "PQC key required: this account has no post-quantum key yet; register it first (ensure_pqc_registered)";
 /// The `reason` when a keyed account sent no hybrid extension (pqc 20): sign
 /// the transaction hybrid.
 pub const HYBRID_SIGNATURE_REQUIRED_REASON: &str =

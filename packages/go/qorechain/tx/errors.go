@@ -281,7 +281,7 @@ const RateLimitedReason = "rate limited"
 const (
 	// PQCKeyRequiredReason: the account has no registered PQC key; register
 	// one (MsgRegisterPQCKeyV2) before sending.
-	PQCKeyRequiredReason = "PQC key required: register the account's PQC key first"
+	PQCKeyRequiredReason = "PQC key required: this account has no post-quantum key yet; register it first (pqcdx Client.EnsurePQCRegistered)"
 	// HybridSignatureRequiredReason: the account has a PQC key and sent no
 	// hybrid extension; sign the transaction hybrid.
 	HybridSignatureRequiredReason = "hybrid signature required: the account has a PQC key"
