@@ -546,6 +546,38 @@ function; `SignBytes.isHybridVerifyRejection` detects the refusal.
 `HybridTx.frame(b0, auth)` (which always built v1) is removed in v0.8.0; use
 `HybridTx.frame(version, chainId, b0, auth)`.
 
+## Several signers with different post-quantum keys
+
+A transaction whose signers hold different registered post-quantum keys
+carries one hybrid signature per distinct key, in the order each key first
+appears among the signers. Every key signs the same hybrid sign-bytes, no
+extension carries a public key, and each signer still adds its own classical
+signature. The network must have the multi-signer support switched on
+(protocol feature `pqc-hybrid-multi-signer`); with a single distinct key the
+result is exactly the transaction `HybridTx.buildHybridTx` builds. A signer
+without a post-quantum key is refused unless `allowKeylessSigners` is set for
+a network in the optional hybrid mode.
+
+```java
+MultiSignerHybridTx.Options o = new MultiSignerHybridTx.Options();
+// In the transaction's signer order.
+o.signers = List.of(
+    new MultiSignerHybridTx.Signer(alice.privateKey, alice.publicKey, 12, 4, alicePqc),
+    new MultiSignerHybridTx.Signer(bob.privateKey, bob.publicKey, 31, 0, bobPqc));
+o.messages = List.of(msgFromAlice, msgFromBob);
+o.fee = StdFee.of("uqor", "60000", "400000");
+o.chainId = "qorechain-vladi";
+o.signBytesVersion = SignBytes.Version.V2;
+byte[] txBytes = MultiSignerHybridTx.build(o).txRawBytes;
+```
+
+For distributed signing: `MultiSignerHybridTx.authInfo`, then
+`MultiSignerHybridTx.signBytes` (the bytes every key signs and the ordered
+distinct keys), each key holder signs with `Pqc.pqcSign`,
+`MultiSignerHybridTx.attachSignatures` (checks count, order and that each
+signature verifies) returns the final body, and each signer signs it with
+`MultiSignerHybridTx.signDirect`.
+
 ## EVM authorisation window (0.8.2 / chain v3.2.0)
 
 From chain **v3.2.0** the EVM lane is no longer open by default. An EVM

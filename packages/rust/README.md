@@ -336,6 +336,49 @@ let _ = SignBytesVersion::V1;
 Transaction proto encoding/signing is delegated to the `cosmrs` crate; no
 proto/crypto primitives are reimplemented here.
 
+### Several signers with different post-quantum keys
+
+A transaction whose signers hold different registered post-quantum keys
+carries one hybrid signature per distinct key, in the order each key first
+appears among the signers. Every key signs the same hybrid sign-bytes, no
+extension carries a public key, and each signer still adds its own classical
+signature. The network must have the multi-signer support switched on
+(protocol feature `pqc-hybrid-multi-signer`); with a single distinct key the
+result is exactly the transaction `build_hybrid_tx` builds. A signer without a
+post-quantum key is refused unless `allow_keyless_signers` is set for a
+network in the optional hybrid mode.
+
+```rust
+use qorechain::tx::{
+    build_multi_signer_hybrid_tx, BuildMultiSignerHybridTxParams, HybridSigner,
+};
+use qorechain::signbytes::SignBytesVersion;
+
+let built = build_multi_signer_hybrid_tx(BuildMultiSignerHybridTxParams {
+    // In the transaction's signer order.
+    signers: vec![
+        HybridSigner { private_key: alice.private_key.clone(), public_key: alice.public_key.clone(),
+                       account_number: 12, sequence: 4, pqc_keypair: Some(alice_pqc) },
+        HybridSigner { private_key: bob.private_key.clone(), public_key: bob.public_key.clone(),
+                       account_number: 31, sequence: 0, pqc_keypair: Some(bob_pqc) },
+    ],
+    messages: vec![msg_from_alice, msg_from_bob],
+    fee,
+    chain_id: "qorechain-vladi".into(),
+    memo: String::new(),
+    timeout_height: 0,
+    sign_bytes_version: Some(SignBytesVersion::V2),
+    allow_keyless_signers: false,
+})?;
+```
+
+For distributed signing: `build_multi_signer_auth_info`, then
+`multi_signer_hybrid_sign_bytes` (the bytes every key signs and the ordered
+distinct keys), each key holder signs with `pqc_sign`,
+`attach_multi_signer_hybrid_signatures` (checks count, order and that each
+signature verifies) returns the final body, and each signer signs it with
+`sign_direct_signature`.
+
 ### Generic messages, auto-gas, tracking, and search
 
 ```rust,no_run

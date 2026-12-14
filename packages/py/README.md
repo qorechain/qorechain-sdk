@@ -542,6 +542,53 @@ known-answer vectors byte-for-byte:
 `is_hybrid_signature_rejection(resp_or_error)` detects the `pqc` code-21 refusal
 (code 21 from any other codespace, such as `sdk` "tx too large", does not match).
 
+### Several signers with different post-quantum keys
+
+A transaction whose signers hold different registered post-quantum keys
+carries one hybrid signature per distinct key, in the order each key first
+appears among the signers. Every key signs the same hybrid sign-bytes, no
+extension carries a public key, and each signer still adds its own classical
+signature. The network must have the multi-signer support switched on
+(protocol feature `pqc-hybrid-multi-signer`); with a single distinct key the
+result is exactly the transaction `build_hybrid_tx` builds. A signer without a
+post-quantum key is refused unless you pass `allow_keyless_signers=True` for a
+network in the optional hybrid mode.
+
+```python
+from qorsdk.multi_signer import (
+    HybridSigner, build_multi_signer_hybrid_tx,
+    multi_signer_hybrid_sign_bytes, attach_multi_signer_hybrid_signatures, sign_direct,
+)
+
+# All keys local: signers in the transaction's signer order.
+built = build_multi_signer_hybrid_tx(
+    signers=[
+        HybridSigner(account=alice, account_number=12, sequence=4, pqc_keypair=alice_pqc),
+        HybridSigner(account=bob, account_number=31, sequence=0, pqc_keypair=bob_pqc),
+    ],
+    messages=[msg_from_alice, msg_from_bob],
+    fee={"amount": [{"denom": "uqor", "amount": "60000"}], "gas": "400000"},
+    chain_id="qorechain-vladi",
+    sign_bytes_version="v2",
+)
+broadcast(rest_url, built.tx_raw_bytes)
+
+# Distributed: compute once, each key holder signs req.sign_bytes with
+# pqc_sign, then attach (checked: count, order, each verifies) and sign classically.
+req = multi_signer_hybrid_sign_bytes(
+    body_bytes=body, auth_info_bytes=auth_info, chain_id="qorechain-vladi",
+    signer_pqc_public_keys=[alice_pqc.public_key, bob_pqc.public_key],
+    sign_bytes_version="v2",
+)
+final_body = attach_multi_signer_hybrid_signatures(req, [sig_alice, sig_bob])
+sig = sign_direct(alice.private_key, body_bytes=final_body,
+                  auth_info_bytes=req.auth_info_bytes, chain_id="qorechain-vladi",
+                  account_number=12)
+```
+
+`build_multi_signer_auth_info([(pubkey, sequence), ...], fee)` builds the
+`AuthInfo` for the distributed flow.
+
 ### Unified eth-native wallet (v0.6.0)
 
 One `eth_secp256k1` key = ONE 20-byte identity rendered three ways - `qor1…`
