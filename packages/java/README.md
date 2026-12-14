@@ -39,7 +39,7 @@ Go, and Rust SDKs:
 ## Coordinates
 
 ```
-io.github.qorechain:qorechain-sdk:0.15.1
+io.github.qorechain:qorechain-sdk:0.16.0
 ```
 
 Base Java package: `io.github.qorechain` (sub-packages `networks`, `accounts`,

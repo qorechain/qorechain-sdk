@@ -5,7 +5,41 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased: chain v3.2.10]
+## [0.16.0] - unreleased
+
+All five SDKs (TypeScript with `@qorechain/evm`, `@qorechain/svm`, `@qorechain/react`
+and the CLI, Go, Python, Rust, Java).
+
+### Several post-quantum signers in one transaction
+
+#### Added
+
+- **All five SDKs: several hybrid signers with different post-quantum keys in
+  one transaction** (needs a network with the multi-signer support switched on,
+  protocol feature `pqc-hybrid-multi-signer`). The transaction carries one hybrid
+  signature per distinct key, in the order each key first appears among the
+  signers; every key signs the same hybrid sign-bytes; no extension carries a
+  public key; every signer adds its own classical signature. With one distinct
+  key the result is the single-signer hybrid transaction, byte for byte. A
+  signer without a post-quantum key is refused unless the caller opts in for a
+  network in the optional hybrid mode. One-shot builder for local keys and the
+  two steps for distributed signing (compute the sign-bytes and the ordered
+  keys; attach the checked signatures). TypeScript: `buildMultiSignerHybridTx`,
+  `multiSignerHybridSignBytes`, `attachMultiSignerHybridSignatures`. Go:
+  `tx.BuildMultiSignerHybridTx`, `tx.MultiSignerHybridSignBytesFor`,
+  `tx.AttachMultiSignerHybridSignatures`, `tx.MultiSignerAuthInfoBytes`. Python
+  (`qorsdk.multi_signer`): `build_multi_signer_hybrid_tx`,
+  `multi_signer_hybrid_sign_bytes`, `attach_multi_signer_hybrid_signatures`.
+  Rust: `tx::build_multi_signer_hybrid_tx`, `tx::multi_signer_hybrid_sign_bytes`,
+  `tx::attach_multi_signer_hybrid_signatures`. Java: `MultiSignerHybridTx`.
+
+#### Changed
+
+- **Error hints.** The refusal of an account with no post-quantum key now names
+  the registration helper of each SDK. Go: `pqcdx.EnsurePQCRegistered` refuses
+  before signing when `Signer.RestURL` is empty (the client broadcasts over REST).
+
+### EVM to SVM calls through the bridge precompile
 
 Draft. All five SDKs (TypeScript with `@qorechain/evm`, Go, Python, Rust,
 Java). From chain v3.2.10 the EVM bridge precompile `0x0901` reaches SVM
@@ -16,7 +50,7 @@ language's conventions (for example `EncodeCrossVMSVMInstruction`,
 calldata builders live in each SDK's EVM layer, and all five produce the same
 bytes for the same input.
 
-### Added
+#### Added
 
 - `encodeCrossVmSvmInstruction` / `decodeCrossVmSvmInstruction` (TypeScript)
   and `encodeSvmInstruction` (`@qorechain/evm`): the payload of a cross-VM call
@@ -51,7 +85,7 @@ bytes for the same input.
 - Protos and generated code for the v3.2.10 crossvm and pqc fields, all five
   languages.
 
-### Changed (breaking)
+#### Changed (breaking)
 
 - Rust: `CrossvmParamsUpdate`, `OpenSvmWindowParams` and `SvmWindowStatus` have
   new public fields; a struct literal without `..Default::default()` no longer
@@ -60,17 +94,17 @@ bytes for the same input.
   entries are open unless `svm_bridge` is passed (a node that cannot be asked
   raises).
 
-### Fixed
+#### Fixed
 
 - Java: `Base58` decoded a string of only `1` characters one byte too long (the
   System program `111...1` came out as 33 bytes).
 
-## [Unreleased: chain v3.2.9]
+### Chain v3.2.9 support
 
 Support for chain v3.2.9. The new messages are refused by a network until it
 applies v3.2.9; mainnet keeps the SVM lane off.
 
-### Added
+#### Added
 
 - **The same v3.2.9 support in Go, Python, Java and Rust**: SVM window
   builders and key proof (same chain vectors), `MsgSolanaTransaction`, QCB
@@ -108,14 +142,14 @@ applies v3.2.9; mainnet keeps the SVM lane off.
   `isRetryableSvmError` (-32020 node starting, -32005 busy or over quota);
   `sendSvmTransactionRaw` keeps the gateway's error code and data.
 
-### Changed
+#### Changed
 
 - `signAndBroadcast` refuses SVM writes (Solana transactions, SVM windows,
   program calls) on mainnet before signing: the SVM lane is not open there.
 
-## [Unreleased]
+### Readable authorizations, accounts and registration
 
-### Added
+#### Added
 
 - **Readable authorizations for linked keys, in all five SDKs.** A network can ask
   a linked wallet key to sign a text that names the action, the account, the
@@ -128,7 +162,7 @@ applies v3.2.9; mainnet keeps the SVM lane off.
 - TypeScript: the Phantom and MetaMask execute builders take `rest` (ask the
   network, also for an unset `digestVersion`) or `authorizationForm`.
 
-### Changed
+#### Changed
 
 - **All five SDKs and `@qorechain/evm`: opening an EVM window needs a scope
   (breaking for callers that opened windows without one).** The composers that
@@ -203,7 +237,7 @@ applies v3.2.9; mainnet keeps the SVM lane off.
 - The canonical PQC key does not depend on a BIP-39 passphrase (the SDKs take
   none); the READMEs say so.
 
-### Documentation
+#### Documentation
 
 - The chain never registers a key from a transaction's hybrid extension. The
   docs, the `pqc-hybrid-sign` example and the doc comments in all five SDKs no
@@ -211,9 +245,9 @@ applies v3.2.9; mainnet keeps the SVM lane off.
 - The `cross-vm-call` example's dry run builds its message offline and no
   longer needs a node.
 
-## [Unreleased: security fixes]
+### Hardening
 
-### Fixed
+#### Fixed
 
 - **TypeScript: `waitForTx` no longer reads an empty or foreign answer as an
   inclusion.** An answer whose `tx_response` is not an object, has no `txhash`,
@@ -248,7 +282,7 @@ applies v3.2.9; mainnet keeps the SVM lane off.
   keeps that key on chain: rotate it with that release before upgrading.
   Rust `canonical_mnemonic` now applies NFKD too.
 
-### Documentation
+#### Documentation
 
 - **Rust: `EvmWindowScope.validators`** is described as the contracts granted
   validation trust for the account's own actions, not a list of contracts the

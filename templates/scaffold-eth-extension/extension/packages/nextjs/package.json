@@ -1,5 +1,5 @@
 {
   "dependencies": {
-    "@qorechain/evm": "^0.15.0"
+    "@qorechain/evm": "^0.16.0"
   }
 }
