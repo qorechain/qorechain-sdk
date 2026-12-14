@@ -561,8 +561,8 @@ func (c *Client) EnsurePQCRegistered(opts RegisterOptions) (EnsureResult, error)
 	// (ProofOfPossessionWanted): a node that does not refuses the whole
 	// transaction for it.
 	// Without a REST URL there is no switch to read: the proof is attached,
-	// because every live network is past v3.2.3 and from v3.3.0 a registration
-	// without it is refused (pqc code 231).
+	// because every live network is past v3.2.3, and a registration without it
+	// is refused on the network's next upgrade (pqc code 231).
 	pop := opts.ProofOfPossession
 	if len(pop) == 0 && !opts.SkipProofOfPossession {
 		want := true

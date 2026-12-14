@@ -387,7 +387,7 @@ export interface EnsurePqcRegisteredOptions {
    *
    * {@link ensurePqcRegistered} signs it itself: with `rest`, when the network
    * reads it; without `rest`, always (every live network is past v3.2.3, and
-   * from v3.3.0 a registration without it is refused). Pass it to override.
+   * a registration without it is refused after the next network upgrade). Pass it to override.
    */
   proofOfPossession?: Uint8Array;
   /**
@@ -541,8 +541,8 @@ export async function ensurePqcRegistered(
   // on (or, on a node that does not list it, when v3.2.3 is applied), and never
   // before: a node below it refuses the whole transaction for the field.
   // Without `rest` there is no switch to read: the proof is attached, because
-  // every live network is past v3.2.3 and from v3.3.0 a registration without
-  // it is refused (pqc code 231).
+  // every live network is past v3.2.3, and a registration without it is
+  // refused after the next network upgrade (pqc code 231).
   let proofOfPossession = opts.proofOfPossession;
   if (!proofOfPossession) {
     const rest = opts.rest;
