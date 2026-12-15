@@ -46,6 +46,29 @@ public final class RestClient {
         return get(path, null);
     }
 
+    // ---- node ----
+
+    /** {@code /cosmos/base/tendermint/v1beta1/node_info}. */
+    public JsonNode getNodeInfo() {
+        return get("/cosmos/base/tendermint/v1beta1/node_info");
+    }
+
+    /**
+     * The chain id this node reports ({@code default_node_info.network} of
+     * {@link #getNodeInfo}). To compare it with the chain id you expect, use
+     * {@link io.github.qorechain.networks.ChainIds#check}.
+     *
+     * @throws IllegalStateException when the answer carries no chain id.
+     */
+    public String getChainId() {
+        JsonNode info = getNodeInfo();
+        String id = info == null ? "" : info.path("default_node_info").path("network").asText("");
+        if (id.isEmpty()) {
+            throw new IllegalStateException("no chain id in the node_info answer from " + baseUrl);
+        }
+        return id;
+    }
+
     // ---- standard Native bank ----
 
     /** {@code /cosmos/bank/v1beta1/balances/{address}}. */

@@ -17,7 +17,11 @@
 // GetNetwork returns a preset by name.
 package networks
 
-import "fmt"
+import (
+	"fmt"
+	"net/url"
+	"strings"
+)
 
 // Bech32Prefixes holds the bech32 human-readable prefixes used across
 // QoreChain address types.
@@ -199,4 +203,36 @@ func (c NetworkConfig) Endpoint(kind string) (string, error) {
 		return "", &EndpointNotConfiguredError{Network: c.Name, Kind: kind}
 	}
 	return v, nil
+}
+
+// PublicPresetForREST returns the public preset (mainnet or testnet) whose
+// REST endpoint has the same host as restURL, ignoring the scheme, the port,
+// letter case and a trailing slash. A URL with a path, any other host, or a
+// local node is not a public preset. Code that reads the chain id from a node
+// can use it to insist that a public endpoint reports its preset's chain id.
+func PublicPresetForREST(restURL string) (NetworkConfig, bool) {
+	host, ok := restHost(restURL)
+	if !ok {
+		return NetworkConfig{}, false
+	}
+	for _, name := range []string{Mainnet, Testnet} {
+		cfg := Networks[name]
+		if cfg.Endpoints == nil {
+			continue
+		}
+		if presetHost, ok := restHost(cfg.Endpoints.REST); ok && presetHost == host {
+			return cfg, true
+		}
+	}
+	return NetworkConfig{}, false
+}
+
+// restHost returns the lower-cased host name of a REST base URL, or false
+// when the URL cannot be read or carries a path.
+func restHost(raw string) (string, bool) {
+	u, err := url.Parse(strings.TrimRight(strings.TrimSpace(raw), "/"))
+	if err != nil || u.Host == "" || u.Path != "" || u.RawQuery != "" {
+		return "", false
+	}
+	return strings.ToLower(u.Hostname()), true
 }

@@ -64,7 +64,19 @@ balances, err := c.REST.GetAllBalances("qor15yk64u7zc9g9k2yr2wmzeva5qgwxps6yjecv
 stats, err := c.Qor.GetAIStats()
 fee, err := c.Fees.Estimate("fast") // static fee, no request; fixed 200000 gas: not for CosmWasm or cross-VM txs
 fee, err = c.Fees.EstimateFor("fast", msgs) // refuses CosmWasm / cross-VM messages: simulate those
+
+// Check that the node serves the chain the client is configured for before signing:
+if err := c.CheckChainID(ctx); err != nil {
+    var mm *query.ChainIDMismatchError // node reports chain id "X", client configured for "Y"
+    if errors.As(err, &mm) { /* wrong node: do not sign */ }
+}
 ```
+
+`query.FetchChainID(ctx, httpClient, restURL)` reads the chain id a node reports
+(`/cosmos/base/tendermint/v1beta1/node_info`) and `query.CheckChainID(ctx,
+httpClient, restURL, expected)` compares it, returning a
+`*query.ChainIDMismatchError` on a mismatch. `networks.PublicPresetForREST(url)`
+tells whether a REST URL is the mainnet or testnet public endpoint.
 
 ### Network presets
 
@@ -892,6 +904,9 @@ the key signs the same proof-of-possession bytes as a registration.
 // the key is proven, refuses a different key (*pqcdx.PQCKeyMismatchError) or an
 // account with no key (use EnsurePQCRegistered), and otherwise sends the proof as a
 // hybrid transaction from the account.
+// With no chain id configured (ProveOptions.ChainID, Signer.ChainID) it uses the one
+// the node reports; a public mainnet or testnet endpoint must report its preset's
+// chain id, else *query.ChainIDMismatchError and nothing is sent.
 proved, err := pdx.EnsurePQCPossessionProven(pqcdx.ProveOptions{})
 
 // Or build the message yourself and send it hybrid-signed:

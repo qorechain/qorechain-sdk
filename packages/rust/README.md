@@ -32,6 +32,7 @@ Requires Rust 1.74+.
 | `msg` | Typed message composers (59 custom + standard Native) and `to_any`. |
 | `query` | `RestClient`, `JsonRpcClient`, typed `qor_*` `QorClient`, and `TypedQueryClient`. |
 | `client` | `create_client` / `ClientBuilder` composing the read clients + fees. |
+| `chain_id` | `fetch_chain_id` / `check_chain_id`: compare the node's chain id with the expected one. |
 | `tx` | `bank_send`, `send_messages`, `build_hybrid_tx`, `broadcast`, auto-gas, error decoding, tracking, and search. |
 | `subscribe` | WebSocket new-block / tx subscriptions over the chain RPC `/websocket`. |
 | `utils` | Hashing (sha256/keccak256/ripemd160), exact unit math, EVM/SVM address validators. |
@@ -150,6 +151,12 @@ let client = ClientBuilder::new()
 // The pre-0.12 localhost defaults:
 let local = ClientBuilder::new().network("localnet").build().unwrap();
 ```
+
+Before signing, `client.check_chain_id().await?` asks the node at the resolved
+REST endpoint for its chain id and returns `Error::ChainIdMismatch { expected,
+reported }` when it is not the resolved one (the preset's, or the `.chain_id(...)`
+override). The free functions `chain_id::fetch_chain_id(&rest)` and
+`chain_id::check_chain_id(&rest, expected)` do the same for any `RestClient`.
 
 ### Derive accounts
 
@@ -638,6 +645,10 @@ println!("already proven: {}, tx: {:?}", proved.already_proven, proved.tx_hash);
 # Ok(())
 # }
 ```
+
+When `pdx.chain_id` is empty the node's chain id is used, but a public preset REST
+endpoint must report its preset's chain id (`qorechain-vladi` / `qorechain-diana`),
+else `Error::ChainIdMismatch` and nothing is sent.
 
 To build the message yourself, `key_integrity::build_prove_pqc_key_possession_msg(address, &keypair, chain_id)`
 signs the proof and returns the `Any`; `msg::pqc::prove_pqc_key_possession(sender, proof)` takes a

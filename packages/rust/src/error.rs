@@ -66,6 +66,16 @@ pub enum Error {
     #[error("{0}")]
     InvalidInput(String),
 
+    /// The chain id a node reports is not the one the client expects. Nothing
+    /// was signed. See [`crate::chain_id::check_chain_id`].
+    #[error("node reports chain id \"{reported}\", client configured for \"{expected}\"")]
+    ChainIdMismatch {
+        /// The chain id the caller expects (configured or from the preset).
+        expected: String,
+        /// The chain id the node reported.
+        reported: String,
+    },
+
     /// A non-2xx HTTP response was received.
     #[error("HTTP {status} for {url}")]
     Http {

@@ -1,6 +1,7 @@
 package client
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -9,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/networks"
+	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/query"
 )
 
 func TestCreateClientTestnetDefault(t *testing.T) {
@@ -222,5 +224,50 @@ func TestComputeCeilFee(t *testing.T) {
 		if got != c.want {
 			t.Errorf("computeCeilFee(%s,%s) = %s, want %s", c.gas, c.price, got, c.want)
 		}
+	}
+}
+
+func chainIDNode(t *testing.T, network string) string {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/cosmos/base/tendermint/v1beta1/node_info" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(`{"default_node_info":{"network":"` + network + `"}}`))
+	}))
+	t.Cleanup(srv.Close)
+	return srv.URL
+}
+
+func TestClientCheckChainIDMatch(t *testing.T) {
+	c, err := CreateClient(Options{Network: "testnet", Endpoints: EndpointOverrides{REST: chainIDNode(t, "qorechain-diana")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.CheckChainID(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestClientCheckChainIDMismatch(t *testing.T) {
+	c, err := CreateClient(Options{Network: "mainnet", Endpoints: EndpointOverrides{REST: chainIDNode(t, "qorechain-diana")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = c.CheckChainID(context.Background())
+	var mm *query.ChainIDMismatchError
+	if !errors.As(err, &mm) || mm.Expected != "qorechain-vladi" || mm.Reported != "qorechain-diana" {
+		t.Fatalf("want a mismatch vladi/diana, got %v", err)
+	}
+}
+
+func TestClientCheckChainIDUsesOverride(t *testing.T) {
+	c, err := CreateClient(Options{Network: "localnet", ChainID: "my-chain-1", Endpoints: EndpointOverrides{REST: chainIDNode(t, "my-chain-1")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.CheckChainID(context.Background()); err != nil {
+		t.Fatal(err)
 	}
 }

@@ -36,6 +36,11 @@ stats = client.qor.get_ai_stats()
 # advice read client.rest.get_fee_estimate("normal") (/qorechain/ai/v1/node/fee_estimate).
 fee = client.fees.estimate("fast")
 
+# Before signing, check that the node serves the chain the client is configured
+# for. Raises ChainIdMismatchError (a ValueError) when the node reports another
+# chain id. Standalone: check_chain_id(rest_url, expected) / fetch_chain_id(rest_url).
+client.check_chain_id()
+
 client.close()
 ```
 

@@ -59,6 +59,7 @@ import { TxClient } from "@qorechain/sdk";
 const tx = await TxClient.connect({
   rpcEndpoint: "https://rpc-testnet.qore.host",
   signer, // an OfflineSigner (private-key adapter or a browser wallet)
+  expectedChainId: "qorechain-diana", // refuse to sign if the node reports another chain
 });
 
 const result = await tx.signAndBroadcast([swap], "auto");

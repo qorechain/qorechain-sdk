@@ -66,6 +66,7 @@ pub mod address;
 pub mod ai;
 pub mod authenticator;
 pub mod authorization;
+pub mod chain_id;
 pub mod classical_key;
 pub mod client;
 pub mod cross_vm;
@@ -223,6 +224,9 @@ pub use stakingtier::{
 
 pub use msg::cosmos::{ibc_timeout_timestamp, ibc_timeout_timestamp_at, MSG_TRANSFER};
 
+pub use chain_id::{
+    accept_node_chain_id, check_chain_id, fetch_chain_id, preset_chain_id_for_rest_url,
+};
 pub use client::{create_client, Client, ClientBuilder, Fees};
 
 pub use tx::{

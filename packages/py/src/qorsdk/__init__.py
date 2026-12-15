@@ -99,6 +99,15 @@ from .authorization import (
     evm_authorization_text,
     format_wei_as_qor,
 )
+from .chain_id import (
+    NODE_INFO_PATH,
+    check_chain_id,
+    check_chain_id_async,
+    fetch_chain_id,
+    fetch_chain_id_async,
+    node_info_url,
+    parse_node_chain_id,
+)
 from .classical_key import (
     COMPRESSED_SECP256K1_LENGTH,
     validate_classical_key_for_sender,
@@ -158,6 +167,7 @@ from .crossvm_svm import (
 )
 from .denom import from_base, to_base
 from .errors import (
+    ChainIdMismatchError,
     DecodedTxError,
     QoreTxError,
     decode_tx_error,
@@ -946,12 +956,21 @@ __all__ = [
     "upgrade_applied_height",
     "describe_evm_window_error",
     # errors
+    "ChainIdMismatchError",
     "DecodedTxError",
     "QoreTxError",
     "decode_tx_error",
     "error_from_text",
     "is_tx_failure",
     "tx_error_from",
+    # chain id check
+    "NODE_INFO_PATH",
+    "check_chain_id",
+    "check_chain_id_async",
+    "fetch_chain_id",
+    "fetch_chain_id_async",
+    "node_info_url",
+    "parse_node_chain_id",
     # tx tracking
     "IncludedTx",
     "wait_for_tx",

@@ -28,6 +28,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The hint for pqc code 231 names the new helper.
+- **All five SDKs: the chain id is checked before signing.** TypeScript:
+  `client.connectTx` passes the network's `chainId` to `TxClient.connect` as the
+  new `expectedChainId`; the client asks the node right after connecting and
+  before every signature (classical and hybrid) and throws the new
+  `ChainIdMismatchError` (`expected`, `reported`) when the node reports another
+  chain. `ConnectTxOptions.expectedChainId` overrides the expected id and
+  `checkChainId: false` turns the check off; `TxClient.assertChainId()` runs it
+  on demand. `ensurePqcRegistered` and `ensurePqcPossessionProven` name the
+  expected chain in the possession proof instead of asking the node. Go:
+  `query.FetchChainID`, `query.CheckChainID`, `query.ChainIDMismatchError`,
+  `client.Client.CheckChainID`, `networks.PublicPresetForREST`. Python:
+  `fetch_chain_id`, `check_chain_id` (and async forms), `ChainIdMismatchError`,
+  `QoreChainClient.check_chain_id()`. Rust: `chain_id::fetch_chain_id`,
+  `chain_id::check_chain_id`, `Error::ChainIdMismatch`, `Client::check_chain_id`.
+  Java: `ChainIds`, `ChainIdMismatchException`, `RestClient.getChainId()`,
+  `NetworkConfig.checkChainId()`. In every language, proving possession without
+  a configured chain id refuses a public endpoint whose node reports another
+  chain than its preset.
+- **`@qorechain/evm` and `@qorechain/react`: the wallet must be on the expected
+  EVM chain.** `getEvmWalletClient` takes `network` and defaults the expected EVM
+  chain id to `network.evmChainId` (9801 mainnet, 9800 testnet); a wallet on
+  another chain is asked to switch (`wallet_switchEthereumChain`), the chain is
+  added when the wallet does not know it (`wallet_addEthereumChain`), and
+  `EvmChainMismatchError` is thrown when the wallet stays elsewhere. New
+  `ensureEvmChain` and `QORECHAIN_EVM_CHAIN_IDS`. With neither `network` nor
+  `chainId`, only the QoreChain EVM chains are accepted unless
+  `allowAnyChain: true`; `switchChain: false` checks without asking the wallet.
+  `useConnect({ kind: "evm" })` does the same with the client network's
+  `evmChainId` (or `evmChainId` in the options), through the new
+  `ensureWalletEvmChain`. The wallets guide now switches for real.
 
 ## [0.16.0] - 2026-12-15
 

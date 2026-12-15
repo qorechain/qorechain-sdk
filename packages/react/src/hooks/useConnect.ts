@@ -7,7 +7,8 @@
  *    suggests + enables the chain and returns a CosmJS signer; the signer is
  *    connected through `client.connectTx` so `useTx` can sign.
  *  - MetaMask / any EIP-1193 wallet (EVM) via `eth_requestAccounts` on the
- *    injected provider (`window.ethereum` by default).
+ *    injected provider (`window.ethereum` by default), switched to the
+ *    network's EVM chain (see {@link ensureWalletEvmChain}).
  *  - Phantom / Wallet-Standard (SVM) via the injected Solana provider
  *    (`window.solana`); returns the connected base58 address.
  *
@@ -50,6 +51,13 @@ export interface ConnectOptions {
   provider?: unknown;
   /** Use Amino signing for the Native path (forwarded to `getCosmosWallet`). */
   preferAmino?: boolean;
+  /**
+   * The EVM chain id the wallet must be on (`kind: "evm"`). Defaults to the
+   * client network's `evmChainId` (9801 mainnet, 9800 testnet). The wallet is
+   * asked to switch, and to add the chain when it does not know it; the
+   * connection fails when it stays on another chain.
+   */
+  evmChainId?: number;
 }
 
 /** The shape returned by {@link useConnect} / {@link useWallet}. */
@@ -64,6 +72,73 @@ export interface UseConnectResult {
   isConnecting: boolean;
   /** The last connection error, if any. */
   error?: Error;
+}
+
+/** The minimal network surface {@link ensureWalletEvmChain} needs to add a chain. */
+export interface EvmChainNetworkLike {
+  endpoints: { evmRpc?: string };
+  coin: { display: string };
+}
+
+async function walletChainId(provider: Eip1193Like): Promise<number> {
+  return Number(BigInt((await provider.request({ method: "eth_chainId" })) as string));
+}
+
+function errorCode(e: unknown): number | undefined {
+  const o = e as { code?: unknown; data?: { originalError?: { code?: unknown } } } | null;
+  const nested = o?.data?.originalError?.code;
+  if (typeof nested === "number") return nested;
+  return typeof o?.code === "number" ? o.code : undefined;
+}
+
+/**
+ * Make sure an EIP-1193 wallet is on EVM chain `expected`: ask it to switch
+ * (`wallet_switchEthereumChain`), add the chain (`wallet_addEthereumChain`)
+ * when the wallet does not know it and `network` has an EVM RPC URL, then read
+ * the chain id again.
+ *
+ * @throws when the wallet is still on another chain.
+ */
+export async function ensureWalletEvmChain(
+  provider: Eip1193Like,
+  expected: number,
+  network?: EvmChainNetworkLike,
+): Promise<void> {
+  const hex = `0x${expected.toString(16)}`;
+  if ((await walletChainId(provider)) === expected) return;
+  let detail = "";
+  try {
+    await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex }] });
+  } catch (e) {
+    const code = errorCode(e);
+    const rpc = network?.endpoints.evmRpc;
+    if ((code === 4902 || code === -32601) && rpc) {
+      try {
+        await provider.request({
+          method: "wallet_addEthereumChain",
+          params: [
+            {
+              chainId: hex,
+              chainName: network!.coin.display === "QOR" ? "QoreChain EVM" : network!.coin.display,
+              nativeCurrency: { name: network!.coin.display, symbol: network!.coin.display, decimals: 18 },
+              rpcUrls: [rpc],
+            },
+          ],
+        });
+        if ((await walletChainId(provider)) !== expected) {
+          await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex }] });
+        }
+      } catch (addError) {
+        detail = ` (${addError instanceof Error ? addError.message : String(addError)})`;
+      }
+    } else {
+      detail = ` (${e instanceof Error ? e.message : String(e)})`;
+    }
+  }
+  const actual = await walletChainId(provider);
+  if (actual !== expected) {
+    throw new Error(`the wallet is on EVM chain ${actual}, expected ${expected}${detail}`);
+  }
 }
 
 function getWindow(): Record<string, unknown> | undefined {
@@ -119,6 +194,10 @@ export function useConnect(): UseConnectResult {
           })) as string[];
           const evm = accounts?.[0];
           if (!evm) throw new Error("useConnect(evm): no account returned");
+          const expected = opts.evmChainId ?? client.network.evmChainId;
+          if (expected !== undefined) {
+            await ensureWalletEvmChain(provider, expected, client.network);
+          }
           setConnection({
             status: "connected",
             addresses: { evm },

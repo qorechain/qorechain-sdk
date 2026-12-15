@@ -315,7 +315,10 @@ impl PqcDx {
     ///   [`PqcDx::ensure_pqc_registered`], nothing sent.
     ///
     /// An unreadable answer is an error, never a guess. The chain id is
-    /// [`PqcDx::chain_id`], or the node's when that is empty.
+    /// [`PqcDx::chain_id`], or the node's when that is empty; a public preset
+    /// REST endpoint must then report its preset's chain id
+    /// ([`Error::ChainIdMismatch`] otherwise, nothing sent; see
+    /// [`crate::chain_id::accept_node_chain_id`]).
     ///
     /// # Errors
     ///
@@ -383,7 +386,8 @@ impl PqcDx {
         }
         let mut dx = self.clone();
         if dx.chain_id.is_empty() {
-            dx.chain_id = fetch_chain_id(&rest).await?;
+            let reported = crate::chain_id::fetch_chain_id(&rest).await?;
+            dx.chain_id = crate::chain_id::accept_node_chain_id(&self.rest_url, &reported)?;
         }
         let keypair = crate::pqc::PqcKeypair {
             public_key: dx.pqc_public_key.clone(),
@@ -1036,19 +1040,6 @@ pub async fn fetch_pqc_status(rest_url: &str, address: &str) -> Result<PqcStatus
     Err(Error::InvalidResponse(format!(
         "cannot tell whether {address} has a registered PQC key: {last}"
     )))
-}
-
-/// The node's chain id (`/cosmos/base/tendermint/v1beta1/node_info`).
-async fn fetch_chain_id(rest: &crate::query::RestClient) -> Result<String> {
-    let body = rest
-        .get("/cosmos/base/tendermint/v1beta1/node_info", &[])
-        .await?;
-    body.get("default_node_info")
-        .and_then(|n| n.get("network"))
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-        .map(str::to_string)
-        .ok_or_else(|| Error::InvalidResponse("no chain id in the node_info answer".into()))
 }
 
 /// Forgets cached registration answers (tests, network switches).

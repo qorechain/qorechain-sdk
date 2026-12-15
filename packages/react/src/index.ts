@@ -37,6 +37,8 @@ export {
 export {
   useConnect,
   useWallet,
+  ensureWalletEvmChain,
+  type EvmChainNetworkLike,
   type UseConnectResult,
   type ConnectOptions,
   type ConnectKind,

@@ -199,6 +199,13 @@ NetworkConfig mine = Networks.get("mainnet",
 - An endpoint a network does not offer is `null`; `requireEndpoint` /
   `NetworkEndpoints.require` fail with a clear message instead of falling back to
   a local node.
+- Chain id check before signing: `net.checkChainId()` (or
+  `ChainIds.check(restClient, "qorechain-vladi")`) reads the node's chain id
+  (`RestClient.getChainId()`, from `node_info`) and throws
+  `ChainIdMismatchException` (an `IllegalStateException`, with `expected()` and
+  `reported()`) when it differs. When no chain id is configured, helpers that
+  read it from the node accept any answer, except from the public `mainnet` and
+  `testnet` REST endpoints, which must report their preset chain id.
 - The public testnet endpoints have a per-IP rate limit at the edge. For
   production traffic run or use your own node.
 - SVM transactions are not open on either network, so no SVM endpoint is preset.

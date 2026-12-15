@@ -15,6 +15,7 @@
 package client
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"math/big"
@@ -228,6 +229,15 @@ func (c *Client) EVMWSEndpoint() (string, error) {
 // not open on the public networks, so no preset names one).
 func (c *Client) SVMRPCEndpoint() (string, error) {
 	return c.Network.Endpoint(networks.EndpointSVMRPC)
+}
+
+// CheckChainID asks the node at the resolved REST endpoint for its chain id
+// and compares it with the resolved Network.ChainID (the preset's, or
+// Options.ChainID when set). It returns a *query.ChainIDMismatchError when
+// they differ. Call it before signing to make sure the node serves the chain
+// the client is configured for.
+func (c *Client) CheckChainID(ctx context.Context) error {
+	return c.REST.CheckChainID(ctx, c.Network.ChainID)
 }
 
 // NewGRPCClient dials the network's gRPC endpoint. It fails with a

@@ -42,7 +42,7 @@ import { qorechainRegistry } from "../messages/registry";
 import { MsgSend } from "cosmjs-types/cosmos/bank/v1beta1/tx";
 import type { Coin } from "../query/rest";
 import { lookupDeliverCodespace, type BroadcastMode, type BroadcastResult } from "./broadcast";
-import { txErrorFrom } from "../errors";
+import { ChainIdMismatchError, txErrorFrom } from "../errors";
 import { GasPrice, calculateFee } from "./gas";
 import { carriesWasmExecution, checkCosmosGasLimit, WASM_GAS_MULTIPLIER_MIN, type StdFee } from "./fees";
 import { buildHybridTx, signAndBroadcastHybrid, type HybridBroadcaster } from "./hybrid-tx";
@@ -229,6 +229,13 @@ export interface TxClientOptions {
   senderAddress: string;
   /** Sign hybrid (see {@link HybridSigningOptions}). Omit for classical only. */
   hybrid?: HybridSigningOptions;
+  /**
+   * The chain id this client may sign for. When set, every signature is
+   * preceded by a check that the node reports this chain id; on a mismatch a
+   * {@link ChainIdMismatchError} is thrown and nothing is signed. Omit to sign
+   * for whatever chain the node reports.
+   */
+  expectedChainId?: string;
 }
 
 /** Options for {@link TxClient.connect}. */
@@ -295,6 +302,14 @@ export interface TxConnectOptions {
   fetch?: FetchLike;
   /** Force a hybrid sign-bytes form (`"v1"` / `"v2"`) instead of asking `rest`. */
   signBytesVersion?: SignBytesVersionOption;
+  /**
+   * The chain id this client may sign for (e.g. `network.chainId`). The node
+   * is asked right after connecting and before every signature; when it
+   * reports another chain id, {@link ChainIdMismatchError} is thrown and
+   * nothing is signed. `createClient().connectTx` sets it from the network
+   * config. Omit to sign for whatever chain the node reports.
+   */
+  expectedChainId?: string;
 }
 
 /** Options accepted when signing and broadcasting. */
@@ -451,11 +466,32 @@ export class TxClient {
   private exactGasApplied?: boolean;
   /** The signing/sending bech32 address. */
   readonly senderAddress: string;
+  /** The chain id this client may sign for, when one was configured. */
+  readonly expectedChainId?: string;
 
   constructor(opts: TxClientOptions) {
     this.client = opts.signingClient;
     this.senderAddress = opts.senderAddress;
     this.hybrid = opts.hybrid;
+    this.expectedChainId = opts.expectedChainId;
+  }
+
+  /**
+   * Check that the node reports {@link expectedChainId}. Does nothing when no
+   * chain id was configured.
+   *
+   * @throws {@link ChainIdMismatchError} when the node reports another chain id.
+   */
+  async assertChainId(): Promise<void> {
+    const expected = this.expectedChainId;
+    if (expected === undefined) return;
+    if (!this.client.getChainId) {
+      throw new Error(
+        `the signing client cannot report the chain id, so it cannot be checked against "${expected}"; nothing was signed`,
+      );
+    }
+    const reported = await this.client.getChainId();
+    if (reported !== expected) throw new ChainIdMismatchError(expected, reported);
   }
 
   /** The connected chain's id, or `undefined` when the signing client cannot say. */
@@ -514,6 +550,9 @@ export class TxClient {
       this.client.getChainId(),
       this.client.getSequence(this.senderAddress),
     ]);
+    if (this.expectedChainId !== undefined && chainId !== this.expectedChainId) {
+      throw new ChainIdMismatchError(this.expectedChainId, chainId);
+    }
     return { chainId, accountNumber: BigInt(accountNumber), sequence: BigInt(sequence) };
   }
 
@@ -613,11 +652,19 @@ export class TxClient {
         signBytesVersion: opts.signBytesVersion,
       };
     }
-    return new TxClient({
+    const tx = new TxClient({
       signingClient: client,
       senderAddress: accounts[0].address,
       hybrid,
+      expectedChainId: opts.expectedChainId,
     });
+    try {
+      await tx.assertChainId();
+    } catch (e) {
+      client.disconnect?.();
+      throw e;
+    }
+    return tx;
   }
 
   /**
@@ -761,6 +808,9 @@ export class TxClient {
     }
     const resolvedFee = await this.resolveFee(msgs, feeInput, memo, opts.autoFee);
     checkCosmosGasLimit(resolvedFee.gas);
+    // The hybrid path checks inside accountContext; the classical path signs
+    // through cosmjs, which asks the node for the chain id, so check first.
+    if (!this.signsHybrid(msgs)) await this.assertChainId();
 
     if (this.signsHybrid(msgs)) {
       const h = this.hybrid!;

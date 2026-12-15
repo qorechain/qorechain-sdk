@@ -2,7 +2,6 @@ package pqcdx
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -10,6 +9,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/messages"
+	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/networks"
 	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/query"
 	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/tx"
 )
@@ -22,6 +22,9 @@ const MsgProvePQCKeyPossessionTypeURL = "/qorechain.pqc.v1.MsgProvePQCKeyPossess
 type ProveOptions struct {
 	// ChainID names the chain in the proof. Empty uses Signer.ChainID, and
 	// when that is empty too, the chain id the node at Signer.RestURL reports.
+	// When Signer.RestURL is a public preset endpoint (mainnet or testnet),
+	// that answer must be the preset's chain id, else nothing is sent and the
+	// error is a *query.ChainIDMismatchError.
 	ChainID string
 	// IncludePQCPublicKey embeds the Dilithium public key in the hybrid
 	// signature extension (see MigrateToHybridOptions).
@@ -139,19 +142,16 @@ func (c *Client) EnsurePQCPossessionProven(opts ProveOptions) (ProveResult, erro
 }
 
 // fetchChainID reads the chain id the node reports
-// (/cosmos/base/tendermint/v1beta1/node_info).
+// (/cosmos/base/tendermint/v1beta1/node_info). When rest is a public preset
+// REST endpoint (networks.PublicPresetForREST), the answer must be that
+// preset's chain id, else a *query.ChainIDMismatchError.
 func fetchChainID(rest string) (string, error) {
-	raw, err := query.NewRestClient(rest, possessionHTTP).Get("/cosmos/base/tendermint/v1beta1/node_info", nil)
+	reported, err := query.FetchChainID(context.Background(), possessionHTTP, rest)
 	if err != nil {
 		return "", fmt.Errorf("pqcdx: reading the chain id from %s: %w", rest, err)
 	}
-	var body struct {
-		DefaultNodeInfo struct {
-			Network string `json:"network"`
-		} `json:"default_node_info"`
+	if preset, ok := networks.PublicPresetForREST(rest); ok && reported != preset.ChainID {
+		return "", &query.ChainIDMismatchError{Expected: preset.ChainID, Reported: reported}
 	}
-	if err := json.Unmarshal(raw, &body); err != nil || body.DefaultNodeInfo.Network == "" {
-		return "", fmt.Errorf("pqcdx: no chain id in the node_info answer from %s", rest)
-	}
-	return body.DefaultNodeInfo.Network, nil
+	return reported, nil
 }

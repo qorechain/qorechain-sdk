@@ -37,8 +37,14 @@ const { signer, accounts } = await getCosmosWallet({
 const tx = await TxClient.connect({
   rpcEndpoint: network.endpoints.rpc,
   signer,
+  // Refuse to sign when the node reports another chain id.
+  expectedChainId: network.chainId,
 });
 ```
+
+`client.connectTx(signer)` sets `expectedChainId` from the network config for
+you; a node that reports another chain id makes it throw `ChainIdMismatchError`
+before anything is signed.
 
 DIRECT signing carries both standard and QoreChain custom messages, so the full
 `msg` composer set works through the wallet.
@@ -49,20 +55,26 @@ DIRECT signing carries both standard and QoreChain custom messages, so the full
 client. It can also add the QoreChain network to the wallet and switch chains.
 
 ```ts
-import {
-  discoverEvmProviders,
-  getEvmWalletClient,
-  addQoreChainNetwork,
-  switchChain,
-} from "@qorechain/evm";
+import { discoverEvmProviders, getEvmWalletClient, ensureEvmChain } from "@qorechain/evm";
+import { getNetwork } from "@qorechain/sdk";
 
-const providers = discoverEvmProviders(); // EIP-6963 detail list
-const { walletClient, address, provider, chain } = await getEvmWalletClient();
+const networkInfo = getNetwork("mainnet"); // EVM chain id 9801 (testnet: 9800)
 
-// Make sure the wallet is on the QoreChain EVM network.
-await addQoreChainNetwork(provider, networkInfo);
-await switchChain(provider, chain.id);
+const providers = await discoverEvmProviders(); // EIP-6963 detail list
+
+// Asks the wallet to switch to networkInfo.evmChainId, adds the chain when the
+// wallet does not know it, and throws EvmChainMismatchError when the wallet
+// stays on another chain.
+const { walletClient, address, provider, chain } = await getEvmWalletClient({ network: networkInfo });
+
+// Later, e.g. after the user changed networks in the wallet:
+await ensureEvmChain(provider, networkInfo.evmChainId!, { network: networkInfo });
 ```
+
+`switchChain(provider, id)` only sends `wallet_switchEthereumChain`; use
+`ensureEvmChain` when the wallet must end up on the chain. Without `network` or
+`chainId`, `getEvmWalletClient` accepts only the QoreChain EVM chains (9801 and
+9800) unless `allowAnyChain: true` is set.
 
 The returned `walletClient` is the write client used by the ERC-20/721/1155 and
 contract helpers.

@@ -18,6 +18,8 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Any
 
+from .chain_id import NODE_INFO_PATH, parse_node_chain_id
+from .errors import ChainIdMismatchError
 from .fees import estimate_fee
 from .networks import NETWORKS, NetworkConfig, NetworkEndpoints, require_endpoint
 from .qor import QorClient
@@ -49,6 +51,24 @@ class QoreChainClient:
     rest: RestClient
     qor: QorClient
     fees: _Fees
+
+    def check_chain_id(self) -> str:
+        """Check that the node at the REST endpoint serves this client's chain.
+
+        Compares the chain id the node reports (REST ``node_info``) with
+        ``network.chain_id`` (the preset's, or the ``chain_id`` override). Call
+        it before signing; :func:`create_client` itself sends no request.
+
+        :returns: The reported chain id (equal to ``network.chain_id``).
+        :raises ~qorsdk.errors.ChainIdMismatchError: The node reports another
+            chain id (a ``ValueError``).
+        :raises ValueError: The node's answer carries no chain id.
+        :raises ~qorsdk.rest.QoreHttpError: The node answered with a non-2xx status.
+        """
+        reported = parse_node_chain_id(self.rest.get(NODE_INFO_PATH))
+        if reported != self.network.chain_id:
+            raise ChainIdMismatchError(expected=self.network.chain_id, reported=reported)
+        return reported
 
     def close(self) -> None:
         self.rest.close()

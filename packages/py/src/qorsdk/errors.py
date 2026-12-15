@@ -518,3 +518,20 @@ def unreadable_code_error(
         raw_log=raw_log,
     )
     return QoreTxError(decoded, tx_hash)
+
+
+class ChainIdMismatchError(ValueError):
+    """The node reports a chain id other than the one the client is configured for.
+
+    Raised by :func:`qorsdk.chain_id.check_chain_id` and
+    :meth:`qorsdk.client.QoreChainClient.check_chain_id`. Never sign for a chain
+    id a node reports; compare it with the one you expect first.
+
+    :ivar expected: The chain id the client is configured for.
+    :ivar reported: The chain id the node reports.
+    """
+
+    def __init__(self, expected: str, reported: str) -> None:
+        self.expected = expected
+        self.reported = reported
+        super().__init__(f'node reports chain id "{reported}", client configured for "{expected}"')

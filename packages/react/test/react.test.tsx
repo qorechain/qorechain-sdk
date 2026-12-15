@@ -22,6 +22,7 @@ import {
 function mockClient(opts: {
   balance?: string;
   registered?: boolean;
+  evmChainId?: number;
 } = {}) {
   const getBalance = vi.fn(async () => ({
     balance: { denom: "uqor", amount: opts.balance ?? "1000000" },
@@ -39,6 +40,7 @@ function mockClient(opts: {
     network: {
       name: "testnet",
       chainId: "qorechain-test",
+      evmChainId: opts.evmChainId,
       coin: { base: "uqor", display: "QOR", exponent: 6 },
       bech32: {
         account: "qor",
@@ -473,5 +475,81 @@ describe("useConnect (mocked wallet) + ConnectButton", () => {
       { wrapper: wrapper(client) },
     );
     expect(screen.getByText("out")).toBeTruthy();
+  });
+});
+
+/** A fake EIP-1193 wallet that tracks its active chain. */
+function evmWallet(start: number, opts: { known?: number[]; refuse?: boolean } = {}) {
+  let current = start;
+  const known = new Set(opts.known ?? [start]);
+  const request = vi.fn(async ({ method, params }: { method: string; params?: unknown[] }) => {
+    if (method === "eth_requestAccounts") return ["0x1111111111111111111111111111111111111111"];
+    if (method === "eth_chainId") return `0x${current.toString(16)}`;
+    const id = params ? Number(BigInt((params[0] as { chainId: string }).chainId)) : NaN;
+    if (method === "wallet_switchEthereumChain") {
+      if (opts.refuse) throw Object.assign(new Error("User rejected the request."), { code: 4001 });
+      if (!known.has(id)) throw Object.assign(new Error("Unrecognized chain ID"), { code: 4902 });
+      current = id;
+      return null;
+    }
+    if (method === "wallet_addEthereumChain") {
+      known.add(id);
+      current = id;
+      return null;
+    }
+    throw new Error(method);
+  });
+  return { provider: { request }, request, current: () => current };
+}
+
+describe("useConnect (evm) chain check", () => {
+  async function connectEvm(client: unknown, provider: unknown, extra: Record<string, unknown> = {}) {
+    let connectFn: (() => Promise<void>) | undefined;
+    let state: { address?: string } = {};
+    function C() {
+      const { connect } = useConnect();
+      const a = useAccount();
+      state = { address: a.address };
+      connectFn = () => connect({ kind: "evm", provider, ...extra });
+      return null;
+    }
+    render(<C />, { wrapper: wrapper(client) });
+    await act(async () => {
+      await connectFn!();
+    });
+    return () => state;
+  }
+
+  it("switches the wallet to the network's EVM chain", async () => {
+    const { client } = mockClient({ evmChainId: 9800 });
+    const w = evmWallet(1, { known: [1, 9800] });
+    await connectEvm(client, w.provider);
+    expect(w.current()).toBe(9800);
+    expect(w.request).toHaveBeenCalledWith({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x2648" }] });
+  });
+
+  it("adds the chain when the wallet does not know it", async () => {
+    const { client } = mockClient({ evmChainId: 9801 });
+    const w = evmWallet(1);
+    await connectEvm(client, w.provider);
+    expect(w.current()).toBe(9801);
+    const add = w.request.mock.calls.find((c) => c[0].method === "wallet_addEthereumChain");
+    expect((add![0].params as Array<Record<string, unknown>>)[0]).toMatchObject({
+      chainId: "0x2649",
+      rpcUrls: ["http://localhost:8545"],
+    });
+  });
+
+  it("refuses to connect when the wallet stays on another chain", async () => {
+    const { client } = mockClient({ evmChainId: 9801 });
+    const w = evmWallet(1, { known: [1, 9801], refuse: true });
+    await expect(connectEvm(client, w.provider)).rejects.toThrow(/expected 9801/);
+  });
+
+  it("an explicit evmChainId wins", async () => {
+    const { client } = mockClient({ evmChainId: 9800 });
+    const w = evmWallet(9800, { known: [9800, 9801] });
+    await connectEvm(client, w.provider, { evmChainId: 9801 });
+    expect(w.current()).toBe(9801);
   });
 });

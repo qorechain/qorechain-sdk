@@ -610,6 +610,7 @@ export async function ensurePqcRegistered(
     if (applied) {
       const chainId =
         opts.chainId ??
+        tx.expectedChainId ??
         (rest ? await fetchChainId(rest, opts.fetch) : await tx.getChainId());
       if (!chainId) {
         throw new Error(
@@ -806,7 +807,7 @@ export async function ensurePqcPossessionProven(
     );
   }
 
-  const chainId = opts.chainId ?? (await fetchChainId(opts.rest, opts.fetch));
+  const chainId = opts.chainId ?? tx.expectedChainId ?? (await fetchChainId(opts.rest, opts.fetch));
   const message = buildProvePqcKeyPossessionMsg(sender, { pqcKeypair, chainId });
   const result = await tx.signAndBroadcast([message], opts.fee ?? "auto", opts.memo ?? "", {
     autoFee: opts.autoFee,

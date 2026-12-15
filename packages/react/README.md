@@ -112,7 +112,7 @@ await connect({ kind: "keplr" }); // or "leap" | "evm" | "svm"
 | Wallet kind | Adapter | Result |
 | --- | --- | --- |
 | `keplr` / `leap` | `getCosmosWallet` (Native) - suggests + enables the chain, returns a CosmJS signer wired into a `TxClient` | `addresses.native`, signing enabled |
-| `evm` | injected EIP-1193 provider (`window.ethereum`, e.g. MetaMask) via `eth_requestAccounts` | `addresses.evm` |
+| `evm` | injected EIP-1193 provider (`window.ethereum`, e.g. MetaMask) via `eth_requestAccounts`, switched to the network's EVM chain (`evmChainId`, 9801 mainnet / 9800 testnet; added to the wallet when missing, refused when the wallet stays elsewhere) | `addresses.evm` |
 | `svm` | injected Wallet-Standard provider (`window.solana`, e.g. Phantom) via `connect()` | `addresses.svm` |
 
 The EVM and SVM paths talk to the injected provider's standard request API

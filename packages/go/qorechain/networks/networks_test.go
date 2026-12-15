@@ -107,3 +107,32 @@ func TestListNetworks(t *testing.T) {
 		t.Errorf("ListNetworks = %s", got)
 	}
 }
+
+func TestPublicPresetForREST(t *testing.T) {
+	cases := map[string]string{
+		"https://api.qore.host":          Mainnet,
+		"https://api.qore.host/":         Mainnet,
+		" HTTPS://API.QORE.HOST// ":      Mainnet,
+		"https://api-testnet.qore.host":  Testnet,
+		"http://api-testnet.qore.host/":  Testnet,
+		"https://api.qore.host:443":      Mainnet,
+		"http://localhost:1317":          "",
+		"https://my-node.example.com":    "",
+		"https://api.qore.host.evil.com": "",
+		"https://api.qore.host/proxy":    "",
+		"":                               "",
+		"::not a url":                    "",
+	}
+	for in, want := range cases {
+		cfg, ok := PublicPresetForREST(in)
+		if want == "" {
+			if ok {
+				t.Errorf("%q matched preset %q, want none", in, cfg.Name)
+			}
+			continue
+		}
+		if !ok || cfg.Name != want {
+			t.Errorf("%q = (%q, %v), want %q", in, cfg.Name, ok, want)
+		}
+	}
+}

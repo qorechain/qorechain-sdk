@@ -158,6 +158,29 @@ public final class NetworkConfig {
         return endpoints.require(field, name);
     }
 
+    /**
+     * Compare the chain id the node at this network's {@code rest} endpoint
+     * reports with {@link #chainId}.
+     *
+     * @return the reported chain id (equal to {@link #chainId}).
+     * @throws ChainIdMismatchException when the node reports another chain id.
+     * @throws IllegalStateException when no {@code rest} endpoint is configured or
+     *     the answer carries no chain id.
+     */
+    public String checkChainId() {
+        return checkChainId(new io.github.qorechain.query.RestClient(requireEndpoint("rest")));
+    }
+
+    /**
+     * Compare the chain id the node behind {@code client} reports with
+     * {@link #chainId}.
+     *
+     * @throws ChainIdMismatchException when the node reports another chain id.
+     */
+    public String checkChainId(io.github.qorechain.query.RestClient client) {
+        return ChainIds.check(client, chainId);
+    }
+
     /** This preset with {@code overrides} applied (non-null fields win). */
     public NetworkConfig withEndpoints(NetworkEndpoints overrides) {
         return new NetworkConfig(name, live, chainId, bech32, coin, endpoints.merge(overrides));

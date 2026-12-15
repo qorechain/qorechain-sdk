@@ -43,6 +43,7 @@ export async function run(): Promise<void> {
   const tx = await TxClient.connect({
     rpcEndpoint: network.endpoints.rpc,
     signer,
+    expectedChainId: network.chainId, // refuse to sign if the node reports another chain
   });
   const amount = [{ denom: network.coin.base, amount: "1000000" }];
   const result = await tx.bankSend(sender, amount); // self-send demo

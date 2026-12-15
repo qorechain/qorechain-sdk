@@ -312,6 +312,7 @@ export {
   decodeTxError,
   isTxFailure,
   QoreTxError,
+  ChainIdMismatchError,
   txErrorFrom,
 } from "./errors";
 export type {

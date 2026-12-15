@@ -441,3 +441,24 @@ export class QoreTxError extends Error {
 export function txErrorFrom(input: TxErrorInput): QoreTxError {
   return new QoreTxError(decodeTxError(input), input.txHash);
 }
+
+/**
+ * Thrown before signing when the node a client is connected to reports a
+ * different chain id from the one the client was configured for. Nothing is
+ * signed or sent. Check the RPC endpoint, or the network preset and its
+ * `chainId`.
+ */
+export class ChainIdMismatchError extends Error {
+  /** A short stable identifier, like {@link QoreTxError.kind}. */
+  readonly kind = "chain_id_mismatch";
+  constructor(
+    /** The chain id the client was configured for. */
+    readonly expected: string,
+    /** The chain id the node reported. */
+    readonly reported: string,
+  ) {
+    super(`RPC reports chain id "${reported}", client configured for "${expected}"`);
+    this.name = "ChainIdMismatchError";
+    Object.setPrototypeOf(this, ChainIdMismatchError.prototype);
+  }
+}

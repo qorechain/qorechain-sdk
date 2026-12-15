@@ -155,6 +155,32 @@ pub struct Client {
     pub fees: Fees,
 }
 
+impl Client {
+    /// Checks that the node at the resolved REST endpoint reports the resolved
+    /// chain id (the preset's, or the [`ClientBuilder::chain_id`] override).
+    /// Call it before signing to make sure the node serves the chain you expect.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::ChainIdMismatch`] when the node reports another chain id;
+    /// [`Error::InvalidInput`] when no chain id is resolved; plus the errors
+    /// of [`crate::chain_id::fetch_chain_id`].
+    pub async fn check_chain_id(&self) -> Result<()> {
+        let expected = self
+            .network
+            .chain_id
+            .as_deref()
+            .filter(|c| !c.is_empty())
+            .ok_or_else(|| {
+                Error::InvalidInput(format!(
+                    "no chain id is configured for the {} preset; set ClientBuilder::chain_id",
+                    self.network.name
+                ))
+            })?;
+        crate::chain_id::check_chain_id(&self.rest, expected).await
+    }
+}
+
 /// The fee-sizing convenience surface: a deterministic static fee.
 ///
 /// It sends no request. The node fee advice route

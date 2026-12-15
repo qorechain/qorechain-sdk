@@ -282,6 +282,23 @@ class PqcPossessionProofTest {
     }
 
     @Test
+    void configuredChainIdWinsOverTheNode() throws Exception {
+        PqcKeypair kp = Pqc.generatePqcKeypair(new byte[32]);
+        accountBody = registered(kp.publicKey, "false");
+        PqcDx.Signer s = signer(kp);
+        s.chainId = "qorechain-configured";
+        PqcDx.ensurePqcPossessionProven(s, new Broadcaster(baseUrl), null);
+        assertEquals(1, broadcastTxs.size());
+        cosmos.tx.v1beta1.TxOuterClass.TxRaw raw =
+                cosmos.tx.v1beta1.TxOuterClass.TxRaw.parseFrom(broadcastTxs.get(0));
+        qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession m =
+                (qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession) Messages.unpack(
+                        cosmos.tx.v1beta1.TxOuterClass.TxBody.parseFrom(raw.getBodyBytes()).getMessages(0));
+        assertTrue(KeyIntegrity.verifyProofOfPossession(
+                "qorechain-configured", s.sender, kp.publicKey, m.getProofOfPossession().toByteArray()));
+    }
+
+    @Test
     void restIsRequired() {
         PqcKeypair kp = Pqc.generatePqcKeypair(new byte[32]);
         PqcDx.Signer s = signer(kp);

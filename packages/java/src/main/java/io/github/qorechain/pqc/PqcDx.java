@@ -672,7 +672,10 @@ public final class PqcDx {
     public static final class ProveOptions {
         /**
          * The chain id the proof names. When {@code null}, {@code signer.chainId} is used,
-         * else it is read from the node at {@code signer.restUrl}.
+         * else it is read from the node at {@code signer.restUrl}. When that URL is the
+         * REST endpoint of the {@code mainnet} or {@code testnet} preset, the node must
+         * report the preset's chain id, else {@link
+         * io.github.qorechain.networks.ChainIdMismatchException} and nothing is sent.
          */
         public String chainId;
     }
@@ -716,6 +719,8 @@ public final class PqcDx {
      * @param bc the consensus-RPC broadcaster.
      * @param opts optional chain id (may be {@code null}).
      * @throws PqcKeyMismatchException when the account has a different PQC key.
+     * @throws io.github.qorechain.networks.ChainIdMismatchException when no chain id is
+     *     configured and a public preset endpoint reports another chain than its preset.
      * @throws IllegalStateException when the account has no key, the answer cannot be
      *     read, or the network does not take the message.
      */
@@ -771,11 +776,8 @@ public final class PqcDx {
             chainId = signer.chainId;
         }
         if (chainId == null || chainId.isEmpty()) {
-            JsonNode info = client.get("/cosmos/base/tendermint/v1beta1/node_info");
-            chainId = info == null ? "" : info.path("default_node_info").path("network").asText("");
-            if (chainId.isEmpty()) {
-                throw new IllegalStateException("no chain id in the node_info answer from " + rest);
-            }
+            // A public preset endpoint must report its preset chain id.
+            chainId = io.github.qorechain.networks.ChainIds.fetchForSigning(client);
         }
         TypedMessage message = buildProvePqcKeyPossessionMsg(address, signer.pqcKeypair, chainId);
         Signer s = copySigner(signer);

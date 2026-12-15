@@ -84,6 +84,15 @@ export interface ConnectTxOptions {
    * the sign-bytes form. See {@link TxConnectOptions.pqcKeypair}.
    */
   pqcKeypair?: PqcKeypair;
+  /**
+   * The chain id the transaction client may sign for. Defaults to the
+   * network's `chainId` (the preset's, or the `createClient` override). The
+   * node is asked right after connecting and before every signature, and a
+   * {@link ChainIdMismatchError} is thrown when it reports another chain.
+   */
+  expectedChainId?: string;
+  /** Set `false` to sign for whatever chain the node reports (no check). Defaults to `true`. */
+  checkChainId?: boolean;
 }
 
 /** Fee convenience surface exposed by {@link QoreChainClient}. */
@@ -247,6 +256,7 @@ export function createClient(opts: CreateClientOptions = {}): QoreChainClient {
         rpcEndpoint: requireEndpoint(network, "rpc"),
         signer,
         registryTypes: txOpts.registryTypes,
+        expectedChainId: txOpts.checkChainId === false ? undefined : (txOpts.expectedChainId ?? network.chainId),
         ...(txOpts.pqcKeypair
           ? { pqcKeypair: txOpts.pqcKeypair, rest: network.endpoints.rest, fetch: opts.fetch }
           : {}),

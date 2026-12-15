@@ -110,6 +110,8 @@ const account = await deriveNativeAccount(mnemonic);
 // The recoverable PQC key: derived from the same mnemonic, bound to the address.
 const pqcKeypair = derivePqcCanonical(account.address, mnemonic);
 const signer = await directSignerFromPrivateKey(account.privateKey, "qor");
+// connectTx checks that the node reports client.network.chainId, now and before
+// every signature, and throws ChainIdMismatchError otherwise.
 const tx = await client.connectTx(signer, { pqcKeypair });
 
 // Once per account (idempotent; refuses if a different key is registered).

@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -242,5 +243,75 @@ func TestEnsurePossessionProvenUnreadableAccount(t *testing.T) {
 	_, err := New(proveSigner(t, ps.URL), Options{}).EnsurePQCPossessionProven(ProveOptions{})
 	if err == nil || ps.sent() != 0 {
 		t.Fatalf("err %v, sent %d", err, ps.sent())
+	}
+}
+
+// redirectTransport sends every request to target, whatever host it names,
+// so a preset URL can be answered by a local test server.
+type redirectTransport struct{ target string }
+
+func (rt redirectTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	u := *r.URL
+	t, _ := url.Parse(rt.target)
+	u.Scheme, u.Host = t.Scheme, t.Host
+	r2 := r.Clone(r.Context())
+	r2.URL = &u
+	r2.Host = t.Host
+	return http.DefaultTransport.RoundTrip(r2)
+}
+
+func withNodeChainID(t *testing.T, network string) {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"default_node_info":{"network":"` + network + `"}}`))
+	}))
+	t.Cleanup(srv.Close)
+	old := possessionHTTP
+	possessionHTTP = &http.Client{Transport: redirectTransport{target: srv.URL}}
+	t.Cleanup(func() { possessionHTTP = old })
+}
+
+func TestFetchChainIDPresetMustMatch(t *testing.T) {
+	cases := []struct {
+		rest, reported string
+		mismatch       bool
+	}{
+		{"https://api-testnet.qore.host", "qorechain-diana", false},
+		{"https://api-testnet.qore.host/", "qorechain-vladi", true},
+		{"https://api.qore.host", "qorechain-vladi", false},
+		{"https://api.qore.host", "qorechain-diana", true},
+		{"https://api.qore.host", "some-other-chain", true},
+		// Not a public preset: whatever the node reports is used.
+		{"https://my-node.example.com", "some-other-chain", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.rest+"/"+tc.reported, func(t *testing.T) {
+			withNodeChainID(t, tc.reported)
+			got, err := fetchChainID(strings.TrimRight(tc.rest, "/"))
+			var mm *query.ChainIDMismatchError
+			if tc.mismatch {
+				if !errors.As(err, &mm) || mm.Reported != tc.reported {
+					t.Fatalf("want a *query.ChainIDMismatchError, got %q, %v", got, err)
+				}
+				return
+			}
+			if err != nil || got != tc.reported {
+				t.Fatalf("got %q, %v", got, err)
+			}
+		})
+	}
+}
+
+func TestEnsurePossessionProvenConfiguredChainIDNotChecked(t *testing.T) {
+	// A configured chain id is used as is: node_info is never asked.
+	ps := newProveServer(t, accountAnswer(mineKP.PublicKey, boolPtr(false)), proofFeatureOn)
+	signer := proveSigner(t, ps.URL)
+	signer.ChainID = "my-chain-1"
+	if _, err := New(signer, Options{}).EnsurePQCPossessionProven(ProveOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	m := ps.sentProve(t)
+	if !messages.VerifyProofOfPossession("my-chain-1", signer.Account.Address, mineKP.PublicKey, m.ProofOfPossession) {
+		t.Fatal("the proof must name the configured chain")
 	}
 }
