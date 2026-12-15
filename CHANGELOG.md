@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.16.1] - unreleased
 
+### Behaviour changes
+
+Read this before upgrading from 0.16.0.
+
+- **A wrong chain now throws.** TypeScript `connectTx` and `TxClient` (and the React Keplr/Leap path) compare the node's chain id with the configured one before signing and throw `ChainIdMismatchError` on a mismatch. On a local network whose chain id is not the preset's, pass `chainId` or `checkChainId: false`. Go, Python, Rust and Java add opt-in chain id checks; their prove-possession fallback refuses a node reporting another chain.
+- **EVM wallets must be on the network's EVM chain.** `getEvmWalletClient()` and `useConnect({ kind: "evm" })` ask the wallet to switch to 9801 (mainnet) or 9800 (testnet) and throw `EvmChainMismatchError` if it stays elsewhere. `allowAnyChain: true` restores the old behaviour.
+- **Strict address helpers.** `qorToEvm` / `evmToQor` (TypeScript, Java) and `toEvmAddress` (`@qorechain/evm`) take exactly 20 bytes and the `qor` prefix. Builders in Go, Python and Rust refuse invalid senders, validator addresses and bridge targets they used to pass through. Mixed-case bech32 is refused everywhere.
+- **Rust:** `Error` has a new variant, `ChainIdMismatch`; an exhaustive `match` on `Error` needs a new arm.
+- **Go and Rust fee estimates** accept only a positive integer amount up to `ceil(gas * 1.5)` uqor.
+
 ### Added
 
 - **All five SDKs: prove possession of a key registered earlier.**
