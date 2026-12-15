@@ -208,7 +208,35 @@ func validateWindowSender(sender string) error {
 	return nil
 }
 
-// NewOpenEVMWindow builds a validated MsgOpenEVMWindow. maxValue is an integer
+// normalizeSender returns the sender of an EVM window or delegation consent
+// message in the form the chain expects. The chain compares the sender string
+// exactly, so an all upper-case bech32 address is lower-cased; a mixed-case
+// one is refused (bech32 does not allow mixed case, BIP-173). The result must
+// be a valid qor account address (20 or 32 bytes).
+func normalizeSender(sender string) (string, error) {
+	if sender != strings.ToLower(sender) && sender != strings.ToUpper(sender) {
+		return "", fmt.Errorf("evm window: sender %q is mixed case: bech32 does not allow mixed case (BIP-173)", sender)
+	}
+	sender = strings.ToLower(sender)
+	if err := validateWindowSender(sender); err != nil {
+		return "", err
+	}
+	return sender, nil
+}
+
+// lowerUpperSender lower-cases an all upper-case sender and leaves any other
+// string as it is. The plain composers use it: they check nothing, so a
+// mixed-case sender is left for the validated builders to refuse.
+func lowerUpperSender(sender string) string {
+	if sender == strings.ToUpper(sender) {
+		return strings.ToLower(sender)
+	}
+	return sender
+}
+
+// NewOpenEVMWindow builds a validated MsgOpenEVMWindow. The sender must be a qor
+// account address; an all upper-case one is sent lower-cased and a mixed-case
+// one is refused. maxValue is an integer
 // amount of uqor as a decimal string (it is a cosmos.Int on the wire, so it is
 // never parsed through a float).
 //
@@ -236,6 +264,10 @@ func NewOpenEVMWindow(sender string, blocks, maxTxs uint64, maxValue string, sco
 	if !ok {
 		return nil, fmt.Errorf("open evm window: max_value %q is not an integer amount of uqor", maxValue)
 	}
+	sender, err := normalizeSender(sender)
+	if err != nil {
+		return nil, err
+	}
 	msg := Pqc.OpenEVMWindow(sender, blocks, maxTxs, value)
 	msg.NativeOnly = scope.NativeOnly
 	msg.AllowedTargets = scope.AllowedTargets
@@ -252,8 +284,13 @@ func NewOpenEVMWindow(sender string, blocks, maxTxs uint64, maxValue string, sco
 }
 
 // NewCloseEVMWindow builds a validated MsgCloseEVMWindow. Closing takes effect
-// in the same block.
+// in the same block. An all upper-case sender is sent lower-cased and a
+// mixed-case one is refused.
 func NewCloseEVMWindow(sender string) (*pqcv1.MsgCloseEVMWindow, error) {
+	sender, err := normalizeSender(sender)
+	if err != nil {
+		return nil, err
+	}
 	msg := Pqc.CloseEVMWindow(sender)
 	if err := ValidateCloseEVMWindow(msg); err != nil {
 		return nil, err

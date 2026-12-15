@@ -39,6 +39,7 @@ export {
   weiToUqorCeil,
   toQorAddress,
   toEvmAddress,
+  normalizeEvmSender,
   OPEN_EVM_WINDOW_TYPE_URL,
   CLOSE_EVM_WINDOW_TYPE_URL,
   MAX_EVM_WINDOW_BLOCKS,

@@ -86,6 +86,9 @@ FEE = {"amount": [{"denom": "uqor", "amount": "5000"}], "gas": "200000"}
 # A valid-shaped ML-KEM-1024 key: every 12-bit coefficient 1 (< 3329), then rho.
 V325_KEM_KEY = bytes([0x01, 0x10, 0x00]) * 512 + bytes(32)
 
+# The EVM window and delegation composers check the sender is a qor account.
+EVM_SENDER = "qor1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5tfman7"
+
 # Every QoreChain composer call -> the exact typeUrl it must emit. Covers all 66.
 QORECHAIN_COMPOSER_CASES = [
     # amm (7)
@@ -175,11 +178,11 @@ QORECHAIN_COMPOSER_CASES = [
     (pqc.disable_algorithm(authority="qor1"), "/qorechain.pqc.v1.MsgDisableAlgorithm"),
     (
         pqc.open_evm_window(
-            sender="qor1", blocks=300, max_txs=5, max_value="2000000", native_only=True
+            sender=EVM_SENDER, blocks=300, max_txs=5, max_value="2000000", native_only=True
         ),
         "/qorechain.pqc.v1.MsgOpenEVMWindow",
     ),
-    (pqc.close_evm_window(sender="qor1"), "/qorechain.pqc.v1.MsgCloseEVMWindow"),
+    (pqc.close_evm_window(sender=EVM_SENDER), "/qorechain.pqc.v1.MsgCloseEVMWindow"),
     (pqc.open_svm_window(sender="qor1"), "/qorechain.pqc.v1.MsgOpenSVMWindow"),
     (pqc.close_svm_window(sender="qor1"), "/qorechain.pqc.v1.MsgCloseSVMWindow"),
     (
@@ -188,11 +191,11 @@ QORECHAIN_COMPOSER_CASES = [
     ),
     (
         pqc.authorize_evm_delegation(
-            sender="qor1", delegate="0x" + "11" * 20, blocks=1
+            sender=EVM_SENDER, delegate="0x" + "11" * 20, blocks=1
         ),
         "/qorechain.pqc.v1.MsgAuthorizeEVMDelegation",
     ),
-    (pqc.clear_evm_delegation(sender="qor1"), "/qorechain.pqc.v1.MsgClearEVMDelegation"),
+    (pqc.clear_evm_delegation(sender=EVM_SENDER), "/qorechain.pqc.v1.MsgClearEVMDelegation"),
     # svm (5)
     (svm.deploy_program(sender="qor1"), "/qorechain.svm.v1.MsgDeployProgram"),
     (svm.create_account(sender="qor1"), "/qorechain.svm.v1.MsgCreateAccount"),

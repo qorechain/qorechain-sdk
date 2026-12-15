@@ -58,6 +58,45 @@ pub const MAX_EVM_WINDOW_TXS: u64 = 1_000;
 /// The chain's `MaxEVMWindowTargets` (v3.2.3): the most `allowed_targets`.
 pub const MAX_EVM_WINDOW_TARGETS: usize = 16;
 
+/// Returns the sender of an EVM window or delegation consent message in the
+/// form the chain expects. The chain compares the sender string exactly, so an
+/// all upper-case bech32 address is lower-cased; a mixed-case one is refused
+/// (bech32 does not allow mixed case, BIP-173). The result must be a valid
+/// `qor` account address (20 or 32 bytes).
+///
+/// # Errors
+///
+/// [`Error::EvmWindow`] when the sender is empty, mixed case or not a `qor`
+/// account address.
+pub(crate) fn normalize_sender(sender: &str) -> Result<String> {
+    if sender.is_empty() {
+        return Err(Error::EvmWindow("sender is required".into()));
+    }
+    let lower = sender.to_ascii_lowercase();
+    if sender != lower && sender != sender.to_ascii_uppercase() {
+        return Err(Error::EvmWindow(format!(
+            "sender {sender:?} is mixed case: bech32 does not allow mixed case (BIP-173)"
+        )));
+    }
+    crate::address::validate_account_address(&lower).map_err(|e| {
+        Error::EvmWindow(format!(
+            "sender {lower:?} is not a valid qor bech32 address: {e}"
+        ))
+    })?;
+    Ok(lower)
+}
+
+/// Lower-cases an all upper-case sender and leaves any other string as it is.
+/// The infallible builders use it; a mixed-case sender is left for the checked
+/// builders to refuse.
+pub(crate) fn lower_upper_sender(sender: String) -> String {
+    if sender == sender.to_ascii_uppercase() {
+        sender.to_ascii_lowercase()
+    } else {
+        sender
+    }
+}
+
 /// Checks `allowed_targets` (chain v3.2.3): at most 16 0x-prefixed 20-byte
 /// addresses, no duplicates (compared case-insensitively).
 ///

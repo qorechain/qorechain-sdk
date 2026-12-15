@@ -266,7 +266,11 @@ public final class EvmWindow {
         return l == null ? java.util.List.of() : l;
     }
 
-    /** The same as {@link #open} , returning the bare protobuf message. */
+    /**
+     * The same as {@link #open} , returning the bare protobuf message. The chain
+     * compares the sender exactly, so an all upper-case sender is sent lower-cased
+     * and a mixed-case one is refused.
+     */
     public static Tx.MsgOpenEVMWindow openMessage(
             String sender, long blocks, long maxTxs, String maxValueUqor, Scope scope) {
         if (scope == null) {
@@ -276,7 +280,7 @@ public final class EvmWindow {
         }
         Tx.MsgOpenEVMWindow msg =
                 Tx.MsgOpenEVMWindow.newBuilder()
-                        .setSender(sender == null ? "" : sender)
+                        .setSender(normalizeSender(sender))
                         .setBlocks(blocks)
                         .setMaxTxs(maxTxs)
                         .setMaxValue(maxValueUqor == null ? "" : maxValueUqor.trim())
@@ -293,7 +297,8 @@ public final class EvmWindow {
 
     /**
      * Build a validated {@code MsgCloseEVMWindow}. Closing takes effect in the
-     * same block.
+     * same block. An all upper-case sender is sent lower-cased and a mixed-case
+     * one is refused.
      *
      * @throws IllegalArgumentException if the sender is not a {@code qor} address.
      */
@@ -304,7 +309,7 @@ public final class EvmWindow {
     /** The same as {@link #close} , returning the bare protobuf message. */
     public static Tx.MsgCloseEVMWindow closeMessage(String sender) {
         Tx.MsgCloseEVMWindow msg =
-                Tx.MsgCloseEVMWindow.newBuilder().setSender(sender == null ? "" : sender).build();
+                Tx.MsgCloseEVMWindow.newBuilder().setSender(normalizeSender(sender)).build();
         validateClose(msg);
         return msg;
     }
@@ -410,6 +415,37 @@ public final class EvmWindow {
             throw new IllegalArgumentException("close evm window: message is null");
         }
         validateSender(msg.getSender());
+    }
+
+    /**
+     * The sender of an EVM window or delegation consent message in the form the
+     * chain expects. The chain compares the sender string exactly, so an all
+     * upper-case bech32 address is lower-cased; a mixed-case one is refused (bech32
+     * does not allow mixed case, BIP-173). The result must be a valid {@code qor}
+     * account address (20 or 32 bytes).
+     *
+     * @throws IllegalArgumentException if the sender is empty, mixed case or not a
+     *     {@code qor} account address.
+     */
+    static String normalizeSender(String sender) {
+        if (sender == null || sender.isEmpty()) {
+            throw new IllegalArgumentException("evm window: sender is required");
+        }
+        String lower = sender.toLowerCase(java.util.Locale.ROOT);
+        if (!sender.equals(lower) && !sender.equals(sender.toUpperCase(java.util.Locale.ROOT))) {
+            throw new IllegalArgumentException(
+                    "evm window: sender \"" + sender
+                            + "\" is mixed case: bech32 does not allow mixed case (BIP-173)");
+        }
+        try {
+            Address.validateAccountAddress(lower);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(
+                    "evm window: sender \"" + lower + "\" is not a valid qor bech32 address: "
+                            + e.getMessage(),
+                    e);
+        }
+        return lower;
     }
 
     private static void validateSender(String sender) {

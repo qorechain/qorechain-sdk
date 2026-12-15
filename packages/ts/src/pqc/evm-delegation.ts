@@ -31,6 +31,7 @@
 
 import type { EncodeObject } from "@cosmjs/proto-signing";
 
+import { normalizeEvmSender } from "@qorechain/evm/window";
 import { pqc as pqcMsg } from "../messages/qorechain";
 import type { FetchLike } from "../query/http";
 import { MAX_EVM_WINDOW_BLOCKS } from "./evm-window";
@@ -64,9 +65,12 @@ const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
  *
  * The delegate is sent lower-cased. The chain compares case-insensitively, so
  * this changes nothing on chain; it keeps the message identical across clients.
+ * The sender must be a `qor` account address; an all-upper-case one is
+ * lower-cased (the chain compares the sender exactly) and a mixed-case one is
+ * refused.
  */
 export function authorizeEvmDelegationMsg(params: AuthorizeEvmDelegationParams): EncodeObject {
-  if (!params.sender) throw new Error("sender is required");
+  const sender = normalizeEvmSender(params.sender);
   if (typeof params.delegate !== "string" || !ADDRESS.test(params.delegate)) {
     throw new Error(
       `delegate must be a 0x-prefixed 20-byte address (use EVM_DELEGATION_CLEAR to consent to clearing), got ${JSON.stringify(params.delegate)}`,
@@ -83,16 +87,18 @@ export function authorizeEvmDelegationMsg(params: AuthorizeEvmDelegationParams):
     throw new Error(`blocks must be at most ${MAX_EVM_DELEGATION_CONSENT_BLOCKS}, got ${blocks}`);
   }
   return pqcMsg.authorizeEvmDelegation({
-    sender: params.sender,
+    sender,
     delegate: params.delegate.toLowerCase(),
     blocks: blocks.toString(),
   });
 }
 
-/** Build `MsgClearEVMDelegation`: remove the sender's installed delegation. */
+/**
+ * Build `MsgClearEVMDelegation`: remove the sender's installed delegation. The
+ * sender is checked and lower-cased as in {@link authorizeEvmDelegationMsg}.
+ */
 export function clearEvmDelegationMsg(sender: string): EncodeObject {
-  if (!sender) throw new Error("sender is required");
-  return pqcMsg.clearEvmDelegation({ sender });
+  return pqcMsg.clearEvmDelegation({ sender: normalizeEvmSender(sender) });
 }
 
 /** An account's delegation consent, and what a client needs to sign the tuple. */

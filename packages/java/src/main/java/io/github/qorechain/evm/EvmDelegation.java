@@ -1,6 +1,5 @@
 package io.github.qorechain.evm;
 
-import io.github.qorechain.address.Address;
 import io.github.qorechain.messages.QorechainMessages;
 import io.github.qorechain.messages.TypedMessage;
 import java.util.Locale;
@@ -54,12 +53,13 @@ public final class EvmDelegation {
     /**
      * Build a validated {@code MsgAuthorizeEVMDelegation}. The delegate is sent
      * lower-cased: the chain compares case-insensitively, and this keeps the
-     * message identical across clients.
+     * message identical across clients. The chain compares the sender exactly, so
+     * an all upper-case sender is sent lower-cased and a mixed-case one is refused.
      *
      * @throws IllegalArgumentException naming the rule that was violated
      */
     public static TypedMessage authorize(String sender, String delegate, long blocks) {
-        validateSender(sender);
+        sender = EvmWindow.normalizeSender(sender);
         if (delegate == null || !ADDRESS.matcher(delegate).matches()) {
             throw new IllegalArgumentException(
                     "delegate must be a 0x-prefixed 20-byte address (EvmDelegation.CLEAR to consent to"
@@ -77,9 +77,14 @@ public final class EvmDelegation {
                         .build());
     }
 
-    /** Build a validated {@code MsgClearEVMDelegation}. */
+    /**
+     * Build a validated {@code MsgClearEVMDelegation}. An all upper-case sender is
+     * sent lower-cased and a mixed-case one is refused.
+     *
+     * @throws IllegalArgumentException if the sender is not a {@code qor} account address.
+     */
     public static TypedMessage clear(String sender) {
-        validateSender(sender);
+        sender = EvmWindow.normalizeSender(sender);
         return QorechainMessages.pqc.clearEvmDelegation(
                 Tx.MsgClearEVMDelegation.newBuilder().setSender(sender).build());
     }
@@ -113,15 +118,5 @@ public final class EvmDelegation {
             }
         }
         return null;
-    }
-
-    private static void validateSender(String sender) {
-        if (sender == null || sender.isEmpty()) {
-            throw new IllegalArgumentException("evm delegation: sender is required");
-        }
-        if (!Address.isValidAccountAddress(sender)) {
-            throw new IllegalArgumentException(
-                    "evm delegation: sender \"" + sender + "\" is not a valid qor bech32 address");
-        }
     }
 }

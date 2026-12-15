@@ -41,7 +41,7 @@ from qorsdk import (
 )
 from qorsdk.messages import Msg
 
-ADDR = "qor1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+ADDR = "qor1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5tfman7"
 
 # The live shape, verified on the testnet after the v3.2.0 upgrade.
 LIVE_PAYLOAD = {

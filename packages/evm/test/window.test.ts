@@ -262,3 +262,23 @@ describe("@qorechain/evm/window subpath", () => {
     expect(windowSubpath.openEvmWindowMessage).toBe(openEvmWindowMessage);
   });
 });
+
+describe("openEvmWindowMessage sender case", () => {
+  const lower = "qor1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5tfman7";
+  const params = { blocks: 10, maxTxs: 1, maxValue: "5", nativeOnly: true } as const;
+
+  it("lower-cases an all-upper-case sender", () => {
+    const m = openEvmWindowMessage({ ...params, sender: lower.toUpperCase() });
+    expect(m.value.sender).toBe(lower);
+    expect(m).toEqual(openEvmWindowMessage({ ...params, sender: lower }));
+  });
+
+  it("refuses a mixed-case sender and a non-account sender", () => {
+    expect(() => openEvmWindowMessage({ ...params, sender: "Qor1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5tfman7" })).toThrow(
+      /upper and lower case/,
+    );
+    expect(() =>
+      openEvmWindowMessage({ ...params, sender: "qorvaloper1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5hv3hws" }),
+    ).toThrow(/prefix/);
+  });
+});

@@ -28,7 +28,7 @@ use qorechain::proto::qorechain::pqc::v1 as pb;
 use qorechain::query::RestClient;
 use qorechain::tx::{decode_tx_error, QoreTxError};
 
-const ADDR: &str = "qor1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq";
+const ADDR: &str = "qor1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5tfman7";
 
 /// The live shape, verified on the testnet after the v3.2.0 upgrade. Every
 /// number is a JSON string.

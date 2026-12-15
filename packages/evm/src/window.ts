@@ -183,11 +183,11 @@ export function checkOpenEvmWindowParams(params: OpenEvmWindowParams): OpenEvmWi
   if (maxValue <= 0n) {
     throw new Error("maxValue must be greater than 0 uqor (it bounds value plus the maximum fee)");
   }
-  if (!params.sender) throw new Error("sender is required");
+  const sender = normalizeEvmSender(params.sender);
   const allowedTargets = checkTargets(params.allowedTargets ?? []);
   requireEvmWindowScope({ nativeOnly: params.nativeOnly, allowedTargets, unscoped: params.unscoped }, "checkOpenEvmWindowParams");
   return {
-    sender: params.sender,
+    sender,
     blocks: blocks.toString(),
     maxTxs: maxTxs.toString(),
     maxValue: maxValue.toString(),
@@ -396,33 +396,59 @@ export function toQorAddress(evmAddress: string, prefix = "qor"): string {
 }
 
 /**
+ * Decode `address` (all lower or all upper case, valid checksum) and require
+ * the prefix `prefix` and a payload of one of `lengths` bytes.
+ */
+function decodeBech32Strict(address: string, prefix: string, lengths: readonly number[]): number[] {
+  if (typeof address !== "string" || address.length === 0) throw new Error("address is required");
+  const lower = address.toLowerCase();
+  if (address !== lower && address !== address.toUpperCase()) {
+    throw new Error(`${address} mixes upper and lower case, which bech32 does not allow`);
+  }
+  const sep = lower.lastIndexOf("1");
+  if (sep < 1) throw new Error(`${address} is not a bech32 address`);
+  const hrp = lower.slice(0, sep);
+  const data = Array.from(lower.slice(sep + 1), (c) => {
+    const v = CHARSET.indexOf(c);
+    if (v < 0) throw new Error(`${address} has an invalid bech32 character`);
+    return v;
+  });
+  if (data.length < 6 || polymod([...hrpExpand(hrp), ...data]) !== 1) {
+    throw new Error(`${address} has an invalid bech32 checksum`);
+  }
+  if (hrp !== prefix.toLowerCase()) {
+    throw new Error(`${address} has the prefix "${hrp}", expected "${prefix.toLowerCase()}"`);
+  }
+  const bytes = convertBits(data.slice(0, -6), 5, 8, false);
+  if (!lengths.includes(bytes.length)) {
+    throw new Error(`${address} holds ${bytes.length} bytes, not ${lengths.join(" or ")} bytes`);
+  }
+  return bytes;
+}
+
+/**
  * The lowercase `0x` form of a 20-byte `qor1...` address.
  *
  * The address must carry the prefix `prefix` (default `qor`), a valid bech32
  * checksum and exactly 20 bytes, and be all lower case or all upper case.
  */
 export function toEvmAddress(qorAddress: string, prefix = "qor"): `0x${string}` {
-  const lower = qorAddress.toLowerCase();
-  if (qorAddress !== lower && qorAddress !== qorAddress.toUpperCase()) {
-    throw new Error(`${qorAddress} mixes upper and lower case, which bech32 does not allow`);
-  }
-  const sep = lower.lastIndexOf("1");
-  if (sep < 1) throw new Error(`${qorAddress} is not a bech32 address`);
-  const hrp = lower.slice(0, sep);
-  const data = Array.from(lower.slice(sep + 1), (c) => {
-    const v = CHARSET.indexOf(c);
-    if (v < 0) throw new Error(`${qorAddress} has an invalid bech32 character`);
-    return v;
-  });
-  if (data.length < 6 || polymod([...hrpExpand(hrp), ...data]) !== 1) {
-    throw new Error(`${qorAddress} has an invalid bech32 checksum`);
-  }
-  if (hrp !== prefix.toLowerCase()) {
-    throw new Error(`${qorAddress} has the prefix "${hrp}", expected "${prefix.toLowerCase()}"`);
-  }
-  const bytes = convertBits(data.slice(0, -6), 5, 8, false);
-  if (bytes.length !== 20) throw new Error(`${qorAddress} holds ${bytes.length} bytes, not 20 bytes`);
+  const bytes = decodeBech32Strict(qorAddress, prefix, [20]);
   return `0x${bytes.map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/**
+ * The sender of an EVM window or delegation consent message, in the form the
+ * chain takes: a `qor` account address (20 or 32 bytes) in lower case. The
+ * chain compares the sender exactly, so an all-upper-case address is
+ * lower-cased here; a mixed-case one is refused, as bech32 does not allow it.
+ *
+ * @throws when `sender` is missing, mixes case, or is not a `qor` account address.
+ */
+export function normalizeEvmSender(sender: string): string {
+  if (!sender) throw new Error("sender is required");
+  decodeBech32Strict(sender, "qor", [20, 32]);
+  return sender.toLowerCase();
 }
 
 // ---------------------------------------------------------------------------

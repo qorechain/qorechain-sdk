@@ -293,15 +293,17 @@ func (PqcComposers) RotatePQCKey(sender string, oldPublicKey, newPublicKey, oldS
 //
 // Opening replaces any existing window and advances the account sequence, which
 // on QoreChain is also the EVM nonce: open the window, THEN read the nonce,
-// THEN sign the EVM transaction.
+// THEN sign the EVM transaction. An all upper-case sender is lower-cased (the
+// chain compares the sender exactly); any other sender is used as given.
 func (PqcComposers) OpenEVMWindow(sender string, blocks, maxTxs uint64, maxValue math.Int) *pqcv1.MsgOpenEVMWindow {
-	return &pqcv1.MsgOpenEVMWindow{Sender: sender, Blocks: blocks, MaxTxs: maxTxs, MaxValue: maxValue}
+	return &pqcv1.MsgOpenEVMWindow{Sender: lowerUpperSender(sender), Blocks: blocks, MaxTxs: maxTxs, MaxValue: maxValue}
 }
 
 // CloseEVMWindow builds MsgCloseEVMWindow, which revokes the sender's EVM
-// authorisation window in the same block.
+// authorisation window in the same block. An all upper-case sender is
+// lower-cased; any other sender is used as given.
 func (PqcComposers) CloseEVMWindow(sender string) *pqcv1.MsgCloseEVMWindow {
-	return &pqcv1.MsgCloseEVMWindow{Sender: sender}
+	return &pqcv1.MsgCloseEVMWindow{Sender: lowerUpperSender(sender)}
 }
 
 // OpenSVMWindow builds MsgOpenSVMWindow (chain v3.2.9) without checks; the
@@ -331,14 +333,16 @@ func (PqcComposers) ProvePQCKeyPossession(sender string, proofOfPossession []byt
 // AuthorizeEVMDelegation builds MsgAuthorizeEVMDelegation (chain v3.2.2): the
 // sender's post-quantum consent to one EIP-7702 delegation of its own account.
 // Use NewAuthorizeEVMDelegation for the same message with the bounds checked.
+// An all upper-case sender is lower-cased; any other sender is used as given.
 func (PqcComposers) AuthorizeEVMDelegation(sender, delegate string, blocks uint64) *pqcv1.MsgAuthorizeEVMDelegation {
-	return &pqcv1.MsgAuthorizeEVMDelegation{Sender: sender, Delegate: delegate, Blocks: blocks}
+	return &pqcv1.MsgAuthorizeEVMDelegation{Sender: lowerUpperSender(sender), Delegate: delegate, Blocks: blocks}
 }
 
 // ClearEVMDelegation builds MsgClearEVMDelegation (chain v3.2.2), which removes
-// the sender's installed EIP-7702 delegation on the Cosmos lane.
+// the sender's installed EIP-7702 delegation on the Cosmos lane. An all
+// upper-case sender is lower-cased; any other sender is used as given.
 func (PqcComposers) ClearEVMDelegation(sender string) *pqcv1.MsgClearEVMDelegation {
-	return &pqcv1.MsgClearEVMDelegation{Sender: sender}
+	return &pqcv1.MsgClearEVMDelegation{Sender: lowerUpperSender(sender)}
 }
 
 // DeprecateAlgorithm builds MsgDeprecateAlgorithm.

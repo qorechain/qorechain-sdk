@@ -60,6 +60,24 @@ function composer<T>(typeUrl: string, msg: MsgType<T>) {
 }
 
 /**
+ * A composer for a message whose `sender` the chain compares exactly: an
+ * all-upper-case bech32 sender is lower-cased, anything else is passed on as
+ * given (the checked builders refuse mixed case).
+ */
+function senderComposer<T>(typeUrl: string, msg: MsgType<T>) {
+  const compose = composer(typeUrl, msg);
+  return (value: PartialMsg<T>): EncodeObject => compose(withLowerSender(value));
+}
+
+function withLowerSender<V>(value: V): V {
+  const sender = (value as { sender?: unknown } | undefined)?.sender;
+  if (typeof sender === "string" && sender !== sender.toLowerCase() && sender === sender.toUpperCase()) {
+    return { ...value, sender: sender.toLowerCase() };
+  }
+  return value;
+}
+
+/**
  * Require an EVM authorisation window to carry a scope: `nativeOnly: true` or
  * a non-empty `allowedTargets`. A window without either lets the account's
  * classical key call any contract with any calldata (and deploy contracts)
@@ -353,10 +371,10 @@ export const pqc = {
       { nativeOnly: msg.nativeOnly, allowedTargets: msg.allowedTargets as readonly string[] | undefined, unscoped },
       "msg.pqc.openEvmWindow",
     );
-    return openEvmWindowComposer(msg);
+    return openEvmWindowComposer(withLowerSender(msg));
   },
   /** Revoke the sender's EVM authorisation window; effective in the same block. */
-  closeEvmWindow: composer(
+  closeEvmWindow: senderComposer(
     "/qorechain.pqc.v1.MsgCloseEVMWindow",
     pqcTx.MsgCloseEVMWindow,
   ),
@@ -369,7 +387,7 @@ export const pqc = {
    * {@link ../pqc/evm-delegation.authorizeEvmDelegationMsg} to get the bounds
    * checked first.
    */
-  authorizeEvmDelegation: composer(
+  authorizeEvmDelegation: senderComposer(
     "/qorechain.pqc.v1.MsgAuthorizeEVMDelegation",
     pqcTx.MsgAuthorizeEVMDelegation,
   ),
@@ -377,7 +395,7 @@ export const pqc = {
    * Remove the sender's EIP-7702 delegation on the Cosmos lane, with no EVM
    * transaction, window or classical key (chain v3.2.2).
    */
-  clearEvmDelegation: composer(
+  clearEvmDelegation: senderComposer(
     "/qorechain.pqc.v1.MsgClearEVMDelegation",
     pqcTx.MsgClearEVMDelegation,
   ),

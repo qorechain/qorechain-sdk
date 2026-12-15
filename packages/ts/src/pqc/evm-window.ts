@@ -41,6 +41,7 @@
 import type { EncodeObject } from "@cosmjs/proto-signing";
 import {
   checkOpenEvmWindowParams,
+  normalizeEvmSender,
   evmWindowStatus,
   type EvmWindow,
   type OpenEvmWindowParams,
@@ -161,10 +162,13 @@ export function openEvmWindowMsg(
   return pqcMsg.openEvmWindow({ ...value, ...checkOpenEvmWindowScope(params), unscoped });
 }
 
-/** Build `MsgCloseEVMWindow`. The revocation takes effect in the same block. */
+/**
+ * Build `MsgCloseEVMWindow`. The revocation takes effect in the same block.
+ * An all-upper-case sender is lower-cased (the chain compares it exactly); a
+ * mixed-case one, or one that is not a `qor` account address, is refused.
+ */
 export function closeEvmWindowMsg(sender: string): EncodeObject {
-  if (!sender) throw new Error("sender is required");
-  return pqcMsg.closeEvmWindow({ sender });
+  return pqcMsg.closeEvmWindow({ sender: normalizeEvmSender(sender) });
 }
 
 /**

@@ -58,8 +58,14 @@ func ValidateAuthorizeEVMDelegation(msg *pqcv1.MsgAuthorizeEVMDelegation) error 
 
 // NewAuthorizeEVMDelegation builds a validated MsgAuthorizeEVMDelegation. The
 // delegate is sent lower-cased: the chain compares case-insensitively, and this
-// keeps the message identical across clients.
+// keeps the message identical across clients. An all upper-case sender is
+// sent lower-cased (the chain compares the sender exactly) and a mixed-case one
+// is refused.
 func NewAuthorizeEVMDelegation(sender, delegate string, blocks uint64) (*pqcv1.MsgAuthorizeEVMDelegation, error) {
+	sender, err := normalizeSender(sender)
+	if err != nil {
+		return nil, err
+	}
 	msg := Pqc.AuthorizeEVMDelegation(sender, strings.ToLower(delegate), blocks)
 	if err := ValidateAuthorizeEVMDelegation(msg); err != nil {
 		return nil, err
@@ -67,9 +73,11 @@ func NewAuthorizeEVMDelegation(sender, delegate string, blocks uint64) (*pqcv1.M
 	return msg, nil
 }
 
-// NewClearEVMDelegation builds a validated MsgClearEVMDelegation.
+// NewClearEVMDelegation builds a validated MsgClearEVMDelegation. An all
+// upper-case sender is sent lower-cased and a mixed-case one is refused.
 func NewClearEVMDelegation(sender string) (*pqcv1.MsgClearEVMDelegation, error) {
-	if err := validateWindowSender(sender); err != nil {
+	sender, err := normalizeSender(sender)
+	if err != nil {
 		return nil, err
 	}
 	return Pqc.ClearEVMDelegation(sender), nil

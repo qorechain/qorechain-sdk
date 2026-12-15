@@ -64,6 +64,8 @@ fn sample_svm_params() -> msg::svm::SvmParams {
 #[test]
 fn all_custom_type_urls_are_produced() {
     let addr = "qor1example00000000000000000000000000000000";
+    // The EVM window builders check the sender is a qor account address.
+    let evm_sender = "qor1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5tfman7";
     let cases: Vec<(&str, cosmrs::Any)> = vec![
         // amm (7)
         (
@@ -255,7 +257,7 @@ fn all_custom_type_urls_are_produced() {
         (
             "/qorechain.pqc.v1.MsgOpenEVMWindow",
             msg::pqc::open_evm_window_any(
-                addr,
+                evm_sender,
                 300,
                 5,
                 "2000000",
@@ -265,7 +267,7 @@ fn all_custom_type_urls_are_produced() {
         ),
         (
             "/qorechain.pqc.v1.MsgCloseEVMWindow",
-            msg::pqc::close_evm_window_any(addr),
+            msg::pqc::close_evm_window_any(evm_sender),
         ),
         // svm (5)
         (

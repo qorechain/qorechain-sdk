@@ -26,6 +26,7 @@ from ..evm_delegation import (
 from ..evm_window import (
     CLOSE_EVM_WINDOW_TYPE_URL,
     OPEN_EVM_WINDOW_TYPE_URL,
+    _normalize_sender,
     require_evm_window_scope,
     validate_evm_window_ibc_receivers,
     validate_evm_window_params,
@@ -286,9 +287,15 @@ def _open_evm_window(
     built only with ``unscoped=True`` (which is not sent). ``unscoped=True``
     together with a scope is refused.
 
-    :raises ValueError: If a bound is violated, naming the bound, or if the
-        scope rule is not met.
+    ``sender`` must be a ``qor`` account address. The chain compares it
+    exactly, so an all upper-case sender is sent lower-cased and a mixed-case
+    one is refused.
+
+    :raises ValueError: If a bound is violated, naming the bound, if the
+        scope rule is not met, or if the sender is not a ``qor`` account
+        address.
     """
+    sender = _normalize_sender(sender)
     params = validate_evm_window_params(
         blocks=blocks, max_txs=max_txs, max_value=max_value
     )
@@ -313,7 +320,13 @@ def _open_evm_window(
 
 
 def _close_evm_window(*, sender: str) -> Msg:
-    """Build ``MsgCloseEVMWindow``: closes the sender's window in the same block."""
+    """Build ``MsgCloseEVMWindow``: closes the sender's window in the same block.
+
+    An all upper-case sender is sent lower-cased and a mixed-case one is refused.
+
+    :raises ValueError: If the sender is not a ``qor`` account address.
+    """
+    sender = _normalize_sender(sender)
     return Msg(
         type_url=CLOSE_EVM_WINDOW_TYPE_URL,
         value=pqc_tx.MsgCloseEVMWindow(sender=sender),
@@ -330,8 +343,11 @@ def _authorize_evm_delegation(*, sender: str, delegate: str, blocks: int) -> Msg
     consent, revoked by ``MsgCloseEVMWindow``. Broadcasting it ADVANCES the
     account's nonce; see :mod:`qorsdk.evm_delegation` for the ordering.
 
-    :raises ValueError: If the delegate or the bound is invalid.
+    An all upper-case sender is sent lower-cased and a mixed-case one is refused.
+
+    :raises ValueError: If the sender, the delegate or the bound is invalid.
     """
+    sender = _normalize_sender(sender)
     delegate, blocks = validate_evm_delegation_consent(delegate=delegate, blocks=blocks)
     return Msg(
         type_url=AUTHORIZE_EVM_DELEGATION_TYPE_URL,
@@ -343,7 +359,13 @@ def _authorize_evm_delegation(*, sender: str, delegate: str, blocks: int) -> Msg
 
 def _clear_evm_delegation(*, sender: str) -> Msg:
     """Build ``MsgClearEVMDelegation`` (chain v3.2.2): remove the sender's
-    installed delegation on the Cosmos lane, with no EVM transaction."""
+    installed delegation on the Cosmos lane, with no EVM transaction.
+
+    An all upper-case sender is sent lower-cased and a mixed-case one is refused.
+
+    :raises ValueError: If the sender is not a ``qor`` account address.
+    """
+    sender = _normalize_sender(sender)
     return Msg(
         type_url=CLEAR_EVM_DELEGATION_TYPE_URL,
         value=pqc_tx.MsgClearEVMDelegation(sender=sender),

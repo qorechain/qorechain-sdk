@@ -287,7 +287,9 @@ pub const CLOSE_EVM_WINDOW: &str = "/qorechain.pqc.v1.MsgCloseEVMWindow";
 /// # Errors
 ///
 /// Returns [`Error::EvmWindow`](crate::Error::EvmWindow) naming the bound or
-/// the scope rule that was violated.
+/// the scope rule that was violated, or when the sender is not a `qor`
+/// account address. The chain compares the sender exactly, so an all
+/// upper-case sender is sent lower-cased and a mixed-case one is refused.
 ///
 /// [`EvmWindowScope::native_only`]: crate::evm_window::EvmWindowScope::native_only
 /// [`EvmWindowScope::allowed_targets`]: crate::evm_window::EvmWindowScope::allowed_targets
@@ -299,11 +301,12 @@ pub fn open_evm_window(
     max_value: &str,
     scope: &crate::evm_window::EvmWindowScope,
 ) -> crate::Result<pb::MsgOpenEvmWindow> {
+    let sender = crate::evm_window::normalize_sender(&sender.into())?;
     let params = crate::evm_window::validate_evm_window_params(blocks, max_txs, max_value)?;
     crate::evm_window::validate_evm_window_scope(scope)?;
     crate::evm_window::require_evm_window_scope(scope)?;
     Ok(pb::MsgOpenEvmWindow {
-        sender: sender.into(),
+        sender,
         blocks: params.blocks,
         max_txs: params.max_txs,
         max_value: params.max_value,
@@ -395,16 +398,41 @@ pub fn open_evm_window_with_scope_any(
 }
 
 /// Builds `MsgCloseEVMWindow`: closes the sender's window, effective in the same
-/// block.
+/// block. The chain compares the sender exactly, so an all upper-case sender is
+/// lower-cased; any other sender is used as given. Use [`try_close_evm_window`]
+/// to also refuse a mixed-case sender and check it is a `qor` account address.
 pub fn close_evm_window(sender: impl Into<String>) -> pb::MsgCloseEvmWindow {
     pb::MsgCloseEvmWindow {
-        sender: sender.into(),
+        sender: crate::evm_window::lower_upper_sender(sender.into()),
     }
 }
 
-/// Builds `MsgCloseEVMWindow` packed into an `Any`.
+/// Builds `MsgCloseEVMWindow` packed into an `Any`. As [`close_evm_window`].
 pub fn close_evm_window_any(sender: impl Into<String>) -> Any {
     to_any(&close_evm_window(sender), CLOSE_EVM_WINDOW)
+}
+
+/// Builds `MsgCloseEVMWindow` with the sender checked: an all upper-case sender
+/// is sent lower-cased, a mixed-case one is refused (bech32 does not allow
+/// mixed case, BIP-173), and it must be a `qor` account address.
+///
+/// # Errors
+///
+/// [`Error::EvmWindow`](crate::Error::EvmWindow) when the sender is not a
+/// `qor` account address.
+pub fn try_close_evm_window(sender: impl Into<String>) -> crate::Result<pb::MsgCloseEvmWindow> {
+    Ok(pb::MsgCloseEvmWindow {
+        sender: crate::evm_window::normalize_sender(&sender.into())?,
+    })
+}
+
+/// Builds the checked `MsgCloseEVMWindow` packed into an `Any`.
+///
+/// # Errors
+///
+/// As [`try_close_evm_window`].
+pub fn try_close_evm_window_any(sender: impl Into<String>) -> crate::Result<Any> {
+    Ok(to_any(&try_close_evm_window(sender)?, CLOSE_EVM_WINDOW))
 }
 
 // --------------------------------------------------------------------------- //
@@ -422,17 +450,23 @@ pub const CLEAR_EVM_DELEGATION: &str = "/qorechain.pqc.v1.MsgClearEVMDelegation"
 /// `MsgCloseEVMWindow`. Broadcasting it ADVANCES the account's nonce; see
 /// [`crate::evm_delegation`] for the ordering.
 ///
+/// An all upper-case sender is sent lower-cased (the chain compares the sender
+/// exactly) and a mixed-case one is refused.
+///
 /// # Errors
 ///
-/// [`Error::Pqc`](crate::Error::Pqc) when the delegate or the bound is invalid.
+/// [`Error::Pqc`](crate::Error::Pqc) when the delegate or the bound is
+/// invalid; [`Error::EvmWindow`](crate::Error::EvmWindow) when the sender is
+/// not a `qor` account address.
 pub fn authorize_evm_delegation(
     sender: impl Into<String>,
     delegate: &str,
     blocks: u64,
 ) -> crate::Result<pb::MsgAuthorizeEvmDelegation> {
+    let sender = crate::evm_window::normalize_sender(&sender.into())?;
     let delegate = crate::evm_delegation::validate_evm_delegation_consent(delegate, blocks)?;
     Ok(pb::MsgAuthorizeEvmDelegation {
-        sender: sender.into(),
+        sender,
         delegate,
         blocks,
     })
@@ -455,16 +489,48 @@ pub fn authorize_evm_delegation_any(
 }
 
 /// Builds `MsgClearEVMDelegation`: removes the sender's installed delegation on
-/// the Cosmos lane, with no EVM transaction (chain v3.2.2).
+/// the Cosmos lane, with no EVM transaction (chain v3.2.2). An all upper-case
+/// sender is lower-cased (the chain compares the sender exactly); any other
+/// sender is used as given. Use [`try_clear_evm_delegation`] to also refuse a
+/// mixed-case sender and check it is a `qor` account address.
 pub fn clear_evm_delegation(sender: impl Into<String>) -> pb::MsgClearEvmDelegation {
     pb::MsgClearEvmDelegation {
-        sender: sender.into(),
+        sender: crate::evm_window::lower_upper_sender(sender.into()),
     }
 }
 
-/// Builds `MsgClearEVMDelegation` packed into an `Any`.
+/// Builds `MsgClearEVMDelegation` packed into an `Any`. As
+/// [`clear_evm_delegation`].
 pub fn clear_evm_delegation_any(sender: impl Into<String>) -> Any {
     to_any(&clear_evm_delegation(sender), CLEAR_EVM_DELEGATION)
+}
+
+/// Builds `MsgClearEVMDelegation` with the sender checked: an all upper-case
+/// sender is sent lower-cased, a mixed-case one is refused (bech32 does not
+/// allow mixed case, BIP-173), and it must be a `qor` account address.
+///
+/// # Errors
+///
+/// [`Error::EvmWindow`](crate::Error::EvmWindow) when the sender is not a
+/// `qor` account address.
+pub fn try_clear_evm_delegation(
+    sender: impl Into<String>,
+) -> crate::Result<pb::MsgClearEvmDelegation> {
+    Ok(pb::MsgClearEvmDelegation {
+        sender: crate::evm_window::normalize_sender(&sender.into())?,
+    })
+}
+
+/// Builds the checked `MsgClearEVMDelegation` packed into an `Any`.
+///
+/// # Errors
+///
+/// As [`try_clear_evm_delegation`].
+pub fn try_clear_evm_delegation_any(sender: impl Into<String>) -> crate::Result<Any> {
+    Ok(to_any(
+        &try_clear_evm_delegation(sender)?,
+        CLEAR_EVM_DELEGATION,
+    ))
 }
 
 /// Builds `MsgRegisterKEMKey` (chain v3.2.5): publish `public_key` so anyone can

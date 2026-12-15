@@ -892,8 +892,9 @@ let open = msg::pqc::open_evm_window_any(
 )?;
 // …broadcast it through the usual hybrid path (tx::build_hybrid_tx).
 
-// 3. Done early? Closing takes effect in the same block.
-let close = msg::pqc::close_evm_window_any("qor1…");
+// 3. Done early? Closing takes effect in the same block. The try_ form also
+//    refuses a sender that is not a qor account address.
+let close = msg::pqc::try_close_evm_window_any("qor1…")?;
 
 // 4. Decode a refusal into a state + remedy. Matches the `pqc` codes (26 no
 //    window, 27 exhausted, 28 invalid / no PQC key) AND the chain's text, since

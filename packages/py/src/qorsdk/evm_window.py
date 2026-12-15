@@ -94,6 +94,37 @@ MAX_EVM_WINDOW_TARGETS = 16
 _ADDRESS = re.compile(r"^0x[0-9a-fA-F]{40}$")
 
 
+def _normalize_sender(sender: str) -> str:
+    """Return the sender of an EVM window or delegation consent message in the
+    form the chain expects.
+
+    The chain compares the sender string exactly, so an all upper-case bech32
+    address is lower-cased; a mixed-case one is refused (bech32 does not allow
+    mixed case, BIP-173). The result must be a valid ``qor`` account address
+    (20 or 32 bytes).
+
+    :raises ValueError: If the sender is empty, mixed case or not a ``qor``
+        account address.
+    """
+    from .address import validate_account_address
+
+    if not isinstance(sender, str) or not sender:
+        raise ValueError("evm window: sender is required")
+    if sender not in (sender.lower(), sender.upper()):
+        raise ValueError(
+            f"evm window: sender {sender!r} is mixed case: bech32 does not allow "
+            "mixed case (BIP-173)"
+        )
+    sender = sender.lower()
+    try:
+        validate_account_address(sender)
+    except ValueError as exc:
+        raise ValueError(
+            f"evm window: sender {sender!r} is not a valid qor bech32 address: {exc}"
+        ) from exc
+    return sender
+
+
 def validate_evm_window_targets(targets: list[str] | tuple[str, ...]) -> list[str]:
     """Check ``allowed_targets`` (chain v3.2.3): at most 16 0x-prefixed 20-byte
     addresses, no duplicates (compared case-insensitively).

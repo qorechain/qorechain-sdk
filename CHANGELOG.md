@@ -85,10 +85,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`@qorechain/evm`) are strict.** `qorToEvm` and `toEvmAddress` take only a
   20-byte address with the `qor` prefix (`toEvmAddress` takes another prefix as
   a second argument) in one case; `evmToQor` takes exactly 20 bytes of hex. The
-  EVM window validator scope, the cross-VM bridge contract target, the
-  classical key check and the EVM window and delegation senders use the strict
-  validators in every SDK, and Python's PQC status lookup takes only a 20-byte
-  `0x` address.
+  EVM window validator scope, the cross-VM bridge contract target and the
+  classical key check use the strict validators, and Python's PQC status
+  lookup takes only a 20-byte `0x` address.
+- **All five SDKs: the EVM window and delegation consent builders lower-case
+  the sender.** The chain compares the sender of `MsgOpenEVMWindow`,
+  `MsgCloseEVMWindow`, `MsgAuthorizeEVMDelegation` and `MsgClearEVMDelegation`
+  exactly, so a valid all-upper-case `qor` address is now lower-cased before
+  the message is built and signed (the same bytes as the lower-case address);
+  a mixed-case sender is refused, as bech32 does not allow it, and the sender
+  must be a `qor` account address. TypeScript: `openEvmWindowMsg`,
+  `closeEvmWindowMsg`, `authorizeEvmDelegationMsg`, `clearEvmDelegationMsg` and
+  `@qorechain/evm` `openEvmWindowMessage` / `checkOpenEvmWindowParams` (new
+  `normalizeEvmSender`); the plain `msg.pqc` composers lower-case an
+  all-upper-case sender and pass anything else on. Go: the `New*` builders
+  check, the plain `Pqc` composers lower-case. Python: the `msg.pqc` composers
+  check. Rust: the open and consent builders check; `close_evm_window` and
+  `clear_evm_delegation` (and `_any`) keep their signatures and lower-case, and
+  the new `try_close_evm_window` / `try_clear_evm_delegation` (and `_any`)
+  check. Java: the `EvmWindow` and `EvmDelegation` builders check.
 - **Rust: ML-DSA now uses `fips204` 0.5.1** (was 0.4.6). No API change; keys
   and signatures are byte-identical, checked against the shared deterministic
   vectors.
