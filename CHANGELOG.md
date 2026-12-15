@@ -89,6 +89,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   classical key check and the EVM window and delegation senders use the strict
   validators in every SDK, and Python's PQC status lookup takes only a 20-byte
   `0x` address.
+- **Rust: ML-DSA now uses `fips204` 0.5.1** (was 0.4.6). No API change; keys
+  and signatures are byte-identical, checked against the shared deterministic
+  vectors.
 
 ## [0.16.0] - 2026-12-15
 
