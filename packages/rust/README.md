@@ -236,7 +236,9 @@ end-to-end hybrid (classical secp256k1 + post-quantum ML-DSA-87) signing:
 - `broadcast` POSTs signed bytes to the REST `/cosmos/tx/v1beta1/txs` endpoint
   (`sync` / `async` / `block`).
 - `fee_from_estimate` turns a fee estimate body carrying `suggested_fee_uqor`
-  into a `Fee`. `RestClient::get_fee_estimate` reads the node fee advice route
+  into a `Fee`. The amount must be a positive integer and at most
+  `ceil(gas * 1.5)` uqor (`FEE_ESTIMATE_MAX_GAS_PRICE`), and `gas` a positive
+  integer up to `MAX_COSMOS_TX_GAS`; anything else is an error. `RestClient::get_fee_estimate` reads the node fee advice route
   (`/qorechain/ai/v1/node/fee_estimate`), which is node-local advice; size real
   fees with `tx::estimate_fee` (simulation) or `client.fees.estimate` (the
   static fee, which sends no request).

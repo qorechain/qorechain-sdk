@@ -389,3 +389,57 @@ fn build_hybrid_tx_includes_public_key_when_requested() {
     let ext_msg = PqcHybridSignature::decode(ext_value.as_slice()).unwrap();
     assert_eq!(ext_msg.pqc_public_key, kp.public_key);
 }
+
+#[test]
+fn fee_from_estimate_refuses_bad_amounts() {
+    for body in [
+        serde_json::json!({"suggested_fee_uqor":"-5000"}),
+        serde_json::json!({"suggested_fee_uqor":-5000}),
+        serde_json::json!({"suggested_fee_uqor":"abc"}),
+        serde_json::json!({"suggested_fee_uqor":"0x10"}),
+        serde_json::json!({"suggested_fee_uqor":"0100"}),
+        serde_json::json!({"suggested_fee_uqor":"+100"}),
+        serde_json::json!({"suggested_fee_uqor":" 100"}),
+        serde_json::json!({"suggested_fee_uqor":"100uqor"}),
+        serde_json::json!({"suggested_fee_uqor":"1.5"}),
+        serde_json::json!({"suggested_fee_uqor":1.5}),
+        serde_json::json!({"suggested_fee_uqor":true}),
+        serde_json::json!({"suggested_fee_uqor":"00"}),
+    ] {
+        assert!(
+            fee_from_estimate(&body, "200000").is_err(),
+            "accepted {body}"
+        );
+    }
+}
+
+#[test]
+fn fee_from_estimate_caps_the_amount() {
+    assert_eq!(qorechain::tx::FEE_ESTIMATE_MAX_GAS_PRICE, "1.5");
+    // ceil(200000 * 1.5) = 300000
+    assert!(fee_from_estimate(
+        &serde_json::json!({"suggested_fee_uqor":"300000"}),
+        "200000"
+    )
+    .is_ok());
+    assert!(fee_from_estimate(
+        &serde_json::json!({"suggested_fee_uqor":"300001"}),
+        "200000"
+    )
+    .is_err());
+    assert!(fee_from_estimate(
+        &serde_json::json!({"suggested_fee_uqor":"99999999999999999999999999999"}),
+        "200000"
+    )
+    .is_err());
+}
+
+#[test]
+fn fee_from_estimate_refuses_bad_gas() {
+    for gas in ["", "0", "-1", "abc", "1.5", "60000000"] {
+        assert!(
+            fee_from_estimate(&serde_json::json!({"suggested_fee_uqor":"1"}), gas).is_err(),
+            "gas {gas:?} accepted"
+        );
+    }
+}

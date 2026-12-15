@@ -193,13 +193,39 @@ impl BroadcastMode {
     }
 }
 
+/// The highest gas price, in uqor per unit of gas, that [`fee_from_estimate`]
+/// accepts: ten times the static 0.15uqor the SDK pays by default.
+pub const FEE_ESTIMATE_MAX_GAS_PRICE: &str = "1.5";
+
+/// Whether `s` is `[1-9][0-9]*`.
+fn is_positive_decimal(s: &str) -> bool {
+    let b = s.as_bytes();
+    !b.is_empty() && (b'1'..=b'9').contains(&b[0]) && b.iter().all(u8::is_ascii_digit)
+}
+
 /// Builds a [`Fee`] from a RestClient fee-estimate JSON body.
 ///
 /// The estimate provides only the suggested fee amount (in uqor); the gas limit
-/// is chosen by the caller. The `suggested_fee_uqor` field is accepted as either
-/// a JSON string (`"1234"`) or a JSON number (`1234`). An empty/zero/missing fee
-/// returns an error so callers can fall back to a static fee.
+/// is chosen by the caller. `suggested_fee_uqor` must be a positive decimal
+/// integer with no sign, leading zero or other characters (a JSON string such
+/// as `"1234"` or an integer JSON number such as `1234`), and at most
+/// `ceil(gas * FEE_ESTIMATE_MAX_GAS_PRICE)`. `gas` must be a positive decimal
+/// integer no larger than [`MAX_COSMOS_TX_GAS`]. Anything else returns an error
+/// so callers can fall back to a static fee.
 pub fn fee_from_estimate(estimate: &Value, gas: &str) -> Result<Fee> {
+    if !is_positive_decimal(gas) {
+        return Err(Error::InvalidInput(format!(
+            "fee estimate: gas {gas:?} is not a positive integer"
+        )));
+    }
+    let gas_units: u64 = match gas.parse() {
+        Ok(g) if g <= MAX_COSMOS_TX_GAS => g,
+        _ => {
+            return Err(Error::InvalidInput(format!(
+                "fee estimate: gas {gas} is above the {MAX_COSMOS_TX_GAS} limit"
+            )))
+        }
+    };
     let raw = &estimate["suggested_fee_uqor"];
     let amount = match raw {
         Value::String(s) => s.clone(),
@@ -215,14 +241,18 @@ pub fn fee_from_estimate(estimate: &Value, gas: &str) -> Result<Fee> {
             )))
         }
     };
-    if amount.is_empty() || amount == "0" {
-        return Err(Error::InvalidResponse(
-            "fee estimate suggested_fee_uqor is empty/zero".into(),
-        ));
-    }
-    if amount.contains(['.', 'e', 'E']) {
+    if !is_positive_decimal(&amount) {
         return Err(Error::InvalidResponse(format!(
-            "fee estimate suggested_fee_uqor is not an integer: {amount}"
+            "fee estimate suggested_fee_uqor is not a positive integer: {amount}"
+        )));
+    }
+    // cap = ceil(gas * 15 / 10); gas <= 50,000,000 so this fits in u128 easily.
+    let limit = (u128::from(gas_units) * 15).div_ceil(10);
+    let within = amount.len() <= 39 && amount.parse::<u128>().is_ok_and(|v| v <= limit);
+    if !within {
+        return Err(Error::InvalidResponse(format!(
+            "fee estimate suggested_fee_uqor {amount} is above {limit} uqor (gas {gas} at \
+             {FEE_ESTIMATE_MAX_GAS_PRICE}uqor)"
         )));
     }
     Ok(Fee {

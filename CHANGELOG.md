@@ -58,6 +58,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `useConnect({ kind: "evm" })` does the same with the client network's
   `evmChainId` (or `evmChainId` in the options), through the new
   `ensureWalletEvmChain`. The wallets guide now switches for real.
+- **Go and Rust: `FeeFromEstimate` / `fee_from_estimate` check the estimate.**
+  `suggested_fee_uqor` must be a positive decimal integer (no sign, leading
+  zero, hex, decimals or other characters) and at most `ceil(gas * 1.5)` uqor,
+  ten times the static 0.15uqor gas price (`tx.FeeEstimateMaxGasPrice`,
+  `tx::FEE_ESTIMATE_MAX_GAS_PRICE`); `gas` must be a positive integer up to the
+  50,000,000 Native-lane limit. Anything else is an error, as an empty or zero
+  estimate already was. Nothing in the SDK calls these helpers by default; the
+  TypeScript and Python fee paths use the static fee and Java has no such helper.
 
 ## [0.16.0] - 2026-12-15
 

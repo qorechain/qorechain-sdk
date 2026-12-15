@@ -66,6 +66,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math/big"
 	"net/http"
 	"strings"
 	"time"
@@ -156,34 +157,71 @@ type feeEstimateResponse struct {
 	SuggestedFeeUqor json.RawMessage `json:"suggested_fee_uqor"`
 }
 
+// FeeEstimateMaxGasPrice is the highest gas price, in uqor per unit of gas,
+// that FeeFromEstimate accepts: ten times the static 0.15uqor the SDK pays by
+// default. A suggested fee above ceil(gas * FeeEstimateMaxGasPrice) is refused.
+const FeeEstimateMaxGasPrice = "1.5"
+
 // FeeFromEstimate converts a RestClient fee-estimate JSON body into a Fee.
 //
 // The estimate provides only the suggested fee amount (in uqor); the gas limit
-// is chosen by the caller. If the response has no usable suggested fee, an error
-// is returned so callers can fall back to a static fee.
+// is chosen by the caller. suggested_fee_uqor must be a positive decimal
+// integer with no sign, leading zero or other characters (a JSON string or an
+// integer JSON number), and at most ceil(gas * FeeEstimateMaxGasPrice). gas
+// must be a positive decimal integer no larger than MaxCosmosTxGas. Anything
+// else is an error, so callers can fall back to a static fee.
 func FeeFromEstimate(estimate json.RawMessage, gas string) (Fee, error) {
+	gasUnits, ok := parsePositiveDecimal(gas)
+	if !ok {
+		return Fee{}, fmt.Errorf("fee estimate: gas %q is not a positive integer", gas)
+	}
+	if gasUnits.Cmp(new(big.Int).SetUint64(MaxCosmosTxGas)) > 0 {
+		return Fee{}, fmt.Errorf("fee estimate: gas %s is above the %d limit", gas, MaxCosmosTxGas)
+	}
 	var resp feeEstimateResponse
 	if err := json.Unmarshal(estimate, &resp); err != nil {
 		return Fee{}, fmt.Errorf("parse fee estimate: %w", err)
 	}
-	if len(resp.SuggestedFeeUqor) == 0 {
+	if len(resp.SuggestedFeeUqor) == 0 || string(resp.SuggestedFeeUqor) == "null" {
 		return Fee{}, fmt.Errorf("fee estimate has no suggested_fee_uqor")
 	}
-	// Accept either a JSON string ("1234") or a JSON number (1234).
-	amount := strings.Trim(string(resp.SuggestedFeeUqor), `"`)
-	if amount == "" || amount == "0" || amount == "null" {
-		return Fee{}, fmt.Errorf("fee estimate suggested_fee_uqor is empty/zero")
+	// Accept either a JSON string ("1234") or a JSON integer number (1234).
+	raw := string(resp.SuggestedFeeUqor)
+	amount := raw
+	if strings.HasPrefix(raw, `"`) {
+		if err := json.Unmarshal(resp.SuggestedFeeUqor, &amount); err != nil {
+			return Fee{}, fmt.Errorf("fee estimate suggested_fee_uqor is not a string: %s", raw)
+		}
 	}
-	// Normalize a float-encoded number (e.g. "4200") by stripping a trailing
-	// fractional part the oracle should never emit; keep it simple and reject
-	// non-integers.
-	if strings.ContainsAny(amount, ".eE") {
-		return Fee{}, fmt.Errorf("fee estimate suggested_fee_uqor is not an integer: %s", amount)
+	value, ok := parsePositiveDecimal(amount)
+	if !ok {
+		return Fee{}, fmt.Errorf("fee estimate suggested_fee_uqor is not a positive integer: %s", raw)
+	}
+	// cap = ceil(gas * 15 / 10)
+	limit := new(big.Int).Mul(gasUnits, big.NewInt(15))
+	limit.Add(limit, big.NewInt(9))
+	limit.Div(limit, big.NewInt(10))
+	if value.Cmp(limit) > 0 {
+		return Fee{}, fmt.Errorf("fee estimate suggested_fee_uqor %s is above %s uqor (gas %s at %suqor)",
+			amount, limit, gas, FeeEstimateMaxGasPrice)
 	}
 	return Fee{
 		Amount: []Coin{{Denom: "uqor", Amount: amount}},
 		Gas:    gas,
 	}, nil
+}
+
+// parsePositiveDecimal parses s as [1-9][0-9]*.
+func parsePositiveDecimal(s string) (*big.Int, bool) {
+	if s == "" || s[0] < '1' || s[0] > '9' {
+		return nil, false
+	}
+	for i := 1; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return nil, false
+		}
+	}
+	return new(big.Int).SetString(s, 10)
 }
 
 // BankSendParams are the inputs to BankSend.
