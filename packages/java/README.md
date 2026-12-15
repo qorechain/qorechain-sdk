@@ -7,7 +7,11 @@ Go, and Rust SDKs:
   (`qorechain-vladi` / `qorechain-diana` / a local node), bech32 prefixes,
   `QOR`/`uqor` coin, and per-VM endpoints (public endpoints by default from 0.12.0).
 - **denom / address** - exact `BigInteger` `toBase`/`fromBase`, bech32 ↔ hex,
-  EIP-55 checksum, EVM/SVM address validators.
+  EIP-55 checksum, EVM/SVM address validators. Strict bech32 checks:
+  `Address.validateAccountAddress` (`qor`, 20 or 32 bytes),
+  `validateValidatorAddress` (`qorvaloper`, 20 bytes), `validateConsensusAddress`
+  (`qorvalcons`, 20 bytes), the `isValid...Address` forms, and `qorToEvm` /
+  `evmToQor` (exactly 20 bytes).
 - **accounts** - HD derivation for native (secp256k1, `m/44'/118'/0'/0/i`), EVM
   (secp256k1, `m/44'/60'/0'/0/i`), and SVM (ed25519 SLIP-0010,
   `m/44'/501'/i'/0'`). BIP-39 mnemonic generation/validation/seed.

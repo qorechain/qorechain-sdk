@@ -25,7 +25,7 @@ Requires Rust 1.74+.
 |---|---|
 | `networks` | Network presets (`mainnet` and `testnet` on the public endpoints, `localnet` on localhost), `get_network`, `NetworkConfig::endpoint`. |
 | `denom` | `to_base` / `from_base` exact integer money math (no floats). |
-| `address` | bech32 ⇄ hex conversion and validation. |
+| `address` | bech32 ⇄ hex conversion and validation. Strict checks: `validate_account_address` (`qor`, 20 or 32 bytes), `validate_validator_address` (`qorvaloper`, 20 bytes), `validate_consensus_address` (`qorvalcons`, 20 bytes), the `is_valid_*_address` forms, and `qor_to_evm` / `evm_to_qor` (20 bytes). |
 | `accounts` | BIP-39 mnemonics + HD derivation (native, EVM, SVM). |
 | `pqc` | ML-DSA-87 (FIPS 204) keygen / sign / verify + hybrid extension. |
 | `proto` | Generated prost types for every QoreChain custom module. |

@@ -395,9 +395,17 @@ export function toQorAddress(evmAddress: string, prefix = "qor"): string {
   return `${prefix}1${[...words, ...checksum].map((w) => CHARSET[w]).join("")}`;
 }
 
-/** The lowercase `0x` form of a 20-byte `qor1...` address. */
-export function toEvmAddress(qorAddress: string): `0x${string}` {
+/**
+ * The lowercase `0x` form of a 20-byte `qor1...` address.
+ *
+ * The address must carry the prefix `prefix` (default `qor`), a valid bech32
+ * checksum and exactly 20 bytes, and be all lower case or all upper case.
+ */
+export function toEvmAddress(qorAddress: string, prefix = "qor"): `0x${string}` {
   const lower = qorAddress.toLowerCase();
+  if (qorAddress !== lower && qorAddress !== qorAddress.toUpperCase()) {
+    throw new Error(`${qorAddress} mixes upper and lower case, which bech32 does not allow`);
+  }
   const sep = lower.lastIndexOf("1");
   if (sep < 1) throw new Error(`${qorAddress} is not a bech32 address`);
   const hrp = lower.slice(0, sep);
@@ -409,8 +417,11 @@ export function toEvmAddress(qorAddress: string): `0x${string}` {
   if (data.length < 6 || polymod([...hrpExpand(hrp), ...data]) !== 1) {
     throw new Error(`${qorAddress} has an invalid bech32 checksum`);
   }
+  if (hrp !== prefix.toLowerCase()) {
+    throw new Error(`${qorAddress} has the prefix "${hrp}", expected "${prefix.toLowerCase()}"`);
+  }
   const bytes = convertBits(data.slice(0, -6), 5, 8, false);
-  if (bytes.length !== 20) throw new Error(`${qorAddress} does not hold 20 bytes`);
+  if (bytes.length !== 20) throw new Error(`${qorAddress} holds ${bytes.length} bytes, not 20 bytes`);
   return `0x${bytes.map((b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
 

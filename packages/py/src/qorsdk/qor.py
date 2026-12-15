@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .address import hex_to_bech32
+from .address import evm_to_qor
 from .jsonrpc import AsyncJsonRpcClient, JsonRpcClient
 from .precompiles import (
     PRECOMPILE_AI_ANOMALY_CHECK,
@@ -64,10 +64,10 @@ def pqc_status_address(address: str) -> str:
     The method accepts only a ``qor1`` bech32 address. A ``0x`` EVM address is
     the same 20 bytes, so it is converted; anything else is passed through.
 
-    :raises ValueError: If ``address`` starts with ``0x`` but is not valid hex.
+    :raises ValueError: If ``address`` starts with ``0x`` but is not 20 bytes of hex.
     """
     if address[:2] in ("0x", "0X"):
-        return hex_to_bech32(address, "qor")
+        return evm_to_qor(address)
     return address
 
 

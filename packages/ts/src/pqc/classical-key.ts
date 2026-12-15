@@ -17,7 +17,7 @@ import { secp256k1 } from "@noble/curves/secp256k1";
 import { ripemd160 } from "@noble/hashes/ripemd160";
 import { sha256 } from "@noble/hashes/sha256";
 import { keccak_256 } from "@noble/hashes/sha3";
-import { bech32 } from "bech32";
+import { validateAccountAddress } from "../utils/address";
 
 /** Size of a compressed secp256k1 public key. */
 export const COMPRESSED_SECP256K1_LENGTH = 33;
@@ -56,9 +56,9 @@ export function validateClassicalKeyForSender(
   }
   let account: Uint8Array;
   try {
-    account = Uint8Array.from(bech32.fromWords(bech32.decode(sender).words));
+    account = validateAccountAddress(sender);
   } catch {
-    throw new Error(`sender ${JSON.stringify(sender)} is not a bech32 address`);
+    throw new Error(`sender ${JSON.stringify(sender)} is not a qor account address`);
   }
   const eth = keccak_256(point.toRawBytes(false).subarray(1)).subarray(12);
   if (equal(eth, account)) return "eth";

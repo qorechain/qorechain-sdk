@@ -16,7 +16,7 @@
 
 import type { EncodeObject } from "@cosmjs/proto-signing";
 
-import { isValidBech32 } from "./utils/address";
+import { isValidAccountAddress } from "./utils/address";
 import { isCanonicalSvmProgram } from "./helpers/crossvm-svm";
 import type { FetchLike } from "./query/http";
 import * as crossvmTx from "./codegen/qorechain/crossvm/v1/tx";
@@ -265,7 +265,7 @@ export function validateCrossVmUpdateParams(value: {
           (vm === "svm" ? " (svm: entries need chain v3.2.10; pass { svmBridge: true } on such a network)" : ""),
       );
     }
-    if (!isValidBech32(contract, "qor")) throw new Error(`${what}: bridge allowed target ${JSON.stringify(entry)}: invalid contract address`);
+    if (!isValidAccountAddress(contract)) throw new Error(`${what}: bridge allowed target ${JSON.stringify(entry)}: invalid contract address`);
   }
   const pinned = new Set<string>();
   for (const pin of value.bridgeTargetPins ?? []) {

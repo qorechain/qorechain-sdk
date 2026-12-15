@@ -209,6 +209,22 @@ describe("address forms", () => {
     expect(() => toQorAddress("0x1234")).toThrow();
     expect(() => toEvmAddress(QOR.slice(0, -1) + (QOR.endsWith("2") ? "3" : "2"))).toThrow(/checksum/);
   });
+
+  it("toEvmAddress needs the qor prefix, one case and 20 bytes", () => {
+    // Payload 0x01..0x14 in each encoding; shared with the other SDKs' tests.
+    const acc20 = "qor1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5tfman7";
+    const hex20 = "0x0102030405060708090a0b0c0d0e0f1011121314";
+    expect(toEvmAddress(acc20)).toBe(hex20);
+    expect(toEvmAddress(acc20.toUpperCase())).toBe(hex20);
+    expect(() => toEvmAddress("Qor1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5tfman7")).toThrow(/upper and lower case/);
+    expect(() => toEvmAddress("qorvaloper1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5hv3hws")).toThrow(/prefix/);
+    expect(() => toEvmAddress("cosmos1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5lzv7xu")).toThrow(/prefix/);
+    expect(() =>
+      toEvmAddress("qor1qqqsyqcyq5rqwzqfpg9scrgwpugpzysnzs23v9ccrydpk8qarc0skm0f0x"),
+    ).toThrow(/20 bytes/);
+    // A caller that uses another account prefix passes it.
+    expect(toEvmAddress("cosmos1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5lzv7xu", "cosmos")).toBe(hex20);
+  });
 });
 
 describe("classifyEvmWindowRejection", () => {

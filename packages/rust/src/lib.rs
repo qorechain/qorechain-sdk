@@ -106,8 +106,11 @@ pub use networks::{
 pub use denom::{from_base, to_base, DEFAULT_EXPONENT};
 
 pub use address::{
-    bech32_to_hex, bytes_to_bech32, hex_to_bech32, is_canonical_bech32, is_valid_bech32,
-    require_canonical_bech32, DEFAULT_PREFIX,
+    bech32_to_hex, bytes_to_bech32, evm_to_qor, hex_to_bech32, is_canonical_bech32,
+    is_valid_account_address, is_valid_bech32, is_valid_consensus_address,
+    is_valid_validator_address, qor_to_evm, require_canonical_bech32, validate_account_address,
+    validate_consensus_address, validate_validator_address, ACCOUNT_PREFIX, CONSENSUS_PREFIX,
+    DEFAULT_PREFIX, VALIDATOR_PREFIX,
 };
 
 pub use accounts::{

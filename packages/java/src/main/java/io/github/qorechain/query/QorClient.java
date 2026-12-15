@@ -40,7 +40,7 @@ public final class QorClient extends JsonRpcClient {
      * The {@code qor1...} form of an address: a {@code 0x...} EVM address is
      * converted (same 20 bytes); anything else is returned unchanged.
      *
-     * @throws IllegalArgumentException when a {@code 0x} address is not valid hex
+     * @throws IllegalArgumentException when a {@code 0x} address is not 20 bytes of hex
      */
     public static String toQorAddress(String address) {
         if (address != null && (address.startsWith("0x") || address.startsWith("0X"))) {

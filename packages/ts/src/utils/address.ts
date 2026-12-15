@@ -107,33 +107,129 @@ export function isValidBech32(addr: string, prefix?: string): boolean {
   return prefix === undefined ? true : decoded.prefix === prefix;
 }
 
+/** bech32 prefix of QoreChain account addresses. */
+export const ACCOUNT_PREFIX = "qor";
+/** bech32 prefix of QoreChain validator operator addresses. */
+export const VALIDATOR_PREFIX = "qorvaloper";
+/** bech32 prefix of QoreChain consensus addresses. */
+export const CONSENSUS_PREFIX = "qorvalcons";
+
+/**
+ * Decode `addr` and require the prefix `prefix` and a payload of one of the
+ * `lengths` (in bytes). The bech32 checksum must be valid and the string all
+ * lower case or all upper case.
+ */
+function decodeStrict(addr: string, prefix: string, lengths: readonly number[], what: string): Uint8Array {
+  let decoded: { prefix: string; words: number[] };
+  try {
+    decoded = bech32.decode(addr, LIMIT);
+  } catch (e) {
+    throw new Error(`${JSON.stringify(addr)} is not a valid bech32 ${what}: ${(e as Error).message}`);
+  }
+  if (decoded.prefix !== prefix) {
+    throw new Error(`${JSON.stringify(addr)} is not a ${what}: prefix "${decoded.prefix}", expected "${prefix}"`);
+  }
+  let bytes: number[];
+  try {
+    bytes = bech32.fromWords(decoded.words);
+  } catch (e) {
+    throw new Error(`${JSON.stringify(addr)} is not a valid bech32 ${what}: ${(e as Error).message}`);
+  }
+  if (!lengths.includes(bytes.length)) {
+    throw new Error(
+      `${JSON.stringify(addr)} is not a ${what}: it holds ${bytes.length} bytes, expected ${lengths.join(" or ")}`,
+    );
+  }
+  return Uint8Array.from(bytes);
+}
+
+/** Run `check` and answer whether it passed. */
+function passes(check: () => unknown): boolean {
+  try {
+    check();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Validate a QoreChain account address and return its payload: prefix `qor`,
+ * a valid checksum, and 20 bytes (a key's account) or 32 bytes (a contract or
+ * another module-derived account).
+ *
+ * @throws If `addr` is not such an address; the message names the prefix or
+ *   length found.
+ */
+export function validateAccountAddress(addr: string): Uint8Array {
+  return decodeStrict(addr, ACCOUNT_PREFIX, [20, 32], "qor account address");
+}
+
+/**
+ * Validate a validator operator address (`qorvaloper1...`, 20 bytes) and return
+ * its payload.
+ *
+ * @throws If `addr` is not such an address.
+ */
+export function validateValidatorAddress(addr: string): Uint8Array {
+  return decodeStrict(addr, VALIDATOR_PREFIX, [20], "qorvaloper validator address");
+}
+
+/**
+ * Validate a consensus address (`qorvalcons1...`, 20 bytes) and return its
+ * payload.
+ *
+ * @throws If `addr` is not such an address.
+ */
+export function validateConsensusAddress(addr: string): Uint8Array {
+  return decodeStrict(addr, CONSENSUS_PREFIX, [20], "qorvalcons consensus address");
+}
+
+/** Whether `addr` passes {@link validateAccountAddress}. Never throws. */
+export function isValidAccountAddress(addr: string): boolean {
+  return typeof addr === "string" && passes(() => validateAccountAddress(addr));
+}
+
+/** Whether `addr` passes {@link validateValidatorAddress}. Never throws. */
+export function isValidValidatorAddress(addr: string): boolean {
+  return typeof addr === "string" && passes(() => validateValidatorAddress(addr));
+}
+
+/** Whether `addr` passes {@link validateConsensusAddress}. Never throws. */
+export function isValidConsensusAddress(addr: string): boolean {
+  return typeof addr === "string" && passes(() => validateConsensusAddress(addr));
+}
+
 /**
  * Decode a QoreChain bech32 account address into the `0x`-prefixed hex form of
  * its 20-byte payload - the same byte payload an EVM address carries.
  *
  * QoreChain shares one account-key space across its VMs: a native `qor1...`
  * address and the matching EVM `0x...` address are two encodings of the same
- * underlying account bytes. This is the bech32 → EVM-hex direction; it is an
- * alias of {@link bech32ToHex} named for the cross-VM use case.
+ * underlying account bytes. This is the bech32 → EVM-hex direction.
  *
- * @param addr - A `qor1...` bech32 account address.
+ * @param addr - A `qor1...` bech32 account address holding 20 bytes.
  * @returns The 20-byte payload as a lowercase `0x`-prefixed hex string.
- * @throws If `addr` is not a valid bech32 string.
+ * @throws If `addr` is not a valid bech32 string, its prefix is not `qor`, or
+ *   it does not hold exactly 20 bytes.
  */
 export function qorToEvm(addr: string): string {
-  return bech32ToHex(addr);
+  return bytesToHex(decodeStrict(addr, ACCOUNT_PREFIX, [20], "20-byte qor account address"));
 }
 
 /**
  * Encode an EVM `0x...` address into the matching QoreChain bech32 account
- * address. The hex → bech32 direction of {@link qorToEvm}; an alias of
- * {@link hexToBech32} with the `qor` account prefix.
+ * address. The hex → bech32 direction of {@link qorToEvm}.
  *
  * @param hex - A 20-byte EVM address, with or without `0x`.
  * @param prefix - bech32 prefix. Defaults to `"qor"`.
  * @returns The bech32 account address, e.g. `qor1...`.
- * @throws If `hex` is not a valid hex string.
+ * @throws If `hex` is not valid hex or does not hold exactly 20 bytes.
  */
 export function evmToQor(hex: string, prefix: string = DEFAULT_PREFIX): string {
-  return hexToBech32(hex, prefix);
+  const bytes = hexToBytes(hex);
+  if (bytes.length !== 20) {
+    throw new Error(`${JSON.stringify(hex)} is not an EVM address: it holds ${bytes.length} bytes, expected 20`);
+  }
+  return bytesToBech32(bytes, prefix);
 }

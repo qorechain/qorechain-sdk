@@ -100,8 +100,8 @@ func validateWindowScope(msg *pqcv1.MsgOpenEVMWindow) error {
 		return err
 	}
 	if err := check("staking_validators", msg.StakingValidators, func(v string) error {
-		if !address.IsValidBech32(v, "qorvaloper") {
-			return fmt.Errorf("%q is not a qorvaloper bech32 address", v)
+		if _, err := address.ValidateValidatorAddress(v); err != nil {
+			return fmt.Errorf("%q is not a qorvaloper bech32 address: %w", v, err)
 		}
 		return nil
 	}); err != nil {
@@ -202,8 +202,8 @@ func validateWindowSender(sender string) error {
 	if sender == "" {
 		return fmt.Errorf("evm window: sender is required")
 	}
-	if !address.IsValidBech32(sender, "qor") {
-		return fmt.Errorf("evm window: sender %q is not a valid qor bech32 address", sender)
+	if _, err := address.ValidateAccountAddress(sender); err != nil {
+		return fmt.Errorf("evm window: sender %q is not a valid qor bech32 address: %w", sender, err)
 	}
 	return nil
 }

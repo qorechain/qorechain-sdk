@@ -58,16 +58,144 @@ public final class Address {
         }
     }
 
+    /** bech32 prefix of account addresses ({@code qor1...}). */
+    public static final String ACCOUNT_PREFIX = "qor";
+
+    /** bech32 prefix of validator operator addresses ({@code qorvaloper1...}). */
+    public static final String VALIDATOR_PREFIX = "qorvaloper";
+
+    /** bech32 prefix of validator consensus addresses ({@code qorvalcons1...}). */
+    public static final String CONSENSUS_PREFIX = "qorvalcons";
+
     /**
-     * Decode a {@code qor1...} account address to the {@code 0x}-hex of its 20-byte
-     * payload - the same bytes the matching EVM address carries.
+     * Decode a BIP-173 bech32 string (bech32 checksum, not bech32m; all lower or all
+     * upper case) and check its prefix and payload length.
      */
-    public static String qorToEvm(String addr) {
-        return bech32ToHex(addr);
+    private static byte[] decodeStrict(String addr, String kind, String prefix, int... lengths) {
+        StringBuilder want = new StringBuilder();
+        for (int i = 0; i < lengths.length; i++) {
+            want.append(i == 0 ? "" : " or ").append(lengths[i]);
+        }
+        if (addr == null) {
+            throw new IllegalArgumentException("invalid " + kind + " address: null (want prefix \"" + prefix + "\")");
+        }
+        Bech32.Decoded d;
+        try {
+            d = Bech32.decode(addr);
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException("invalid " + kind + " address \"" + addr
+                    + "\": want bech32 with prefix \"" + prefix + "\": " + e.getMessage(), e);
+        }
+        if (!d.prefix.equals(prefix)) {
+            throw new IllegalArgumentException("invalid " + kind + " address \"" + addr + "\": want prefix \""
+                    + prefix + "\", got prefix \"" + d.prefix + "\" (" + d.data.length + " bytes)");
+        }
+        for (int n : lengths) {
+            if (d.data.length == n) {
+                return d.data;
+            }
+        }
+        throw new IllegalArgumentException("invalid " + kind + " address \"" + addr + "\": want prefix \""
+                + prefix + "\" and " + want + " bytes, got " + d.data.length + " bytes");
     }
 
-    /** Encode an EVM {@code 0x...} address into the matching {@code qor1...} account address. */
+    /**
+     * Check a {@code qor1...} account address and return its payload: 20 bytes (a
+     * key-derived account) or 32 bytes (a CosmWasm contract or other module-derived
+     * account). The string must be valid bech32 (correct checksum), all lower or all
+     * upper case.
+     *
+     * @throws IllegalArgumentException naming the address, the expected prefix and the
+     *     length found.
+     */
+    public static byte[] validateAccountAddress(String addr) {
+        return decodeStrict(addr, "account", ACCOUNT_PREFIX, 20, 32);
+    }
+
+    /**
+     * Check a {@code qorvaloper1...} validator operator address (20-byte payload) and
+     * return its payload.
+     *
+     * @throws IllegalArgumentException naming the address, the expected prefix and the
+     *     length found.
+     */
+    public static byte[] validateValidatorAddress(String addr) {
+        return decodeStrict(addr, "validator", VALIDATOR_PREFIX, 20);
+    }
+
+    /**
+     * Check a {@code qorvalcons1...} validator consensus address (20-byte payload) and
+     * return its payload.
+     *
+     * @throws IllegalArgumentException naming the address, the expected prefix and the
+     *     length found.
+     */
+    public static byte[] validateConsensusAddress(String addr) {
+        return decodeStrict(addr, "consensus", CONSENSUS_PREFIX, 20);
+    }
+
+    /** Whether {@link #validateAccountAddress} accepts {@code addr}. Never throws. */
+    public static boolean isValidAccountAddress(String addr) {
+        try {
+            validateAccountAddress(addr);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    /** Whether {@link #validateValidatorAddress} accepts {@code addr}. Never throws. */
+    public static boolean isValidValidatorAddress(String addr) {
+        try {
+            validateValidatorAddress(addr);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    /** Whether {@link #validateConsensusAddress} accepts {@code addr}. Never throws. */
+    public static boolean isValidConsensusAddress(String addr) {
+        try {
+            validateConsensusAddress(addr);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Convert a {@code qor1...} account address with a 20-byte payload to the matching
+     * lower-case {@code 0x} EVM address (the same 20 bytes). A 32-byte account (such
+     * as a CosmWasm contract) has no EVM form and is refused.
+     *
+     * @throws IllegalArgumentException unless {@code addr} is a {@code qor} address of
+     *     exactly 20 bytes.
+     */
+    public static String qorToEvm(String addr) {
+        return Hex.encodePrefixed(decodeStrict(addr, "account", ACCOUNT_PREFIX, 20));
+    }
+
+    /**
+     * Convert a 20-byte EVM address (40 hex digits, {@code 0x} optional, any case) to
+     * the matching {@code qor1...} account address.
+     *
+     * @throws IllegalArgumentException unless {@code hex} is exactly 20 bytes of hex.
+     */
     public static String evmToQor(String hex) {
-        return hexToBech32(hex, DEFAULT_PREFIX);
+        if (hex == null) {
+            throw new IllegalArgumentException("invalid EVM address: null");
+        }
+        byte[] b;
+        try {
+            b = Hex.decode(hex);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("invalid EVM address \"" + hex + "\": not hex", e);
+        }
+        if (b.length != 20) {
+            throw new IllegalArgumentException(
+                    "invalid EVM address \"" + hex + "\": want 20 bytes, got " + b.length);
+        }
+        return bytesToBech32(b, ACCOUNT_PREFIX);
     }
 }

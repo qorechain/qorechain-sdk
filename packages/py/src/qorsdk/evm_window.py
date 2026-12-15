@@ -187,7 +187,7 @@ def validate_evm_window_staking_validators(
 
     :raises ValueError: Naming the rule that was violated.
     """
-    from .address import is_valid_bech32
+    from .address import is_valid_validator_address
 
     if len(validators) > MAX_EVM_WINDOW_TARGETS:
         raise ValueError(
@@ -196,7 +196,7 @@ def validate_evm_window_staking_validators(
         )
     seen: set[str] = set()
     for v in validators:
-        if not isinstance(v, str) or not is_valid_bech32(v, "qorvaloper"):
+        if not isinstance(v, str) or not is_valid_validator_address(v):
             raise ValueError(
                 f"staking_validators: {v!r} is not a validator operator address (qorvaloper...)"
             )

@@ -761,11 +761,19 @@ from qorsdk import (
     sha256_hex, keccak256_hex, ripemd160_hex,
     parse_units, format_units,
     is_valid_evm_address, is_valid_svm_address, to_checksum_address,
+    validate_account_address, is_valid_validator_address, qor_to_evm, evm_to_qor,
 )
 
 parse_units("1.5", 18)                 # 1500000000000000000
 format_units(1500000000000000000, 18)  # "1.5"
 to_checksum_address("0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed")
+
+# Strict bech32 checks: prefix and payload length. Accounts are qor with 20 or
+# 32 bytes (32 for contracts); validators qorvaloper and consensus qorvalcons,
+# 20 bytes. validate_* raise ValueError, is_valid_* return a bool.
+payload = validate_account_address("qor1...")
+evm = qor_to_evm("qor1...")    # 20-byte accounts only
+qor = evm_to_qor(evm)          # exactly 20 bytes of hex, 0x optional
 ```
 
 ### Authenticator lanes (v0.7.0 / chain v3.1.85)

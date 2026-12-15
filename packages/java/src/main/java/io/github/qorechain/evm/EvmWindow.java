@@ -380,7 +380,7 @@ public final class EvmWindow {
         }
         java.util.Set<String> seenStaking = new java.util.HashSet<>();
         for (String v : msg.getStakingValidatorsList()) {
-            if (!Address.isValidBech32(v, "qorvaloper")) {
+            if (!Address.isValidValidatorAddress(v)) {
                 throw new IllegalArgumentException(
                         "open evm window: staking_validators: \"" + v + "\" is not a qorvaloper address");
             }
@@ -416,7 +416,7 @@ public final class EvmWindow {
         if (sender == null || sender.isEmpty()) {
             throw new IllegalArgumentException("evm window: sender is required");
         }
-        if (!Address.isValidBech32(sender, "qor")) {
+        if (!Address.isValidAccountAddress(sender)) {
             throw new IllegalArgumentException(
                     "evm window: sender \"" + sender + "\" is not a valid qor bech32 address");
         }

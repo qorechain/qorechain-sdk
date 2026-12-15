@@ -48,7 +48,7 @@ import {
 } from "@qorechain/evm/window";
 
 import { pqc as pqcMsg, requireEvmWindowScope } from "../messages/qorechain";
-import { isValidBech32 } from "../utils/address";
+import { isValidValidatorAddress } from "../utils/address";
 import type { FetchLike } from "../query/http";
 
 export { requireEvmWindowScope };
@@ -120,7 +120,7 @@ export function checkOpenEvmWindowScope(scope: OpenEvmWindowScope): {
     stakingValidators: checkScopeList(
       "stakingValidators",
       scope.stakingValidators,
-      (v) => isValidBech32(v, "qorvaloper"),
+      (v) => isValidValidatorAddress(v),
       "a qorvaloper1... validator address",
     ),
     ibcReceivers: checkScopeList(

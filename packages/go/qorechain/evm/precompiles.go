@@ -166,10 +166,11 @@ func (c *Client) SimulateWithRiskScore(tx SimulateTx) (SimulateResult, error) {
 }
 
 // toHexAddress accepts either a "0x"-prefixed hex address (returned as-is) or a
-// bech32 address (converted to its "0x" payload).
+// "qor1..." account address with a 20-byte payload (converted to the matching
+// "0x" address). Any other bech32 address is refused.
 func toHexAddress(addr string) (string, error) {
 	if len(addr) >= 2 && (addr[:2] == "0x" || addr[:2] == "0X") {
 		return addr, nil
 	}
-	return address.Bech32ToHex(addr)
+	return address.QorToEvm(addr)
 }

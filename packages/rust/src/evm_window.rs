@@ -246,10 +246,9 @@ pub fn validate_evm_window_scope(scope: &EvmWindowScope) -> Result<()> {
     }
     dup(&scope.validators, "validators")?;
     for v in &scope.staking_validators {
-        let ok = matches!(bech32::decode(v), Ok((hrp, _)) if hrp.as_str() == "qorvaloper");
-        if !ok {
+        if let Err(e) = crate::address::validate_validator_address(v) {
             return Err(Error::EvmWindow(format!(
-                "staking_validators: {v:?} is not a qorvaloper1... address"
+                "staking_validators: {v:?} is not a qorvaloper1... address: {e}"
             )));
         }
     }

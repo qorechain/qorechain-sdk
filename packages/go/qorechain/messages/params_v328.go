@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"cosmossdk.io/math"
-	"github.com/cosmos/cosmos-sdk/types/bech32"
+	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/address"
 
 	crossvmv1 "github.com/qorechain/qorechain-sdk/packages/go/qorechain/proto/qorechain/crossvm/v1"
 	rdkv1 "github.com/qorechain/qorechain-sdk/packages/go/qorechain/proto/qorechain/rdk/v1"
@@ -256,8 +256,8 @@ func ValidateCrossVMUpdateParams(msg *crossvmv1.MsgUpdateParams, opts CrossVMVal
 			}
 			return fmt.Errorf("crossvm update params: bridge target %q must be cosmwasm:<contract> (the bridge only calls CosmWasm contracts)", entry)
 		}
-		if hrp, _, err := bech32.DecodeAndConvert(contract); err != nil || hrp != "qor" {
-			return fmt.Errorf("crossvm update params: bridge target %q: the contract is not a qor1... address", entry)
+		if _, err := address.ValidateAccountAddress(contract); err != nil {
+			return fmt.Errorf("crossvm update params: bridge target %q: the contract is not a qor1... address: %w", entry, err)
 		}
 	}
 	pinned := make(map[string]bool, len(msg.BridgeTargetPins))

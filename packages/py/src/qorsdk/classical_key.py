@@ -17,9 +17,9 @@ from __future__ import annotations
 import hmac
 from typing import Literal
 
-from bech32 import bech32_decode, convertbits
 from bip_utils import Secp256k1PublicKey
 
+from .address import validate_account_address
 from .utils import keccak256, ripemd160, sha256
 
 #: Size of a compressed secp256k1 public key.
@@ -51,10 +51,10 @@ def validate_classical_key_for_sender(
         uncompressed = Secp256k1PublicKey.FromBytes(pubkey).RawUncompressed().ToBytes()
     except Exception:
         raise ValueError("ecdsa_pubkey is not a point on secp256k1") from None
-    _hrp, words = bech32_decode(sender)
-    account = bytes(convertbits(words, 5, 8, False) or b"") if words else b""
-    if len(account) == 0:
-        raise ValueError(f"sender {sender!r} is not a bech32 address")
+    try:
+        account = validate_account_address(sender)
+    except ValueError as e:
+        raise ValueError(f"sender {sender!r} is not a qor1 account address: {e}") from None
     # RawUncompressed is 64 bytes (x || y) in bip_utils, 65 with the 0x04 prefix
     # elsewhere; keccak runs over x || y either way.
     xy = uncompressed[-64:]

@@ -52,8 +52,11 @@ pub fn validate_classical_key_for_sender(sender: &str, pubkey: &[u8]) -> Result<
     }
     let point = PublicKey::from_sec1_bytes(pubkey)
         .map_err(|_| Error::Pqc("ecdsa_pubkey is not a point on secp256k1".into()))?;
-    let (_hrp, account) = bech32::decode(sender)
-        .map_err(|_| Error::Pqc(format!("sender {sender:?} is not a bech32 address")))?;
+    let account = crate::address::validate_account_address(sender).map_err(|e| {
+        Error::Pqc(format!(
+            "sender {sender:?} is not a qor1 account address: {e}"
+        ))
+    })?;
     let uncompressed = point.to_encoded_point(false);
     let eth = keccak256(&uncompressed.as_bytes()[1..]);
     if ct_eq(&eth[12..], &account) {

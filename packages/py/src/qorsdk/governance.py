@@ -29,7 +29,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from .messages._composer import Msg
 
-from .address import is_valid_bech32
+from .address import is_valid_account_address
 from .crossvm_svm import is_canonical_svm_program
 from .protocol_features import (
     ProtocolFeatureQueryError,
@@ -326,7 +326,7 @@ def validate_crossvm_update_params(
                 f"{what}: bridge allowed target {entry!r}: the bridge only calls cosmwasm "
                 f"contracts{hint}"
             )
-        if not is_valid_bech32(contract):
+        if not is_valid_account_address(contract):
             raise ValueError(f"{what}: bridge allowed target {entry!r}: invalid contract address")
     if bridge_target_pins is not None:
         validate_crossvm_target_pins(list(bridge_target_pins), targets, what)

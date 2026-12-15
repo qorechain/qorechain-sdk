@@ -32,7 +32,7 @@ Requires Go 1.23+.
 |---|---|
 | `qorechain/networks` | Network presets (`mainnet` and `testnet` on the public endpoints, `localnet` on localhost), `GetNetwork`. |
 | `qorechain/denom` | `ToBase` / `FromBase` exact big.Int money math. |
-| `qorechain/address` | bech32 ⇄ hex conversion and validation. |
+| `qorechain/address` | bech32 ⇄ hex conversion and validation. Strict checks: `ValidateAccountAddress` (`qor`, 20 or 32 bytes), `ValidateValidatorAddress` (`qorvaloper`, 20 bytes), `ValidateConsensusAddress` (`qorvalcons`, 20 bytes), the `IsValid...Address` forms, and `QorToEvm` / `EvmToQor` (20 bytes). |
 | `qorechain/accounts` | BIP-39 mnemonics + HD derivation (native, EVM, SVM). |
 | `qorechain/pqc` | ML-DSA-87 (FIPS 204) keygen / sign / verify + hybrid extension. |
 | `qorechain/query` | REST client, JSON-RPC client, `qor_*` typed client, typed gRPC query clients. |

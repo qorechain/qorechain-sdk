@@ -2,9 +2,7 @@ package messages
 
 import (
 	"crypto/subtle"
-	"encoding/hex"
 	"fmt"
-	"strings"
 
 	"github.com/decred/dcrd/dcrec/secp256k1/v4"
 
@@ -45,13 +43,9 @@ func ValidateClassicalKeyForSender(sender string, pubkey []byte) (ClassicalKeyMa
 	if err != nil {
 		return "", fmt.Errorf("ecdsa_pubkey is not a point on secp256k1: %w", err)
 	}
-	accountHex, err := address.Bech32ToHex(sender)
+	account, err := address.ValidateAccountAddress(sender)
 	if err != nil {
-		return "", fmt.Errorf("sender %q is not a bech32 address: %w", sender, err)
-	}
-	account, err := hex.DecodeString(strings.TrimPrefix(accountHex, "0x"))
-	if err != nil {
-		return "", fmt.Errorf("sender %q: %w", sender, err)
+		return "", fmt.Errorf("sender %q is not a qor1 account address: %w", sender, err)
 	}
 	eth := utils.Keccak256(point.SerializeUncompressed()[1:])[12:]
 	if subtle.ConstantTimeCompare(eth, account) == 1 {

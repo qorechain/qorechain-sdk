@@ -119,7 +119,7 @@ public final class EvmDelegation {
         if (sender == null || sender.isEmpty()) {
             throw new IllegalArgumentException("evm delegation: sender is required");
         }
-        if (!Address.isValidBech32(sender, "qor")) {
+        if (!Address.isValidAccountAddress(sender)) {
             throw new IllegalArgumentException(
                     "evm delegation: sender \"" + sender + "\" is not a valid qor bech32 address");
         }

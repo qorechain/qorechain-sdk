@@ -1,6 +1,6 @@
 package io.github.qorechain.pqc;
 
-import io.github.qorechain.utils.Bech32;
+import io.github.qorechain.address.Address;
 import io.github.qorechain.utils.Hashing;
 import java.security.MessageDigest;
 import java.util.Arrays;
@@ -62,9 +62,10 @@ public final class ClassicalKey {
         }
         byte[] account;
         try {
-            account = Bech32.decode(sender).data;
-        } catch (RuntimeException e) {
-            throw new IllegalArgumentException("sender \"" + sender + "\" is not a bech32 address");
+            account = Address.validateAccountAddress(sender);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(
+                    "sender \"" + sender + "\" is not a qor1 account address: " + e.getMessage(), e);
         }
         byte[] eth = Hashing.keccak256(Arrays.copyOfRange(uncompressed, 1, uncompressed.length));
         if (MessageDigest.isEqual(Arrays.copyOfRange(eth, 12, 32), account)) {

@@ -66,6 +66,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   50,000,000 Native-lane limit. Anything else is an error, as an empty or zero
   estimate already was. Nothing in the SDK calls these helpers by default; the
   TypeScript and Python fee paths use the static fee and Java has no such helper.
+- **All five SDKs: strict address helpers.** New validators that check the
+  bech32 checksum, refuse mixed case, and require the prefix and the length:
+  account addresses `qor` with 20 bytes or 32 bytes (contracts and other
+  module-derived accounts), validator operators `qorvaloper` and consensus
+  addresses `qorvalcons` with 20 bytes, each with a throwing form that returns
+  the payload and a boolean form that never throws. TypeScript:
+  `validateAccountAddress`, `validateValidatorAddress`,
+  `validateConsensusAddress`, `isValidAccountAddress`, `isValidValidatorAddress`,
+  `isValidConsensusAddress`, `ACCOUNT_PREFIX`, `VALIDATOR_PREFIX`,
+  `CONSENSUS_PREFIX`. Go (`address`): `ValidateAccountAddress`,
+  `ValidateValidatorAddress`, `ValidateConsensusAddress`, the `IsValid...` forms,
+  `QorToEvm`, `EvmToQor`. Python and Rust: `validate_*_address`,
+  `is_valid_*_address`, `qor_to_evm`, `evm_to_qor`. Java (`Address`):
+  `validate*Address`, `isValid*Address`. The generic `bech32ToHex` /
+  `hexToBech32` / `isValidBech32` primitives still take any prefix and length.
+- **`qorToEvm` / `evmToQor` (TypeScript, Java) and `toEvmAddress`
+  (`@qorechain/evm`) are strict.** `qorToEvm` and `toEvmAddress` take only a
+  20-byte address with the `qor` prefix (`toEvmAddress` takes another prefix as
+  a second argument) in one case; `evmToQor` takes exactly 20 bytes of hex. The
+  EVM window validator scope, the cross-VM bridge contract target, the
+  classical key check and the EVM window and delegation senders use the strict
+  validators in every SDK, and Python's PQC status lookup takes only a 20-byte
+  `0x` address.
 
 ## [0.16.0] - 2026-12-15
 
