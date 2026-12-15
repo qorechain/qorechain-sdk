@@ -243,3 +243,15 @@ class MsgCloseSVMWindow(_message.Message):
 class MsgCloseSVMWindowResponse(_message.Message):
     __slots__ = ()
     def __init__(self) -> None: ...
+
+class MsgProvePQCKeyPossession(_message.Message):
+    __slots__ = ("sender", "proof_of_possession")
+    SENDER_FIELD_NUMBER: _ClassVar[int]
+    PROOF_OF_POSSESSION_FIELD_NUMBER: _ClassVar[int]
+    sender: str
+    proof_of_possession: bytes
+    def __init__(self, sender: _Optional[str] = ..., proof_of_possession: _Optional[bytes] = ...) -> None: ...
+
+class MsgProvePQCKeyPossessionResponse(_message.Message):
+    __slots__ = ()
+    def __init__(self) -> None: ...

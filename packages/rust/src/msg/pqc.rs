@@ -25,6 +25,9 @@ pub const REGISTER_KEM_KEY: &str = "/qorechain.pqc.v1.MsgRegisterKEMKey";
 pub const REMOVE_KEM_KEY: &str = "/qorechain.pqc.v1.MsgRemoveKEMKey";
 /// `/qorechain.pqc.v1.MsgRotatePQCKey` type URL.
 pub const ROTATE_PQC_KEY: &str = "/qorechain.pqc.v1.MsgRotatePQCKey";
+/// `/qorechain.pqc.v1.MsgProvePQCKeyPossession` type URL: proves possession
+/// of the sender's already registered key. Sent hybrid-signed.
+pub const PROVE_PQC_KEY_POSSESSION: &str = "/qorechain.pqc.v1.MsgProvePQCKeyPossession";
 
 /// Builds `MsgRegisterPQCKey` (legacy v1, defaults to Dilithium-5).
 pub fn register_pqc_key(
@@ -576,4 +579,36 @@ pub fn close_svm_window(sender: &str) -> crate::Result<pb::MsgCloseSvmWindow> {
 /// As [`close_svm_window`].
 pub fn close_svm_window_any(sender: &str) -> crate::Result<Any> {
     Ok(to_any(&close_svm_window(sender)?, CLOSE_SVM_WINDOW))
+}
+
+// --------------------------------------------------------------------------- //
+// Proof of possession of a registered key
+// --------------------------------------------------------------------------- //
+
+/// Builds `MsgProvePQCKeyPossession`: the sender's REGISTERED key signs the
+/// proof-of-possession bytes over itself (the same bytes as the proof of
+/// `MsgRegisterPQCKeyV2`), and the chain marks the key `possession_proven`
+/// without registering it again. Send it as a normal hybrid transaction of
+/// that account. To sign the proof too, use
+/// [`crate::key_integrity::build_prove_pqc_key_possession_msg`]; to check and
+/// send in one call, [`crate::pqc_dx::PqcDx::ensure_pqc_possession_proven`].
+pub fn prove_pqc_key_possession(
+    sender: impl Into<String>,
+    proof_of_possession: Vec<u8>,
+) -> pb::MsgProvePqcKeyPossession {
+    pb::MsgProvePqcKeyPossession {
+        sender: sender.into(),
+        proof_of_possession,
+    }
+}
+
+/// Builds `MsgProvePQCKeyPossession` packed into an `Any`.
+pub fn prove_pqc_key_possession_any(
+    sender: impl Into<String>,
+    proof_of_possession: Vec<u8>,
+) -> Any {
+    to_any(
+        &prove_pqc_key_possession(sender, proof_of_possession),
+        PROVE_PQC_KEY_POSSESSION,
+    )
 }

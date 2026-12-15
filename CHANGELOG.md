@@ -5,7 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.16.0] - unreleased
+## [0.16.1] - unreleased
+
+### Added
+
+- **All five SDKs: prove possession of a key registered earlier.**
+  `MsgProvePQCKeyPossession` (`/qorechain.pqc.v1.MsgProvePQCKeyPossession`) marks an
+  account's registered post-quantum key `possession_proven` without registering it
+  again; the key signs the same proof-of-possession bytes as `MsgRegisterPQCKeyV2`,
+  sent as a hybrid transaction from the account. Composer, a builder that signs the
+  proof, and an idempotent helper that does nothing for a proven key, refuses a
+  different key or an account with no key, and checks the `pqc-possession-proof`
+  switch first. TypeScript: `msg.pqc.provePqcKeyPossession`,
+  `buildProvePqcKeyPossessionMsg`, `ensurePqcPossessionProven`. Go:
+  `messages.Pqc.ProvePQCKeyPossession`, `messages.BuildProvePQCKeyPossessionMsg`,
+  `pqcdx.Client.EnsurePQCPossessionProven`. Python: `msg.pqc.prove_pqc_key_possession`,
+  `build_prove_pqc_key_possession_msg`, `ensure_pqc_possession_proven`. Rust:
+  `msg::pqc::prove_pqc_key_possession`, `build_prove_pqc_key_possession_msg`,
+  `PqcDx::ensure_pqc_possession_proven`. Java: `QorechainMessages.pqc.provePqcKeyPossession`,
+  `PqcDx.buildProvePqcKeyPossessionMsg`, `PqcDx.ensurePqcPossessionProven`.
+
+### Changed
+
+- The hint for pqc code 231 names the new helper.
+
+## [0.16.0] - 2026-12-15
 
 All five SDKs (TypeScript with `@qorechain/evm`, `@qorechain/svm`, `@qorechain/react`
 and the CLI, Go, Python, Rust, Java).

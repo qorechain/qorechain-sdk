@@ -67,6 +67,7 @@ func TestQoreChainComposerTypeURLs(t *testing.T) {
 		"/qorechain.abstractaccount.v1.MsgExecuteEVM":            AbstractAccount.ExecuteEVM("qor1relayer", "qor1acct", "ed25519", []byte{0x01}, []byte{0x02}, "0xabc", "1000", []byte{0x02, 0x02}, 100000, 5),
 		"/qorechain.abstractaccount.v1.MsgExecuteCosmos":         AbstractAccount.ExecuteCosmos("qor1relayer", "qor1acct", "ed25519", []byte{0x01}, []byte{0x02}, "qor1recv", coins, 3),
 		"/qorechain.pqc.v1.MsgRotatePQCKey":                      Pqc.RotatePQCKey("qor1acct", []byte{0xaa}, []byte{0xbb}, []byte{0x01}, []byte{0x02}),
+		"/qorechain.pqc.v1.MsgProvePQCKeyPossession":             Pqc.ProvePQCKeyPossession("qor1acct", []byte{0x01, 0x02}),
 		"/qorechain.crossvm.v1.MsgCrossVMCall":                   CrossVM.Call("s", "evm", "svm", "prog", []byte{0x01}, coins, false),
 		"/qorechain.crossvm.v1.MsgProcessQueue":                  CrossVM.ProcessQueue("a"),
 		"/qorechain.svm.v1.MsgUpdateParams":                      mustMsg(Svm.UpdateParams("qor1gov", svmParamsFixture())),

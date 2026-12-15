@@ -237,3 +237,36 @@ pub fn verify_proof_of_possession(
         Err(_) => false,
     }
 }
+
+/// Builds a signed `MsgProvePQCKeyPossession` (packed into an `Any`) for
+/// `address`: `keypair`, the key registered for that account, signs the
+/// proof-of-possession bytes over `chain_id`, ML-DSA-87, `address` and its own
+/// public key. Send it as a hybrid transaction of `address` signed with the
+/// same key; the chain then marks the key `possession_proven`.
+///
+/// # Errors
+///
+/// [`Error::Pqc`] when `address` or `chain_id` is empty, or the public key is
+/// empty or degenerate; as [`pqc_sign`] otherwise.
+pub fn build_prove_pqc_key_possession_msg(
+    address: &str,
+    keypair: &crate::pqc::PqcKeypair,
+    chain_id: &str,
+) -> Result<cosmrs::Any> {
+    if address.is_empty() {
+        return Err(Error::Pqc(
+            "proof of possession: the account address is required".into(),
+        ));
+    }
+    if chain_id.is_empty() {
+        return Err(Error::Pqc(
+            "proof of possession: the chain id is required".into(),
+        ));
+    }
+    validate_registered_pqc_key("", &keypair.public_key)?;
+    let proof =
+        sign_proof_of_possession(chain_id, address, &keypair.public_key, &keypair.secret_key)?;
+    Ok(crate::msg::pqc::prove_pqc_key_possession_any(
+        address, proof,
+    ))
+}

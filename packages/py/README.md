@@ -402,6 +402,33 @@ path = migrate_to_hybrid(account=native, pqc_keypair=pqc_keypair, ...)
 migrate_pqc_key(account=native, ...)
 ```
 
+#### Proving possession of a key registered earlier
+
+A key registered before proofs of possession were required reads
+`possession_proven: false` on `GET /qorechain/pqc/v1/account/{address}`.
+`ensure_pqc_possession_proven` proves it without registering it again: it reads
+the account uncached, returns `{"already_proven": True}` when the key is already
+proven, raises `PqcKeyMismatchError` when the registered key is not
+`pqc_keypair`'s, refuses an account with no key (use `ensure_pqc_registered`),
+and otherwise sends `MsgProvePQCKeyPossession` in a hybrid transaction signed by
+the account. It sends nothing on a network whose `pqc-possession-proof` switch
+is off. `build_prove_pqc_key_possession_msg(address, pqc_keypair=..., chain_id=...)`
+builds the message alone.
+
+```python
+from qorsdk import ensure_pqc_possession_proven
+
+result = ensure_pqc_possession_proven(
+    account=native,
+    pqc_keypair=pqc_keypair,
+    chain_id="qorechain-vladi",
+    account_number=int(acct["account_number"]),
+    sequence=int(acct.get("sequence", 0)),
+    rest_url=REST,
+    fee={"amount": [{"denom": "uqor", "amount": "60000"}], "gas": "400000"},
+)
+```
+
 #### Account created from a phrase typed differently
 
 Older releases derived the unified account's PQC key from the phrase exactly as

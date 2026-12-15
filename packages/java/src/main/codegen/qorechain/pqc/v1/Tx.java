@@ -18919,6 +18919,969 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
 
   }
 
+  public interface MsgProvePQCKeyPossessionOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:qorechain.pqc.v1.MsgProvePQCKeyPossession)
+      com.google.protobuf.MessageOrBuilder {
+
+    /**
+     * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+     * @return The sender.
+     */
+    java.lang.String getSender();
+    /**
+     * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+     * @return The bytes for sender.
+     */
+    com.google.protobuf.ByteString
+        getSenderBytes();
+
+    /**
+     * <code>bytes proof_of_possession = 2 [json_name = "proofOfPossession"];</code>
+     * @return The proofOfPossession.
+     */
+    com.google.protobuf.ByteString getProofOfPossession();
+  }
+  /**
+   * <pre>
+   * MsgProvePQCKeyPossession: the sender's registered key signs
+   * ProofOfPossessionSignBytes over itself (same bytes as the proof of
+   * MsgRegisterPQCKeyV2).
+   * </pre>
+   *
+   * Protobuf type {@code qorechain.pqc.v1.MsgProvePQCKeyPossession}
+   */
+  public static final class MsgProvePQCKeyPossession extends
+      com.google.protobuf.GeneratedMessage implements
+      // @@protoc_insertion_point(message_implements:qorechain.pqc.v1.MsgProvePQCKeyPossession)
+      MsgProvePQCKeyPossessionOrBuilder {
+  private static final long serialVersionUID = 0L;
+    static {
+      com.google.protobuf.RuntimeVersion.validateProtobufGencodeVersion(
+        com.google.protobuf.RuntimeVersion.RuntimeDomain.PUBLIC,
+        /* major= */ 4,
+        /* minor= */ 35,
+        /* patch= */ 1,
+        /* suffix= */ "",
+        "MsgProvePQCKeyPossession");
+    }
+    // Use MsgProvePQCKeyPossession.newBuilder() to construct.
+    private MsgProvePQCKeyPossession(com.google.protobuf.GeneratedMessage.Builder<?> builder) {
+      super(builder);
+    }
+    private MsgProvePQCKeyPossession() {
+      sender_ = "";
+      proofOfPossession_ = com.google.protobuf.ByteString.EMPTY;
+    }
+
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgProvePQCKeyPossession_descriptor;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Descriptors.Descriptor getDescriptorForType() {
+      return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgProvePQCKeyPossession_descriptor;
+    }
+
+    @java.lang.Override
+    protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgProvePQCKeyPossession_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession.class, qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession.Builder.class);
+    }
+
+    public static final int SENDER_FIELD_NUMBER = 1;
+    @SuppressWarnings("serial")
+    private volatile java.lang.Object sender_ = "";
+    /**
+     * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+     * @return The sender.
+     */
+    @java.lang.Override
+    public java.lang.String getSender() {
+      java.lang.Object ref = sender_;
+      if (ref instanceof java.lang.String) {
+        return (java.lang.String) ref;
+      } else {
+        com.google.protobuf.ByteString bs = 
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        sender_ = s;
+        return s;
+      }
+    }
+    /**
+     * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+     * @return The bytes for sender.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getSenderBytes() {
+      java.lang.Object ref = sender_;
+      if (ref instanceof java.lang.String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        sender_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+
+    public static final int PROOF_OF_POSSESSION_FIELD_NUMBER = 2;
+    private com.google.protobuf.ByteString proofOfPossession_ = com.google.protobuf.ByteString.EMPTY;
+    /**
+     * <code>bytes proof_of_possession = 2 [json_name = "proofOfPossession"];</code>
+     * @return The proofOfPossession.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getProofOfPossession() {
+      return proofOfPossession_;
+    }
+
+    private byte memoizedIsInitialized = -1;
+    @java.lang.Override
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    @java.lang.Override
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(sender_)) {
+        com.google.protobuf.GeneratedMessage.writeString(output, 1, sender_);
+      }
+      if (!proofOfPossession_.isEmpty()) {
+        output.writeBytes(2, proofOfPossession_);
+      }
+      getUnknownFields().writeTo(output);
+    }
+    private int computeSerializedSize_0() {
+      int size = 0;
+      if (!com.google.protobuf.GeneratedMessage.isStringEmpty(sender_)) {
+        size += com.google.protobuf.GeneratedMessage.computeStringSize(1, sender_);
+      }
+      if (!proofOfPossession_.isEmpty()) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBytesSize(2, proofOfPossession_);
+      }
+      return size;
+    }
+    @java.lang.Override
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      size += computeSerializedSize_0();
+      size += getUnknownFields().getSerializedSize();
+      memoizedSize = size;
+      return size;
+    }
+
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession)) {
+        return super.equals(obj);
+      }
+      qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession other = (qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession) obj;
+
+      if (!getSender()
+          .equals(other.getSender())) return false;
+      if (!getProofOfPossession()
+          .equals(other.getProofOfPossession())) return false;
+      if (!getUnknownFields().equals(other.getUnknownFields())) return false;
+      return true;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptor().hashCode();
+      hash = (37 * hash) + SENDER_FIELD_NUMBER;
+      hash = (53 * hash) + getSender().hashCode();
+      hash = (37 * hash) + PROOF_OF_POSSESSION_FIELD_NUMBER;
+      hash = (53 * hash) + getProofOfPossession().hashCode();
+      hash = (29 * hash) + getUnknownFields().hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    @java.lang.Override
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    @java.lang.Override
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * <pre>
+     * MsgProvePQCKeyPossession: the sender's registered key signs
+     * ProofOfPossessionSignBytes over itself (same bytes as the proof of
+     * MsgRegisterPQCKeyV2).
+     * </pre>
+     *
+     * Protobuf type {@code qorechain.pqc.v1.MsgProvePQCKeyPossession}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessage.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:qorechain.pqc.v1.MsgProvePQCKeyPossession)
+        qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgProvePQCKeyPossession_descriptor;
+      }
+
+      @java.lang.Override
+      protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgProvePQCKeyPossession_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession.class, qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession.Builder.class);
+      }
+
+      // Construct using qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession.newBuilder()
+      private Builder() {
+
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+        super(parent);
+
+      }
+      @java.lang.Override
+      public Builder clear() {
+        super.clear();
+        bitField0_ = 0;
+        sender_ = "";
+        proofOfPossession_ = com.google.protobuf.ByteString.EMPTY;
+        return this;
+      }
+
+      @java.lang.Override
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgProvePQCKeyPossession_descriptor;
+      }
+
+      @java.lang.Override
+      public qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession getDefaultInstanceForType() {
+        return qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession.getDefaultInstance();
+      }
+
+      @java.lang.Override
+      public qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession build() {
+        qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      @java.lang.Override
+      public qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession buildPartial() {
+        qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession result = new qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession(this);
+        if (bitField0_ != 0) { buildPartial0(result); }
+        onBuilt();
+        return result;
+      }
+
+      private void buildPartial0(qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession result) {
+        int from_bitField0_ = bitField0_;
+        if (((from_bitField0_ & 0x00000001) != 0)) {
+          result.sender_ = sender_;
+        }
+        if (((from_bitField0_ & 0x00000002) != 0)) {
+          result.proofOfPossession_ = proofOfPossession_;
+        }
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession) {
+          return mergeFrom((qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession other) {
+        if (other == qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession.getDefaultInstance()) return this;
+        if (!other.getSender().isEmpty()) {
+          sender_ = other.sender_;
+          bitField0_ |= 0x00000001;
+          onChanged();
+        }
+        if (!other.getProofOfPossession().isEmpty()) {
+          setProofOfPossession(other.getProofOfPossession());
+        }
+        this.mergeUnknownFields(other.getUnknownFields());
+        onChanged();
+        return this;
+      }
+
+      @java.lang.Override
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        if (extensionRegistry == null) {
+          throw new java.lang.NullPointerException();
+        }
+        try {
+          boolean done = false;
+          while (!done) {
+            int tag = input.readTag();
+            switch (tag) {
+              case 0:
+                done = true;
+                break;
+              case 10: {
+                sender_ = input.readStringRequireUtf8();
+                bitField0_ |= 0x00000001;
+                break;
+              } // case 10
+              case 18: {
+                proofOfPossession_ = input.readBytes();
+                bitField0_ |= 0x00000002;
+                break;
+              } // case 18
+              default: {
+                if (!super.parseUnknownField(input, extensionRegistry, tag)) {
+                  done = true; // was an endgroup tag
+                }
+                break;
+              } // default:
+            } // switch (tag)
+          } // while (!done)
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.unwrapIOException();
+        } finally {
+          onChanged();
+        } // finally
+        return this;
+      }
+      private int bitField0_;
+
+      private java.lang.Object sender_ = "";
+      /**
+       * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+       * @return The sender.
+       */
+      public java.lang.String getSender() {
+        java.lang.Object ref = sender_;
+        if (!(ref instanceof java.lang.String)) {
+          com.google.protobuf.ByteString bs =
+              (com.google.protobuf.ByteString) ref;
+          java.lang.String s = bs.toStringUtf8();
+          sender_ = s;
+          return s;
+        } else {
+          return (java.lang.String) ref;
+        }
+      }
+      /**
+       * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+       * @return The bytes for sender.
+       */
+      public com.google.protobuf.ByteString
+          getSenderBytes() {
+        java.lang.Object ref = sender_;
+        if (ref instanceof String) {
+          com.google.protobuf.ByteString b = 
+              com.google.protobuf.ByteString.copyFromUtf8(
+                  (java.lang.String) ref);
+          sender_ = b;
+          return b;
+        } else {
+          return (com.google.protobuf.ByteString) ref;
+        }
+      }
+      /**
+       * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+       * @param value The sender to set.
+       * @return This builder for chaining.
+       */
+      public Builder setSender(
+          java.lang.String value) {
+        if (value == null) { throw new NullPointerException(); }
+        sender_ = value;
+        bitField0_ |= 0x00000001;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearSender() {
+        sender_ = getDefaultInstance().getSender();
+        bitField0_ = (bitField0_ & ~0x00000001);
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>string sender = 1 [json_name = "sender", (.cosmos_proto.scalar) = "cosmos.AddressString"];</code>
+       * @param value The bytes for sender to set.
+       * @return This builder for chaining.
+       */
+      public Builder setSenderBytes(
+          com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        checkByteStringIsUtf8(value);
+        sender_ = value;
+        bitField0_ |= 0x00000001;
+        onChanged();
+        return this;
+      }
+
+      private com.google.protobuf.ByteString proofOfPossession_ = com.google.protobuf.ByteString.EMPTY;
+      /**
+       * <code>bytes proof_of_possession = 2 [json_name = "proofOfPossession"];</code>
+       * @return The proofOfPossession.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString getProofOfPossession() {
+        return proofOfPossession_;
+      }
+      /**
+       * <code>bytes proof_of_possession = 2 [json_name = "proofOfPossession"];</code>
+       * @param value The proofOfPossession to set.
+       * @return This builder for chaining.
+       */
+      public Builder setProofOfPossession(com.google.protobuf.ByteString value) {
+        if (value == null) { throw new NullPointerException(); }
+        proofOfPossession_ = value;
+        bitField0_ |= 0x00000002;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>bytes proof_of_possession = 2 [json_name = "proofOfPossession"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearProofOfPossession() {
+        bitField0_ = (bitField0_ & ~0x00000002);
+        proofOfPossession_ = getDefaultInstance().getProofOfPossession();
+        onChanged();
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:qorechain.pqc.v1.MsgProvePQCKeyPossession)
+    }
+
+    // @@protoc_insertion_point(class_scope:qorechain.pqc.v1.MsgProvePQCKeyPossession)
+    private static final qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession();
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<MsgProvePQCKeyPossession>
+        PARSER = new com.google.protobuf.AbstractParser<MsgProvePQCKeyPossession>() {
+      @java.lang.Override
+      public MsgProvePQCKeyPossession parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+        Builder builder = newBuilder();
+        try {
+          builder.mergeFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.setUnfinishedMessage(builder.buildPartial());
+        } catch (com.google.protobuf.UninitializedMessageException e) {
+          throw e.asInvalidProtocolBufferException().setUnfinishedMessage(builder.buildPartial());
+        } catch (java.io.IOException e) {
+          throw new com.google.protobuf.InvalidProtocolBufferException(e)
+              .setUnfinishedMessage(builder.buildPartial());
+        }
+        return builder.buildPartial();
+      }
+    };
+
+    public static com.google.protobuf.Parser<MsgProvePQCKeyPossession> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<MsgProvePQCKeyPossession> getParserForType() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
+  public interface MsgProvePQCKeyPossessionResponseOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:qorechain.pqc.v1.MsgProvePQCKeyPossessionResponse)
+      com.google.protobuf.MessageOrBuilder {
+  }
+  /**
+   * Protobuf type {@code qorechain.pqc.v1.MsgProvePQCKeyPossessionResponse}
+   */
+  public static final class MsgProvePQCKeyPossessionResponse extends
+      com.google.protobuf.GeneratedMessage implements
+      // @@protoc_insertion_point(message_implements:qorechain.pqc.v1.MsgProvePQCKeyPossessionResponse)
+      MsgProvePQCKeyPossessionResponseOrBuilder {
+  private static final long serialVersionUID = 0L;
+    static {
+      com.google.protobuf.RuntimeVersion.validateProtobufGencodeVersion(
+        com.google.protobuf.RuntimeVersion.RuntimeDomain.PUBLIC,
+        /* major= */ 4,
+        /* minor= */ 35,
+        /* patch= */ 1,
+        /* suffix= */ "",
+        "MsgProvePQCKeyPossessionResponse");
+    }
+    // Use MsgProvePQCKeyPossessionResponse.newBuilder() to construct.
+    private MsgProvePQCKeyPossessionResponse(com.google.protobuf.GeneratedMessage.Builder<?> builder) {
+      super(builder);
+    }
+    private MsgProvePQCKeyPossessionResponse() {
+    }
+
+    public static final com.google.protobuf.Descriptors.Descriptor
+        getDescriptor() {
+      return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgProvePQCKeyPossessionResponse_descriptor;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Descriptors.Descriptor getDescriptorForType() {
+      return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgProvePQCKeyPossessionResponse_descriptor;
+    }
+
+    @java.lang.Override
+    protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+        internalGetFieldAccessorTable() {
+      return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgProvePQCKeyPossessionResponse_fieldAccessorTable
+          .ensureFieldAccessorsInitialized(
+              qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse.class, qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse.Builder.class);
+    }
+
+    private byte memoizedIsInitialized = -1;
+    @java.lang.Override
+    public final boolean isInitialized() {
+      byte isInitialized = memoizedIsInitialized;
+      if (isInitialized == 1) return true;
+      if (isInitialized == 0) return false;
+
+      memoizedIsInitialized = 1;
+      return true;
+    }
+
+    @java.lang.Override
+    public void writeTo(com.google.protobuf.CodedOutputStream output)
+                        throws java.io.IOException {
+      getUnknownFields().writeTo(output);
+    }
+    @java.lang.Override
+    public int getSerializedSize() {
+      int size = memoizedSize;
+      if (size != -1) return size;
+
+      size = 0;
+      size += getUnknownFields().getSerializedSize();
+      memoizedSize = size;
+      return size;
+    }
+
+    @java.lang.Override
+    public boolean equals(final java.lang.Object obj) {
+      if (obj == this) {
+       return true;
+      }
+      if (!(obj instanceof qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse)) {
+        return super.equals(obj);
+      }
+      qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse other = (qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse) obj;
+
+      if (!getUnknownFields().equals(other.getUnknownFields())) return false;
+      return true;
+    }
+
+    @java.lang.Override
+    public int hashCode() {
+      if (memoizedHashCode != 0) {
+        return memoizedHashCode;
+      }
+      int hash = 41;
+      hash = (19 * hash) + getDescriptor().hashCode();
+      hash = (29 * hash) + getUnknownFields().hashCode();
+      memoizedHashCode = hash;
+      return hash;
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data);
+    }
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return PARSER.parseFrom(data, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input);
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseDelimitedWithIOException(PARSER, input, extensionRegistry);
+    }
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input);
+    }
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessage
+          .parseWithIOException(PARSER, input, extensionRegistry);
+    }
+
+    @java.lang.Override
+    public Builder newBuilderForType() { return newBuilder(); }
+    public static Builder newBuilder() {
+      return DEFAULT_INSTANCE.toBuilder();
+    }
+    public static Builder newBuilder(qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse prototype) {
+      return DEFAULT_INSTANCE.toBuilder().mergeFrom(prototype);
+    }
+    @java.lang.Override
+    public Builder toBuilder() {
+      return this == DEFAULT_INSTANCE
+          ? new Builder() : new Builder().mergeFrom(this);
+    }
+
+    @java.lang.Override
+    protected Builder newBuilderForType(
+        com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+      Builder builder = new Builder(parent);
+      return builder;
+    }
+    /**
+     * Protobuf type {@code qorechain.pqc.v1.MsgProvePQCKeyPossessionResponse}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessage.Builder<Builder> implements
+        // @@protoc_insertion_point(builder_implements:qorechain.pqc.v1.MsgProvePQCKeyPossessionResponse)
+        qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponseOrBuilder {
+      public static final com.google.protobuf.Descriptors.Descriptor
+          getDescriptor() {
+        return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgProvePQCKeyPossessionResponse_descriptor;
+      }
+
+      @java.lang.Override
+      protected com.google.protobuf.GeneratedMessage.FieldAccessorTable
+          internalGetFieldAccessorTable() {
+        return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgProvePQCKeyPossessionResponse_fieldAccessorTable
+            .ensureFieldAccessorsInitialized(
+                qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse.class, qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse.Builder.class);
+      }
+
+      // Construct using qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse.newBuilder()
+      private Builder() {
+
+      }
+
+      private Builder(
+          com.google.protobuf.GeneratedMessage.BuilderParent parent) {
+        super(parent);
+
+      }
+      @java.lang.Override
+      public Builder clear() {
+        super.clear();
+        return this;
+      }
+
+      @java.lang.Override
+      public com.google.protobuf.Descriptors.Descriptor
+          getDescriptorForType() {
+        return qorechain.pqc.v1.Tx.internal_static_qorechain_pqc_v1_MsgProvePQCKeyPossessionResponse_descriptor;
+      }
+
+      @java.lang.Override
+      public qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse getDefaultInstanceForType() {
+        return qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse.getDefaultInstance();
+      }
+
+      @java.lang.Override
+      public qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse build() {
+        qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse result = buildPartial();
+        if (!result.isInitialized()) {
+          throw newUninitializedMessageException(result);
+        }
+        return result;
+      }
+
+      @java.lang.Override
+      public qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse buildPartial() {
+        qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse result = new qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse(this);
+        onBuilt();
+        return result;
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(com.google.protobuf.Message other) {
+        if (other instanceof qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse) {
+          return mergeFrom((qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse)other);
+        } else {
+          super.mergeFrom(other);
+          return this;
+        }
+      }
+
+      public Builder mergeFrom(qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse other) {
+        if (other == qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse.getDefaultInstance()) return this;
+        this.mergeUnknownFields(other.getUnknownFields());
+        onChanged();
+        return this;
+      }
+
+      @java.lang.Override
+      public final boolean isInitialized() {
+        return true;
+      }
+
+      @java.lang.Override
+      public Builder mergeFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws java.io.IOException {
+        if (extensionRegistry == null) {
+          throw new java.lang.NullPointerException();
+        }
+        try {
+          boolean done = false;
+          while (!done) {
+            int tag = input.readTag();
+            switch (tag) {
+              case 0:
+                done = true;
+                break;
+              default: {
+                if (!super.parseUnknownField(input, extensionRegistry, tag)) {
+                  done = true; // was an endgroup tag
+                }
+                break;
+              } // default:
+            } // switch (tag)
+          } // while (!done)
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.unwrapIOException();
+        } finally {
+          onChanged();
+        } // finally
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:qorechain.pqc.v1.MsgProvePQCKeyPossessionResponse)
+    }
+
+    // @@protoc_insertion_point(class_scope:qorechain.pqc.v1.MsgProvePQCKeyPossessionResponse)
+    private static final qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse DEFAULT_INSTANCE;
+    static {
+      DEFAULT_INSTANCE = new qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse();
+    }
+
+    public static qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static final com.google.protobuf.Parser<MsgProvePQCKeyPossessionResponse>
+        PARSER = new com.google.protobuf.AbstractParser<MsgProvePQCKeyPossessionResponse>() {
+      @java.lang.Override
+      public MsgProvePQCKeyPossessionResponse parsePartialFrom(
+          com.google.protobuf.CodedInputStream input,
+          com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+          throws com.google.protobuf.InvalidProtocolBufferException {
+        Builder builder = newBuilder();
+        try {
+          builder.mergeFrom(input, extensionRegistry);
+        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
+          throw e.setUnfinishedMessage(builder.buildPartial());
+        } catch (com.google.protobuf.UninitializedMessageException e) {
+          throw e.asInvalidProtocolBufferException().setUnfinishedMessage(builder.buildPartial());
+        } catch (java.io.IOException e) {
+          throw new com.google.protobuf.InvalidProtocolBufferException(e)
+              .setUnfinishedMessage(builder.buildPartial());
+        }
+        return builder.buildPartial();
+      }
+    };
+
+    public static com.google.protobuf.Parser<MsgProvePQCKeyPossessionResponse> parser() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public com.google.protobuf.Parser<MsgProvePQCKeyPossessionResponse> getParserForType() {
+      return PARSER;
+    }
+
+    @java.lang.Override
+    public qorechain.pqc.v1.Tx.MsgProvePQCKeyPossessionResponse getDefaultInstanceForType() {
+      return DEFAULT_INSTANCE;
+    }
+
+  }
+
   private static final com.google.protobuf.Descriptors.Descriptor
     internal_static_qorechain_pqc_v1_MsgRegisterPQCKey_descriptor;
   private static final 
@@ -19059,6 +20022,16 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
   private static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_qorechain_pqc_v1_MsgCloseSVMWindowResponse_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_qorechain_pqc_v1_MsgProvePQCKeyPossession_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_qorechain_pqc_v1_MsgProvePQCKeyPossession_fieldAccessorTable;
+  private static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_qorechain_pqc_v1_MsgProvePQCKeyPossessionResponse_descriptor;
+  private static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_qorechain_pqc_v1_MsgProvePQCKeyPossessionResponse_fieldAccessorTable;
 
   public static com.google.protobuf.Descriptors.FileDescriptor
       getDescriptor() {
@@ -19165,45 +20138,52 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
       "ry_height\030\001 \001(\004R\014expiryHeight\"R\n\021MsgClos" +
       "eSVMWindow\0220\n\006sender\030\001 \001(\tB\030\322\264-\024cosmos.A" +
       "ddressStringR\006sender:\013\202\347\260*\006sender\"\033\n\031Msg" +
-      "CloseSVMWindowResponse2\253\013\n\003Msg\022b\n\016Regist" +
-      "erPQCKey\022#.qorechain.pqc.v1.MsgRegisterP" +
-      "QCKey\032+.qorechain.pqc.v1.MsgRegisterPQCK" +
-      "eyResponse\022h\n\020RegisterPQCKeyV2\022%.qorecha" +
-      "in.pqc.v1.MsgRegisterPQCKeyV2\032-.qorechai" +
-      "n.pqc.v1.MsgRegisterPQCKeyV2Response\022_\n\r" +
-      "MigratePQCKey\022\".qorechain.pqc.v1.MsgMigr" +
-      "atePQCKey\032*.qorechain.pqc.v1.MsgMigrateP" +
-      "QCKeyResponse\022\\\n\014RotatePQCKey\022!.qorechai" +
-      "n.pqc.v1.MsgRotatePQCKey\032).qorechain.pqc" +
-      ".v1.MsgRotatePQCKeyResponse\022n\n\022Deprecate" +
-      "Algorithm\022\'.qorechain.pqc.v1.MsgDeprecat" +
-      "eAlgorithm\032/.qorechain.pqc.v1.MsgDepreca" +
-      "teAlgorithmResponse\022h\n\020DisableAlgorithm\022" +
-      "%.qorechain.pqc.v1.MsgDisableAlgorithm\032-" +
-      ".qorechain.pqc.v1.MsgDisableAlgorithmRes" +
-      "ponse\022_\n\rOpenEVMWindow\022\".qorechain.pqc.v" +
-      "1.MsgOpenEVMWindow\032*.qorechain.pqc.v1.Ms" +
-      "gOpenEVMWindowResponse\022b\n\016CloseEVMWindow" +
-      "\022#.qorechain.pqc.v1.MsgCloseEVMWindow\032+." +
-      "qorechain.pqc.v1.MsgCloseEVMWindowRespon" +
-      "se\022z\n\026AuthorizeEVMDelegation\022+.qorechain" +
-      ".pqc.v1.MsgAuthorizeEVMDelegation\0323.qore" +
-      "chain.pqc.v1.MsgAuthorizeEVMDelegationRe" +
-      "sponse\022n\n\022ClearEVMDelegation\022\'.qorechain" +
-      ".pqc.v1.MsgClearEVMDelegation\032/.qorechai" +
-      "n.pqc.v1.MsgClearEVMDelegationResponse\022b" +
-      "\n\016RegisterKEMKey\022#.qorechain.pqc.v1.MsgR" +
-      "egisterKEMKey\032+.qorechain.pqc.v1.MsgRegi" +
-      "sterKEMKeyResponse\022\\\n\014RemoveKEMKey\022!.qor" +
-      "echain.pqc.v1.MsgRemoveKEMKey\032).qorechai" +
-      "n.pqc.v1.MsgRemoveKEMKeyResponse\022_\n\rOpen" +
-      "SVMWindow\022\".qorechain.pqc.v1.MsgOpenSVMW" +
-      "indow\032*.qorechain.pqc.v1.MsgOpenSVMWindo" +
-      "wResponse\022b\n\016CloseSVMWindow\022#.qorechain." +
-      "pqc.v1.MsgCloseSVMWindow\032+.qorechain.pqc" +
-      ".v1.MsgCloseSVMWindowResponse\032\005\200\347\260*\001B1Z/" +
-      "github.com/qorechain/qorechain-core/x/pq" +
-      "c/typesb\006proto3"
+      "CloseSVMWindowResponse\"\211\001\n\030MsgProvePQCKe" +
+      "yPossession\0220\n\006sender\030\001 \001(\tB\030\322\264-\024cosmos." +
+      "AddressStringR\006sender\022.\n\023proof_of_posses" +
+      "sion\030\002 \001(\014R\021proofOfPossession:\013\202\347\260*\006send" +
+      "er\"\"\n MsgProvePQCKeyPossessionResponse2\244" +
+      "\014\n\003Msg\022b\n\016RegisterPQCKey\022#.qorechain.pqc" +
+      ".v1.MsgRegisterPQCKey\032+.qorechain.pqc.v1" +
+      ".MsgRegisterPQCKeyResponse\022h\n\020RegisterPQ" +
+      "CKeyV2\022%.qorechain.pqc.v1.MsgRegisterPQC" +
+      "KeyV2\032-.qorechain.pqc.v1.MsgRegisterPQCK" +
+      "eyV2Response\022_\n\rMigratePQCKey\022\".qorechai" +
+      "n.pqc.v1.MsgMigratePQCKey\032*.qorechain.pq" +
+      "c.v1.MsgMigratePQCKeyResponse\022\\\n\014RotateP" +
+      "QCKey\022!.qorechain.pqc.v1.MsgRotatePQCKey" +
+      "\032).qorechain.pqc.v1.MsgRotatePQCKeyRespo" +
+      "nse\022n\n\022DeprecateAlgorithm\022\'.qorechain.pq" +
+      "c.v1.MsgDeprecateAlgorithm\032/.qorechain.p" +
+      "qc.v1.MsgDeprecateAlgorithmResponse\022h\n\020D" +
+      "isableAlgorithm\022%.qorechain.pqc.v1.MsgDi" +
+      "sableAlgorithm\032-.qorechain.pqc.v1.MsgDis" +
+      "ableAlgorithmResponse\022_\n\rOpenEVMWindow\022\"" +
+      ".qorechain.pqc.v1.MsgOpenEVMWindow\032*.qor" +
+      "echain.pqc.v1.MsgOpenEVMWindowResponse\022b" +
+      "\n\016CloseEVMWindow\022#.qorechain.pqc.v1.MsgC" +
+      "loseEVMWindow\032+.qorechain.pqc.v1.MsgClos" +
+      "eEVMWindowResponse\022z\n\026AuthorizeEVMDelega" +
+      "tion\022+.qorechain.pqc.v1.MsgAuthorizeEVMD" +
+      "elegation\0323.qorechain.pqc.v1.MsgAuthoriz" +
+      "eEVMDelegationResponse\022n\n\022ClearEVMDelega" +
+      "tion\022\'.qorechain.pqc.v1.MsgClearEVMDeleg" +
+      "ation\032/.qorechain.pqc.v1.MsgClearEVMDele" +
+      "gationResponse\022b\n\016RegisterKEMKey\022#.qorec" +
+      "hain.pqc.v1.MsgRegisterKEMKey\032+.qorechai" +
+      "n.pqc.v1.MsgRegisterKEMKeyResponse\022\\\n\014Re" +
+      "moveKEMKey\022!.qorechain.pqc.v1.MsgRemoveK" +
+      "EMKey\032).qorechain.pqc.v1.MsgRemoveKEMKey" +
+      "Response\022_\n\rOpenSVMWindow\022\".qorechain.pq" +
+      "c.v1.MsgOpenSVMWindow\032*.qorechain.pqc.v1" +
+      ".MsgOpenSVMWindowResponse\022b\n\016CloseSVMWin" +
+      "dow\022#.qorechain.pqc.v1.MsgCloseSVMWindow" +
+      "\032+.qorechain.pqc.v1.MsgCloseSVMWindowRes" +
+      "ponse\022w\n\025ProvePQCKeyPossession\022*.qorecha" +
+      "in.pqc.v1.MsgProvePQCKeyPossession\0322.qor" +
+      "echain.pqc.v1.MsgProvePQCKeyPossessionRe" +
+      "sponse\032\005\200\347\260*\001B1Z/github.com/qorechain/qo" +
+      "rechain-core/x/pqc/typesb\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -19379,6 +20359,18 @@ public final class Tx extends com.google.protobuf.GeneratedFile {
     internal_static_qorechain_pqc_v1_MsgCloseSVMWindowResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_qorechain_pqc_v1_MsgCloseSVMWindowResponse_descriptor,
+        new java.lang.String[] { });
+    internal_static_qorechain_pqc_v1_MsgProvePQCKeyPossession_descriptor =
+      getDescriptor().getMessageType(28);
+    internal_static_qorechain_pqc_v1_MsgProvePQCKeyPossession_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_qorechain_pqc_v1_MsgProvePQCKeyPossession_descriptor,
+        new java.lang.String[] { "Sender", "ProofOfPossession", });
+    internal_static_qorechain_pqc_v1_MsgProvePQCKeyPossessionResponse_descriptor =
+      getDescriptor().getMessageType(29);
+    internal_static_qorechain_pqc_v1_MsgProvePQCKeyPossessionResponse_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_qorechain_pqc_v1_MsgProvePQCKeyPossessionResponse_descriptor,
         new java.lang.String[] { });
     descriptor.resolveAllFeaturesImmutable();
     cosmos.msg.v1.Msg.getDescriptor();

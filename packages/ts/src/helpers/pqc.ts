@@ -42,7 +42,11 @@ import { pqc as pqcMsg } from "../messages/qorechain";
 import { validateClassicalKeyForSender } from "../pqc/classical-key";
 import { signProofOfPossession, validateRegisteredPqcKey } from "../pqc/key-integrity";
 import { CHAIN_UPGRADE_V3_2_3, isUpgradeApplied } from "../tx/upgrades";
-import { isProofOfPossessionExpected } from "../pqc/protocol-features";
+import {
+  isProofOfPossessionExpected,
+  lookupProtocolFeature,
+  PQC_POSSESSION_PROOF_FEATURE,
+} from "../pqc/protocol-features";
 import {
   generatePqcKeypair,
   AlgorithmDilithium5,
@@ -663,6 +667,156 @@ async function throwIfStillMismatched(
   if (current.registered && isRegisteredPqcKey(current, opts.pqcKeypair.publicKey) === false) {
     throw new PqcKeyMismatchError(sender, pqcStatusPublicKey(current)!, opts.pqcKeypair.publicKey);
   }
+}
+
+/** Options for {@link buildProvePqcKeyPossessionMsg}. */
+export interface ProvePqcKeyPossessionMsgOptions {
+  /** The account's registered ML-DSA-87 keypair: it signs the proof. */
+  pqcKeypair: PqcKeypair;
+  /** The chain id the proof names, e.g. `qorechain-diana`. */
+  chainId: string;
+}
+
+/**
+ * Build `MsgProvePQCKeyPossession` for `address` without broadcasting: the
+ * key signs the same proof-of-possession bytes a registration carries
+ * ({@link ../pqc/key-integrity.signProofOfPossession}, algorithm 1, the
+ * account, the key), deterministically. Send it with the account's hybrid
+ * signature, made by that same key. Refuses an empty address or chain id and
+ * a key that protects nothing.
+ */
+export function buildProvePqcKeyPossessionMsg(
+  address: string,
+  opts: ProvePqcKeyPossessionMsgOptions,
+): EncodeObject {
+  if (!address) throw new Error("buildProvePqcKeyPossessionMsg: the account address is required");
+  if (!opts.chainId) throw new Error("buildProvePqcKeyPossessionMsg: chainId is required, the proof names the chain");
+  validateRegisteredPqcKey(undefined, opts.pqcKeypair.publicKey);
+  const proofOfPossession = signProofOfPossession({
+    chainId: opts.chainId,
+    account: address,
+    algorithmId: AlgorithmDilithium5,
+    keypair: opts.pqcKeypair,
+  });
+  return pqcMsg.provePqcKeyPossession({ sender: address, proofOfPossession });
+}
+
+/** Options for {@link ensurePqcPossessionProven}. */
+export interface EnsurePqcPossessionProvenOptions {
+  /**
+   * The account's registered ML-DSA-87 keypair. Defaults to the keypair the
+   * {@link TxClient} signs hybrid with; when both are given they must be the
+   * same key.
+   */
+  pqcKeypair?: PqcKeypair;
+  /** The network's REST (LCD) base URL: the account is read from it. Required. */
+  rest: string;
+  /** Injectable `fetch` for `rest`. */
+  fetch?: FetchLike;
+  /** The chain id the proof names. When omitted, read from the node at `rest`. */
+  chainId?: string;
+  /** Fee: explicit `StdFee` or `"auto"` (simulate + price). Default `"auto"`. */
+  fee?: FeeInput;
+  /** Optional memo string. */
+  memo?: string;
+  /** Auto-fee tuning when `fee` is `"auto"`. */
+  autoFee?: AutoFeeOptions;
+}
+
+/** Result of {@link ensurePqcPossessionProven}. */
+export interface EnsurePqcPossessionProvenResult {
+  /** `true` when the key was already proven (no transaction was sent). */
+  alreadyProven: boolean;
+  /** The transaction hash, when a proof was broadcast. */
+  txHash?: string;
+  /** The raw broadcast result, when a proof was broadcast. */
+  result?: BroadcastResult;
+}
+
+/**
+ * Make sure the account's registered key is marked `possession_proven` -
+ * idempotent, like {@link ensurePqcRegistered}.
+ *
+ * Keys registered before proofs were required carry `possession_proven:
+ * false`, and governance may later restrict such keys to proving, rotating or
+ * migrating only. This reads the account over `rest` (uncached) and:
+ *
+ * - the key is proven: returns `{ alreadyProven: true }` and sends nothing;
+ * - the key is registered but unproven: checks that it is `pqcKeypair`'s
+ *   (a {@link PqcKeyMismatchError} otherwise), that the network takes the
+ *   message (the `pqc-possession-proof` switch), then signs and sends
+ *   `MsgProvePQCKeyPossession` with the account's hybrid signature;
+ * - the account has no key: throws, pointing to {@link ensurePqcRegistered}
+ *   (a new registration carries its proof already).
+ *
+ * The {@link TxClient} must sign hybrid with the registered key (connect it
+ * with `pqcKeypair`).
+ */
+export async function ensurePqcPossessionProven(
+  tx: TxClient,
+  opts: EnsurePqcPossessionProvenOptions,
+): Promise<EnsurePqcPossessionProvenResult> {
+  const sender = tx.senderAddress;
+  if (!opts.rest) {
+    throw new Error("ensurePqcPossessionProven: pass `rest` (the network's REST URL) to read the account's key");
+  }
+  const pqcKeypair = opts.pqcKeypair ?? tx.pqcKeypair;
+  if (!pqcKeypair) {
+    throw new Error(
+      "ensurePqcPossessionProven: the TxClient does not sign hybrid; connect it with `pqcKeypair` (the registered key)",
+    );
+  }
+
+  // Read the account fresh: the registration cache keeps the old flag.
+  const cacheKey = `${opts.rest.replace(/\/+$/, "")}|${pqcStatusAddress(sender)}`;
+  registeredCache.delete(cacheKey);
+  const status = await fetchPqcStatus({ rest: opts.rest, address: sender, fetch: opts.fetch });
+  registeredCache.delete(cacheKey);
+
+  if (!status.registered) {
+    throw new Error(
+      `ensurePqcPossessionProven: ${sender} has no registered PQC key, so there is nothing to prove. Nothing was sent. ` +
+        "Register it with ensurePqcRegistered: a new registration carries its proof of possession.",
+    );
+  }
+  if (status.possessionProven === true) return { alreadyProven: true };
+
+  const match = isRegisteredPqcKey(status, pqcKeypair.publicKey);
+  if (match === undefined) {
+    throw new Error(
+      `ensurePqcPossessionProven: the answer for ${sender} carries no readable public key; cannot check it is this keypair's. Nothing was sent.`,
+    );
+  }
+  if (match === false) {
+    throw new PqcKeyMismatchError(sender, pqcStatusPublicKey(status)!, pqcKeypair.publicKey);
+  }
+  const signing = tx.pqcKeypair;
+  if (!signing || !sameBytes(signing.publicKey, pqcKeypair.publicKey)) {
+    throw new Error(
+      "ensurePqcPossessionProven: the TxClient must sign hybrid with the registered key; connect it with that " +
+        "`pqcKeypair`. Nothing was sent.",
+    );
+  }
+
+  const feature = await lookupProtocolFeature({ rest: opts.rest, name: PQC_POSSESSION_PROOF_FEATURE, fetch: opts.fetch });
+  if (feature !== "enabled") {
+    throw new Error(
+      "ensurePqcPossessionProven: the network does not take MsgProvePQCKeyPossession yet " +
+        `(the ${PQC_POSSESSION_PROOF_FEATURE} switch is ${feature === "disabled" ? "off" : "not listed"}). Nothing was sent.`,
+    );
+  }
+
+  const chainId = opts.chainId ?? (await fetchChainId(opts.rest, opts.fetch));
+  const message = buildProvePqcKeyPossessionMsg(sender, { pqcKeypair, chainId });
+  const result = await tx.signAndBroadcast([message], opts.fee ?? "auto", opts.memo ?? "", {
+    autoFee: opts.autoFee,
+  });
+  registeredCache.delete(cacheKey);
+  return { alreadyProven: false, txHash: result.transactionHash, result };
+}
+
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+  return a.length === b.length && a.every((x, i) => x === b[i]);
 }
 
 /** Options for {@link migratePqcKey} (PQC key rotation). */

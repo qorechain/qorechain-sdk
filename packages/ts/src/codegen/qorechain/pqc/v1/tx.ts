@@ -361,6 +361,19 @@ export interface MsgCloseSVMWindow {
 export interface MsgCloseSVMWindowResponse {
 }
 
+/**
+ * MsgProvePQCKeyPossession: the sender's registered key signs
+ * ProofOfPossessionSignBytes over itself (same bytes as the proof of
+ * MsgRegisterPQCKeyV2).
+ */
+export interface MsgProvePQCKeyPossession {
+  sender: string;
+  proofOfPossession: Uint8Array;
+}
+
+export interface MsgProvePQCKeyPossessionResponse {
+}
+
 function createBaseMsgRegisterPQCKey(): MsgRegisterPQCKey {
   return { sender: "", dilithiumPubkey: new Uint8Array(0), ecdsaPubkey: new Uint8Array(0), keyType: "" };
 }
@@ -2773,6 +2786,129 @@ export const MsgCloseSVMWindowResponse: MessageFns<MsgCloseSVMWindowResponse> = 
   },
 };
 
+function createBaseMsgProvePQCKeyPossession(): MsgProvePQCKeyPossession {
+  return { sender: "", proofOfPossession: new Uint8Array(0) };
+}
+
+export const MsgProvePQCKeyPossession: MessageFns<MsgProvePQCKeyPossession> = {
+  encode(message: MsgProvePQCKeyPossession, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    if (message.sender !== "") {
+      writer.uint32(10).string(message.sender);
+    }
+    if (message.proofOfPossession.length !== 0) {
+      writer.uint32(18).bytes(message.proofOfPossession);
+    }
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MsgProvePQCKeyPossession {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgProvePQCKeyPossession();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1: {
+          if (tag !== 10) {
+            break;
+          }
+
+          message.sender = reader.string();
+          continue;
+        }
+        case 2: {
+          if (tag !== 18) {
+            break;
+          }
+
+          message.proofOfPossession = reader.bytes();
+          continue;
+        }
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): MsgProvePQCKeyPossession {
+    return {
+      sender: isSet(object.sender) ? globalThis.String(object.sender) : "",
+      proofOfPossession: isSet(object.proofOfPossession)
+        ? bytesFromBase64(object.proofOfPossession)
+        : isSet(object.proof_of_possession)
+        ? bytesFromBase64(object.proof_of_possession)
+        : new Uint8Array(0),
+    };
+  },
+
+  toJSON(message: MsgProvePQCKeyPossession): unknown {
+    const obj: any = {};
+    if (message.sender !== "") {
+      obj.sender = message.sender;
+    }
+    if (message.proofOfPossession.length !== 0) {
+      obj.proofOfPossession = base64FromBytes(message.proofOfPossession);
+    }
+    return obj;
+  },
+
+  create(base?: DeepPartial<MsgProvePQCKeyPossession>): MsgProvePQCKeyPossession {
+    return MsgProvePQCKeyPossession.fromPartial(base ?? {});
+  },
+  fromPartial(object: DeepPartial<MsgProvePQCKeyPossession>): MsgProvePQCKeyPossession {
+    const message = createBaseMsgProvePQCKeyPossession();
+    message.sender = object.sender ?? "";
+    message.proofOfPossession = object.proofOfPossession ?? new Uint8Array(0);
+    return message;
+  },
+};
+
+function createBaseMsgProvePQCKeyPossessionResponse(): MsgProvePQCKeyPossessionResponse {
+  return {};
+}
+
+export const MsgProvePQCKeyPossessionResponse: MessageFns<MsgProvePQCKeyPossessionResponse> = {
+  encode(_: MsgProvePQCKeyPossessionResponse, writer: BinaryWriter = new BinaryWriter()): BinaryWriter {
+    return writer;
+  },
+
+  decode(input: BinaryReader | Uint8Array, length?: number): MsgProvePQCKeyPossessionResponse {
+    const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+    const end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgProvePQCKeyPossessionResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skip(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): MsgProvePQCKeyPossessionResponse {
+    return {};
+  },
+
+  toJSON(_: MsgProvePQCKeyPossessionResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create(base?: DeepPartial<MsgProvePQCKeyPossessionResponse>): MsgProvePQCKeyPossessionResponse {
+    return MsgProvePQCKeyPossessionResponse.fromPartial(base ?? {});
+  },
+  fromPartial(_: DeepPartial<MsgProvePQCKeyPossessionResponse>): MsgProvePQCKeyPossessionResponse {
+    const message = createBaseMsgProvePQCKeyPossessionResponse();
+    return message;
+  },
+};
+
 /** Msg defines the PQC module's transaction service. */
 export type MsgDefinition = typeof MsgDefinition;
 export const MsgDefinition = {
@@ -2941,6 +3077,21 @@ export const MsgDefinition = {
       requestType: MsgCloseSVMWindow as typeof MsgCloseSVMWindow,
       requestStream: false,
       responseType: MsgCloseSVMWindowResponse as typeof MsgCloseSVMWindowResponse,
+      responseStream: false,
+      options: {},
+    },
+    /**
+     * ProvePQCKeyPossession proves possession of the sender's REGISTERED key
+     * without registering it again: the key signs
+     * ProofOfPossessionSignBytes(chain, algorithm, account, key), and the record
+     * is marked possession_proven. For keys registered before proofs were
+     * recorded or required (pqc-possession-proof).
+     */
+    provePQCKeyPossession: {
+      name: "ProvePQCKeyPossession",
+      requestType: MsgProvePQCKeyPossession as typeof MsgProvePQCKeyPossession,
+      requestStream: false,
+      responseType: MsgProvePQCKeyPossessionResponse as typeof MsgProvePQCKeyPossessionResponse,
       responseStream: false,
       options: {},
     },

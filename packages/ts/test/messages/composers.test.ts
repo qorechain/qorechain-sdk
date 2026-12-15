@@ -194,6 +194,11 @@ const cases: Array<{ name: string; obj: { typeUrl: string }; typeUrl: string }> 
       obj: msg.pqc.registerPqcKeyV2({ sender: ADDR, algorithmId: 1 }),
     },
     {
+      name: "pqc.provePqcKeyPossession",
+      typeUrl: "/qorechain.pqc.v1.MsgProvePQCKeyPossession",
+      obj: msg.pqc.provePqcKeyPossession({ sender: ADDR, proofOfPossession: new Uint8Array([1]) }),
+    },
+    {
       name: "pqc.migratePqcKey",
       typeUrl: "/qorechain.pqc.v1.MsgMigratePQCKey",
       obj: msg.pqc.migratePqcKey({ sender: ADDR, newAlgorithmId: 2 }),
@@ -366,8 +371,8 @@ const cases: Array<{ name: string; obj: { typeUrl: string }; typeUrl: string }> 
   ];
 
 describe("qorechain custom-module composers", () => {
-  it("covers all 57 custom Msg types", () => {
-    expect(cases).toHaveLength(57);
+  it("covers all 58 custom Msg types", () => {
+    expect(cases).toHaveLength(58);
   });
 
   for (const c of cases) {

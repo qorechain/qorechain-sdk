@@ -108,6 +108,7 @@ export const qorechainRegistryTypes: ReadonlyArray<[string, GeneratedType]> = [
   ["/qorechain.pqc.v1.MsgCloseEVMWindow", pqc.MsgCloseEVMWindow],
   ["/qorechain.pqc.v1.MsgOpenSVMWindow", pqc.MsgOpenSVMWindow],
   ["/qorechain.pqc.v1.MsgCloseSVMWindow", pqc.MsgCloseSVMWindow],
+  ["/qorechain.pqc.v1.MsgProvePQCKeyPossession", pqc.MsgProvePQCKeyPossession],
   [
     "/qorechain.pqc.v1.MsgAuthorizeEVMDelegation",
     pqc.MsgAuthorizeEVMDelegation,

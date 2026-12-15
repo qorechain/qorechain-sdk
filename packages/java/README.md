@@ -459,6 +459,29 @@ PqcDx.migratePqcKey(signer, broadcaster, new PqcDx.MigrateOptions());
 
 See the [post-quantum hybrid signing](https://docs.qorechain.io/sdk/guides/quantum-safe) guide.
 
+### Proving a key registered without a proof
+
+A key registered before proofs were required reads `possession_proven: false`
+on `GET /qorechain/pqc/v1/account/{address}`. A network may later allow such a
+key only to prove, rotate or migrate itself. `MsgProvePQCKeyPossession` proves
+it without registering it again: the registered key signs the same
+proof-of-possession bytes as a registration, and the transaction is an ordinary
+hybrid one signed by that account.
+
+```java
+// Idempotent: nothing is sent when the key is already proven. Refuses (nothing
+// sent) when the account has no key (use ensurePqcRegistered), when the
+// registered key is not signer.pqcKeypair (PqcKeyMismatchException), or when
+// the network does not have the "pqc-possession-proof" switch on.
+signer.restUrl = "https://api-testnet.qore.host";
+PqcDx.ProveResult proved = PqcDx.ensurePqcPossessionProven(signer, broadcaster, null);
+boolean wasProven = proved.alreadyProven; // false: proved.txHash is the proof
+
+// Or build the message yourself and send it hybrid-signed.
+TypedMessage prove =
+        PqcDx.buildProvePqcKeyPossessionMsg(account.address(), signer.pqcKeypair, "qorechain-diana");
+```
+
 ## Hybrid sign-bytes v1 / v2 (v0.8.1 / chain v3.2.0, testnet v3.1.98)
 
 The ML-DSA-87 half of a hybrid transaction signs a byte string built from `B0`

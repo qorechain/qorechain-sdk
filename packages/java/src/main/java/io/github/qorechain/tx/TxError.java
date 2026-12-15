@@ -125,7 +125,7 @@ public final class TxError {
         pqc.put(61, new String[] {"evm_delegation_invalid", "invalid EIP-7702 delegation request"});
         // Registration integrity and key maintenance (chain v3.2.3).
         pqc.put(230, new String[] {"pqc_key_weak", "PQC public key gives no post-quantum protection"});
-        pqc.put(231, new String[] {"pqc_proof_of_possession_invalid", "PQC proof of possession missing or invalid - sign it with the key being registered (an SDK version that sends no proof must be upgraded)"});
+        pqc.put(231, new String[] {"pqc_proof_of_possession_invalid", "PQC proof of possession missing or invalid - sign it with the key being registered (an SDK version that sends no proof must be upgraded); a key registered before proofs were required is proven with PqcDx.ensurePqcPossessionProven"});
         pqc.put(232, new String[] {"pqc_key_reused", "PQC key was used by this account before"});
         pqc.put(233, new String[] {"pqc_last_signature_algorithm", "no active PQC signature algorithm would remain"});
         pqc.put(

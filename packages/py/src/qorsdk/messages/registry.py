@@ -122,6 +122,7 @@ QORECHAIN_REGISTRY_TYPES: dict[str, ProtoType] = {
     "/qorechain.pqc.v1.MsgCloseEVMWindow": pqc_tx.MsgCloseEVMWindow,
     "/qorechain.pqc.v1.MsgOpenSVMWindow": pqc_tx.MsgOpenSVMWindow,
     "/qorechain.pqc.v1.MsgCloseSVMWindow": pqc_tx.MsgCloseSVMWindow,
+    "/qorechain.pqc.v1.MsgProvePQCKeyPossession": pqc_tx.MsgProvePQCKeyPossession,
     "/qorechain.pqc.v1.MsgAuthorizeEVMDelegation": pqc_tx.MsgAuthorizeEVMDelegation,
     "/qorechain.pqc.v1.MsgClearEVMDelegation": pqc_tx.MsgClearEVMDelegation,
     "/qorechain.pqc.v1.MsgRegisterKEMKey": pqc_tx.MsgRegisterKEMKey,

@@ -617,6 +617,32 @@ both key signatures cover `signbytes::migration_sign_bytes` in the form the chai
 verifies (v1 binds no public keys, v2 binds both). See
 the [post-quantum hybrid signing](https://docs.qorechain.io/sdk/guides/quantum-safe) guide.
 
+### Prove possession of a registered key
+
+Keys registered before proofs of possession were required read
+`possession_proven: false` on the account route
+(`GET /qorechain/pqc/v1/account/{address}`). `MsgProvePQCKeyPossession` proves
+the key without registering it again: the registered key signs the same
+proof-of-possession bytes as `MsgRegisterPQCKeyV2`, and the transaction is an
+ordinary hybrid one from that account.
+
+```rust,no_run
+use qorechain::pqc_dx::PqcDx;
+
+# async fn run(pdx: PqcDx) -> qorechain::Result<()> {
+// Proven already: nothing is sent. Not proven: checks that the registered key
+// is pdx's key, that the network takes the message, then signs and sends it.
+// No key at all: an error that points to ensure_pqc_registered.
+let proved = pdx.ensure_pqc_possession_proven().await?;
+println!("already proven: {}, tx: {:?}", proved.already_proven, proved.tx_hash);
+# Ok(())
+# }
+```
+
+To build the message yourself, `key_integrity::build_prove_pqc_key_possession_msg(address, &keypair, chain_id)`
+signs the proof and returns the `Any`; `msg::pqc::prove_pqc_key_possession(sender, proof)` takes a
+proof you already have.
+
 ### Unified eth-native wallet (v0.6.0)
 
 One `eth_secp256k1` key = ONE 20-byte identity rendered three ways - `qor1…`

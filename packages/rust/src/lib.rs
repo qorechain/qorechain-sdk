@@ -210,8 +210,9 @@ pub use protocol_features::{
 };
 
 pub use key_integrity::{
-    clear_proof_of_possession_cache, proof_of_possession_accepted, resolve_proof_of_possession,
-    ProofOfPossessionMode, PQC_POSSESSION_FLAG_FEATURE, PROOF_OF_POSSESSION_CACHE_TTL,
+    build_prove_pqc_key_possession_msg, clear_proof_of_possession_cache,
+    proof_of_possession_accepted, resolve_proof_of_possession, ProofOfPossessionMode,
+    PQC_POSSESSION_FLAG_FEATURE, PROOF_OF_POSSESSION_CACHE_TTL,
 };
 
 pub use stakingtier::{
@@ -249,7 +250,7 @@ pub use cross_vm::{
 pub use pqc_dx::{
     clear_pqc_status_cache, fetch_pqc_status, is_registered_pqc_key, pqc_status_public_key,
     EnsureResult, HybridSendPath, MigrateKeyOptions, PqcDx, PqcKeyMismatchError, PqcStatus,
-    DEFAULT_KEY_TYPE, PQC_KEY_STATUS_PRECOMPILE,
+    ProveResult, DEFAULT_KEY_TYPE, PQC_KEY_STATUS_PRECOMPILE, PQC_POSSESSION_PROOF_FEATURE,
 };
 
 pub use utils::{

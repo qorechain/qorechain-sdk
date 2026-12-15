@@ -317,6 +317,17 @@ func (PqcComposers) CloseSVMWindow(sender string) *pqcv1.MsgCloseSVMWindow {
 	return &pqcv1.MsgCloseSVMWindow{Sender: sender}
 }
 
+// ProvePQCKeyPossession builds MsgProvePQCKeyPossession without checks: the
+// sender's REGISTERED key proves its owner holds the secret, and the chain
+// marks the record possession_proven without registering the key again. The
+// proof is the key's signature over the proof-of-possession sign bytes, the
+// same proof MsgRegisterPQCKeyV2 carries. Use BuildProvePQCKeyPossessionMsg,
+// which signs it, or pqcdx.Client.EnsurePQCPossessionProven, which also
+// checks the account and sends it. Sent hybrid-signed by the account.
+func (PqcComposers) ProvePQCKeyPossession(sender string, proofOfPossession []byte) *pqcv1.MsgProvePQCKeyPossession {
+	return &pqcv1.MsgProvePQCKeyPossession{Sender: sender, ProofOfPossession: proofOfPossession}
+}
+
 // AuthorizeEVMDelegation builds MsgAuthorizeEVMDelegation (chain v3.2.2): the
 // sender's post-quantum consent to one EIP-7702 delegation of its own account.
 // Use NewAuthorizeEVMDelegation for the same message with the bounds checked.

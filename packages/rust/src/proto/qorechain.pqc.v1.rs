@@ -914,4 +914,17 @@ pub struct MsgCloseSvmWindow {
 #[derive(Clone, Copy, PartialEq, ::prost::Message)]
 pub struct MsgCloseSvmWindowResponse {
 }
+/// MsgProvePQCKeyPossession: the sender's registered key signs
+/// ProofOfPossessionSignBytes over itself (same bytes as the proof of
+/// MsgRegisterPQCKeyV2).
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MsgProvePqcKeyPossession {
+    #[prost(string, tag="1")]
+    pub sender: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="2")]
+    pub proof_of_possession: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(Clone, Copy, PartialEq, ::prost::Message)]
+pub struct MsgProvePqcKeyPossessionResponse {
+}
 // @@protoc_insertion_point(module)

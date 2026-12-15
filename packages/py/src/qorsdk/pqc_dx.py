@@ -50,6 +50,8 @@ import hashlib
 from typing import Any, TypedDict
 from urllib.parse import quote
 
+import httpx
+
 from .accounts import Secp256k1Account
 from .classical_key import validate_classical_key_for_sender
 from .errors import parse_tx_code, tx_error_from, unreadable_code_error
@@ -61,6 +63,7 @@ from .key_integrity import (
 from .messages import msg
 from .messages._composer import Msg
 from .pqc import ALGORITHM_DILITHIUM5, PqcKeypair
+from .protocol_features import lookup_protocol_feature
 from .qor import pqc_status_address
 from .rest import RestClient
 from .signbytes import SignBytesVersion
@@ -100,6 +103,18 @@ class PqcStatus(TypedDict, total=False):
     created_at_height: int
     pubkey: str | bytes
     possession_proven: bool
+
+
+class EnsureProvenResult(TypedDict, total=False):
+    """Result of :func:`ensure_pqc_possession_proven`.
+
+    ``already_proven`` is always present. ``tx_hash`` and ``response`` are set
+    only when a ``MsgProvePQCKeyPossession`` was broadcast.
+    """
+
+    already_proven: bool
+    tx_hash: str
+    response: Any
 
 
 class EnsureResult(TypedDict, total=False):
@@ -506,6 +521,39 @@ def build_register_pqc_key(
     return message
 
 
+#: Type URL of the message that proves possession of a registered key.
+PROVE_PQC_KEY_POSSESSION_TYPE_URL = "/qorechain.pqc.v1.MsgProvePQCKeyPossession"
+
+#: The protocol feature switch under which the chain takes
+#: ``MsgProvePQCKeyPossession``.
+PQC_POSSESSION_PROOF_FEATURE = "pqc-possession-proof"
+
+
+def build_prove_pqc_key_possession_msg(
+    address: str, *, pqc_keypair: PqcKeypair, chain_id: str
+) -> Msg:
+    """Build a ``MsgProvePQCKeyPossession`` for ``address``, proof signed.
+
+    The registered key (``pqc_keypair``) signs the same proof-of-possession
+    bytes as a registration (:func:`qorsdk.key_integrity.sign_proof_of_possession`,
+    ML-DSA-87, over the chain, the account and the key). The chain checks the
+    proof against the key registered for ``address`` and marks it
+    ``possession_proven``; nothing else changes. Send it as a normal hybrid
+    transaction from ``address`` (see :func:`ensure_pqc_possession_proven`).
+
+    :raises ValueError: If ``address`` or ``chain_id`` is empty, or the key is
+        empty or degenerate.
+    """
+    if not address:
+        raise ValueError("build_prove_pqc_key_possession_msg: address is required")
+    if not chain_id:
+        raise ValueError("build_prove_pqc_key_possession_msg: chain_id is required")
+    validate_registered_pqc_key(None, bytes(pqc_keypair.public_key))
+    proof = sign_proof_of_possession(chain_id=chain_id, account=address, keypair=pqc_keypair)
+    message: Msg = msg.pqc.prove_pqc_key_possession(sender=address, proof_of_possession=proof)
+    return message
+
+
 def build_migrate_pqc_key(
     *,
     sender: str,
@@ -733,6 +781,100 @@ def ensure_pqc_registered(
     return result
 
 
+def ensure_pqc_possession_proven(
+    *,
+    account: Secp256k1Account,
+    pqc_keypair: PqcKeypair,
+    chain_id: str,
+    account_number: int,
+    rest_url: str,
+    fee: FeeDict,
+    sequence: int = 0,
+    memo: str = "",
+    mode: str = "sync",
+    sign_bytes_version: str = "auto",
+) -> EnsureProvenResult:
+    """Make sure the PQC key registered for ``account`` is marked proven.
+
+    Keys registered before proofs of possession were required carry
+    ``possession_proven: false``. This reads the account over REST from
+    ``rest_url`` (``GET /qorechain/pqc/v1/account/{address}``, never from the
+    cache) and:
+
+    - registered and proven: returns ``{"already_proven": True}``, nothing sent;
+    - registered and not proven: checks that the registered key is
+      ``pqc_keypair``'s (:class:`PqcKeyMismatchError` otherwise), that the
+      network takes the message (protocol feature ``pqc-possession-proof``),
+      then sends ``MsgProvePQCKeyPossession`` in a hybrid transaction signed by
+      the account and its registered key;
+    - not registered: raises ``ValueError``; register with
+      :func:`ensure_pqc_registered`, which proves the key as it registers it.
+
+    An unreadable status or feature answer raises instead of guessing. A
+    non-zero CheckTx code raises :class:`~qorsdk.errors.QoreTxError`.
+
+    :raises ValueError: When the account has no registered key.
+    :raises PqcKeyMismatchError: When the registered key is not ``pqc_keypair``'s.
+    :raises RuntimeError: When the status or the feature switch cannot be read,
+        or the network does not take the message yet.
+    """
+    address = account.address
+    _forget_status(rest_url, address)
+    status = fetch_pqc_status(rest_url, address)
+    _forget_status(rest_url, address)
+    if not status["registered"]:
+        raise ValueError(
+            f"{address} has no registered PQC key, so there is nothing to prove; "
+            "register it with ensure_pqc_registered, which proves the key as it registers it. "
+            "Nothing was sent."
+        )
+    if status.get("possession_proven") is True:
+        return {"already_proven": True}
+    match = is_registered_pqc_key(status, pqc_keypair.public_key)
+    if match is None:
+        raise RuntimeError(
+            f"the network's answer for {address} carries no readable public key, so it "
+            "cannot be checked against this keypair. Nothing was sent."
+        )
+    _raise_if_other_key(address, status, pqc_keypair.public_key)
+
+    with httpx.Client(timeout=10.0) as http:
+        lookup = lookup_protocol_feature(http, rest_url, PQC_POSSESSION_PROOF_FEATURE)
+    if lookup.state == "error":
+        raise RuntimeError(
+            f"cannot ask {rest_url} whether it takes MsgProvePQCKeyPossession "
+            f"({lookup.detail}); nothing was sent"
+        )
+    if not lookup.enabled:
+        raise RuntimeError(
+            f"the network at {rest_url} does not take MsgProvePQCKeyPossession yet "
+            f"({PQC_POSSESSION_PROOF_FEATURE} is {lookup.state.replace('_', ' ')}); "
+            "nothing was sent"
+        )
+
+    prove = build_prove_pqc_key_possession_msg(address, pqc_keypair=pqc_keypair, chain_id=chain_id)
+    response = _broadcast_messages(
+        account=account,
+        messages=[prove],
+        chain_id=chain_id,
+        account_number=account_number,
+        sequence=sequence,
+        fee=fee,
+        rest_url=rest_url,
+        pqc_keypair=pqc_keypair,
+        memo=memo,
+        mode=mode,
+        sign_bytes_version=sign_bytes_version,
+    )
+    _forget_status(rest_url, address)
+    _raise_if_check_tx_failed(response)
+    result: EnsureProvenResult = {"already_proven": False, "response": response}
+    tx_hash = _extract_tx_hash(response)
+    if tx_hash is not None:
+        result["tx_hash"] = tx_hash
+    return result
+
+
 def migrate_to_hybrid(
     *,
     account: Secp256k1Account,
@@ -879,6 +1021,11 @@ __all__ = [
     "DILITHIUM5_KEY_TYPE",
     "PqcStatus",
     "EnsureResult",
+    "EnsureProvenResult",
+    "PROVE_PQC_KEY_POSSESSION_TYPE_URL",
+    "PQC_POSSESSION_PROOF_FEATURE",
+    "build_prove_pqc_key_possession_msg",
+    "ensure_pqc_possession_proven",
     "PqcKeyMismatchError",
     "pqc_status_public_key",
     "is_registered_pqc_key",

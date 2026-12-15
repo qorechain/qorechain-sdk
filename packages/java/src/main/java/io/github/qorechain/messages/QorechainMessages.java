@@ -354,6 +354,17 @@ public final class QorechainMessages {
         }
 
         /**
+         * {@code MsgProvePQCKeyPossession} - proves possession of the sender's already
+         * registered key without registering it again; the record is marked
+         * {@code possession_proven}. Sent hybrid-signed by that account. Use
+         * {@link io.github.qorechain.pqc.PqcDx#buildProvePqcKeyPossessionMsg} to sign the
+         * proof, or {@link io.github.qorechain.pqc.PqcDx#ensurePqcPossessionProven}.
+         */
+        public static TypedMessage provePqcKeyPossession(qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession m) {
+            return new TypedMessage("/qorechain.pqc.v1.MsgProvePQCKeyPossession", m);
+        }
+
+        /**
          * {@code MsgAuthorizeEVMDelegation} (chain v3.2.2) - the sender's
          * post-quantum consent to one EIP-7702 delegation of its own account. Use
          * {@link io.github.qorechain.evm.EvmDelegation#authorize} to get the bounds

@@ -402,6 +402,19 @@ export const pqc = {
   openSvmWindow: composer("/qorechain.pqc.v1.MsgOpenSVMWindow", pqcTx.MsgOpenSVMWindow),
   /** Revoke the sender's SVM window (chain v3.2.9). */
   closeSvmWindow: composer("/qorechain.pqc.v1.MsgCloseSVMWindow", pqcTx.MsgCloseSVMWindow),
+  /**
+   * Prove possession of the sender's REGISTERED key without registering it
+   * again: `proofOfPossession` is the key's signature over the registration
+   * proof bytes ({@link ../pqc/key-integrity.signProofOfPossession}), and the
+   * record is marked `possession_proven`. For keys registered before proofs
+   * were required. Sent with the account's hybrid signature. Use
+   * {@link ../helpers/pqc.buildProvePqcKeyPossessionMsg} to sign the proof, or
+   * {@link ../helpers/pqc.ensurePqcPossessionProven} to check and send.
+   */
+  provePqcKeyPossession: composer(
+    "/qorechain.pqc.v1.MsgProvePQCKeyPossession",
+    pqcTx.MsgProvePQCKeyPossession,
+  ),
   /** Withdraw the sender's published KEM key (chain v3.2.5). Needs the hybrid signature. */
   removeKemKey: (value: PartialMsg<pqcTx.MsgRemoveKEMKey>): EncodeObject => {
     if (!value.sender) throw new Error("removeKemKey: sender is required");

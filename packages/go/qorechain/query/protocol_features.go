@@ -111,6 +111,9 @@ const (
 	// FeaturePossessionFlag makes the chain read the proof_of_possession field
 	// of MsgRegisterPQCKeyV2.
 	FeaturePossessionFlag = "pqc-possession-flag"
+	// FeaturePossessionProof opens MsgProvePQCKeyPossession: the holder of a
+	// registered key proves possession of it without registering it again.
+	FeaturePossessionProof = "pqc-possession-proof"
 	// FeatureAbstractAccountHardening moves MsgExecuteEVM to the v2
 	// authenticator digest, which binds the call's gas limit.
 	FeatureAbstractAccountHardening = "abstractaccount-hardening"

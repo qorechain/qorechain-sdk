@@ -323,7 +323,7 @@ fn module_reason(codespace: &str, code: u32) -> Option<&'static str> {
              or a degenerate key) - register a real ML-DSA-87 key"
         }
         ("pqc", 231) => {
-            "PQC proof of possession missing or invalid - sign it with the key being registered (an SDK version that sends no proof must be upgraded)"
+            "PQC proof of possession missing or invalid - sign it with the key being registered (an SDK version that sends no proof must be upgraded); a key registered before proofs were required is proven with PqcDx::ensure_pqc_possession_proven"
         }
         ("pqc", 232) => {
             "this account used that PQC key before - rotate or migrate to a key it has never had"

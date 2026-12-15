@@ -75,6 +75,13 @@ service Msg {
 
   // CloseSVMWindow revokes the sender's SVM window immediately (v3.2.9).
   rpc CloseSVMWindow(MsgCloseSVMWindow) returns (MsgCloseSVMWindowResponse);
+
+  // ProvePQCKeyPossession proves possession of the sender's REGISTERED key
+  // without registering it again: the key signs
+  // ProofOfPossessionSignBytes(chain, algorithm, account, key), and the record
+  // is marked possession_proven. For keys registered before proofs were
+  // recorded or required (pqc-possession-proof).
+  rpc ProvePQCKeyPossession(MsgProvePQCKeyPossession) returns (MsgProvePQCKeyPossessionResponse);
 }
 
 // MsgRegisterPQCKey registers a PQC keypair for an account.
@@ -388,3 +395,13 @@ message MsgCloseSVMWindow {
   string sender = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
 }
 message MsgCloseSVMWindowResponse {}
+
+// MsgProvePQCKeyPossession: the sender's registered key signs
+// ProofOfPossessionSignBytes over itself (same bytes as the proof of
+// MsgRegisterPQCKeyV2).
+message MsgProvePQCKeyPossession {
+  option (cosmos.msg.v1.signer) = "sender";
+  string sender = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  bytes proof_of_possession = 2;
+}
+message MsgProvePQCKeyPossessionResponse {}

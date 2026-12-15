@@ -427,6 +427,12 @@ pqc = SimpleNamespace(
     # ``qorsdk.close_svm_window_msg``.
     open_svm_window=composer("/qorechain.pqc.v1.MsgOpenSVMWindow", pqc_tx.MsgOpenSVMWindow),
     close_svm_window=composer("/qorechain.pqc.v1.MsgCloseSVMWindow", pqc_tx.MsgCloseSVMWindow),
+    # Proof of possession of an already registered key. Raw composer; prefer
+    # ``qorsdk.build_prove_pqc_key_possession_msg`` (signs the proof) or
+    # ``qorsdk.ensure_pqc_possession_proven``.
+    prove_pqc_key_possession=composer(
+        "/qorechain.pqc.v1.MsgProvePQCKeyPossession", pqc_tx.MsgProvePQCKeyPossession
+    ),
 )
 
 # --------------------------------------------------------------------------- #

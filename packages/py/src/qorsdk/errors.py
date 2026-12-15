@@ -145,7 +145,8 @@ MODULE_CODES: dict[str, dict[int, tuple[str, str]]] = {
             "requires it on a first registration; sign it with the key being registered "
             "over the v1 proof-of-possession bytes for this chain and account "
             "(ensure_pqc_registered does this; an SDK version that sends no proof must "
-            "be upgraded)",
+            "be upgraded); a key registered before proofs were required is proven with "
+            "ensure_pqc_possession_proven",
         ),
         232: (
             "pqc_key_reused",

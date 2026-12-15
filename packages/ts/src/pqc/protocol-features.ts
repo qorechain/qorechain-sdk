@@ -117,6 +117,13 @@ export async function lookupProtocolFeature(opts: {
 export const PQC_POSSESSION_FLAG_FEATURE = "pqc-possession-flag";
 
 /**
+ * The switch that opens `MsgProvePQCKeyPossession`: the holder of a key
+ * registered before proofs were required proves it without registering it
+ * again.
+ */
+export const PQC_POSSESSION_PROOF_FEATURE = "pqc-possession-proof";
+
+/**
  * Whether the network wants `MsgRegisterPQCKeyV2` to carry a proof of
  * possession: reads {@link PQC_POSSESSION_FLAG_FEATURE}; only when the node has
  * no answer for it (HTTP 404/501, no such switch) falls back to `fallback`

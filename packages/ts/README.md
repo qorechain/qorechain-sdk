@@ -636,6 +636,28 @@ await migratePqcKey({ tx, /* new key material … */ });
 
 See the [post-quantum hybrid signing](https://docs.qorechain.io/sdk/guides/quantum-safe) guide.
 
+#### Prove possession of a key registered earlier
+
+Keys registered before proofs of possession were required show
+`possession_proven: false` on `GET /qorechain/pqc/v1/account/{address}`.
+`ensurePqcPossessionProven` proves such a key without registering it again: it
+reads the account, does nothing when the key is already proven, refuses when the
+registered key is not your keypair (`PqcKeyMismatchError`) or when the account has
+no key (use `ensurePqcRegistered`), and otherwise signs and sends
+`MsgProvePQCKeyPossession` as a hybrid transaction from the account.
+
+```ts
+import { ensurePqcPossessionProven, buildProvePqcKeyPossessionMsg } from "@qorechain/sdk";
+
+// tx: a TxClient connected with the registered pqcKeypair (hybrid signing).
+const res = await ensurePqcPossessionProven(tx, { rest: "https://api.qore.host" });
+res.alreadyProven; // true when nothing had to be sent
+
+// Or build the message yourself (same proof bytes as MsgRegisterPQCKeyV2):
+const m = buildProvePqcKeyPossessionMsg(address, { pqcKeypair, chainId: "qorechain-vladi" });
+// msg.pqc.provePqcKeyPossession({ sender, proofOfPossession }) is the raw composer.
+```
+
 ### Unified eth-native wallet (v0.6.0)
 
 One `eth_secp256k1` key = ONE 20-byte identity rendered three ways - `qor1…`

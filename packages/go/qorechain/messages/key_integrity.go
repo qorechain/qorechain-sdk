@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/pqc"
+	pqcv1 "github.com/qorechain/qorechain-sdk/packages/go/qorechain/proto/qorechain/pqc/v1"
 )
 
 // PQC key registration integrity (chain v3.2.3).
@@ -97,4 +98,30 @@ func VerifyProofOfPossession(chainID, account string, publicKey, proof []byte) b
 		return false
 	}
 	return pqc.PQCVerify(publicKey, bz, proof)
+}
+
+// BuildProvePQCKeyPossessionMsg builds MsgProvePQCKeyPossession for address:
+// keypair, the account's REGISTERED key, signs the proof-of-possession sign
+// bytes (chain chainID, algorithm ML-DSA-87, account address, its own public
+// key), the same proof MsgRegisterPQCKeyV2 carries. The chain then marks the
+// key possession_proven. It refuses an empty address or chain id and an
+// empty or degenerate key. Send the message hybrid-signed by the account.
+func BuildProvePQCKeyPossessionMsg(address string, keypair pqc.Keypair, chainID string) (*pqcv1.MsgProvePQCKeyPossession, error) {
+	if address == "" {
+		return nil, fmt.Errorf("prove key possession: the account address is required")
+	}
+	if chainID == "" {
+		return nil, fmt.Errorf("prove key possession: the chain id is required")
+	}
+	if err := ValidateRegisteredPQCKey("", keypair.PublicKey); err != nil {
+		return nil, fmt.Errorf("prove key possession: %w", err)
+	}
+	if len(keypair.SecretKey) == 0 {
+		return nil, fmt.Errorf("prove key possession: the keypair's secret key is required to sign the proof")
+	}
+	proof, err := SignProofOfPossession(chainID, address, keypair)
+	if err != nil {
+		return nil, fmt.Errorf("prove key possession: %w", err)
+	}
+	return Pqc.ProvePQCKeyPossession(address, proof), nil
 }

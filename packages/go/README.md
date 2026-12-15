@@ -879,6 +879,26 @@ _ = (registered, status, ensure, hybrid, rotate)
 
 See the [post-quantum hybrid signing](https://docs.qorechain.io/sdk/guides/quantum-safe) guide.
 
+### Prove possession of a registered key
+
+Keys registered before proofs of possession were required read
+`possession_proven: false` on `GET /qorechain/pqc/v1/account/{address}`. A later
+governance cutoff may limit such keys to proving, rotating or migrating only.
+`MsgProvePQCKeyPossession` proves the registered key without registering it again:
+the key signs the same proof-of-possession bytes as a registration.
+
+```go
+// One call: reads the account over REST (Signer.RestURL), returns AlreadyProven when
+// the key is proven, refuses a different key (*pqcdx.PQCKeyMismatchError) or an
+// account with no key (use EnsurePQCRegistered), and otherwise sends the proof as a
+// hybrid transaction from the account.
+proved, err := pdx.EnsurePQCPossessionProven(pqcdx.ProveOptions{})
+
+// Or build the message yourself and send it hybrid-signed:
+msg, err := messages.BuildProvePQCKeyPossessionMsg(account.Address, pqcKey, "qorechain-vladi")
+// messages.Pqc.ProvePQCKeyPossession(sender, proofOfPossession) is the raw composer (no checks, no signing).
+```
+
 ### Unified eth-native wallet (v0.6.0)
 
 One `eth_secp256k1` key = ONE 20-byte identity rendered three ways - `qor1…`

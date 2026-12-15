@@ -86,7 +86,7 @@ func registerQoreChainInterfaces(reg codectypes.InterfaceRegistry) {
 		&multilayerv1.MsgUpdateLayerStatus{},
 		&multilayerv1.MsgChallengeAnchor{},
 		&multilayerv1.MsgUpdateParams{},
-		// pqc (14)
+		// pqc (15)
 		&pqcv1.MsgRegisterPQCKey{},
 		&pqcv1.MsgRegisterPQCKeyV2{},
 		&pqcv1.MsgMigratePQCKey{},
@@ -101,6 +101,7 @@ func registerQoreChainInterfaces(reg codectypes.InterfaceRegistry) {
 		&pqcv1.MsgRemoveKEMKey{},   // chain v3.2.5
 		&pqcv1.MsgOpenSVMWindow{},  // chain v3.2.9
 		&pqcv1.MsgCloseSVMWindow{}, // chain v3.2.9
+		&pqcv1.MsgProvePQCKeyPossession{},
 		// svm (6)
 		&svmv1.MsgDeployProgram{},
 		&svmv1.MsgCreateAccount{},

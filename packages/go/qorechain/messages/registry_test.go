@@ -71,6 +71,7 @@ var allCustomTypeURLs = []string{
 	"/qorechain.pqc.v1.MsgRemoveKEMKey",
 	"/qorechain.pqc.v1.MsgOpenSVMWindow",
 	"/qorechain.pqc.v1.MsgCloseSVMWindow",
+	"/qorechain.pqc.v1.MsgProvePQCKeyPossession",
 	// svm (5)
 	"/qorechain.svm.v1.MsgDeployProgram",
 	"/qorechain.svm.v1.MsgCreateAccount",
@@ -114,8 +115,8 @@ var allCustomTypeURLs = []string{
 }
 
 func TestAllCustomTypeURLsCount(t *testing.T) {
-	if got := len(allCustomTypeURLs); got != 80 {
-		t.Fatalf("expected 80 custom type URLs, got %d", got)
+	if got := len(allCustomTypeURLs); got != 81 {
+		t.Fatalf("expected 81 custom type URLs, got %d", got)
 	}
 }
 

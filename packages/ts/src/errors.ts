@@ -136,7 +136,7 @@ const PQC_CODES: Record<number, { kind: string; message: string }> = {
   231: {
     kind: "pqc_proof_of_possession_invalid",
     message:
-      "the proof of possession is missing or does not verify - the network requires it on a first registration; sign it with the key being registered over the v1 proof-of-possession bytes for this chain and account (ensurePqcRegistered does this; an SDK version that sends no proof must be upgraded)",
+      "the proof of possession is missing or does not verify - the network requires it on a first registration; sign it with the key being registered over the v1 proof-of-possession bytes for this chain and account (ensurePqcRegistered does this; an SDK version that sends no proof must be upgraded); a key registered before proofs were required is proven with ensurePqcPossessionProven",
   },
   232: {
     kind: "pqc_key_reused",

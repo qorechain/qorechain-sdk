@@ -163,7 +163,7 @@ QORECHAIN_COMPOSER_CASES = [
         multilayer.update_params(authority="qor1"),
         "/qorechain.multilayer.v1.MsgUpdateParams",
     ),
-    # pqc (10)
+    # pqc (11)
     (pqc.register_pqc_key(sender="qor1"), "/qorechain.pqc.v1.MsgRegisterPQCKey"),
     (pqc.register_pqc_key_v2(sender="qor1"), "/qorechain.pqc.v1.MsgRegisterPQCKeyV2"),
     (pqc.migrate_pqc_key(sender="qor1"), "/qorechain.pqc.v1.MsgMigratePQCKey"),
@@ -182,6 +182,10 @@ QORECHAIN_COMPOSER_CASES = [
     (pqc.close_evm_window(sender="qor1"), "/qorechain.pqc.v1.MsgCloseEVMWindow"),
     (pqc.open_svm_window(sender="qor1"), "/qorechain.pqc.v1.MsgOpenSVMWindow"),
     (pqc.close_svm_window(sender="qor1"), "/qorechain.pqc.v1.MsgCloseSVMWindow"),
+    (
+        pqc.prove_pqc_key_possession(sender="qor1"),
+        "/qorechain.pqc.v1.MsgProvePQCKeyPossession",
+    ),
     (
         pqc.authorize_evm_delegation(
             sender="qor1", delegate="0x" + "11" * 20, blocks=1
@@ -315,10 +319,10 @@ QORECHAIN_COMPOSER_CASES = [
 ]
 
 
-def test_all_80_qorechain_composers_covered():
-    assert len(QORECHAIN_COMPOSER_CASES) == 80
+def test_all_81_qorechain_composers_covered():
+    assert len(QORECHAIN_COMPOSER_CASES) == 81
     type_urls = {tu for _m, tu in QORECHAIN_COMPOSER_CASES}
-    assert len(type_urls) == 80
+    assert len(type_urls) == 81
 
 
 @pytest.mark.parametrize("built_msg,type_url", QORECHAIN_COMPOSER_CASES)
@@ -358,11 +362,11 @@ def test_cosmos_composer_returns_exact_type_url(built_msg, type_url):
     assert built_msg.type_url == type_url
 
 
-def test_registry_covers_all_80_qorechain_and_18_cosmos():
+def test_registry_covers_all_81_qorechain_and_18_cosmos():
     reg = qorechain_registry()
     qc = [k for k in reg if k.startswith("/qorechain.")]
-    assert len(qc) == 80
-    assert len(reg) == 80 + 18
+    assert len(qc) == 81
+    assert len(reg) == 81 + 18
 
 
 def test_registry_extra_types_override():

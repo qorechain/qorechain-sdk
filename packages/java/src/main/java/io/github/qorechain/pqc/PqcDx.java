@@ -630,6 +630,183 @@ public final class PqcDx {
         return new EnsureResult(false, null, result.transactionHash, result);
     }
 
+    // ---- Proof of possession of a registered key ----
+
+    /**
+     * The protocol feature switch that opens {@code MsgProvePQCKeyPossession} on a
+     * network.
+     */
+    public static final String POSSESSION_PROOF_FEATURE = "pqc-possession-proof";
+
+    /**
+     * Build a {@code MsgProvePQCKeyPossession} for {@code address}: {@code keypair}
+     * (the key registered for the account) signs the same proof-of-possession bytes as
+     * a registration ({@link KeyIntegrity#signProofOfPossession}: chain id, algorithm
+     * 1, the account, the key). No broadcasting.
+     *
+     * @throws IllegalArgumentException when the address or chain id is empty, or the key
+     *     is empty or degenerate.
+     */
+    public static TypedMessage buildProvePqcKeyPossessionMsg(
+            String address, PqcKeypair keypair, String chainId) {
+        if (address == null || address.isEmpty()) {
+            throw new IllegalArgumentException("buildProvePqcKeyPossessionMsg: address is required");
+        }
+        if (chainId == null || chainId.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "buildProvePqcKeyPossessionMsg: the proof names the chain; chainId is required");
+        }
+        if (keypair == null) {
+            throw new IllegalArgumentException("buildProvePqcKeyPossessionMsg: keypair is required");
+        }
+        KeyIntegrity.validateRegisteredKey(null, keypair.publicKey);
+        byte[] proof = KeyIntegrity.signProofOfPossession(chainId, address, keypair);
+        return QorechainMessages.pqc.provePqcKeyPossession(
+                qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession.newBuilder()
+                        .setSender(address)
+                        .setProofOfPossession(ByteString.copyFrom(proof))
+                        .build());
+    }
+
+    /** Options for {@link #ensurePqcPossessionProven}. */
+    public static final class ProveOptions {
+        /**
+         * The chain id the proof names. When {@code null}, {@code signer.chainId} is used,
+         * else it is read from the node at {@code signer.restUrl}.
+         */
+        public String chainId;
+    }
+
+    /** Result of {@link #ensurePqcPossessionProven}. */
+    public static final class ProveResult {
+        /** {@code true} when the registered key was already proven (no transaction was sent). */
+        public final boolean alreadyProven;
+        /** The proof transaction hash, when one was broadcast; else {@code null}. */
+        public final String txHash;
+        /** The raw broadcast result, when a proof was broadcast; else {@code null}. */
+        public final Broadcaster.Result result;
+
+        public ProveResult(boolean alreadyProven, String txHash, Broadcaster.Result result) {
+            this.alreadyProven = alreadyProven;
+            this.txHash = txHash;
+            this.result = result;
+        }
+    }
+
+    /**
+     * Prove possession of the account's ALREADY registered PQC key, if it is not proven
+     * yet - idempotent.
+     *
+     * <p>Keys registered before proofs were required carry {@code possession_proven =
+     * false}; a network may later limit such a key to proving, rotating or migrating
+     * itself. This reads the account over {@code signer.restUrl} (uncached) and:
+     *
+     * <ul>
+     *   <li>proven: returns {@code alreadyProven = true}, nothing is sent;
+     *   <li>registered but not proven: checks that the registered key is
+     *       {@code signer.pqcKeypair}'s ({@link PqcKeyMismatchException} otherwise),
+     *       that the network has the {@link #POSSESSION_PROOF_FEATURE} switch on, then
+     *       sends {@code MsgProvePQCKeyPossession} as a hybrid transaction signed with
+     *       that key;
+     *   <li>not registered: refuses; register with {@link #ensurePqcRegistered} (its
+     *       registration carries the proof).
+     * </ul>
+     *
+     * @param signer the signing context; {@code restUrl} is required.
+     * @param bc the consensus-RPC broadcaster.
+     * @param opts optional chain id (may be {@code null}).
+     * @throws PqcKeyMismatchException when the account has a different PQC key.
+     * @throws IllegalStateException when the account has no key, the answer cannot be
+     *     read, or the network does not take the message.
+     */
+    public static ProveResult ensurePqcPossessionProven(Signer signer, Broadcaster bc, ProveOptions opts) {
+        ProveOptions o = opts != null ? opts : new ProveOptions();
+        if (!hasRest(signer)) {
+            throw new IllegalStateException(
+                    "ensurePqcPossessionProven: set signer.restUrl so the helper can read whether the"
+                            + " registered key is proven");
+        }
+        String address = QorClient.toQorAddress(signer.sender);
+        // possession_proven changes: never trust a cached answer for it.
+        REGISTERED_CACHE.remove(cacheKey(signer.restUrl, address));
+        PqcStatus status = fetchPqcStatus(signer.restUrl, address);
+        REGISTERED_CACHE.remove(cacheKey(signer.restUrl, address));
+        if (!status.registered) {
+            throw new IllegalStateException(
+                    address + " has no registered PQC key, so there is nothing to prove. Nothing was"
+                            + " sent. Register it with PqcDx.ensurePqcRegistered: its registration"
+                            + " carries the proof of possession.");
+        }
+        if (Boolean.TRUE.equals(status.possessionProven)) {
+            return new ProveResult(true, null, null);
+        }
+        byte[] registered = pqcStatusPublicKey(status);
+        if (registered == null) {
+            throw new IllegalStateException(
+                    "cannot read the PQC key registered for " + address
+                            + ", so it cannot be checked against this keypair. Nothing was sent.");
+        }
+        if (!Arrays.equals(registered, signer.pqcKeypair.publicKey)) {
+            throw new PqcKeyMismatchException(address, registered, signer.pqcKeypair.publicKey);
+        }
+        String rest = signer.restUrl.replaceAll("/+$", "");
+        io.github.qorechain.query.RestClient client = new io.github.qorechain.query.RestClient(rest);
+        ProtocolFeatures.Lookup l = ProtocolFeatures.lookup(client, POSSESSION_PROOF_FEATURE);
+        switch (l.state) {
+            case ENABLED:
+                break;
+            case DISABLED:
+            case NOT_SERVED:
+                throw new IllegalStateException(
+                        "the network at " + rest + " does not take MsgProvePQCKeyPossession yet (protocol"
+                                + " feature \"" + POSSESSION_PROOF_FEATURE + "\" is not on); nothing was sent");
+            default:
+                throw new ProtocolFeatures.FeatureQueryException(
+                        "cannot ask " + rest + " for its protocol feature \"" + POSSESSION_PROOF_FEATURE
+                                + "\" (" + l.reason() + "); nothing was sent",
+                        l.error);
+        }
+        String chainId = o.chainId;
+        if (chainId == null || chainId.isEmpty()) {
+            chainId = signer.chainId;
+        }
+        if (chainId == null || chainId.isEmpty()) {
+            JsonNode info = client.get("/cosmos/base/tendermint/v1beta1/node_info");
+            chainId = info == null ? "" : info.path("default_node_info").path("network").asText("");
+            if (chainId.isEmpty()) {
+                throw new IllegalStateException("no chain id in the node_info answer from " + rest);
+            }
+        }
+        TypedMessage message = buildProvePqcKeyPossessionMsg(address, signer.pqcKeypair, chainId);
+        Signer s = copySigner(signer);
+        s.chainId = chainId;
+        // The account is keyed with signer.pqcKeypair (checked above): skip the
+        // registration pre-flight and send hybrid.
+        EnsureOptions ensure = new EnsureOptions();
+        ensure.status = new PqcStatus(true, PqcAlgorithm.ALGORITHM_DILITHIUM5, signer.pqcKeypair.publicKey);
+        Broadcaster.Result result = migrateToHybrid(s, bc, null, ensure).send(List.of(message));
+        REGISTERED_CACHE.remove(cacheKey(signer.restUrl, address));
+        return new ProveResult(false, result.transactionHash, result);
+    }
+
+    private static Signer copySigner(Signer from) {
+        Signer s = new Signer();
+        s.sender = from.sender;
+        s.secp256k1PrivateKey = from.secp256k1PrivateKey;
+        s.secp256k1PublicKey = from.secp256k1PublicKey;
+        s.pqcKeypair = from.pqcKeypair;
+        s.fee = from.fee;
+        s.memo = from.memo;
+        s.chainId = from.chainId;
+        s.accountNumber = from.accountNumber;
+        s.sequence = from.sequence;
+        s.timeoutHeight = from.timeoutHeight;
+        s.signBytesMode = from.signBytesMode;
+        s.restUrl = from.restUrl;
+        s.signBytesResolver = from.signBytesResolver;
+        return s;
+    }
+
     /** How long an answer of {@link #proofOfPossessionAccepted} is reused, in ms. */
     public static final long PROOF_OF_POSSESSION_TTL_MS = 60_000L;
 

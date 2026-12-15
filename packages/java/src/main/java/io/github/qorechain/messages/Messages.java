@@ -90,6 +90,8 @@ public final class Messages {
         // The SVM authorisation window (chain v3.2.9).
         m.put("/qorechain.pqc.v1.MsgOpenSVMWindow", qorechain.pqc.v1.Tx.MsgOpenSVMWindow.parser());
         m.put("/qorechain.pqc.v1.MsgCloseSVMWindow", qorechain.pqc.v1.Tx.MsgCloseSVMWindow.parser());
+        // Proof of possession of an already registered key, hybrid-signed.
+        m.put("/qorechain.pqc.v1.MsgProvePQCKeyPossession", qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession.parser());
         // EIP-7702 delegation consent (chain v3.2.2).
         m.put("/qorechain.pqc.v1.MsgAuthorizeEVMDelegation", qorechain.pqc.v1.Tx.MsgAuthorizeEVMDelegation.parser());
         m.put("/qorechain.pqc.v1.MsgClearEVMDelegation", qorechain.pqc.v1.Tx.MsgClearEVMDelegation.parser());

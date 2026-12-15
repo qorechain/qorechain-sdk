@@ -103,6 +103,21 @@ pub struct EnsureResult {
     pub tx_hash: Option<String>,
 }
 
+/// The protocol feature switch under which the chain takes
+/// `MsgProvePQCKeyPossession`.
+pub const PQC_POSSESSION_PROOF_FEATURE: &str = "pqc-possession-proof";
+
+/// The result of [`PqcDx::ensure_pqc_possession_proven`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct ProveResult {
+    /// `true` when the key was already proven (no transaction was sent).
+    pub already_proven: bool,
+    /// The proof transaction hash, when one was broadcast.
+    pub tx_hash: Option<String>,
+    /// The REST broadcast response, when a proof was broadcast.
+    pub response: Option<Value>,
+}
+
 /// The signer/account context plus broadcast target for the PQC DX helpers.
 ///
 /// Mirrors [`CrossVm`](crate::cross_vm::CrossVm): it carries the classical
@@ -276,6 +291,123 @@ impl PqcDx {
             already_registered: false,
             key_verified: None,
             tx_hash: extract_tx_hash(&resp),
+        })
+    }
+
+    /// Proves possession of the account's ALREADY registered key with
+    /// `MsgProvePQCKeyPossession`, without registering it again. Keys
+    /// registered before proofs were required carry `possession_proven =
+    /// false`; a later governance cutoff may limit such a key to proving,
+    /// rotating or migrating itself.
+    ///
+    /// The account is read over REST from [`PqcDx::rest_url`], uncached
+    /// (`GET /qorechain/pqc/v1/account/{address}`):
+    ///
+    /// - registered and proven: `already_proven: true`, nothing is sent;
+    /// - registered and not proven (or the answer has no flag): the registered
+    ///   key must be [`PqcDx::pqc_public_key`] ([`Error::PqcKeyMismatch`]
+    ///   otherwise, nothing sent), the network must list its
+    ///   [`PQC_POSSESSION_PROOF_FEATURE`] switch as enabled (an error
+    ///   otherwise, nothing sent), and then the proof is signed with
+    ///   [`crate::key_integrity::build_prove_pqc_key_possession_msg`] and sent
+    ///   as a hybrid transaction ([`PqcDx::send_hybrid_detailed`]);
+    /// - not registered: an error pointing to
+    ///   [`PqcDx::ensure_pqc_registered`], nothing sent.
+    ///
+    /// An unreadable answer is an error, never a guess. The chain id is
+    /// [`PqcDx::chain_id`], or the node's when that is empty.
+    ///
+    /// # Errors
+    ///
+    /// As above, plus [`Error::Tx`] for a non-zero CheckTx code.
+    pub async fn ensure_pqc_possession_proven(&self) -> Result<ProveResult> {
+        if self.rest_url.trim().is_empty() {
+            return Err(Error::MissingEndpoint(
+                "rest (pqc_dx.ensure_pqc_possession_proven reads the account over REST)".into(),
+            ));
+        }
+        forget_pqc_status(&self.rest_url, &self.sender);
+        let status = fetch_pqc_status(&self.rest_url, &self.sender).await;
+        // Never keep this answer: it carries possession_proven, which changes.
+        forget_pqc_status(&self.rest_url, &self.sender);
+        let status = status?;
+        if !status.registered {
+            return Err(Error::Pqc(format!(
+                "{} has no registered post-quantum key, so there is nothing to prove; register \
+                 one with PqcDx::ensure_pqc_registered (its registration carries the proof). \
+                 Nothing was sent.",
+                self.sender
+            )));
+        }
+        if status.possession_proven == Some(true) {
+            return Ok(ProveResult {
+                already_proven: true,
+                tx_hash: None,
+                response: None,
+            });
+        }
+        match is_registered_pqc_key(&status, &self.pqc_public_key) {
+            Some(true) => {}
+            Some(false) => {
+                return Err(PqcKeyMismatchError::new(
+                    &self.sender,
+                    pqc_status_public_key(&status).unwrap_or_default().to_vec(),
+                    self.pqc_public_key.clone(),
+                )
+                .into())
+            }
+            None => {
+                return Err(Error::InvalidResponse(format!(
+                    "the account answer for {} carries no readable public key, so it cannot be \
+                     checked against this keypair; nothing was sent",
+                    self.sender
+                )))
+            }
+        }
+        let rest = crate::query::RestClient::new(self.rest_url.trim_end_matches('/').to_string());
+        let state =
+            crate::protocol_features::read_protocol_feature(&rest, PQC_POSSESSION_PROOF_FEATURE)
+                .await
+                .map_err(|e| {
+                    Error::Pqc(format!(
+                "cannot ask {} whether it takes MsgProvePQCKeyPossession ({e}); nothing was sent",
+                self.rest_url
+            ))
+                })?;
+        if state != crate::protocol_features::ProtocolFeatureState::Enabled {
+            return Err(Error::Pqc(format!(
+                "the network does not take MsgProvePQCKeyPossession yet (switch {} is not \
+                 enabled); nothing was sent",
+                PQC_POSSESSION_PROOF_FEATURE
+            )));
+        }
+        let mut dx = self.clone();
+        if dx.chain_id.is_empty() {
+            dx.chain_id = fetch_chain_id(&rest).await?;
+        }
+        let keypair = crate::pqc::PqcKeypair {
+            public_key: dx.pqc_public_key.clone(),
+            secret_key: dx.pqc_secret_key.clone(),
+        };
+        let msg = crate::key_integrity::build_prove_pqc_key_possession_msg(
+            &dx.sender,
+            &keypair,
+            &dx.chain_id,
+        )?;
+        let sent = dx
+            .send_hybrid_detailed(vec![Message {
+                type_url: msg.type_url,
+                value: msg.value,
+            }])
+            .await?;
+        if let Some(err) = check_tx_error(&sent.response) {
+            return Err(Error::Tx(err));
+        }
+        forget_pqc_status(&self.rest_url, &self.sender);
+        Ok(ProveResult {
+            already_proven: false,
+            tx_hash: extract_tx_hash(&sent.response),
+            response: Some(sent.response),
         })
     }
 
@@ -904,6 +1036,19 @@ pub async fn fetch_pqc_status(rest_url: &str, address: &str) -> Result<PqcStatus
     Err(Error::InvalidResponse(format!(
         "cannot tell whether {address} has a registered PQC key: {last}"
     )))
+}
+
+/// The node's chain id (`/cosmos/base/tendermint/v1beta1/node_info`).
+async fn fetch_chain_id(rest: &crate::query::RestClient) -> Result<String> {
+    let body = rest
+        .get("/cosmos/base/tendermint/v1beta1/node_info", &[])
+        .await?;
+    body.get("default_node_info")
+        .and_then(|n| n.get("network"))
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .ok_or_else(|| Error::InvalidResponse("no chain id in the node_info answer".into()))
 }
 
 /// Forgets cached registration answers (tests, network switches).

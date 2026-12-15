@@ -532,6 +532,7 @@ export {
   isProofOfPossessionExpected,
   ProtocolFeaturesUnavailableError,
   PQC_POSSESSION_FLAG_FEATURE,
+  PQC_POSSESSION_PROOF_FEATURE,
 } from "./pqc/protocol-features";
 export type { ProtocolFeature, ProtocolFeatures, ProtocolFeatureState } from "./pqc/protocol-features";
 
@@ -918,6 +919,8 @@ export {
   PqcKeyMismatchError,
   ensurePqcRegistered,
   buildRegisterPqcKeyMsg,
+  ensurePqcPossessionProven,
+  buildProvePqcKeyPossessionMsg,
   migratePqcKey,
   migratePqcKeyHybrid,
   migrateToHybrid,
@@ -928,6 +931,9 @@ export type {
   PqcStatusSource,
   EnsurePqcRegisteredOptions,
   EnsurePqcRegisteredResult,
+  EnsurePqcPossessionProvenOptions,
+  EnsurePqcPossessionProvenResult,
+  ProvePqcKeyPossessionMsgOptions,
   MigratePqcKeyOptions,
   MigratePqcKeyHybridOptions,
   MigrateToHybridOptions,
