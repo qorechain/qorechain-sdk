@@ -347,6 +347,34 @@ describe("usePqcStatus + PqcStatusBadge", () => {
     await waitFor(() => expect(screen.getByText("safe")).toBeTruthy());
   });
 
+  it("usePqcStatus reads the node's found / account answer for a 0x address", async () => {
+    const { client, getPqcKeyStatus } = mockClient();
+    getPqcKeyStatus.mockImplementation((async (addr: string) =>
+      addr === "qor16zaknu6paaazt073zswlrdppt0efc5prfajezj"
+        ? {
+            found: true,
+            account: {
+              address: addr,
+              public_key: "AQID",
+              algorithm_id: 1,
+              key_type: "hybrid",
+              possession_proven: true,
+            },
+          }
+        : {}) as never);
+    function C({ addr }: { addr: string }) {
+      const s = usePqcStatus(addr);
+      return <span data-testid="pqc">{s.data ? (s.isRegistered ? "safe" : "none") : "loading"}</span>;
+    }
+    const { rerender } = render(<C addr="0xd0bb69f341ef7a25bfd1141df1b4215bf29c5023" />, {
+      wrapper: wrapper(client),
+    });
+    await waitFor(() => expect(screen.getByTestId("pqc").textContent).toBe("safe"));
+    expect(getPqcKeyStatus).toHaveBeenCalledWith("qor16zaknu6paaazt073zswlrdppt0efc5prfajezj");
+    rerender(<C addr="qor1avwvcfx62khtgmgjn4augm4rg7y2yvsysu2rll" />);
+    await waitFor(() => expect(screen.getByTestId("pqc").textContent).toBe("none"));
+  });
+
   it("renders the registered badge when registered", async () => {
     const { client } = mockClient({ registered: true });
     const { container } = render(<PqcStatusBadge address="qor1abc" />, {

@@ -430,8 +430,12 @@ import io.github.qorechain.query.QorClient;
 
 QorClient qor = new QorClient("https://evm.example");
 
-// Read-only status (over the qor_ namespace). An answer without a registration
-// flag throws IllegalStateException instead of reading as "not registered".
+// Read-only status (qor_getPQCKeyStatus). Takes a qor1 address or a 0x EVM
+// address (converted to the matching qor1 address). The node answers
+// {"found": true, "account": {"public_key": "<base64>", ...}} for a registered
+// key and {} for an address without one; status.pubkey holds the decoded key.
+// An answer that cannot be read (not an object, found: true without a key)
+// throws IllegalStateException instead of reading as "not registered".
 boolean registered = PqcDx.isPqcRegistered(qor, account.address());
 PqcDx.PqcStatus status = PqcDx.getPqcStatus(qor, account.address());
 

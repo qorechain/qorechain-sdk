@@ -21,9 +21,32 @@ public final class QorClient extends JsonRpcClient {
         super(url, options);
     }
 
-    /** {@code qor_getPQCKeyStatus} - PQC key registration status for an address. */
+    /**
+     * {@code qor_getPQCKeyStatus} - PQC key registration status for an address.
+     *
+     * <p>The node takes only a {@code qor1...} address; a {@code 0x...} EVM address
+     * is converted to the matching {@code qor1...} address (same 20 bytes) before
+     * the call. The node answers {@code {"found": true, "account": {"public_key":
+     * "<base64>", ...}}} for a registered key and {@code {}} for an address without
+     * one. {@link io.github.qorechain.pqc.PqcDx#getPqcStatus} reads that answer.
+     *
+     * @throws IllegalArgumentException when a {@code 0x} address is not valid hex
+     */
     public JsonNode getPqcKeyStatus(String address) {
-        return call("qor_getPQCKeyStatus", List.of(address));
+        return call("qor_getPQCKeyStatus", List.of(toQorAddress(address)));
+    }
+
+    /**
+     * The {@code qor1...} form of an address: a {@code 0x...} EVM address is
+     * converted (same 20 bytes); anything else is returned unchanged.
+     *
+     * @throws IllegalArgumentException when a {@code 0x} address is not valid hex
+     */
+    public static String toQorAddress(String address) {
+        if (address != null && (address.startsWith("0x") || address.startsWith("0X"))) {
+            return io.github.qorechain.address.Address.evmToQor(address);
+        }
+        return address;
     }
 
     /** {@code qor_getHybridSignatureMode} - active hybrid-signature policy. */

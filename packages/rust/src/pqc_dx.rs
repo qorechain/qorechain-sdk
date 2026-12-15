@@ -77,13 +77,14 @@ pub struct PqcStatus {
     pub registered: bool,
     /// The registered algorithm id, when known (Dilithium-5 = `1`).
     pub algorithm_id: Option<u8>,
-    /// The registered PQC public key, when the chain returns it (decoded from a
-    /// hex or base64 string, or a JSON byte array).
+    /// The registered PQC public key, when the chain returns it. Both the REST
+    /// route and `qor_getPQCKeyStatus` send it base64; older answers that
+    /// carried hex or a JSON byte array are still decoded.
     pub pubkey: Option<Vec<u8>>,
     /// Whether the key was proven by a proof of possession (chain v3.2.4): a
     /// registration carrying a valid proof, or a rotation or migration.
     /// `Some(false)` for a key registered without one; `None` on nodes below
-    /// v3.2.4 (and from `qor_getPQCKeyStatus`, which does not carry it).
+    /// v3.2.4, or when the answer does not carry it.
     pub possession_proven: Option<bool>,
 }
 
@@ -158,16 +159,22 @@ impl PqcDx {
 
     /// Reads the PQC registration status of an address via `qor_getPQCKeyStatus`.
     ///
-    /// The chain returns a rich JSON object; this helper normalizes the common
-    /// fields (`registered`/`isRegistered`/`is_registered`,
-    /// `algorithmId`/`algorithm_id`, `pubkey`/`publicKey`/`public_key`) into a
-    /// [`PqcStatus`]. Unknown / non-object shapes degrade to
-    /// `PqcStatus { registered: false, .. }`.
+    /// `address` may be `qor1...` or a `0x` EVM address; the node takes only
+    /// `qor1`, so a `0x` address is converted first (same 20 bytes).
+    ///
+    /// The node answers `{"found":true,"account":{..}}` for a registered key
+    /// (`account.public_key` base64, `account.algorithm_id`,
+    /// `account.possession_proven`) and `{}` (or `"found":false`) when there
+    /// is none. An answer carrying a legacy `registered` flag is still read.
+    /// Anything else (not an object, a `found` that is not a boolean,
+    /// `"found":true` without a usable key, an object with nothing
+    /// recognisable) is an error: it is never read as "not registered".
     ///
     /// Requires a configured [`QorClient`].
     pub async fn get_pqc_status(&self, address: &str) -> Result<PqcStatus> {
         let qor = self.require_qor("get_pqc_status")?;
-        let raw = qor.get_pqc_key_status(address).await?;
+        let address = crate::address::account_address_to_qor(address)?;
+        let raw = qor.get_pqc_key_status(&address).await?;
         parse_pqc_status(&raw)
     }
 
@@ -635,11 +642,70 @@ fn decode_pubkey(v: &Value) -> Option<Vec<u8>> {
     }
 }
 
-/// Normalizes the rich `qor_getPQCKeyStatus` JSON object into a [`PqcStatus`].
+/// Decode a base64 key (standard or URL-safe, padded or not); `None` when it
+/// is not a non-empty string or does not decode to at least one byte.
+fn decode_base64_key(v: &Value) -> Option<Vec<u8>> {
+    use base64::engine::general_purpose::{STANDARD, STANDARD_NO_PAD, URL_SAFE, URL_SAFE_NO_PAD};
+    use base64::Engine;
+    let s = v.as_str().filter(|s| !s.is_empty())?;
+    [STANDARD, STANDARD_NO_PAD, URL_SAFE, URL_SAFE_NO_PAD]
+        .iter()
+        .find_map(|engine| engine.decode(s).ok())
+        .filter(|b| !b.is_empty())
+}
+
+fn unreadable(why: &str) -> Error {
+    Error::InvalidResponse(format!(
+        "qor_getPQCKeyStatus gave no usable answer ({why}); cannot tell whether a PQC key is registered"
+    ))
+}
+
+/// Normalizes the `qor_getPQCKeyStatus` answer into a [`PqcStatus`].
+///
+/// - `{"found":true,"account":{..}}`: registered; `account.public_key` must be
+///   a base64 key, else the answer is unreadable.
+/// - `{"found":false}` or `{}`: not registered.
+/// - a legacy `registered` / `isRegistered` / `is_registered` / `has_pqc_key`
+///   flag (or a bare key): read as before.
+/// - anything else: unreadable (an error, never "not registered").
 fn parse_pqc_status(raw: &Value) -> Result<PqcStatus> {
     // No answer is not "not registered": reading it that way makes a client
     // re-register a key the chain already has, and pay the fee each time.
-    let known = [
+    let Value::Object(obj) = raw else {
+        return Err(unreadable("not a JSON object"));
+    };
+
+    if let Some(found) = obj.get("found") {
+        match found {
+            Value::Bool(false) => return Ok(PqcStatus::default()),
+            Value::Bool(true) => {}
+            _ => return Err(unreadable("\"found\" is not a boolean")),
+        }
+        let Some(Value::Object(account)) = obj.get("account") else {
+            return Err(unreadable("\"found\" is true but there is no account"));
+        };
+        let pubkey = ["public_key", "publicKey", "pubkey"]
+            .iter()
+            .find_map(|k| account.get(*k))
+            .and_then(decode_base64_key)
+            .ok_or_else(|| {
+                unreadable("\"found\" is true but the account has no readable public_key")
+            })?;
+        return Ok(PqcStatus {
+            registered: true,
+            algorithm_id: ["algorithm_id", "algorithmId"]
+                .iter()
+                .find_map(|k| account.get(*k))
+                .and_then(as_u8),
+            pubkey: Some(pubkey),
+            possession_proven: ["possession_proven", "possessionProven"]
+                .iter()
+                .find_map(|k| account.get(*k))
+                .and_then(Value::as_bool),
+        });
+    }
+
+    let legacy = [
         "registered",
         "isRegistered",
         "is_registered",
@@ -648,15 +714,13 @@ fn parse_pqc_status(raw: &Value) -> Result<PqcStatus> {
         "publicKey",
         "public_key",
     ];
-    let obj = match raw {
-        Value::Object(o) if known.iter().any(|k| o.contains_key(*k)) => raw,
-        _ => {
-            return Err(Error::InvalidResponse(
-                "qor_getPQCKeyStatus gave no usable answer; cannot tell whether a PQC key is registered"
-                    .into(),
-            ))
+    if !legacy.iter().any(|k| obj.contains_key(*k)) {
+        if obj.is_empty() {
+            // The node's answer for an account without a key.
+            return Ok(PqcStatus::default());
         }
-    };
+        return Err(unreadable("no recognisable field"));
+    }
 
     let registered = ["registered", "isRegistered", "is_registered", "has_pqc_key"]
         .iter()
@@ -685,8 +749,8 @@ fn parse_pqc_status(raw: &Value) -> Result<PqcStatus> {
 }
 
 /// The registered public key carried by a [`PqcStatus`], as bytes: the REST
-/// route returns it base64, `qor_getPQCKeyStatus` hex; both are decoded when
-/// the status is read. `None` when the status carries no key (or an empty one).
+/// route and `qor_getPQCKeyStatus` both return it base64, and it is decoded
+/// when the status is read. `None` when the status carries no key (or an empty one).
 pub fn pqc_status_public_key(status: &PqcStatus) -> Option<&[u8]> {
     status.pubkey.as_deref().filter(|k| !k.is_empty())
 }
@@ -784,7 +848,7 @@ fn forget_pqc_status(rest_url: &str, address: &str) {
 /// Reads the PQC registration status over REST
 /// (`GET {rest_url}/qorechain/pqc/v1/account/{address}`), the route every
 /// public endpoint serves (the `qor_*` JSON-RPC namespace is not exposed
-/// publicly).
+/// publicly). A `0x` EVM address is converted to its `qor1` form first.
 ///
 /// The chain answers `{"found": false}` for an account without a key. Anything
 /// that is not a readable `found` - an HTTP error, a missing field, a transport
@@ -796,6 +860,7 @@ fn forget_pqc_status(rest_url: &str, address: &str) {
 ///
 /// [`Error::InvalidResponse`] when the status cannot be read.
 pub async fn fetch_pqc_status(rest_url: &str, address: &str) -> Result<PqcStatus> {
+    let address = &crate::address::account_address_to_qor(address)?;
     let base = rest_url.trim_end_matches('/').to_string();
     let key = status_cache_key(&base, address);
     if let Some(cached) = REGISTERED_CACHE
@@ -919,7 +984,18 @@ mod tests {
         // No usable answer is an error, never "not registered".
         assert!(parse_pqc_status(&Value::Null).is_err());
         assert!(parse_pqc_status(&json!("nope")).is_err());
-        assert!(parse_pqc_status(&json!({})).is_err());
+        assert!(parse_pqc_status(&json!([])).is_err());
+        assert!(parse_pqc_status(&json!({ "status": "ok" })).is_err());
+        // `{}` is the node's answer for an account without a key.
+        assert!(!parse_pqc_status(&json!({})).unwrap().registered);
+        assert!(
+            !parse_pqc_status(&json!({ "found": false }))
+                .unwrap()
+                .registered
+        );
+        assert!(parse_pqc_status(&json!({ "found": "yes" })).is_err());
+        assert!(parse_pqc_status(&json!({ "found": true })).is_err());
+        assert!(parse_pqc_status(&json!({ "found": true, "account": {} })).is_err());
     }
 
     #[test]

@@ -423,6 +423,13 @@ if detect_pqc_derivation(registered, address, typed) == "raw-spelling":
 
 The canonical PQC key does not depend on a BIP-39 passphrase: the SDK takes none.
 
+Over the node's JSON-RPC endpoint, `get_pqc_status(QorClient(evm_rpc), address)`
+reads `qor_getPQCKeyStatus`. The address may be `qor1...` or `0x...` (the same
+20 bytes, sent in its `qor1` form). The node answers `{"found": true, "account":
+{...}}` with the key in base64 for a registered key and `{}` for none; the
+status carries the decoded key bytes, `algorithm_id` and `possession_proven`.
+An answer the SDK cannot read raises instead of reading as "not registered".
+
 Async status reads are available as `is_pqc_registered_async` /
 `get_pqc_status_async`. See the
 [post-quantum hybrid signing](https://docs.qorechain.io/sdk/guides/quantum-safe) guide.

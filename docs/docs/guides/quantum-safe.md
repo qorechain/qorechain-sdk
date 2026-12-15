@@ -33,7 +33,11 @@ account's ML-DSA-87 key and switches it to hybrid signing on the native lane.
 key via the `qor_getPQCKeyStatus` JSON-RPC method, which public nodes serve
 from chain v3.2.9 (before that, use `fetchPqcStatus({ rest, address })`, which
 reads `/qorechain/pqc/v1/account/{address}`). They accept either a `QorClient`
-or the composed client from `createClient`:
+or the composed client from `createClient`, and a `qor1` or a `0x` address (a
+`0x` address is read as its `qor1` form, the only form the node takes). The node
+answers `{ "found": true, "account": { "public_key": "<base64>", ... } }` for a
+registered key and `{}` for an account without one; the SDK reads both, and
+throws on any other answer rather than report "not registered":
 
 ```ts
 import { createClient, isPqcRegistered, getPqcStatus } from "@qorechain/sdk";
@@ -42,7 +46,7 @@ const client = createClient({ network: "mainnet", endpoints: { /* … */ } });
 
 const safe = await isPqcRegistered(client, "qor1…");
 const status = await getPqcStatus(client, "qor1…");
-// status: { registered: boolean; algorithmId?: number; pubkey?: string | Uint8Array }
+// status: { registered: boolean; algorithmId?: number; pubkey?: string | Uint8Array; possessionProven?: boolean }
 ```
 
 The same status is also readable on the EVM side via the

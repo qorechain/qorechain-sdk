@@ -50,7 +50,7 @@ import {
 } from "../accounts/pqc";
 import type { TxClient, FeeInput, AutoFeeOptions } from "../tx/builder";
 import type { BroadcastResult } from "../tx/broadcast";
-import type { QorClient } from "../query/qor";
+import { pqcStatusAddress, type QorClient } from "../query/qor";
 import type { FetchLike } from "../query/http";
 import {
   buildHybridTx,
@@ -115,7 +115,11 @@ export interface PqcStatus {
   registered: boolean;
   /** The registered algorithm id, when known (Dilithium-5 = {@link AlgorithmDilithium5}). */
   algorithmId?: number;
-  /** The registered PQC public key, when the chain returns it (hex or bytes). */
+  /**
+   * The registered PQC public key, when the chain returns it: bytes from
+   * `qor_getPQCKeyStatus`, the base64 string from the REST route, or the
+   * string an older answer carried. Read it with {@link pqcStatusPublicKey}.
+   */
   pubkey?: string | Uint8Array;
   /**
    * Whether the key was proven by a proof of possession (chain v3.2.4): a
@@ -142,14 +146,82 @@ function asNumber(v: unknown): number | undefined {
   return undefined;
 }
 
+/** Decode a base64 (std or URL-safe, padded or not) string; `undefined` when it is not base64. */
+function decodeBase64(s: string): Uint8Array | undefined {
+  const std = s.replace(/-/g, "+").replace(/_/g, "/").replace(/=+$/, "");
+  if (std === "" || !/^[A-Za-z0-9+/]+$/.test(std) || std.length % 4 === 1) return undefined;
+  try {
+    const bin = atob(std + "=".repeat((4 - (std.length % 4)) % 4));
+    return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  } catch {
+    return undefined;
+  }
+}
+
+/** Is `v` a plain JSON object (not null, not an array)? */
+function isObject(v: unknown): v is Record<string, unknown> {
+  return v != null && typeof v === "object" && !Array.isArray(v);
+}
+
 /**
- * Read the PQC registration status of an address via `qor_getPQCKeyStatus`.
+ * Read a `qor_getPQCKeyStatus` answer into a {@link PqcStatus}. Throws on
+ * anything it cannot read: an unreadable answer is never "not registered".
+ */
+function statusFromQorAnswer(raw: unknown, address: string): PqcStatus {
+  const unknownAnswer = (why: string): Error =>
+    new Error(`qor_getPQCKeyStatus ${why} for ${address}; cannot tell whether a PQC key is registered`);
+  // No answer is not "not registered": reading it that way is what makes a
+  // client re-register a key the chain already has, and pay the fee each time.
+  if (!isObject(raw)) throw unknownAnswer("gave no usable answer");
+
+  // The node's answer: { found, account: { public_key (base64), ... } }.
+  if ("found" in raw) {
+    if (typeof raw.found !== "boolean") throw unknownAnswer('answered a "found" that is not true or false');
+    if (!raw.found) return { registered: false };
+    const account = raw.account;
+    if (!isObject(account)) throw unknownAnswer('answered found: true with no "account"');
+    const keyRaw = account.public_key ?? account.publicKey ?? account.pubkey;
+    const pubkey = typeof keyRaw === "string" ? decodeBase64(keyRaw) : undefined;
+    if (!pubkey || pubkey.length === 0) throw unknownAnswer("answered found: true with no readable public key");
+    const status: PqcStatus = { registered: true, pubkey };
+    const algorithmId = asNumber(account.algorithm_id ?? account.algorithmId);
+    if (algorithmId !== undefined) status.algorithmId = algorithmId;
+    const proven = account.possession_proven ?? account.possessionProven;
+    if (typeof proven === "boolean") status.possessionProven = proven;
+    return status;
+  }
+
+  // An older answer shape with a registration flag.
+  const registeredRaw = raw.registered ?? raw.isRegistered ?? raw.is_registered;
+  if (registeredRaw != null) {
+    const status: PqcStatus = { registered: asBool(registeredRaw) };
+    const algorithmId = asNumber(raw.algorithmId ?? raw.algorithm_id);
+    if (algorithmId !== undefined) status.algorithmId = algorithmId;
+    const pubkeyRaw = raw.pubkey ?? raw.publicKey ?? raw.public_key;
+    if (typeof pubkeyRaw === "string" || pubkeyRaw instanceof Uint8Array) status.pubkey = pubkeyRaw;
+    return status;
+  }
+
+  // The node answers an empty object for an account without a key.
+  if (Object.keys(raw).length === 0) return { registered: false };
+  throw unknownAnswer('answered with neither "found" nor "registered"');
+}
+
+/**
+ * Read the PQC registration status of an address via `qor_getPQCKeyStatus`
+ * (or over REST when the source has a REST client).
  *
- * The chain returns a rich JSON object; this helper normalizes the common
- * fields (`registered`, `algorithmId`/`algorithm_id`, `pubkey`/`public_key`)
- * into a {@link PqcStatus}. An answer without any of `registered` /
- * `isRegistered` / `is_registered` throws: it is unknown, never read as
- * "not registered".
+ * `address` is a `qor1` address or a `0x` EVM address; a `0x` address is
+ * read as its `qor1` form (the same 20 bytes), the only form the node takes.
+ *
+ * The node answers `{ found: true, account: { public_key, algorithm_id,
+ * possession_proven, ... } }` for a registered key, with `public_key` in
+ * base64, and `{}` (or `found: false`) when there is none. This helper reads
+ * that into a {@link PqcStatus}, with the key decoded to bytes. An older
+ * answer carrying a `registered` / `isRegistered` / `is_registered` flag is
+ * still read. Anything else (not an object, a `found` that is not a boolean,
+ * `found: true` without a readable key, an object with none of these fields)
+ * throws: it is unknown, never read as "not registered".
  *
  * Alternative: on the EVM side, call the `pqcKeyStatus(address)` precompile at
  * {@link PQC_KEY_STATUS_PRECOMPILE_ADDRESS} (via `@qorechain/evm`).
@@ -158,40 +230,16 @@ export async function getPqcStatus(
   source: PqcStatusSource,
   address: string,
 ): Promise<PqcStatus> {
+  const qorAddress = pqcStatusAddress(address);
   // Prefer REST when the source has it: public endpoints serve
-  // /qorechain/pqc/v1/account/{address} but not the qor_* JSON-RPC namespace.
+  // /qorechain/pqc/v1/account/{address}.
   const rest = "rest" in source ? source.rest : undefined;
   if (rest && typeof rest.getPqcAccount === "function") {
-    return statusFromRest(rest, address);
+    return statusFromRest(rest, qorAddress);
   }
   const qor = resolveQor(source);
-  const raw = await qor.getPqcKeyStatus<Record<string, unknown>>(address);
-  // No answer is not "not registered": reading it that way is what makes a
-  // client re-register a key the chain already has, and pay the fee each time.
-  if (raw == null || typeof raw !== "object") {
-    throw new Error(`qor_getPQCKeyStatus gave no usable answer for ${address}; cannot tell whether a PQC key is registered`);
-  }
-
-  // An answer without a registration field is unknown, not "not registered"
-  // (same rule as fetchPqcStatus).
-  const registeredRaw = raw.registered ?? raw.isRegistered ?? raw.is_registered;
-  if (registeredRaw == null) {
-    throw new Error(
-      `qor_getPQCKeyStatus answer for ${address} has no "registered" field; cannot tell whether a PQC key is registered`,
-    );
-  }
-  const registered = asBool(registeredRaw);
-  const algorithmId = asNumber(raw.algorithmId ?? raw.algorithm_id);
-  const pubkeyRaw = raw.pubkey ?? raw.publicKey ?? raw.public_key;
-  const pubkey =
-    typeof pubkeyRaw === "string" || pubkeyRaw instanceof Uint8Array
-      ? pubkeyRaw
-      : undefined;
-
-  const status: PqcStatus = { registered };
-  if (algorithmId !== undefined) status.algorithmId = algorithmId;
-  if (pubkey !== undefined) status.pubkey = pubkey;
-  return status;
+  const raw = await qor.getPqcKeyStatus<unknown>(qorAddress);
+  return statusFromQorAnswer(raw, qorAddress);
 }
 
 /** Positive answers per (rest, address): a registered key stays registered. */
@@ -210,17 +258,18 @@ const registeredCache = new Map<string, PqcStatus>();
 export async function fetchPqcStatus(opts: {
   /** The network's REST (LCD) base URL. */
   rest: string;
-  /** The `qor1…` address. */
+  /** The `qor1…` address, or a `0x` EVM address (read as its `qor1` form). */
   address: string;
   /** Injectable `fetch`. Defaults to `globalThis.fetch`. */
   fetch?: FetchLike;
 }): Promise<PqcStatus> {
   const base = opts.rest.replace(/\/+$/, "");
-  const key = `${base}|${opts.address}`;
+  const address = pqcStatusAddress(opts.address);
+  const key = `${base}|${address}`;
   const cached = registeredCache.get(key);
   if (cached) return { ...cached };
   const fetchImpl = opts.fetch ?? (globalThis.fetch as FetchLike);
-  const url = `${base}/qorechain/pqc/v1/account/${encodeURIComponent(opts.address)}`;
+  const url = `${base}/qorechain/pqc/v1/account/${encodeURIComponent(address)}`;
   let lastError: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -244,7 +293,7 @@ export async function fetchPqcStatus(opts: {
     }
   }
   throw new Error(
-    `cannot tell whether ${opts.address} has a registered PQC key: ${
+    `cannot tell whether ${address} has a registered PQC key: ${
       lastError instanceof Error ? lastError.message : String(lastError)
     }`,
   );
@@ -268,9 +317,10 @@ async function fetchChainId(rest: string, fetchImpl?: FetchLike): Promise<string
 }
 
 /**
- * The registered public key carried by a {@link PqcStatus}, as bytes: the REST
- * route returns it base64, `qor_getPQCKeyStatus` hex. `undefined` when the
- * status carries no key or it does not decode.
+ * The registered public key carried by a {@link PqcStatus}, as bytes. The
+ * REST route returns it base64 and {@link getPqcStatus} already decodes the
+ * `qor_getPQCKeyStatus` key to bytes; a hex string from an older answer is
+ * read too. `undefined` when the status carries no key or it does not decode.
  */
 export function pqcStatusPublicKey(status: PqcStatus): Uint8Array | undefined {
   const raw = status.pubkey;

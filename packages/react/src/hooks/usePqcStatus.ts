@@ -1,9 +1,10 @@
 /**
  * {@link usePqcStatus} - read an address's PQC key registration state.
  *
- * Built on the SDK's PQC key helpers ({@link getPqcStatus} /
- * {@link isPqcRegistered}), which call `qor_getPQCKeyStatus`. Powers the
- * {@link PqcStatusBadge} component.
+ * Built on the SDK's PQC key helper {@link getPqcStatus}, which reads
+ * `qor_getPQCKeyStatus` (or the REST route when the client has one). The
+ * address may be `qor1` or `0x`: a `0x` address is read as its `qor1` form.
+ * Powers the {@link PqcStatusBadge} component.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -37,7 +38,8 @@ export interface UsePqcStatusResult {
 
 /**
  * Read whether `address` (or the connected account when omitted) has a
- * registered PQC (ML-DSA-87) key on QoreChain. Returns
+ * registered PQC (ML-DSA-87) key on QoreChain. `address` may be a `qor1` or
+ * a `0x` address. Returns
  * `{ data, isRegistered, isLoading, error, refetch }`.
  */
 export function usePqcStatus(

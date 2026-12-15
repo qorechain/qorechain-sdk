@@ -84,3 +84,18 @@ func TestHexPrefixOptional(t *testing.T) {
 		t.Errorf("prefix should be optional: %q != %q", a, b)
 	}
 }
+
+func TestNormalizeAccount(t *testing.T) {
+	const qor = "qor16zaknu6paaazt073zswlrdppt0efc5prfajezj"
+	for _, in := range []string{"0xd0bb69f341ef7a25bfd1141df1b4215bf29c5023", "0XD0BB69F341EF7A25BFD1141DF1B4215BF29C5023", qor} {
+		got, err := NormalizeAccount(in)
+		if err != nil || got != qor {
+			t.Errorf("NormalizeAccount(%s) = %q, %v", in, got, err)
+		}
+	}
+	for _, in := range []string{"0x", "0xzz", "0x1234"} {
+		if _, err := NormalizeAccount(in); err == nil {
+			t.Errorf("NormalizeAccount(%s): expected an error", in)
+		}
+	}
+}

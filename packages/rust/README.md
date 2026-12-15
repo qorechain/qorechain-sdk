@@ -584,7 +584,10 @@ use qorechain::pqc_dx::PqcDx;
 use qorechain::tx::Message;
 
 # async fn run(pdx: PqcDx, messages: Vec<Message>) -> qorechain::Result<()> {
-// Read-only status (over the qor_ namespace).
+// Read-only status (over the qor_ namespace). The address may be qor1... or a
+// 0x EVM address (converted to qor1 first). The node answers
+// {"found":true,"account":{"public_key":"<base64>",..}} for a registered key
+// and {} when there is none; status.pubkey holds the decoded key bytes.
 let registered = pdx.is_pqc_registered(&pdx.sender).await?;
 let status = pdx.get_pqc_status(&pdx.sender).await?;
 

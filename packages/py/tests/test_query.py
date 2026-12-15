@@ -188,3 +188,31 @@ async def test_async_qor_and_jsonrpc():
     # Generic async JSON-RPC client too.
     async with AsyncJsonRpcClient(RPC) as raw:
         assert await raw.call("qor_getBurnStats") == {"ok": 2}
+
+
+@respx.mock
+def test_qor_get_pqc_key_status_sends_the_qor1_form_of_an_evm_address():
+    import json
+
+    route = respx.post(RPC).mock(
+        return_value=httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": {}})
+    )
+    client = QorClient(RPC)
+    assert client.get_pqc_key_status("0xd0bb69f341ef7a25bfd1141df1b4215bf29c5023") == {}
+    client.close()
+    payload = json.loads(route.calls.last.request.read())
+    assert payload["params"] == ["qor16zaknu6paaazt073zswlrdppt0efc5prfajezj"]
+
+
+@respx.mock
+@pytest.mark.asyncio
+async def test_async_qor_get_pqc_key_status_sends_the_qor1_form_of_an_evm_address():
+    import json
+
+    route = respx.post(RPC).mock(
+        return_value=httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": {}})
+    )
+    async with AsyncQorClient(RPC) as client:
+        await client.get_pqc_key_status("0xD0BB69F341EF7A25BFD1141DF1B4215BF29C5023")
+    payload = json.loads(route.calls.last.request.read())
+    assert payload["params"] == ["qor16zaknu6paaazt073zswlrdppt0efc5prfajezj"]

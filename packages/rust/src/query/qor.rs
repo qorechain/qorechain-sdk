@@ -63,8 +63,14 @@ impl QorClient {
 
     // --- PQC / signatures ---
 
-    /// `qor_getPQCKeyStatus`
+    /// `qor_getPQCKeyStatus`: the PQC key of an account. The node takes only a
+    /// `qor1` address, so a `0x` EVM address is converted to its `qor1` form
+    /// (same 20 bytes) before the call. The node answers
+    /// `{"found":true,"account":{..,"public_key":"<base64>",..}}` for a
+    /// registered key and `{}` when there is none; see
+    /// [`crate::pqc_dx::PqcDx::get_pqc_status`] for a decoded read.
     pub async fn get_pqc_key_status(&self, address: &str) -> Result<Value> {
+        let address = crate::address::account_address_to_qor(address)?;
         self.rpc.call("qor_getPQCKeyStatus", json!([address])).await
     }
 

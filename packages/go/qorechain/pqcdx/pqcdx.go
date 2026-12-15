@@ -37,6 +37,7 @@ import (
 	"golang.org/x/crypto/sha3"
 
 	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/accounts"
+	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/address"
 	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/messages"
 	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/pqc"
 	pqcv1 "github.com/qorechain/qorechain-sdk/packages/go/qorechain/proto/qorechain/pqc/v1"
@@ -81,13 +82,14 @@ type Status struct {
 	// PossessionProven reports whether the key was proven by a proof of
 	// possession (chain v3.2.4): a registration carrying a valid proof, or a
 	// rotation or migration. False for a key registered without one; nil on
-	// nodes below v3.2.4 and over qor_getPQCKeyStatus. Read over REST only.
+	// nodes below v3.2.4 and when the answer does not carry it.
 	PossessionProven *bool
 }
 
-// statusWire tolerantly decodes the qor_getPQCKeyStatus response. The chain
-// reports the field under one of a few common names, and the public key may
-// arrive as base64 (std or URL-safe) or hex (optional 0x); all are accepted.
+// statusWire tolerantly decodes an older flat qor_getPQCKeyStatus answer that
+// carries a registration flag under one of a few common names; the public key
+// may arrive as base64 (std or URL-safe) or hex (optional 0x). The current
+// answer shape ({"found":...,"account":{...}}) is read by foundStatus.
 type statusWire struct {
 	Registered   *bool    `json:"registered"`
 	IsRegistered *bool    `json:"is_registered"`
@@ -164,25 +166,108 @@ func (w statusWire) toStatus() Status {
 	return s
 }
 
+// decodeBase64Key decodes a base64 key (std or URL-safe, padded or not); nil
+// when empty or undecodable.
+func decodeBase64Key(str string) []byte {
+	std := strings.TrimRight(strings.NewReplacer("-", "+", "_", "/").Replace(str), "=")
+	if std == "" {
+		return nil
+	}
+	if b, err := base64.RawStdEncoding.DecodeString(std); err == nil && len(b) > 0 {
+		return b
+	}
+	return nil
+}
+
+// foundStatus reads the {"found":...,"account":{...}} answer. found must be a
+// bool; a found key must carry a base64 public_key that decodes, otherwise
+// the answer is unreadable (never "not registered").
+func foundStatus(obj map[string]json.RawMessage) (Status, error) {
+	var found bool
+	if err := json.Unmarshal(obj["found"], &found); err != nil || string(obj["found"]) == "null" {
+		return Status{}, errors.New(`"found" is not true or false`)
+	}
+	if !found {
+		return Status{}, nil
+	}
+	var account struct {
+		PublicKey        *string `json:"public_key"`
+		AlgorithmID      *uint8  `json:"algorithm_id"`
+		PossessionProven *bool   `json:"possession_proven"`
+	}
+	acc, ok := obj["account"]
+	if !ok || len(acc) == 0 || acc[0] != '{' {
+		return Status{}, errors.New(`"found" is true but there is no account`)
+	}
+	if err := json.Unmarshal(acc, &account); err != nil {
+		return Status{}, fmt.Errorf("account: %w", err)
+	}
+	if account.PublicKey == nil {
+		return Status{}, errors.New(`"found" is true but the account has no public_key`)
+	}
+	pub := decodeBase64Key(*account.PublicKey)
+	if pub == nil {
+		return Status{}, errors.New(`"found" is true but public_key is not a base64 key`)
+	}
+	s := Status{Registered: true, Pubkey: pub, PossessionProven: account.PossessionProven}
+	if account.AlgorithmID != nil {
+		s.AlgorithmID = *account.AlgorithmID
+	}
+	return s, nil
+}
+
 // GetPQCStatus reads the PQC key registration status for an address via
 // qor_getPQCKeyStatus and decodes it into a Status.
-func GetPQCStatus(client QorRPC, address string) (Status, error) {
+//
+// The node takes only a qor1 address; a 0x EVM address is sent as its qor1
+// form (same 20 bytes). It answers {"found":true,"account":{"public_key":
+// "<base64>","algorithm_id":1,"possession_proven":true,...}} for a registered
+// key and {} (or "found": false) when there is none. An older flat answer with
+// a "registered" flag is still read. Anything else, an answer that is not an
+// object, or "found": true without a usable key, is an error: it is never read
+// as "not registered".
+func GetPQCStatus(client QorRPC, addr string) (Status, error) {
 	if client == nil {
 		return Status{}, fmt.Errorf("pqcdx: GetPQCStatus requires a QorRPC client")
 	}
-	raw, err := client.GetPQCKeyStatus(address)
+	qor, err := address.NormalizeAccount(addr)
+	if err != nil {
+		return Status{}, fmt.Errorf("pqcdx: %w", err)
+	}
+	raw, err := client.GetPQCKeyStatus(qor)
 	if err != nil {
 		return Status{}, err
 	}
-	var wire statusWire
-	if err := json.Unmarshal(raw, &wire); err != nil {
-		return Status{}, fmt.Errorf("pqcdx: decode qor_getPQCKeyStatus: %w", err)
-	}
 	// No answer is not "not registered": reading it that way makes a client
 	// re-register a key the chain already has, and pay the fee each time.
+	unknown := func(why string) error {
+		return fmt.Errorf("pqcdx: qor_getPQCKeyStatus gave no usable answer for %s (%s); cannot tell whether a PQC key is registered", qor, why)
+	}
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || trimmed[0] != '{' {
+		return Status{}, unknown("not an object")
+	}
+	var obj map[string]json.RawMessage
+	if err := json.Unmarshal(trimmed, &obj); err != nil {
+		return Status{}, unknown(err.Error())
+	}
+	if _, ok := obj["found"]; ok {
+		s, err := foundStatus(obj)
+		if err != nil {
+			return Status{}, unknown(err.Error())
+		}
+		return s, nil
+	}
+	if len(obj) == 0 {
+		return Status{}, nil
+	}
+	var wire statusWire
+	if err := json.Unmarshal(trimmed, &wire); err != nil {
+		return Status{}, unknown(err.Error())
+	}
 	if wire.Registered == nil && wire.IsRegistered == nil && wire.HasKey == nil && wire.HasPQCKey == nil &&
 		len(wire.Pubkey) == 0 && len(wire.PublicKey) == 0 {
-		return Status{}, fmt.Errorf("pqcdx: qor_getPQCKeyStatus gave no usable answer for %s; cannot tell whether a PQC key is registered", address)
+		return Status{}, unknown("no registration field")
 	}
 	return wire.toStatus(), nil
 }
@@ -222,8 +307,12 @@ func cloneStatus(s Status) Status {
 // that is not a readable "found" - an HTTP error, a missing field, a transport
 // failure - is UNKNOWN: retried once, then returned as an error. It is never
 // read as "not registered". A positive answer is cached per (restURL, address),
-// registered key included.
+// registered key included. A 0x EVM address is read as its qor1 form.
 func FetchPQCStatus(restURL, address string) (Status, error) {
+	address, err := normalizeAccount(address)
+	if err != nil {
+		return Status{}, err
+	}
 	base := strings.TrimRight(restURL, "/")
 	key := statusCacheKey(base, address)
 	registeredMu.Lock()
@@ -279,8 +368,8 @@ func ClearPQCStatusCache() {
 }
 
 // PQCStatusPublicKey returns the registered public key a Status carries, or nil
-// when it carries none. (Both readers decode the key the chain sends, base64
-// over REST or hex/base64 over qor_getPQCKeyStatus, into Status.Pubkey.)
+// when it carries none. (Both readers decode the base64 key the chain sends,
+// over REST and over qor_getPQCKeyStatus, into Status.Pubkey.)
 func PQCStatusPublicKey(s Status) []byte {
 	if len(s.Pubkey) == 0 {
 		return nil
@@ -871,4 +960,13 @@ func (c *Client) broadcastBuilt(built *tx.BuiltTx) (*tx.TxResult, error) {
 		Mode:    mode,
 		Wait:    c.signer.Wait,
 	})
+}
+
+// normalizeAccount maps a 0x EVM address to its qor1 form (same 20 bytes).
+func normalizeAccount(addr string) (string, error) {
+	qor, err := address.NormalizeAccount(addr)
+	if err != nil {
+		return "", fmt.Errorf("pqcdx: %w", err)
+	}
+	return qor, nil
 }

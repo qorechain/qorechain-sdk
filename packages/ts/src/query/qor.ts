@@ -13,9 +13,26 @@
  */
 
 import { JsonRpcClient, type JsonRpcClientOptions } from "./jsonrpc";
+import { hexToBech32 } from "../utils/address";
 
 /** Convenience default for unmodeled `qor_*` responses. */
 type Json = Record<string, unknown>;
+
+/**
+ * The `qor1` account address `qor_getPQCKeyStatus` takes for `address`. The
+ * node accepts only a bech32 `qor1` address; a `0x` EVM address is the same
+ * 20 bytes, so it is re-encoded with the `qor` prefix. Any other string is
+ * returned unchanged.
+ *
+ * @throws If `address` starts with `0x` but is not 20 bytes of hex.
+ */
+export function pqcStatusAddress(address: string): string {
+  if (!address.startsWith("0x") && !address.startsWith("0X")) return address;
+  if (!/^0[xX][0-9a-fA-F]{40}$/.test(address)) {
+    throw new Error(`invalid EVM address ${address}: expected 0x and 20 bytes of hex`);
+  }
+  return hexToBech32(address, "qor");
+}
 
 /**
  * Client for the QoreChain `qor_*` JSON-RPC namespace.
@@ -27,9 +44,17 @@ export class QorClient extends JsonRpcClient {
     super(url, opts);
   }
 
-  /** `qor_getPQCKeyStatus` - PQC key registration status for an address. */
-  getPqcKeyStatus<T = Json>(address: string): Promise<T> {
-    return this.call<T>("qor_getPQCKeyStatus", [address]);
+  /**
+   * `qor_getPQCKeyStatus` - PQC key registration status for an address.
+   *
+   * Takes a `qor1` address or a `0x` EVM address (sent as its `qor1` form).
+   * The node answers `{ found: true, account: { public_key, algorithm_id,
+   * possession_proven, ... } }` for a registered key, with `public_key` in
+   * base64, and `{}` when the account has none. The raw answer is returned
+   * as is; `getPqcStatus` reads it into a `PqcStatus`.
+   */
+  async getPqcKeyStatus<T = Json>(address: string): Promise<T> {
+    return this.call<T>("qor_getPQCKeyStatus", [pqcStatusAddress(address)]);
   }
 
   /** `qor_getHybridSignatureMode` - active hybrid-signature policy. */

@@ -188,7 +188,7 @@ class PqcKeyMismatchTest {
                         withStatus(new PqcDx.PqcStatus(true, PqcAlgorithm.ALGORITHM_DILITHIUM5, MINE.publicKey)));
         assertTrue(ok.alreadyRegistered);
         assertEquals(Boolean.TRUE, ok.keyVerified);
-        // qor_getPQCKeyStatus reports the key hex.
+        // An answer with a legacy registered flag may carry the key as hex.
         qorStatusJson = "{\"registered\":true,\"public_key\":\"0x" + Hex.encode(OTHER.publicKey) + "\"}";
         assertThrows(
                 PqcDx.PqcKeyMismatchException.class,

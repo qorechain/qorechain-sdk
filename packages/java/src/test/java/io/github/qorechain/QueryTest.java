@@ -2,6 +2,7 @@ package io.github.qorechain;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -29,6 +30,7 @@ class QueryTest {
     private HttpServer server;
     private final List<String> restPaths = new ArrayList<>();
     private final List<String> rpcMethods = new ArrayList<>();
+    private final List<JsonNode> rpcParams = new ArrayList<>();
     private String baseUrl;
 
     @BeforeEach
@@ -46,6 +48,7 @@ class QueryTest {
                         JsonNode req = MAPPER.readTree(body);
                         String method = req.path("method").asText();
                         rpcMethods.add(method);
+                        rpcParams.add(req.path("params"));
                         String resp =
                                 "qor_makeError".equals(method)
                                         ? "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32601,\"message\":\"not found\"}}"
@@ -203,5 +206,19 @@ class QueryTest {
                         "net_version",
                         "web3_clientVersion"),
                 rpcMethods);
+    }
+
+    @Test
+    void pqcKeyStatusSendsAQorAddressForA0xAddress() {
+        QorClient qor = new QorClient(baseUrl);
+        qor.getPqcKeyStatus("0xd0bb69f341ef7a25bfd1141df1b4215bf29c5023");
+        qor.getPqcKeyStatus("0XD0BB69F341EF7A25BFD1141DF1B4215BF29C5023");
+        qor.getPqcKeyStatus("qor16zaknu6paaazt073zswlrdppt0efc5prfajezj");
+        for (JsonNode params : rpcParams) {
+            assertEquals(1, params.size());
+            assertEquals("qor16zaknu6paaazt073zswlrdppt0efc5prfajezj", params.get(0).asText());
+        }
+        assertEquals(3, rpcParams.size());
+        assertThrows(RuntimeException.class, () -> qor.getPqcKeyStatus("0xnothex"));
     }
 }

@@ -135,7 +135,7 @@ await send([msg.bank.send({ /* … */ })], { memo: "gm" });
 
 ### `usePqcStatus(address?, options?)`
 
-Reads whether an address has a registered post-quantum (ML-DSA-87) key, via the SDK's `getPqcStatus` (`qor_getPQCKeyStatus`).
+Reads whether an address (`qor1` or `0x`) has a registered post-quantum (ML-DSA-87) key, via the SDK's `getPqcStatus` (`qor_getPQCKeyStatus`).
 Returns `{ data, isRegistered, isLoading, error, refetch }`.
 
 ## Components

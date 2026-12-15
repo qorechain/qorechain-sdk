@@ -43,6 +43,7 @@ class PqcDxTest {
     private String baseUrl;
     private final List<byte[]> broadcastTxs = new ArrayList<>();
     private final List<String> rpcMethods = new ArrayList<>();
+    private final List<JsonNode> rpcParams = new ArrayList<>();
 
     /** Controls what qor_getPQCKeyStatus returns; set per-test. */
     private volatile String statusResultJson = "{\"registered\":false}";
@@ -59,6 +60,7 @@ class PqcDxTest {
     void start() throws IOException {
         broadcastTxs.clear();
         rpcMethods.clear();
+        rpcParams.clear();
         restPaths.clear();
         PqcDx.clearPqcStatusCache();
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -92,6 +94,7 @@ class PqcDxTest {
                     JsonNode req = MAPPER.readTree(body);
                     String method = req.path("method").asText();
                     rpcMethods.add(method);
+                    rpcParams.add(req.path("params"));
                     if (method.startsWith("broadcast_tx")) {
                         String txB64 = req.path("params").path(0).asText();
                         broadcastTxs.add(java.util.Base64.getDecoder().decode(txB64));
@@ -166,11 +169,116 @@ class PqcDxTest {
         assertArrayEquals(new byte[] {0x0a, 0x0b, 0x0c}, st.pubkey);
     }
 
+    private static final String LIVE_ADDR = "qor16zaknu6paaazt073zswlrdppt0efc5prfajezj";
+    private static final String LIVE_EVM = "0xd0bb69f341ef7a25bfd1141df1b4215bf29c5023";
+    private static final byte[] LIVE_KEY = new byte[2592];
+
+    static {
+        for (int i = 0; i < LIVE_KEY.length; i++) {
+            LIVE_KEY[i] = (byte) (i * 31 + 7);
+        }
+    }
+
+    /** The node's answer for a registered key, in the shape the network sends. */
+    private static String foundAnswer(String publicKeyJson) {
+        return "{\"found\":true,\"account\":{\"address\":\"" + LIVE_ADDR + "\","
+                + "\"public_key\":" + publicKeyJson + ","
+                + "\"algorithm_id\":1,\"algorithm_name\":\"dilithium5\","
+                + "\"ecdsa_pubkey\":\"A5u9tC5ljKQayAevNV8lmHaPUmIYDGOapedwNY+DDB8w\","
+                + "\"key_type\":\"hybrid\",\"created_at_height\":11870182,"
+                + "\"classical_key_source\":\"auth_account\",\"possession_proven\":true}}";
+    }
+
     @Test
-    void getPqcStatusRefusesAnEmptyAnswer() {
-        // No answer is not "not registered": that reading re-registers known keys.
+    void getPqcStatusReadsTheFoundAnswerWithABase64Key() {
+        statusResultJson =
+                foundAnswer("\"" + java.util.Base64.getEncoder().encodeToString(LIVE_KEY) + "\"");
+        PqcDx.PqcStatus st = PqcDx.getPqcStatus(qor(), LIVE_ADDR);
+        assertTrue(st.registered);
+        assertEquals(PqcAlgorithm.ALGORITHM_DILITHIUM5, st.algorithmId);
+        assertArrayEquals(LIVE_KEY, st.pubkey);
+        assertEquals(Boolean.TRUE, st.possessionProven);
+        assertTrue(PqcDx.isPqcRegistered(qor(), LIVE_ADDR));
+        assertEquals(Boolean.TRUE, PqcDx.isRegisteredPqcKey(st, LIVE_KEY));
+    }
+
+    @Test
+    void getPqcStatusReadsABase64KeyThatLooksLikeHex() {
+        // "abcd" is valid hex and valid base64; the found shape carries base64.
+        statusResultJson = foundAnswer("\"abcd\"");
+        assertArrayEquals(
+                java.util.Base64.getDecoder().decode("abcd"),
+                PqcDx.getPqcStatus(qor(), LIVE_ADDR).pubkey);
+        // URL-safe and unpadded base64 also read.
+        statusResultJson = foundAnswer("\"-_8\"");
+        assertArrayEquals(new byte[] {(byte) 0xfb, (byte) 0xff}, PqcDx.getPqcStatus(qor(), LIVE_ADDR).pubkey);
+    }
+
+    @Test
+    void getPqcStatusReadsAnEmptyAnswerAsNotRegistered() {
+        // The node answers {} for an address without a key.
         statusResultJson = "{}";
-        assertThrows(IllegalStateException.class, () -> PqcDx.getPqcStatus(qor(), "qor1addr"));
+        PqcDx.PqcStatus st = PqcDx.getPqcStatus(qor(), "qor1addr");
+        assertFalse(st.registered);
+        assertNull(st.pubkey);
+        assertFalse(PqcDx.isPqcRegistered(qor(), "qor1addr"));
+    }
+
+    @Test
+    void getPqcStatusReadsFoundFalseAsNotRegistered() {
+        statusResultJson = "{\"found\":false}";
+        assertFalse(PqcDx.getPqcStatus(qor(), "qor1addr").registered);
+        statusResultJson = "{\"found\":false,\"account\":null}";
+        assertFalse(PqcDx.getPqcStatus(qor(), "qor1addr").registered);
+    }
+
+    @Test
+    void getPqcStatusSendsTheQorAddressForA0xAddress() {
+        statusResultJson =
+                foundAnswer("\"" + java.util.Base64.getEncoder().encodeToString(LIVE_KEY) + "\"");
+        assertTrue(PqcDx.getPqcStatus(qor(), LIVE_EVM).registered);
+        assertTrue(PqcDx.isPqcRegistered(qor(), LIVE_EVM.toUpperCase().replace("0X", "0x")));
+        assertEquals(2, rpcParams.size());
+        for (JsonNode params : rpcParams) {
+            assertEquals(LIVE_ADDR, params.get(0).asText());
+        }
+        assertThrows(RuntimeException.class, () -> PqcDx.getPqcStatus(qor(), "0xzz"));
+    }
+
+    @Test
+    void fetchPqcStatusSendsTheQorAddressForA0xAddress() {
+        restBody = "{\"found\":false,\"account\":null}";
+        assertFalse(PqcDx.fetchPqcStatus(baseUrl, LIVE_EVM).registered);
+        assertEquals(List.of("/qorechain/pqc/v1/account/" + LIVE_ADDR), restPaths);
+    }
+
+    @Test
+    void getPqcStatusRefusesUnreadableAnswers() {
+        String[] unreadable = {
+            "null",
+            "[]",
+            "[{\"found\":true}]",
+            "\"registered\"",
+            "1",
+            "{\"found\":\"yes\"}",
+            "{\"found\":null}",
+            "{\"found\":true}",
+            "{\"found\":true,\"account\":null}",
+            "{\"found\":true,\"account\":\"x\"}",
+            "{\"found\":true,\"account\":{\"address\":\"" + LIVE_ADDR + "\"}}",
+            foundAnswer("\"\""),
+            foundAnswer("null"),
+            foundAnswer("12"),
+            foundAnswer("\"not base64 !!\""),
+            "{\"status\":\"ok\"}",
+        };
+        for (String answer : unreadable) {
+            statusResultJson = answer;
+            assertThrows(
+                    IllegalStateException.class,
+                    () -> PqcDx.getPqcStatus(qor(), "qor1addr"),
+                    answer);
+        }
     }
 
     @Test

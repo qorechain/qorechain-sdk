@@ -87,7 +87,7 @@ public final class PqcDx {
          * Whether the key was proven by a proof of possession (chain v3.2.4): a
          * registration carrying a valid proof, or a rotation or migration.
          * {@code FALSE} for a key registered without one; {@code null} on nodes
-         * below v3.2.4 (and from {@code qor_getPQCKeyStatus}).
+         * below v3.2.4.
          */
         public final Boolean possessionProven;
 
@@ -215,33 +215,89 @@ public final class PqcDx {
     /**
      * Read the PQC registration status of an address via {@code qor_getPQCKeyStatus}.
      *
-     * <p>The chain returns a rich JSON object; this normalizes the common fields
-     * ({@code registered}, {@code algorithmId}/{@code algorithm_id},
-     * {@code pubkey}/{@code public_key}) into a {@link PqcStatus}. An answer
-     * without a registration flag ({@code registered}, {@code isRegistered},
-     * {@code is_registered} or {@code has_pqc_key}) is unknown and throws, like
-     * {@link #fetchPqcStatus}; it is never read as "not registered".
+     * <p>Takes a {@code qor1...} address or a {@code 0x...} EVM address (converted to
+     * the matching {@code qor1...} address, same 20 bytes, before the call).
      *
-     * @throws IllegalStateException when the answer carries no registration flag.
+     * <p>The node answers {@code {"found": true, "account": {"public_key":
+     * "<base64>", "algorithm_id": 1, "possession_proven": true, ...}}} for a
+     * registered key, and {@code {}} (or {@code {"found": false}}) for an address
+     * without one. Answers carrying a {@code registered} flag ({@code registered},
+     * {@code isRegistered}, {@code is_registered} or {@code has_pqc_key}) are still
+     * read. Anything else is unknown and throws, like {@link #fetchPqcStatus}: an
+     * answer that is not an object, a {@code found} that is not a boolean,
+     * {@code found: true} without a readable key, or an object with none of these
+     * fields. It is never read as "not registered".
+     *
+     * @throws IllegalStateException when the answer cannot be read
+     * @throws IllegalArgumentException when a {@code 0x} address is not valid hex
      */
     public static PqcStatus getPqcStatus(QorClient qor, String address) {
-        JsonNode raw = qor.getPqcKeyStatus(address);
+        String qorAddress = QorClient.toQorAddress(address);
+        JsonNode raw = qor.getPqcKeyStatus(qorAddress);
         // No answer is not "not registered": reading it that way makes a client
-        // re-register a key the chain already has, and pay the fee each time. A key
-        // without a flag is not an answer either: only the flag says "registered".
-        if (raw == null
-                || !raw.isObject()
-                || firstOf(raw, "registered", "isRegistered", "is_registered", "has_pqc_key")
-                        == null) {
-            throw new IllegalStateException(
-                    "qor_getPQCKeyStatus gave no usable answer for " + address
-                            + "; cannot tell whether a PQC key is registered");
+        // re-register a key the chain already has, and pay the fee each time.
+        if (raw == null || !raw.isObject()) {
+            throw unreadable(qorAddress, "the answer is not an object");
         }
-        boolean registered =
-                asBool(firstOf(raw, "registered", "isRegistered", "is_registered", "has_pqc_key"));
+        if (raw.has("found")) {
+            JsonNode found = raw.get("found");
+            if (!found.isBoolean()) {
+                throw unreadable(qorAddress, "\"found\" is not a boolean");
+            }
+            if (!found.asBoolean()) {
+                return new PqcStatus(false, PqcAlgorithm.ALGORITHM_UNSPECIFIED, null);
+            }
+            JsonNode account = raw.get("account");
+            if (account == null || !account.isObject()) {
+                throw unreadable(qorAddress, "\"found\" is true but there is no account");
+            }
+            byte[] pubkey = base64Bytes(account.get("public_key"));
+            if (pubkey == null) {
+                throw unreadable(qorAddress, "\"found\" is true but there is no readable public_key");
+            }
+            JsonNode proven = account.get("possession_proven");
+            return new PqcStatus(
+                    true,
+                    asInt(firstOf(account, "algorithm_id", "algorithmId", "algorithm")),
+                    pubkey,
+                    proven != null && proven.isBoolean() ? proven.asBoolean() : null);
+        }
+        JsonNode flag = firstOf(raw, "registered", "isRegistered", "is_registered", "has_pqc_key");
+        if (flag == null) {
+            // The node's answer for an address without a key is an empty object.
+            if (raw.isEmpty()) {
+                return new PqcStatus(false, PqcAlgorithm.ALGORITHM_UNSPECIFIED, null);
+            }
+            // A key without a flag is not an answer: only the flag says "registered".
+            throw unreadable(qorAddress, "no \"found\" or registration field");
+        }
+        boolean registered = asBool(flag);
         int algorithmId = asInt(firstOf(raw, "algorithmId", "algorithm_id"));
         byte[] pubkey = asBytes(firstOf(raw, "pubkey", "publicKey", "public_key"));
         return new PqcStatus(registered, algorithmId, pubkey);
+    }
+
+    private static IllegalStateException unreadable(String address, String why) {
+        return new IllegalStateException(
+                "qor_getPQCKeyStatus gave no usable answer for " + address + " (" + why
+                        + "); cannot tell whether a PQC key is registered");
+    }
+
+    /** A non-empty base64 string (std or URL-safe, padded or not) as bytes; null otherwise. */
+    private static byte[] base64Bytes(JsonNode v) {
+        if (v == null || !v.isTextual()) {
+            return null;
+        }
+        String s = v.asText().trim();
+        if (s.isEmpty()) {
+            return null;
+        }
+        try {
+            byte[] out = java.util.Base64.getDecoder().decode(s.replace('-', '+').replace('_', '/'));
+            return out.length == 0 ? null : out;
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /** Positive answers per (restUrl, address), key included: a registered key stays registered. */
@@ -266,11 +322,13 @@ public final class PqcDx {
      * Anything that is not a readable {@code found} - an HTTP error, a missing
      * field, a transport failure - is UNKNOWN: retried once, then thrown. It is
      * never read as "not registered". A positive answer (with the registered key)
-     * is cached per (restUrl, address).
+     * is cached per (restUrl, address). A {@code 0x...} EVM address is read as the
+     * matching {@code qor1...} address (same 20 bytes).
      *
      * @throws IllegalStateException when the status cannot be read
      */
     public static PqcStatus fetchPqcStatus(String restUrl, String address) {
+        address = QorClient.toQorAddress(address);
         String base = restUrl.replaceAll("/+$", "");
         String key = cacheKey(restUrl, address);
         PqcStatus cached = REGISTERED_CACHE.get(key);
@@ -318,9 +376,9 @@ public final class PqcDx {
     }
 
     /**
-     * The registered public key carried by a {@link PqcStatus}, as bytes (the
-     * readers decode the REST route's base64 and {@code qor_getPQCKeyStatus}'s
-     * hex). {@code null} when the status carries no key.
+     * The registered public key carried by a {@link PqcStatus}, as bytes (both
+     * readers decode the base64 key the REST route and {@code qor_getPQCKeyStatus}
+     * send). {@code null} when the status carries no key.
      */
     public static byte[] pqcStatusPublicKey(PqcStatus status) {
         if (status == null || status.pubkey == null || status.pubkey.length == 0) {

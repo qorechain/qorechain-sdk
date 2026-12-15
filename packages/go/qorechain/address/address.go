@@ -94,3 +94,21 @@ func IsValidBech32(addr, prefix string) bool {
 	}
 	return strings.EqualFold(hrp, prefix)
 }
+
+// NormalizeAccount returns the qor1 account address for addr. A 0x EVM address
+// (20 bytes) is encoded to the matching qor1 address (same 20 bytes, prefix
+// DefaultPrefix); any other string is returned unchanged. It returns an error
+// for a 0x string that is not 20 bytes of hex.
+func NormalizeAccount(addr string) (string, error) {
+	if len(addr) < 2 || (addr[:2] != "0x" && addr[:2] != "0X") {
+		return addr, nil
+	}
+	b, err := hexToBytes(addr)
+	if err != nil {
+		return "", err
+	}
+	if len(b) != 20 {
+		return "", fmt.Errorf("invalid EVM address %s: want 20 bytes, got %d", addr, len(b))
+	}
+	return BytesToBech32(b, DefaultPrefix)
+}

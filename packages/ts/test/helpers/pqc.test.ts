@@ -13,6 +13,8 @@ import {
   migratePqcKey,
   migrateToHybrid,
   PQC_KEY_STATUS_PRECOMPILE_ADDRESS,
+  pqcStatusPublicKey,
+  isRegisteredPqcKey,
 } from "../../src/helpers";
 import { generatePqcKeypair } from "../../src/accounts/pqc";
 import { verifyProofOfPossession } from "../../src/pqc/key-integrity";
@@ -78,7 +80,7 @@ describe("getPqcStatus / isPqcRegistered", () => {
   });
 
   it("throws on an answer without a registered field instead of reading it as 'not registered'", async () => {
-    for (const payload of [{}, { algorithmId: 1 }, { status: "ok" }, { registered: null }]) {
+    for (const payload of [{ algorithmId: 1 }, { status: "ok" }, { registered: null }]) {
       const { qor } = fakeQor(payload);
       await expect(getPqcStatus(qor, ADDR)).rejects.toThrow(/cannot tell/);
     }
@@ -315,6 +317,111 @@ describe("migrateToHybrid", () => {
     expect(path.pqcKeypair).toBe(kp);
     expect(typeof path.buildHybridTx).toBe("function");
     expect(typeof path.signAndBroadcastHybrid).toBe("function");
+  });
+});
+
+/** The node's answer for a registered key, in the shape it sends today. */
+function foundAnswer(publicKeyB64: string, address = ADDR) {
+  return {
+    found: true,
+    account: {
+      address,
+      public_key: publicKeyB64,
+      algorithm_id: 1,
+      algorithm_name: "dilithium5",
+      ecdsa_pubkey: "A5u9tC5ljKQayAevNV8lmHaPUmIYDGOapedwNY+DDB8w",
+      key_type: "hybrid",
+      created_at_height: 11870182,
+      classical_key_source: "auth_account",
+      possession_proven: true,
+    },
+  };
+}
+
+const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+
+describe("getPqcStatus: the node's found / account answer", () => {
+  it("reads a registered key (base64 public_key) with its other fields", async () => {
+    const key = generatePqcKeypair().publicKey;
+    const { qor } = fakeQor(foundAnswer(b64(key)));
+    const status = await getPqcStatus(qor, ADDR);
+    expect(status.registered).toBe(true);
+    expect(status.algorithmId).toBe(1);
+    expect(status.possessionProven).toBe(true);
+    expect(pqcStatusPublicKey(status)).toEqual(key);
+    expect(isRegisteredPqcKey(status, key)).toBe(true);
+    expect(await isPqcRegistered(qor, ADDR)).toBe(true);
+  });
+
+  it("decodes the key as base64 even when it only uses hex characters", async () => {
+    const { qor } = fakeQor(foundAnswer("abcd"));
+    const status = await getPqcStatus(qor, ADDR);
+    expect(pqcStatusPublicKey(status)).toEqual(Uint8Array.from([0x69, 0xb7, 0x1d]));
+  });
+
+  it("reads an empty answer {} as not registered", async () => {
+    const { qor } = fakeQor({});
+    expect(await getPqcStatus(qor, ADDR)).toEqual({ registered: false });
+    expect(await isPqcRegistered(qor, ADDR)).toBe(false);
+  });
+
+  it("reads found: false as not registered", async () => {
+    const { qor } = fakeQor({ found: false });
+    expect(await getPqcStatus(qor, ADDR)).toEqual({ registered: false });
+  });
+
+  it("still reads a legacy registered field", async () => {
+    expect((await getPqcStatus(fakeQor({ registered: true }).qor, ADDR)).registered).toBe(true);
+    expect((await getPqcStatus(fakeQor({ registered: false }).qor, ADDR)).registered).toBe(false);
+  });
+
+  it("sends the qor1 form of a 0x address", async () => {
+    const { qor, getPqcKeyStatus } = fakeQor(foundAnswer("AQID"));
+    const status = await getPqcStatus(qor, "0xd0bb69f341ef7a25bfd1141df1b4215bf29c5023");
+    expect(status.registered).toBe(true);
+    expect(getPqcKeyStatus).toHaveBeenCalledWith("qor16zaknu6paaazt073zswlrdppt0efc5prfajezj");
+    await getPqcStatus(qor, "0XD0BB69F341EF7A25BFD1141DF1B4215BF29C5023");
+    expect(getPqcKeyStatus).toHaveBeenLastCalledWith("qor16zaknu6paaazt073zswlrdppt0efc5prfajezj");
+  });
+
+  it("sends the qor1 form of a 0x address over REST too", async () => {
+    const getPqcAccount = vi.fn(async () => ({ found: false }));
+    await getPqcStatus({ rest: { getPqcAccount } as never }, "0xd0bb69f341ef7a25bfd1141df1b4215bf29c5023");
+    expect(getPqcAccount).toHaveBeenCalledWith("qor16zaknu6paaazt073zswlrdppt0efc5prfajezj");
+  });
+
+  it("refuses an invalid 0x address without calling the node", async () => {
+    const { qor, getPqcKeyStatus } = fakeQor({});
+    await expect(getPqcStatus(qor, "0x1234")).rejects.toThrow();
+    await expect(getPqcStatus(qor, "0xzz0bb69f341ef7a25bfd1141df1b4215bf29c50")).rejects.toThrow();
+    expect(getPqcKeyStatus).not.toHaveBeenCalled();
+  });
+
+  it("refuses unreadable answers instead of reading them as 'not registered'", async () => {
+    const payloads: unknown[] = [
+      null,
+      undefined,
+      [],
+      [{ found: false }],
+      "found",
+      1,
+      { found: "yes" },
+      { found: null },
+      { found: 0 },
+      { found: true },
+      { found: true, account: null },
+      { found: true, account: [] },
+      { found: true, account: {} },
+      { found: true, account: { public_key: "" } },
+      { found: true, account: { public_key: null } },
+      { found: true, account: { public_key: 12 } },
+      { found: true, account: { public_key: "not base64!" } },
+      { unexpected: true },
+    ];
+    for (const payload of payloads) {
+      const { qor } = fakeQor(payload);
+      await expect(getPqcStatus(qor, ADDR), JSON.stringify(payload) ?? "undefined").rejects.toThrow(/cannot tell/);
+    }
   });
 });
 

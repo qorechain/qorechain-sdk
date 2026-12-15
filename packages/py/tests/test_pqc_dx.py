@@ -604,9 +604,11 @@ def test_ensure_leaves_proof_of_possession_off_before_v323():
     "answer",
     [
         None,
-        {},
+        [],
+        "found",
+        1,
         {"address": "qor1abc"},
-        {"registered": True},
+        {"registered": "true"},
         {"has_pqc_key": "false"},
         {"has_pqc_key": 1},
         {"has_pqc_key": None},
@@ -617,3 +619,132 @@ def test_get_pqc_status_raises_on_an_unknown_answer(answer):
         get_pqc_status(_FakeQor(answer), "qor1abc")
     with pytest.raises(ValueError, match="cannot tell"):
         is_pqc_registered(_FakeQor(answer), "qor1abc")
+
+
+# --- the node's qor_getPQCKeyStatus answer shape ------------------------------
+
+#: A 2592-byte ML-DSA-87 key, as the node sends it (base64).
+_LIVE_KEY = bytes(range(256)) * 10 + bytes(range(32))
+_LIVE_ADDR = "qor16zaknu6paaazt073zswlrdppt0efc5prfajezj"
+#: The same 20 bytes as an EVM address.
+_LIVE_EVM = "0xd0bb69f341ef7a25bfd1141df1b4215bf29c5023"
+
+
+def _live_answer(public_key=None):
+    """The answer the node gives for an account with a registered key."""
+    return {
+        "found": True,
+        "account": {
+            "address": _LIVE_ADDR,
+            "public_key": base64.b64encode(_LIVE_KEY).decode()
+            if public_key is None
+            else public_key,
+            "algorithm_id": 1,
+            "algorithm_name": "dilithium5",
+            "ecdsa_pubkey": "A5u9tC5ljKQayAevNV8lmHaPUmIYDGOapedwNY+DDB8w",
+            "key_type": "hybrid",
+            "created_at_height": 11870182,
+            "classical_key_source": "auth_account",
+            "possession_proven": True,
+        },
+    }
+
+
+def test_get_pqc_status_reads_the_found_answer_with_its_key():
+    from qorsdk import pqc_status_public_key
+
+    qor = _FakeQor(_live_answer())
+    status = get_pqc_status(qor, _LIVE_ADDR)
+    assert status["registered"] is True
+    assert status["algorithm_id"] == ALGORITHM_DILITHIUM5
+    assert status["key_type"] == "hybrid"
+    assert status["created_at_height"] == 11870182
+    assert status["possession_proven"] is True
+    assert pqc_status_public_key(status) == _LIVE_KEY
+    assert is_pqc_registered(qor, _LIVE_ADDR) is True
+
+
+def test_get_pqc_status_reads_a_url_safe_unpadded_key():
+    from qorsdk import pqc_status_public_key
+
+    key = base64.urlsafe_b64encode(_LIVE_KEY[:31]).decode().rstrip("=")
+    status = get_pqc_status(_FakeQor(_live_answer(key)), _LIVE_ADDR)
+    assert pqc_status_public_key(status) == _LIVE_KEY[:31]
+
+
+def test_get_pqc_status_reads_an_empty_answer_as_not_registered():
+    assert get_pqc_status(_FakeQor({}), _LIVE_ADDR) == {"registered": False}
+    assert is_pqc_registered(_FakeQor({}), _LIVE_ADDR) is False
+
+
+def test_get_pqc_status_reads_found_false_as_not_registered():
+    assert get_pqc_status(_FakeQor({"found": False}), _LIVE_ADDR) == {"registered": False}
+
+
+def test_get_pqc_status_still_reads_a_legacy_registered_field():
+    assert get_pqc_status(_FakeQor({"registered": True}), "qor1abc")["registered"] is True
+    assert get_pqc_status(_FakeQor({"registered": False}), "qor1abc") == {"registered": False}
+
+
+def test_get_pqc_status_sends_the_qor1_form_of_an_evm_address():
+    qor = _FakeQor(_live_answer())
+    assert get_pqc_status(qor, _LIVE_EVM)["registered"] is True
+    assert get_pqc_status(qor, _LIVE_EVM.upper().replace("0X", "0x"))["registered"] is True
+    assert qor.calls == [_LIVE_ADDR, _LIVE_ADDR]
+
+
+def test_get_pqc_status_refuses_an_invalid_evm_address():
+    qor = _FakeQor({})
+    with pytest.raises(ValueError):
+        get_pqc_status(qor, "0xnothex")
+    assert qor.calls == []
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        {"found": "yes"},
+        {"found": 1},
+        {"found": None},
+        {"found": True},
+        {"found": True, "account": None},
+        {"found": True, "account": []},
+        {"found": True, "account": {"address": _LIVE_ADDR}},
+        _live_answer(""),
+        _live_answer("!!!not base64!!!"),
+        _live_answer(123),
+    ],
+)
+def test_get_pqc_status_refuses_an_unreadable_found_answer(answer):
+    with pytest.raises(ValueError, match="cannot tell"):
+        get_pqc_status(_FakeQor(answer), _LIVE_ADDR)
+
+
+@pytest.mark.asyncio
+async def test_get_pqc_status_async_reads_the_found_answer_and_converts_0x():
+    from qorsdk import get_pqc_status_async
+
+    class _AsyncFake:
+        def __init__(self, result):
+            self.result = result
+            self.calls: list[str] = []
+
+        async def get_pqc_key_status(self, address):
+            self.calls.append(address)
+            return self.result
+
+    qor = _AsyncFake(_live_answer())
+    status = await get_pqc_status_async(qor, _LIVE_EVM)
+    assert status["registered"] is True
+    assert qor.calls == [_LIVE_ADDR]
+    assert await get_pqc_status_async(_AsyncFake({}), _LIVE_ADDR) == {"registered": False}
+
+
+@respx.mock
+def test_fetch_pqc_status_sends_the_qor1_form_of_an_evm_address():
+    clear_pqc_status_cache()
+    route = respx.get(f"{REST}/qorechain/pqc/v1/account/{_LIVE_ADDR}").mock(
+        return_value=httpx.Response(200, json={"found": False})
+    )
+    assert fetch_pqc_status(REST, _LIVE_EVM) == {"registered": False}
+    assert route.called

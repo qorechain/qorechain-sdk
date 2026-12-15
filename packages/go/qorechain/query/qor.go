@@ -3,6 +3,8 @@ package query
 import (
 	"encoding/json"
 	"net/http"
+
+	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/address"
 )
 
 // QorMethods is the authoritative map of snake_case-ish Go method names to the
@@ -49,8 +51,16 @@ func NewQorClient(rpcURL string, httpClient *http.Client) *QorClient {
 
 // --- PQC / signatures ---
 
-func (c *QorClient) GetPQCKeyStatus(address string) (json.RawMessage, error) {
-	return c.Call("qor_getPQCKeyStatus", []any{address})
+// GetPQCKeyStatus calls qor_getPQCKeyStatus. The node takes only a qor1
+// address, so a 0x EVM address is sent as its qor1 form (same 20 bytes). The
+// node answers {"found":true,"account":{"public_key":"<base64>",...}} for a
+// registered key and {} when there is none.
+func (c *QorClient) GetPQCKeyStatus(addr string) (json.RawMessage, error) {
+	qor, err := address.NormalizeAccount(addr)
+	if err != nil {
+		return nil, err
+	}
+	return c.Call("qor_getPQCKeyStatus", []any{qor})
 }
 
 func (c *QorClient) GetHybridSignatureMode() (json.RawMessage, error) {

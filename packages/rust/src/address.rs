@@ -46,6 +46,22 @@ pub fn hex_to_bech32(hex_str: &str, prefix: &str) -> Result<String> {
     bytes_to_bech32(&bytes, prefix)
 }
 
+/// The `qor1` form of an account address: a `0x` EVM address (20 bytes) is
+/// re-encoded with the `qor` prefix (same 20 bytes); anything else is returned
+/// unchanged. An invalid `0x` address is an error.
+pub(crate) fn account_address_to_qor(addr: &str) -> Result<String> {
+    if !(addr.starts_with("0x") || addr.starts_with("0X")) {
+        return Ok(addr.to_string());
+    }
+    let bytes = hex_to_bytes(addr)?;
+    if bytes.len() != 20 {
+        return Err(Error::Address(format!(
+            "invalid EVM address (expected 20 bytes): {addr}"
+        )));
+    }
+    bytes_to_bech32(&bytes, DEFAULT_PREFIX)
+}
+
 /// Decodes a bech32 address to a `0x`-prefixed hex string of its payload.
 /// Returns an error if `addr` is not a valid bech32 string.
 pub fn bech32_to_hex(addr: &str) -> Result<String> {

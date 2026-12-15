@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from .address import hex_to_bech32
 from .jsonrpc import AsyncJsonRpcClient, JsonRpcClient
 from .precompiles import (
     PRECOMPILE_AI_ANOMALY_CHECK,
@@ -57,6 +58,19 @@ QOR_METHODS: dict[str, str] = {
 }
 
 
+def pqc_status_address(address: str) -> str:
+    """The ``qor1`` address ``qor_getPQCKeyStatus`` takes for ``address``.
+
+    The method accepts only a ``qor1`` bech32 address. A ``0x`` EVM address is
+    the same 20 bytes, so it is converted; anything else is passed through.
+
+    :raises ValueError: If ``address`` starts with ``0x`` but is not valid hex.
+    """
+    if address[:2] in ("0x", "0X"):
+        return hex_to_bech32(address, "qor")
+    return address
+
+
 class QorClient(JsonRpcClient):
     """Synchronous client for the QoreChain ``qor_*`` JSON-RPC namespace.
 
@@ -65,7 +79,11 @@ class QorClient(JsonRpcClient):
 
     # --- PQC / signatures ---
     def get_pqc_key_status(self, address: str) -> Any:
-        return self.call("qor_getPQCKeyStatus", [address])
+        """``qor_getPQCKeyStatus`` for ``address`` (``qor1`` or ``0x``; a ``0x``
+        address is sent in its ``qor1`` form). The node answers
+        ``{"found": true, "account": {...}}`` for a registered key (its
+        ``public_key`` base64) and ``{}`` for an account without one."""
+        return self.call("qor_getPQCKeyStatus", [pqc_status_address(address)])
 
     def get_hybrid_signature_mode(self) -> Any:
         return self.call("qor_getHybridSignatureMode", [])
@@ -175,7 +193,8 @@ class AsyncQorClient(AsyncJsonRpcClient):
     """Asynchronous mirror of :class:`QorClient`."""
 
     async def get_pqc_key_status(self, address: str) -> Any:
-        return await self.call("qor_getPQCKeyStatus", [address])
+        """Async :meth:`QorClient.get_pqc_key_status`."""
+        return await self.call("qor_getPQCKeyStatus", [pqc_status_address(address)])
 
     async def get_hybrid_signature_mode(self) -> Any:
         return await self.call("qor_getHybridSignatureMode", [])

@@ -44,6 +44,12 @@ and the CLI, Go, Python, Rust, Java).
 
 #### Changed
 
+- **PQC key status (all five SDKs and the React `usePqcStatus` hook):** reads of
+  `qor_getPQCKeyStatus` understand the node's answer, `{ "found": true, "account":
+  { "public_key": "<base64>", ... } }` for a registered key and `{}` or `found: false`
+  for none, filling in the key, algorithm id and possession flag. A `0x` address is
+  accepted and sent as its `qor1` form. Any other answer is still an error, never
+  "not registered", and the older `registered` field is still read.
 - **Error hints.** The refusal of an account with no post-quantum key now names
   the registration helper of each SDK. Go: `pqcdx.EnsurePQCRegistered` refuses
   before signing when `Signer.RestURL` is empty (the client broadcasts over REST).

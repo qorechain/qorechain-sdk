@@ -33,6 +33,18 @@ describe("QorClient representative methods", () => {
     });
   });
 
+  it("getPqcKeyStatus sends the qor1 form of a 0x address", async () => {
+    const { fetchMock, client } = setup({});
+    await client.getPqcKeyStatus("0xd0bb69f341ef7a25bfd1141df1b4215bf29c5023");
+    expect(sentBody(fetchMock).params).toEqual(["qor16zaknu6paaazt073zswlrdppt0efc5prfajezj"]);
+  });
+
+  it("getPqcKeyStatus refuses an invalid 0x address without calling the node", async () => {
+    const { fetchMock, client } = setup({});
+    await expect(client.getPqcKeyStatus("0x1234")).rejects.toThrow();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("getSettlementBatch passes rollupId and batchIndex in order", async () => {
     const { fetchMock, client } = setup({});
     await client.getSettlementBatch("rollup-1", 7);

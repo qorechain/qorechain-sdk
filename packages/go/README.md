@@ -849,7 +849,10 @@ sign hybrid (ML-DSA-87 + secp256k1).
 ```go
 import "github.com/qorechain/qorechain-sdk/packages/go/qorechain/pqcdx"
 
-// Read-only status (over the qor_ namespace).
+// Read-only status (over the qor_ namespace, qor_getPQCKeyStatus). Takes a qor1
+// address or a 0x EVM address (sent as its qor1 form). status.Pubkey is the
+// registered key, decoded from the node's base64; an account without a key
+// reads as Registered == false, and an answer that cannot be read is an error.
 registered, _ := pqcdx.IsPQCRegistered(c.Qor, acc.Address)
 status, _ := pqcdx.GetPQCStatus(c.Qor, acc.Address)
 

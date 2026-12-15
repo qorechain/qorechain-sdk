@@ -8,14 +8,25 @@ hand-rolling key-registration messages and status queries.
 
 Status is read via the ``qor_getPQCKeyStatus`` JSON-RPC method (exposed as
 ``get_pqc_key_status`` on :class:`~qorsdk.qor.QorClient` /
-:class:`~qorsdk.qor.AsyncQorClient`), whose result is shaped::
+:class:`~qorsdk.qor.AsyncQorClient`). The method takes a ``qor1`` address (a
+``0x`` EVM address is converted to its ``qor1`` form first) and answers::
 
     {
-        "address": "qor1...",
-        "has_pqc_key": true,
-        "key_type": "dilithium5",          # omitted when not registered
-        "created_at_height": 1234           # omitted when not registered
+        "found": true,
+        "account": {
+            "address": "qor1...",
+            "public_key": "<base64>",
+            "algorithm_id": 1,
+            "algorithm_name": "dilithium5",
+            "key_type": "hybrid",
+            "created_at_height": 1234,
+            "possession_proven": true
+        }
     }
+
+for an account with a registered key, and ``{}`` (or ``{"found": false}``) for
+an account without one. Older answers carrying a ``has_pqc_key`` or
+``registered`` boolean are still read.
 
 Registration is done with ``MsgRegisterPQCKeyV2``
 (``/qorechain.pqc.v1.MsgRegisterPQCKeyV2``, the chain's classical-exempt
@@ -50,6 +61,7 @@ from .key_integrity import (
 from .messages import msg
 from .messages._composer import Msg
 from .pqc import ALGORITHM_DILITHIUM5, PqcKeypair
+from .qor import pqc_status_address
 from .rest import RestClient
 from .signbytes import SignBytesVersion
 from .tx import broadcast, build_hybrid_tx, hybrid_sign_and_broadcast, send_messages
@@ -72,8 +84,9 @@ class PqcStatus(TypedDict, total=False):
 
     ``registered`` is always present; ``key_type``, ``algorithm_id``,
     ``created_at_height`` and ``pubkey`` are populated only when a key is
-    registered. ``pubkey`` is the registered public key as the source gave it:
-    base64 over REST, hex or bytes elsewhere (see :func:`pqc_status_public_key`).
+    registered. ``pubkey`` is the registered public key: the base64 string over
+    REST, the decoded bytes over ``qor_getPQCKeyStatus``, hex from older answers
+    (see :func:`pqc_status_public_key`).
 
     ``possession_proven`` (chain v3.2.4, read over REST) is whether the key was
     proven by a proof of possession: a registration carrying a valid proof, or a
@@ -113,25 +126,93 @@ def _algorithm_id_for_key_type(key_type: str) -> int | None:
     return None
 
 
+def _decode_base64_key(value: Any) -> bytes | None:
+    """Decode a base64 (std or URL-safe, padded or not) key; ``None`` when it is
+    not a non-empty string that decodes to non-empty bytes."""
+    if not isinstance(value, str) or not value:
+        return None
+    b64 = value.replace("-", "+").replace("_", "/")
+    try:
+        decoded = base64.b64decode(b64 + "=" * (-len(b64) % 4), validate=True)
+    except (binascii.Error, ValueError):
+        return None
+    return decoded or None
+
+
+def _resolve_found_status(data: dict[str, Any], address: str) -> PqcStatus:
+    """Read the node's ``{"found": ..., "account": {...}}`` answer."""
+    found = data["found"]
+    if not isinstance(found, bool):
+        raise ValueError(
+            f"qor_getPQCKeyStatus answered found={found!r} for {address}, not a "
+            "boolean; cannot tell whether a PQC key is registered"
+        )
+    if not found:
+        return {"registered": False}
+    acct = data.get("account")
+    pubkey = _decode_base64_key(acct.get("public_key")) if isinstance(acct, dict) else None
+    if not isinstance(acct, dict) or pubkey is None:
+        raise ValueError(
+            f"qor_getPQCKeyStatus answered found=true for {address} without a readable "
+            "public key; cannot tell whether a PQC key is registered"
+        )
+    status: PqcStatus = {"registered": True, "pubkey": pubkey}
+    key_type = acct.get("key_type")
+    if isinstance(key_type, str) and key_type:
+        status["key_type"] = key_type
+    algorithm_id = acct.get("algorithm_id")
+    if isinstance(algorithm_id, (int, str)) and not isinstance(algorithm_id, bool) and str(
+        algorithm_id
+    ).isdigit():
+        status["algorithm_id"] = int(algorithm_id)
+    elif isinstance(key_type, str) and key_type:
+        mapped = _algorithm_id_for_key_type(key_type)
+        if mapped is not None:
+            status["algorithm_id"] = mapped
+    created = acct.get("created_at_height")
+    if isinstance(created, (int, str)) and not isinstance(created, bool) and str(created).isdigit():
+        status["created_at_height"] = int(created)
+    possession_proven = acct.get("possession_proven")
+    if isinstance(possession_proven, bool):
+        status["possession_proven"] = possession_proven
+    return status
+
+
 def _resolve_status(raw: Any, address: str) -> PqcStatus:
     """Normalise a ``qor_getPQCKeyStatus`` result into a :class:`PqcStatus`.
 
-    :raises ValueError: When the answer is not a readable status. No answer is
-        not "not registered": reading it that way makes a client re-register a
-        key the chain already has, and pay the fee each time.
+    The node answers ``{"found": true, "account": {...}}`` for a registered key
+    and ``{}`` (or ``{"found": false}``) for none; an older answer's
+    ``has_pqc_key`` or ``registered`` boolean is still read.
+
+    :raises ValueError: When the answer is not a readable status (not an
+        object, ``found`` not a boolean, ``found: true`` without a readable
+        key, or an object with none of the known fields). No answer is not "not
+        registered": reading it that way makes a client re-register a key the
+        chain already has, and pay the fee each time.
     """
-    if not isinstance(raw, dict) or "has_pqc_key" not in raw:
+    if not isinstance(raw, dict):
         raise ValueError(
             f"qor_getPQCKeyStatus gave no usable answer for {address}; cannot tell "
             "whether a PQC key is registered"
         )
     data: dict[str, Any] = raw
-    if not isinstance(data["has_pqc_key"], bool):
+    if "found" in data:
+        return _resolve_found_status(data, address)
+    if not data:
+        return {"registered": False}
+    flag = "has_pqc_key" if "has_pqc_key" in data else "registered"
+    if flag not in data:
         raise ValueError(
-            f"qor_getPQCKeyStatus answered has_pqc_key={data['has_pqc_key']!r} for "
+            f"qor_getPQCKeyStatus gave no usable answer for {address}; cannot tell "
+            "whether a PQC key is registered"
+        )
+    if not isinstance(data[flag], bool):
+        raise ValueError(
+            f"qor_getPQCKeyStatus answered {flag}={data[flag]!r} for "
             f"{address}, not a boolean; cannot tell whether a PQC key is registered"
         )
-    registered = data["has_pqc_key"]
+    registered = data[flag]
     status: PqcStatus = {"registered": registered}
     if registered:
         key_type = data.get("key_type")
@@ -153,13 +234,17 @@ def get_pqc_status(client: Any, address: str) -> PqcStatus:
     """Read the PQC registration status for ``address``.
 
     ``client`` is a :class:`~qorsdk.qor.QorClient` (anything exposing
-    ``get_pqc_key_status(address)``). Returns a :class:`PqcStatus` with
-    ``registered`` plus, when registered, ``key_type`` / ``algorithm_id`` /
-    ``created_at_height``.
+    ``get_pqc_key_status(address)``). ``address`` is a ``qor1`` address or a
+    ``0x`` EVM address (sent in its ``qor1`` form). Returns a :class:`PqcStatus`
+    with ``registered`` plus, when registered, ``pubkey`` (bytes),
+    ``algorithm_id``, ``key_type``, ``created_at_height`` and
+    ``possession_proven`` as the node reports them.
 
-    :raises ValueError: When the answer has no ``has_pqc_key`` boolean. An
-        unknown answer is never read as "not registered".
+    :raises ValueError: When the answer is not a readable status, or a ``0x``
+        address is not valid hex. An unknown answer is never read as "not
+        registered".
     """
+    address = pqc_status_address(address)
     raw = client.get_pqc_key_status(address)
     return _resolve_status(raw, address)
 
@@ -180,8 +265,12 @@ def fetch_pqc_status(rest_url: str, address: str) -> PqcStatus:
     transport failure - is UNKNOWN: retried once, then raised. It is never read
     as "not registered". A positive answer is cached per (rest_url, address).
 
+    ``address`` may be a ``0x`` EVM address; it is read in its ``qor1`` form.
+
     :raises RuntimeError: When the status cannot be read.
+    :raises ValueError: When a ``0x`` address is not valid hex.
     """
+    address = pqc_status_address(address)
     base = rest_url.rstrip("/")
     cached = _REGISTERED_CACHE.get((base, address))
     if cached is not None:
@@ -234,15 +323,17 @@ def clear_pqc_status_cache() -> None:
 
 def _forget_status(rest_url: str, address: str) -> None:
     """Drop one cached positive answer, so the next read asks the node."""
-    _REGISTERED_CACHE.pop((rest_url.rstrip("/"), address), None)
+    _REGISTERED_CACHE.pop((rest_url.rstrip("/"), pqc_status_address(address)), None)
 
 
 def pqc_status_public_key(status: PqcStatus) -> bytes | None:
     """The registered public key carried by a :class:`PqcStatus`, as bytes.
 
-    The REST route returns it base64, ``qor_getPQCKeyStatus`` hex (an optional
-    ``0x`` prefix is accepted); bytes are returned as they are. ``None`` when the
-    status carries no key or it does not decode.
+    The REST route returns it base64 (decoded here); :func:`get_pqc_status`
+    stores the bytes it decoded from ``qor_getPQCKeyStatus``'s base64, returned
+    as they are. A hex string from an older answer (an optional ``0x`` prefix is
+    accepted) is decoded too. ``None`` when the status carries no key or it does
+    not decode.
     """
     raw = status.get("pubkey")
     if isinstance(raw, (bytes, bytearray)):
@@ -368,6 +459,7 @@ def is_pqc_registered(client: Any, address: str) -> bool:
 
 async def get_pqc_status_async(client: Any, address: str) -> PqcStatus:
     """Async variant of :func:`get_pqc_status` (for :class:`~qorsdk.qor.AsyncQorClient`)."""
+    address = pqc_status_address(address)
     raw = await client.get_pqc_key_status(address)
     return _resolve_status(raw, address)
 
