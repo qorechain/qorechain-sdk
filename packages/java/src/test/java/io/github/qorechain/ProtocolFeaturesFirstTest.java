@@ -75,6 +75,7 @@ class ProtocolFeaturesFirstTest {
         CrossVMClient.clearAsyncFeatureCache();
         ChainUpgrades.clearCache();
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        TxInclusionStub.install(server);
         server.createContext(
                 ProtocolFeatures.PATH,
                 ex -> {
@@ -91,6 +92,11 @@ class ProtocolFeaturesFirstTest {
                 "/",
                 ex -> {
                     JsonNode req = MAPPER.readTree(ex.getRequestBody().readAllBytes());
+                    String included = TxInclusionStub.rpcAnswer(req);
+                    if (included != null) {
+                        respond(ex, 200, included);
+                        return;
+                    }
                     synchronized (broadcastTxs) {
                         broadcastTxs.add(
                                 java.util.Base64.getDecoder().decode(req.path("params").path(0).asText()));

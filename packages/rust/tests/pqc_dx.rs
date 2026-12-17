@@ -82,6 +82,9 @@ impl MockServer {
                                     rec.lock().unwrap().push(Recorded { path: path.clone(), body });
                                     let resp = if path == "/cosmos/tx/v1beta1/txs" {
                                         broadcast_body.to_string()
+                                    } else if let Some(hash) = path.strip_prefix("/cosmos/tx/v1beta1/txs/") {
+                                        // The tx-by-hash route polled after CheckTx: included.
+                                        format!(r#"{{"tx_response":{{"txhash":"{hash}","height":"7","code":0}}}}"#)
                                     } else if path == "/cosmos/upgrade/v1beta1/applied_plan/v3.2.3" {
                                         // The plan ensure_pqc_registered checks before
                                         // attaching a proof of possession.

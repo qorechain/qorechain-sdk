@@ -87,6 +87,9 @@ impl Node {
                                     hits.lock().unwrap().push((path.clone(), body));
                                     let (status, resp) = if path == FEATURES_PATH {
                                         feat.lock().unwrap().clone()
+                                    } else if let Some(hash) = path.strip_prefix("/cosmos/tx/v1beta1/txs/") {
+                                        // The tx-by-hash route polled after CheckTx: included.
+                                        (200, format!(r#"{{"tx_response":{{"txhash":"{hash}","height":"7","code":0}}}}"#))
                                     } else if path == PLAN_PATH {
                                         plan.lock().unwrap().clone()
                                     } else if path.starts_with("/qorechain/pqc/v1/account/") {

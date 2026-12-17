@@ -84,8 +84,15 @@ class V325Test {
                                 + "\",\"algorithm_id\":2,\"algorithm_name\":\"mlkem1024\",\"public_key\":\""
                                 + Base64.getEncoder().encodeToString(validKemKey())
                                 + "\",\"registered_height\":\"8979497\"}}");
+                    } else if (p.startsWith("/cosmos/tx/v1beta1/txs/")) {
+                        respond(ex, 200, TxInclusionStub.restAnswer(p.replaceAll(".*/", "")));
                     } else if (p.equals("/") || p.isEmpty()) {
                         var req = MAPPER.readTree(in);
+                        String included = TxInclusionStub.rpcAnswer(req);
+                        if (included != null) {
+                            respond(ex, 200, included);
+                            return;
+                        }
                         synchronized (broadcasts) {
                             broadcasts.add(Base64.getDecoder().decode(req.get("params").get(0).asText()));
                         }

@@ -48,6 +48,22 @@ KEYPAIR = generate_pqc_keypair()
 # --- message encoding -------------------------------------------------------
 
 
+def _mock_included() -> respx.Route:
+    """The tx-by-hash route the ensure helpers poll after CheckTx: included, code 0."""
+    return respx.get(url__regex=rf"{REST}/cosmos/tx/v1beta1/txs/[^/]+$").mock(
+        side_effect=lambda req: httpx.Response(
+            200,
+            json={
+                "tx_response": {
+                    "txhash": req.url.path.rsplit("/", 1)[-1],
+                    "height": "7",
+                    "code": 0,
+                }
+            },
+        )
+    )
+
+
 def test_composer_golden_bytes_and_round_trip():
     sender = "qor1abc"
     proof = b"\x01\x02\x03"
@@ -143,6 +159,7 @@ def _account(found: bool, *, key: bytes | None = None, proven: bool | None = Non
 
 
 def _broadcast():
+    _mock_included()
     return respx.post(f"{REST}/cosmos/tx/v1beta1/txs").mock(
         return_value=httpx.Response(200, json={"tx_response": {"code": 0, "txhash": "BEEF"}})
     )

@@ -155,6 +155,9 @@ impl MockServer {
                                     rec.lock().unwrap().push(Recorded { path: path.clone(), body });
                                     let resp = if path == BROADCAST_PATH {
                                         r#"{"tx_response":{"code":0,"txhash":"PROVE"}}"#.to_string()
+                                    } else if let Some(hash) = path.strip_prefix("/cosmos/tx/v1beta1/txs/") {
+                                        // The tx-by-hash route polled after CheckTx: included.
+                                        format!(r#"{{"tx_response":{{"txhash":"{hash}","height":"7","code":0}}}}"#)
                                     } else if path.starts_with("/qorechain/pqc/v1/account/") {
                                         account
                                     } else if path == "/qorechain/pqc/v1/protocol_features" {

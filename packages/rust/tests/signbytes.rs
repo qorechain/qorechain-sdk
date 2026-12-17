@@ -339,6 +339,9 @@ impl MockNode {
                                             .unwrap()
                                             .clone()
                                             .unwrap_or((404, r#"{"code":12,"message":"Not Implemented"}"#.to_string()))
+                                    } else if let Some(hash) = path.strip_prefix("/cosmos/tx/v1beta1/txs/") {
+                                        // The tx-by-hash route polled after CheckTx: included.
+                                        (200, format!(r#"{{"tx_response":{{"txhash":"{hash}","height":"7","code":0}}}}"#))
                                     } else if path == BROADCAST_PATH {
                                         let mut q = queued.lock().unwrap();
                                         let next = if q.len() > 1 { q.remove(0) } else { q[0].clone() };

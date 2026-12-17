@@ -59,7 +59,24 @@ class _FakeQor:
         return self._result
 
 
+def _mock_included() -> respx.Route:
+    """The tx-by-hash route the ensure helpers poll after CheckTx: included, code 0."""
+    return respx.get(url__regex=rf"{REST}/cosmos/tx/v1beta1/txs/[^/]+$").mock(
+        side_effect=lambda req: httpx.Response(
+            200,
+            json={
+                "tx_response": {
+                    "txhash": req.url.path.rsplit("/", 1)[-1],
+                    "height": "7",
+                    "code": 0,
+                }
+            },
+        )
+    )
+
+
 def _mock_broadcast():
+    _mock_included()
     # The hybrid path resolves the sign-bytes form ("auto") from the node first,
     # asking every upgrade name in turn. The testnet took the switch under the
     # earlier name only, so v3.2.0 answers 0 and v3.1.98 answers its height: v2.
@@ -498,6 +515,7 @@ def test_ensure_treats_already_registered_refusal_as_success():
 
 
 def _mock_check_tx(tx_response: dict):
+    _mock_included()
     _mock_status(False)
     respx.get(f"{REST}/cosmos/upgrade/v1beta1/applied_plan/v3.2.0").mock(
         return_value=httpx.Response(200, json={"height": "0"})

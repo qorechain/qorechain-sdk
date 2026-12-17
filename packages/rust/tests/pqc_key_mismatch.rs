@@ -78,6 +78,9 @@ impl MockServer {
                                     rec.lock().unwrap().push(path.clone());
                                     let resp = if path == "/cosmos/tx/v1beta1/txs" {
                                         broadcast_body.to_string()
+                                    } else if let Some(hash) = path.strip_prefix("/cosmos/tx/v1beta1/txs/") {
+                                        // The tx-by-hash route polled after CheckTx: included.
+                                        format!(r#"{{"tx_response":{{"txhash":"{hash}","height":"7","code":0}}}}"#)
                                     } else if path.starts_with("/qorechain/pqc/v1/account/") {
                                         let mut n = reads.lock().unwrap();
                                         let key = &keys[(*n).min(keys.len() - 1)];

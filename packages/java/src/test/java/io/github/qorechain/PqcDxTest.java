@@ -64,6 +64,7 @@ class PqcDxTest {
         restPaths.clear();
         PqcDx.clearPqcStatusCache();
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        TxInclusionStub.install(server);
         io.github.qorechain.query.ChainUpgrades.clearCache();
         server.createContext(
                 "/cosmos/upgrade/v1beta1/applied_plan/",
@@ -92,6 +93,11 @@ class PqcDxTest {
                 ex -> {
                     byte[] body = ex.getRequestBody().readAllBytes();
                     JsonNode req = MAPPER.readTree(body);
+                    String included = TxInclusionStub.rpcAnswer(req);
+                    if (included != null) {
+                        respond(ex, included);
+                        return;
+                    }
                     String method = req.path("method").asText();
                     rpcMethods.add(method);
                     rpcParams.add(req.path("params"));

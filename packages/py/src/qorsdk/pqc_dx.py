@@ -54,7 +54,7 @@ import httpx
 
 from .accounts import Secp256k1Account
 from .classical_key import validate_classical_key_for_sender
-from .errors import parse_tx_code, tx_error_from, unreadable_code_error
+from .errors import QoreTxError, parse_tx_code, tx_error_from, unreadable_code_error
 from .key_integrity import (
     should_attach_proof_of_possession,
     sign_proof_of_possession,
@@ -67,6 +67,7 @@ from .protocol_features import lookup_protocol_feature
 from .qor import pqc_status_address
 from .rest import RestClient
 from .signbytes import SignBytesVersion
+from .track import wait_for_tx
 from .tx import broadcast, build_hybrid_tx, hybrid_sign_and_broadcast, send_messages
 
 #: The default ``key_type`` registered for an ML-DSA-87 (Dilithium-5) key,
@@ -467,6 +468,41 @@ def _raise_if_check_tx_failed(response: Any) -> None:
         )
 
 
+#: How long the ensure helpers wait for a sent transaction to be included, in
+#: seconds, and how often they ask. Same as :func:`qorsdk.track.wait_for_tx`.
+DEFAULT_WAIT_TIMEOUT = 60.0
+DEFAULT_WAIT_POLL_INTERVAL = 2.0
+
+
+def _wait_for_inclusion(
+    rest_url: str, response: Any, *, timeout: float, poll_interval: float
+) -> str:
+    """Wait until the transaction of a broadcast answer is in a block.
+
+    CheckTx accepting a transaction does not mean the block does: a refusal
+    there (for example ``pqc`` 231) still charges the fee. Polls
+    ``GET {rest_url}/cosmos/tx/v1beta1/txs/{hash}`` until the tx is found and
+    raises :class:`~qorsdk.errors.QoreTxError` when its code is not 0, or
+    ``TimeoutError`` when it is not included within ``timeout`` seconds.
+    Returns the hash.
+    """
+    tx_hash = _extract_tx_hash(response)
+    if tx_hash is None:
+        raise RuntimeError(
+            "the broadcast answer carries no transaction hash, so its inclusion cannot be checked"
+        )
+    with RestClient(rest_url) as rest:
+        wait_for_tx(rest, tx_hash, timeout=timeout, poll_interval=poll_interval)
+    return tx_hash
+
+
+def _is_already_registered_error(err: QoreTxError) -> bool:
+    """True for the chain's refusal of a second registration (``pqc`` 7)."""
+    if "pqc account already registered" in (err.raw_log or "").lower():
+        return True
+    return err.codespace == "pqc" and err.code == 7
+
+
 def is_pqc_registered(client: Any, address: str) -> bool:
     """True if ``address`` has a PQC key registered (via ``qor_getPQCKeyStatus``)."""
     return get_pqc_status(client, address)["registered"]
@@ -666,6 +702,8 @@ def ensure_pqc_registered(
     mode: str = "sync",
     attach_proof_of_possession: bool | None = None,
     proof_of_possession: bytes | None = None,
+    wait_timeout: float = DEFAULT_WAIT_TIMEOUT,
+    wait_poll_interval: float = DEFAULT_WAIT_POLL_INTERVAL,
 ) -> EnsureResult:
     """Make sure ``account`` has a PQC key registered; register it if missing.
 
@@ -688,9 +726,14 @@ def ensure_pqc_registered(
     broadcasts a ``MsgRegisterPQCKeyV2`` carrying the signer's Dilithium public key
     (``pqc_keypair.public_key``) and classical ECDSA public key
     (``account.public_key``), returning
-    ``{"already_registered": False, "tx_hash": ...}``. Any other non-zero
-    CheckTx code in the broadcast answer raises
-    :class:`~qorsdk.errors.QoreTxError`.
+    ``{"already_registered": False, "tx_hash": ...}`` once the registration is
+    in a block. Any other non-zero CheckTx code in the broadcast answer raises
+    :class:`~qorsdk.errors.QoreTxError`. After CheckTx the helper polls the tx
+    by hash (every ``wait_poll_interval`` seconds, up to ``wait_timeout``) and
+    raises the decoded :class:`~qorsdk.errors.QoreTxError` when the block
+    refuses it (the fee is charged then), or ``TimeoutError`` when it is not
+    included in time. "Already registered" (``pqc`` 7) in the block is handled
+    as above.
 
     ``proof_of_possession`` on the registration: an explicit
     ``proof_of_possession`` (bytes) is attached as given, and
@@ -763,22 +806,32 @@ def ensure_pqc_registered(
         mode=mode,
     )
     if _is_already_registered(response):
-        # The key was registered after all (a race, or a stale answer): fine,
-        # provided it is this keypair's.
-        _forget_status(rest_url, account.address)
-        status = fetch_pqc_status(rest_url, account.address)
-        _raise_if_other_key(account.address, status, pqc_keypair.public_key)
-        return {
-            "already_registered": True,
-            "key_verified": is_registered_pqc_key(status, pqc_keypair.public_key) is True,
-        }
+        return _registered_meanwhile(rest_url, account.address, pqc_keypair)
     # Any other refusal is a failure, not a registration.
     _raise_if_check_tx_failed(response)
-    result: EnsureResult = {"already_registered": False}
-    tx_hash = _extract_tx_hash(response)
-    if tx_hash is not None:
-        result["tx_hash"] = tx_hash
-    return result
+    # CheckTx passed; the block may still refuse it (the fee is charged then).
+    try:
+        tx_hash = _wait_for_inclusion(
+            rest_url, response, timeout=wait_timeout, poll_interval=wait_poll_interval
+        )
+    except QoreTxError as err:
+        if _is_already_registered_error(err):
+            return _registered_meanwhile(rest_url, account.address, pqc_keypair)
+        raise
+    _forget_status(rest_url, account.address)
+    return {"already_registered": False, "tx_hash": tx_hash}
+
+
+def _registered_meanwhile(rest_url: str, address: str, pqc_keypair: PqcKeypair) -> EnsureResult:
+    """The chain answered "already registered" (a race, or a stale answer):
+    fine, provided the key on chain is this keypair's."""
+    _forget_status(rest_url, address)
+    status = fetch_pqc_status(rest_url, address)
+    _raise_if_other_key(address, status, pqc_keypair.public_key)
+    return {
+        "already_registered": True,
+        "key_verified": is_registered_pqc_key(status, pqc_keypair.public_key) is True,
+    }
 
 
 def ensure_pqc_possession_proven(
@@ -793,6 +846,8 @@ def ensure_pqc_possession_proven(
     memo: str = "",
     mode: str = "sync",
     sign_bytes_version: str = "auto",
+    wait_timeout: float = DEFAULT_WAIT_TIMEOUT,
+    wait_poll_interval: float = DEFAULT_WAIT_POLL_INTERVAL,
 ) -> EnsureProvenResult:
     """Make sure the PQC key registered for ``account`` is marked proven.
 
@@ -811,7 +866,11 @@ def ensure_pqc_possession_proven(
       :func:`ensure_pqc_registered`, which proves the key as it registers it.
 
     An unreadable status or feature answer raises instead of guessing. A
-    non-zero CheckTx code raises :class:`~qorsdk.errors.QoreTxError`.
+    non-zero CheckTx code raises :class:`~qorsdk.errors.QoreTxError`. After
+    CheckTx the helper waits for the block (polling every
+    ``wait_poll_interval`` seconds, up to ``wait_timeout``) and raises the
+    decoded :class:`~qorsdk.errors.QoreTxError` when the block refuses the
+    proof, or ``TimeoutError`` when it is not included in time.
 
     :raises ValueError: When the account has no registered key.
     :raises PqcKeyMismatchError: When the registered key is not ``pqc_keypair``'s.
@@ -868,11 +927,12 @@ def ensure_pqc_possession_proven(
     )
     _forget_status(rest_url, address)
     _raise_if_check_tx_failed(response)
-    result: EnsureProvenResult = {"already_proven": False, "response": response}
-    tx_hash = _extract_tx_hash(response)
-    if tx_hash is not None:
-        result["tx_hash"] = tx_hash
-    return result
+    # CheckTx passed; the block may still refuse it (the fee is charged then).
+    tx_hash = _wait_for_inclusion(
+        rest_url, response, timeout=wait_timeout, poll_interval=wait_poll_interval
+    )
+    _forget_status(rest_url, address)
+    return {"already_proven": False, "response": response, "tx_hash": tx_hash}
 
 
 def migrate_to_hybrid(
@@ -891,6 +951,8 @@ def migrate_to_hybrid(
     memo: str = "",
     mode: str = "sync",
     sign_bytes_version: str = "auto",
+    wait_timeout: float = DEFAULT_WAIT_TIMEOUT,
+    wait_poll_interval: float = DEFAULT_WAIT_POLL_INTERVAL,
 ) -> Any:
     """Ensure ``account`` is PQC-registered, then send ``messages`` hybrid-signed.
 
@@ -917,8 +979,10 @@ def migrate_to_hybrid(
     :raises ValueError: If ``messages`` is empty.
     :raises PqcKeyMismatchError: If the account already has a different PQC key
         registered (nothing is sent).
-    :raises QoreTxError: If the registration is refused at CheckTx (the
-        ``messages`` tx is then not sent).
+    :raises QoreTxError: If the registration is refused at CheckTx or in the
+        block (the ``messages`` tx is then not sent). The registration is
+        waited for (``wait_timeout`` / ``wait_poll_interval``) before the
+        ``messages`` tx is signed.
     """
     if not messages:
         raise ValueError("migrate_to_hybrid requires at least one message to send")
@@ -935,6 +999,8 @@ def migrate_to_hybrid(
         key_type=key_type,
         memo=memo,
         mode=mode,
+        wait_timeout=wait_timeout,
+        wait_poll_interval=wait_poll_interval,
     )
 
     # A registration broadcast in this flow consumed ``sequence``; the hybrid tx

@@ -134,6 +134,55 @@ public final class Broadcaster {
         }
     }
 
+    /**
+     * Poll the RPC {@code tx} method until {@code txHash} (hex) is in a block, then return its
+     * result. Throws the decoded {@link TxError.QoreTxException} when the block refused it
+     * (non-zero code), and {@link IllegalStateException} when it is not included within {@code
+     * timeoutMs}.
+     */
+    public Result waitForTx(String txHash, long timeoutMs, long pollIntervalMs) {
+        String hashB64 = Base64.getEncoder().encodeToString(io.github.qorechain.utils.Hex.decode(txHash));
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        while (true) {
+            JsonNode res = null;
+            try {
+                res = rpc.call("tx", List.of(hashB64, false));
+            } catch (io.github.qorechain.query.JsonRpcClient.JsonRpcException e) {
+                String detail = (e.getMessage() + " " + (e.data == null ? "" : e.data.toString()))
+                        .toLowerCase(java.util.Locale.ROOT);
+                if (!detail.contains("not found")) {
+                    throw e;
+                }
+            }
+            if (res != null && !res.isNull() && res.has("tx_result")) {
+                JsonNode txResult = res.get("tx_result");
+                int code = intOf(txResult, "code");
+                if (code != 0) {
+                    throw TxError.decode(code, text(txResult, "codespace"), text(txResult, "log"), txHash);
+                }
+                Result r = new Result(txHash, 0);
+                JsonNode height = res.get("height");
+                if (height != null && !height.isNull()) {
+                    r.height = height.asLong();
+                }
+                r.rawLog = text(txResult, "log");
+                r.data = dataOf(txResult);
+                r.events = eventsOf(txResult);
+                return r;
+            }
+            if (System.currentTimeMillis() + pollIntervalMs > deadline) {
+                throw new IllegalStateException(
+                        "timed out waiting for tx " + txHash + " after " + timeoutMs + "ms");
+            }
+            try {
+                Thread.sleep(pollIntervalMs);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("interrupted waiting for tx " + txHash, e);
+            }
+        }
+    }
+
     private static String text(JsonNode n, String field) {
         JsonNode v = (n == null) ? null : n.get(field);
         return (v == null || v.isNull()) ? null : v.asText();

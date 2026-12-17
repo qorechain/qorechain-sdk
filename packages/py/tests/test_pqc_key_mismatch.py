@@ -34,6 +34,22 @@ ADDR = ACCOUNT.address
 STATUS_URL = f"{REST}/qorechain/pqc/v1/account/{ADDR}"
 
 
+def _mock_included() -> respx.Route:
+    """The tx-by-hash route the ensure helpers poll after CheckTx: included, code 0."""
+    return respx.get(url__regex=rf"{REST}/cosmos/tx/v1beta1/txs/[^/]+$").mock(
+        side_effect=lambda req: httpx.Response(
+            200,
+            json={
+                "tx_response": {
+                    "txhash": req.url.path.rsplit("/", 1)[-1],
+                    "height": "7",
+                    "code": 0,
+                }
+            },
+        )
+    )
+
+
 def _keypair(fill: int) -> PqcKeypair:
     public_key, secret_key = ML_DSA_87.key_derive(bytes([fill]) * 32)
     return PqcKeypair(public_key=bytes(public_key), secret_key=bytes(secret_key))
@@ -75,6 +91,7 @@ def _mock_status(*keys: bytes | None) -> respx.Route:
 
 
 def _mock_node(tx_response: dict | None = None) -> respx.Route:
+    _mock_included()
     clear_upgrade_cache()
     # A node below chain v3.2.4: the protocol features route is not served, so
     # the SDK falls back to the upgrade plans.

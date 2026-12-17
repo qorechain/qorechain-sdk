@@ -57,8 +57,8 @@ use crate::signbytes::{
     HybridBroadcast, SignBytesMode, SignBytesVersion,
 };
 use crate::tx::{
-    broadcast, build_hybrid_tx, send_messages, BroadcastMode, BuildHybridTxParams, BuiltTx, Fee,
-    Message, SendMessagesParams,
+    broadcast, build_hybrid_tx, send_messages, wait_for_tx, BroadcastMode, BuildHybridTxParams,
+    BuiltTx, Fee, Message, SendMessagesParams, WaitOptions,
 };
 use serde_json::Value;
 
@@ -221,7 +221,11 @@ impl PqcDx {
     /// `already_registered` once the key on chain is confirmed to be this one
     /// (`key_verified: Some(true)`) or carries none (`Some(false)`); any other
     /// non-zero CheckTx code in the broadcast answer is returned as
-    /// [`Error::Tx`].
+    /// [`Error::Tx`]. After CheckTx the helper polls the tx by hash until it is
+    /// in a block (60 s, every 2 s; see
+    /// [`PqcDx::ensure_pqc_registered_with_wait`]): a refusal there (the fee
+    /// is charged then) is [`Error::Tx`] with the decoded error, and "already
+    /// registered" there is handled as above.
     ///
     /// Whether the registration carries a proof of possession is decided by
     /// [`crate::key_integrity::proof_of_possession_accepted`] (the chain's
@@ -239,6 +243,18 @@ impl PqcDx {
     pub async fn ensure_pqc_registered_with(
         &self,
         proof_of_possession: crate::key_integrity::ProofOfPossessionMode,
+    ) -> Result<EnsureResult> {
+        self.ensure_pqc_registered_with_wait(proof_of_possession, WaitOptions::default())
+            .await
+    }
+
+    /// [`PqcDx::ensure_pqc_registered_with`] with explicit polling for the
+    /// block: how long to wait for the registration to be included, and how
+    /// often to ask (the defaults are 60 s and 2 s).
+    pub async fn ensure_pqc_registered_with_wait(
+        &self,
+        proof_of_possession: crate::key_integrity::ProofOfPossessionMode,
+        wait: WaitOptions,
     ) -> Result<EnsureResult> {
         let status = fetch_pqc_status(&self.rest_url, &self.sender).await?;
         if status.registered {
@@ -287,11 +303,41 @@ impl PqcDx {
         if let Some(err) = check_tx_error(&resp) {
             return Err(Error::Tx(err));
         }
+        // CheckTx passed; the block may still refuse it (the fee is charged then).
+        let tx_hash = match self.wait_for_inclusion(&resp, wait).await {
+            Ok(hash) => hash,
+            Err(Error::Tx(e)) if is_already_registered_error(&e) => {
+                let key_verified = self.check_registered_key_uncached().await?;
+                return Ok(EnsureResult {
+                    already_registered: true,
+                    key_verified: Some(key_verified),
+                    tx_hash: None,
+                });
+            }
+            Err(e) => return Err(e),
+        };
+        forget_pqc_status(&self.rest_url, &self.sender);
         Ok(EnsureResult {
             already_registered: false,
             key_verified: None,
-            tx_hash: extract_tx_hash(&resp),
+            tx_hash: Some(tx_hash),
         })
+    }
+
+    /// Waits until the transaction of a broadcast answer is in a block
+    /// ([`wait_for_tx`] over [`PqcDx::rest_url`]) and returns its hash. A
+    /// refusal in the block is [`Error::Tx`] with the decoded error; not
+    /// included in time is an error naming the hash.
+    async fn wait_for_inclusion(&self, resp: &Value, wait: WaitOptions) -> Result<String> {
+        let hash = extract_tx_hash(resp).ok_or_else(|| {
+            Error::InvalidResponse(
+                "the broadcast answer carries no transaction hash, so its inclusion cannot be \
+                 checked"
+                    .into(),
+            )
+        })?;
+        wait_for_tx(&self.rest_url, &hash, wait).await?;
+        Ok(hash)
     }
 
     /// Proves possession of the account's ALREADY registered key with
@@ -322,8 +368,22 @@ impl PqcDx {
     ///
     /// # Errors
     ///
-    /// As above, plus [`Error::Tx`] for a non-zero CheckTx code.
+    /// As above, plus [`Error::Tx`] for a non-zero CheckTx code, or for a
+    /// refusal in the block: the helper polls the tx by hash until it is
+    /// included (60 s, every 2 s; see
+    /// [`PqcDx::ensure_pqc_possession_proven_with_wait`]).
     pub async fn ensure_pqc_possession_proven(&self) -> Result<ProveResult> {
+        self.ensure_pqc_possession_proven_with_wait(WaitOptions::default())
+            .await
+    }
+
+    /// [`PqcDx::ensure_pqc_possession_proven`] with explicit polling for the
+    /// block: how long to wait for the proof to be included, and how often to
+    /// ask (the defaults are 60 s and 2 s).
+    pub async fn ensure_pqc_possession_proven_with_wait(
+        &self,
+        wait: WaitOptions,
+    ) -> Result<ProveResult> {
         if self.rest_url.trim().is_empty() {
             return Err(Error::MissingEndpoint(
                 "rest (pqc_dx.ensure_pqc_possession_proven reads the account over REST)".into(),
@@ -408,9 +468,13 @@ impl PqcDx {
             return Err(Error::Tx(err));
         }
         forget_pqc_status(&self.rest_url, &self.sender);
+        // CheckTx passed; the block may still refuse the proof (the fee is
+        // charged then).
+        let tx_hash = self.wait_for_inclusion(&sent.response, wait).await?;
+        forget_pqc_status(&self.rest_url, &self.sender);
         Ok(ProveResult {
             already_proven: false,
-            tx_hash: extract_tx_hash(&sent.response),
+            tx_hash: Some(tx_hash),
             response: Some(sent.response),
         })
     }
@@ -1062,6 +1126,14 @@ fn is_already_registered(resp: &Value) -> bool {
     }
     tx.get("codespace").and_then(Value::as_str) == Some("pqc")
         && tx.get("code").and_then(Value::as_u64) == Some(7)
+}
+
+/// The chain's refusal of a second registration (`pqc` 7) as a decoded error.
+fn is_already_registered_error(e: &crate::tx::QoreTxError) -> bool {
+    e.raw_log
+        .to_ascii_lowercase()
+        .contains("pqc account already registered")
+        || (e.codespace == "pqc" && e.code == 7)
 }
 
 /// The decoded error for a non-zero CheckTx code in a REST broadcast response,

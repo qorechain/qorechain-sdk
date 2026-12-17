@@ -53,6 +53,22 @@ POP_OFF = {"name": PQC_POSSESSION_FEATURE, "enabled": False, "known": True, "sta
 OTHER = {"name": "pqc-sign-bytes-v2", "enabled": True, "known": True, "staged": False}
 
 
+def _mock_included() -> respx.Route:
+    """The tx-by-hash route the ensure helpers poll after CheckTx: included, code 0."""
+    return respx.get(url__regex=rf"{REST}/cosmos/tx/v1beta1/txs/[^/]+$").mock(
+        side_effect=lambda req: httpx.Response(
+            200,
+            json={
+                "tx_response": {
+                    "txhash": req.url.path.rsplit("/", 1)[-1],
+                    "height": "7",
+                    "code": 0,
+                }
+            },
+        )
+    )
+
+
 def _features(*features: dict) -> httpx.Response:
     return httpx.Response(200, json={"features": list(features), "height": "120"})
 
@@ -275,6 +291,7 @@ def _mock_unregistered() -> None:
 
 
 def _mock_broadcast() -> respx.Route:
+    _mock_included()
     return respx.post(f"{REST}/cosmos/tx/v1beta1/txs").mock(
         return_value=httpx.Response(200, json={"tx_response": {"code": 0, "txhash": "AB"}})
     )

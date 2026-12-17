@@ -118,6 +118,21 @@ Read this before upgrading from 0.16.0.
   and signatures are byte-identical, checked against the shared deterministic
   vectors.
 
+### Fixed
+
+- **Python, Java and Rust: the key registration and possession helpers wait
+  for the block.** A registration or proof that CheckTx accepted but the block
+  refused used to come back as a success with a hash. `ensure_pqc_registered`
+  / `ensurePqcRegistered` and `ensure_pqc_possession_proven` /
+  `ensurePqcPossessionProven` (and `migrate_to_hybrid` / `migrateToHybrid`,
+  which register first) now read the transaction back by hash until it is in
+  a block (60 s, every 2 s, as in TypeScript and Go) and raise the decoded
+  chain error when its code is not 0. "Already registered" in the block still
+  counts as registered. Python: `wait_timeout` / `wait_poll_interval`. Java:
+  `Signer.waitTimeoutMs` / `waitPollIntervalMs`, and `Broadcaster.waitForTx`
+  for a signer without a REST URL. Rust: `ensure_pqc_registered_with_wait` /
+  `ensure_pqc_possession_proven_with_wait`.
+
 ## [0.16.0] - 2026-12-15
 
 All five SDKs (TypeScript with `@qorechain/evm`, `@qorechain/svm`, `@qorechain/react`

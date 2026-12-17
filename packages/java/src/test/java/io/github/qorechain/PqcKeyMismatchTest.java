@@ -60,6 +60,7 @@ class PqcKeyMismatchTest {
         PqcDx.clearPqcStatusCache();
         io.github.qorechain.query.ChainUpgrades.clearCache();
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        TxInclusionStub.install(server);
         server.createContext(
                 "/cosmos/upgrade/v1beta1/applied_plan/", ex -> respond(ex, "{\"height\":\"0\"}"));
         server.createContext(
@@ -83,6 +84,13 @@ class PqcKeyMismatchTest {
                 "/",
                 ex -> {
                     String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                    String included =
+                            TxInclusionStub.rpcAnswer(
+                                    new com.fasterxml.jackson.databind.ObjectMapper().readTree(body));
+                    if (included != null) {
+                        respond(ex, included);
+                        return;
+                    }
                     if (body.contains("broadcast_tx")) {
                         broadcasts.add(body);
                         respond(ex, "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":" + broadcastResult + "}");

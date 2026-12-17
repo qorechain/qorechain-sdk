@@ -16,6 +16,7 @@ import io.github.qorechain.tx.SignBytes;
 import io.github.qorechain.tx.SignBytesResolver;
 import io.github.qorechain.tx.StdFee;
 import io.github.qorechain.tx.TxError;
+import io.github.qorechain.tx.TxTracker;
 import io.github.qorechain.utils.Hashing;
 import io.github.qorechain.utils.Hex;
 import java.util.Arrays;
@@ -134,6 +135,14 @@ public final class PqcDx {
         public String restUrl;
         /** The resolver (and its cache) to use; {@code null} = {@link SignBytesResolver#shared()}. */
         public SignBytesResolver signBytesResolver;
+        /**
+         * How long the ensure helpers wait for a sent transaction to be included, in ms. A
+         * transaction CheckTx accepted can still be refused in the block (the fee is charged
+         * then), so the helpers read it back by hash before they report success.
+         */
+        public long waitTimeoutMs = 60_000L;
+        /** How often the ensure helpers ask whether the transaction is included, in ms. */
+        public long waitPollIntervalMs = 2_000L;
     }
 
     /** Options for {@link #ensurePqcRegistered}. */
@@ -605,29 +614,62 @@ public final class PqcDx {
         Broadcaster.Result result;
         try {
             result = bc.broadcast(built.txRawBytes, Broadcaster.Mode.SYNC);
+            // CheckTx passed; the block may still refuse it (the fee is charged then).
+            waitForInclusion(signer, bc, result.transactionHash);
         } catch (TxError.QoreTxException e) {
             // The key was registered after all: not an error for a helper whose
             // job is "make sure it is registered".
             if (isAlreadyRegistered(e.code, e.codespace, e.rawLog)) {
-                if (hasRest(signer)) {
-                    REGISTERED_CACHE.remove(cacheKey(signer.restUrl, signer.sender));
-                    PqcStatus now = fetchPqcStatus(signer.restUrl, signer.sender);
-                    if (now.registered
-                            && Boolean.FALSE.equals(isRegisteredPqcKey(now, signer.pqcKeypair.publicKey))) {
-                        throw new PqcKeyMismatchException(
-                                signer.sender, pqcStatusPublicKey(now), signer.pqcKeypair.publicKey);
-                    }
-                    return new EnsureResult(
-                            true,
-                            Boolean.TRUE.equals(isRegisteredPqcKey(now, signer.pqcKeypair.publicKey)),
-                            null,
-                            null);
-                }
-                return new EnsureResult(true, false, null, null);
+                return registeredMeanwhile(signer);
             }
             throw e;
         }
+        if (hasRest(signer)) {
+            REGISTERED_CACHE.remove(cacheKey(signer.restUrl, signer.sender));
+        }
         return new EnsureResult(false, null, result.transactionHash, result);
+    }
+
+    /** The chain answered "already registered": fine when the key on chain is the signer's. */
+    private static EnsureResult registeredMeanwhile(Signer signer) {
+        if (hasRest(signer)) {
+            REGISTERED_CACHE.remove(cacheKey(signer.restUrl, signer.sender));
+            PqcStatus now = fetchPqcStatus(signer.restUrl, signer.sender);
+            if (now.registered
+                    && Boolean.FALSE.equals(isRegisteredPqcKey(now, signer.pqcKeypair.publicKey))) {
+                throw new PqcKeyMismatchException(
+                        signer.sender, pqcStatusPublicKey(now), signer.pqcKeypair.publicKey);
+            }
+            return new EnsureResult(
+                    true,
+                    Boolean.TRUE.equals(isRegisteredPqcKey(now, signer.pqcKeypair.publicKey)),
+                    null,
+                    null);
+        }
+        return new EnsureResult(true, false, null, null);
+    }
+
+    /**
+     * Wait until {@code txHash} is in a block: over REST ({@code GET
+     * /cosmos/tx/v1beta1/txs/{hash}}) when {@link Signer#restUrl} is set, else over the
+     * broadcaster's RPC. Throws the decoded {@link TxError.QoreTxException} when the block
+     * refused it, and {@link IllegalStateException} when it is not included within {@link
+     * Signer#waitTimeoutMs}.
+     */
+    private static void waitForInclusion(Signer signer, Broadcaster bc, String txHash) {
+        if (txHash == null || txHash.isEmpty()) {
+            throw new IllegalStateException(
+                    "the broadcast answer carries no transaction hash, so its inclusion cannot be checked");
+        }
+        if (hasRest(signer)) {
+            TxTracker.WaitOptions w = new TxTracker.WaitOptions();
+            w.timeoutMs = signer.waitTimeoutMs;
+            w.pollIntervalMs = signer.waitPollIntervalMs;
+            TxTracker.waitForTx(
+                    new io.github.qorechain.query.RestClient(signer.restUrl.replaceAll("/+$", "")), txHash, w);
+        } else {
+            bc.waitForTx(txHash, signer.waitTimeoutMs, signer.waitPollIntervalMs);
+        }
     }
 
     // ---- Proof of possession of a registered key ----
@@ -788,6 +830,9 @@ public final class PqcDx {
         ensure.status = new PqcStatus(true, PqcAlgorithm.ALGORITHM_DILITHIUM5, signer.pqcKeypair.publicKey);
         Broadcaster.Result result = migrateToHybrid(s, bc, null, ensure).send(List.of(message));
         REGISTERED_CACHE.remove(cacheKey(signer.restUrl, address));
+        // CheckTx passed; the block may still refuse the proof (the fee is charged then).
+        waitForInclusion(signer, bc, result.transactionHash);
+        REGISTERED_CACHE.remove(cacheKey(signer.restUrl, address));
         return new ProveResult(false, result.transactionHash, result);
     }
 
@@ -806,6 +851,8 @@ public final class PqcDx {
         s.signBytesMode = from.signBytesMode;
         s.restUrl = from.restUrl;
         s.signBytesResolver = from.signBytesResolver;
+        s.waitTimeoutMs = from.waitTimeoutMs;
+        s.waitPollIntervalMs = from.waitPollIntervalMs;
         return s;
     }
 

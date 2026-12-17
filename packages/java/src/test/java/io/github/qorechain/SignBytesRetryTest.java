@@ -71,6 +71,7 @@ class SignBytesRetryTest {
     @BeforeEach
     void start() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        TxInclusionStub.install(server);
         // This node is a network that took the LAST of the upgrade plan names (as
         // diana did): the earlier names answer "not applied", so a resolver that asks
         // only the first would read v1 here and be refused with pqc 21.
@@ -106,6 +107,11 @@ class SignBytesRetryTest {
                 "/",
                 ex -> {
                     JsonNode req = MAPPER.readTree(ex.getRequestBody().readAllBytes());
+                    String included = TxInclusionStub.rpcAnswer(req);
+                    if (included != null) {
+                        respond(ex, included);
+                        return;
+                    }
                     String txB64 = req.path("params").path(0).asText();
                     synchronized (broadcastTxs) {
                         broadcastTxs.add(java.util.Base64.getDecoder().decode(txB64));

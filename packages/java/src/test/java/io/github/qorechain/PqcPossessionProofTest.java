@@ -56,6 +56,7 @@ class PqcPossessionProofTest {
     void start() throws IOException {
         PqcDx.clearPqcStatusCache();
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        TxInclusionStub.install(server);
         server.createContext(
                 "/qorechain/pqc/v1/account/",
                 ex -> {
@@ -79,6 +80,11 @@ class PqcPossessionProofTest {
                 "/",
                 ex -> {
                     JsonNode req = MAPPER.readTree(ex.getRequestBody().readAllBytes());
+                    String included = TxInclusionStub.rpcAnswer(req);
+                    if (included != null) {
+                        respond(ex, included);
+                        return;
+                    }
                     if (req.path("method").asText().startsWith("broadcast_tx")) {
                         broadcastTxs.add(
                                 Base64.getDecoder().decode(req.path("params").path(0).asText()));
