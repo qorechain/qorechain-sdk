@@ -79,6 +79,15 @@ class MultiSignerRegisteredKeysTest {
                                             + Base64.getEncoder().encodeToString(k)
                                             + "\"}}");
                 });
+        // The network verifies the v2 sign-bytes form.
+        server.createContext(
+                "/qorechain/pqc/v1/protocol_features",
+                ex ->
+                        respond(
+                                ex,
+                                200,
+                                "{\"features\":[{\"name\":\"pqc-sign-bytes-v2\",\"enabled\":true,"
+                                        + "\"known\":true}],\"height\":\"9\"}"));
         server.start();
         baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
     }
@@ -128,6 +137,24 @@ class MultiSignerRegisteredKeysTest {
         MultiSignerHybridException e = assertThrows(MultiSignerHybridException.class, r::run);
         assertTrue(e.getMessage().contains(want), e.getMessage());
         assertTrue(e.getMessage().contains(address), e.getMessage());
+    }
+
+    @Test
+    void theSignBytesFormIsAskedOfTheNetworkWhenNotGiven() {
+        // No explicit version on a chain whose form depends on an upgrade: with restUrl
+        // set, the builder asks the network, as the TypeScript SDK does.
+        io.github.qorechain.tx.SignBytesResolver.shared().clearCache();
+        register(K0, K1);
+        MultiSignerHybridTx.Options o = options(K0, K1);
+        o.signBytesVersion = null;
+        MultiSignerHybridTx.Built built = MultiSignerHybridTx.build(o);
+        assertEquals(SignBytes.Version.V2, built.signBytesVersion);
+
+        // Without restUrl the form cannot be decided: a MultiSignerHybridException.
+        MultiSignerHybridTx.Options offline = options(K0, K1);
+        offline.signBytesVersion = null;
+        offline.restUrl = null;
+        assertThrows(MultiSignerHybridException.class, () -> MultiSignerHybridTx.build(offline));
     }
 
     @Test

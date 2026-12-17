@@ -125,10 +125,12 @@ func (c *Client) EnsurePQCPossessionProven(opts ProveOptions) (ProveResult, erro
 			IncludePQCPublicKey: opts.IncludePQCPublicKey,
 			SignBytesVersion:    c.signer.SignBytesVersion,
 		},
-		RestURL:  rest,
-		Mode:     c.signer.Mode,
-		Wait:     c.signer.Wait,
-		Resolver: c.signer.SignBytesResolver,
+		RestURL:       rest,
+		Mode:          c.signer.Mode,
+		Wait:          c.signer.Wait,
+		Resolver:      c.signer.SignBytesResolver,
+		GasPrice:      c.signer.GasPrice,
+		GasMultiplier: c.signer.GasMultiplier,
 	})
 	forgetStatus(rest, addr)
 	if err != nil {

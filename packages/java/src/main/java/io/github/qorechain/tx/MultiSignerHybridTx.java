@@ -118,7 +118,12 @@ public final class MultiSignerHybridTx {
         public String memo = "";
         public String chainId;
         public long timeoutHeight = 0L;
-        /** See {@link HybridTx.Options#signBytesVersion}. */
+        /**
+         * See {@link HybridTx.Options#signBytesVersion}. {@code null} with {@link #restUrl} set
+         * asks the network which form it verifies ({@link SignBytesResolver#shared()}), as the
+         * TypeScript SDK does; without {@link #restUrl}, a chain whose form depends on an
+         * upgrade is refused with a {@link MultiSignerHybridException}.
+         */
         public SignBytes.Version signBytesVersion;
         /** Accept a signer with no post-quantum key (a network in the optional mode only). */
         public boolean allowKeylessSigners = false;
@@ -412,7 +417,12 @@ public final class MultiSignerHybridTx {
         if (signerPqcPublicKeys == null || signerPqcPublicKeys.isEmpty()) {
             throw new MultiSignerHybridException("a transaction needs at least one signer");
         }
-        SignBytes.Version version = SignBytes.requireVersion(chainId, signBytesVersion);
+        SignBytes.Version version;
+        try {
+            version = SignBytes.requireVersion(chainId, signBytesVersion);
+        } catch (IllegalStateException e) {
+            throw new MultiSignerHybridException(e.getMessage());
+        }
         List<byte[]> keys = new ArrayList<>();
         List<Integer> index = new ArrayList<>();
         for (int i = 0; i < signerPqcPublicKeys.size(); i++) {
@@ -566,13 +576,27 @@ public final class MultiSignerHybridTx {
             }
             checkRegisteredKeys(opts.restUrl, keys);
         }
+        SignBytes.Version version = opts.signBytesVersion;
+        if (version == null
+                && opts.restUrl != null
+                && !opts.restUrl.isBlank()
+                && SignBytes.isLegacyChain(opts.chainId)) {
+            // No explicit form: ask the network which one it verifies, as the TypeScript SDK
+            // does (cached by the shared resolver).
+            try {
+                version = SignBytesResolver.shared().resolve(SignBytes.Mode.AUTO, opts.chainId, opts.restUrl);
+            } catch (RuntimeException e) {
+                throw new MultiSignerHybridException(
+                        "cannot decide the hybrid sign-bytes version: " + e.getMessage());
+            }
+        }
         SignRequest request =
                 signBytes(
                         body.build().toByteArray(),
                         authInfoBytes,
                         opts.chainId,
                         pqcKeys,
-                        opts.signBytesVersion,
+                        version,
                         opts.allowKeylessSigners);
         List<byte[]> pqcSignatures = new ArrayList<>();
         for (byte[] key : request.pqcPublicKeys) {

@@ -41,6 +41,7 @@ package tx
 
 import (
 	"bytes"
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -92,8 +93,14 @@ type BuildMultiSignerHybridTxParams struct {
 	// TimeoutHeight is an optional tx timeout height (0 = none).
 	TimeoutHeight uint64
 	// SignBytesVersion is the hybrid sign-bytes form (see
-	// BuildHybridTxParams.SignBytesVersion).
+	// BuildHybridTxParams.SignBytesVersion). Empty / signbytes.Auto with
+	// RestURL set asks the network which form it verifies (Resolver), as the
+	// TypeScript SDK does; without RestURL a chain whose form depends on an
+	// upgrade (mainnet, testnet) returns signbytes.ErrUnresolvedVersion.
 	SignBytesVersion signbytes.Version
+	// Resolver decides an Auto SignBytesVersion against RestURL. Nil uses
+	// signbytes.DefaultResolver.
+	Resolver *signbytes.Resolver
 	// AllowKeylessSigners admits signers without a post-quantum key. Only for a
 	// network where hybrid signatures are optional: under the required mode the
 	// network refuses such a transaction.
@@ -465,6 +472,16 @@ func BuildMultiSignerHybridTx(params BuildMultiSignerHybridTxParams) (*BuiltMult
 			return nil, err
 		}
 	}
+	version := params.SignBytesVersion
+	if version.IsAuto() && params.RestURL != "" {
+		resolver := params.Resolver
+		if resolver == nil {
+			resolver = signbytes.DefaultResolver
+		}
+		if version, err = resolver.Resolve(context.Background(), params.RestURL, params.ChainID, version); err != nil {
+			return nil, fmt.Errorf("BuildMultiSignerHybridTx: %w", err)
+		}
+	}
 	encoded, err := encodeMessages(params.Messages)
 	if err != nil {
 		return nil, err
@@ -481,7 +498,7 @@ func BuildMultiSignerHybridTx(params BuildMultiSignerHybridTxParams) (*BuiltMult
 		BodyBytes:           b0,
 		AuthInfoBytes:       authInfoBytes,
 		ChainID:             params.ChainID,
-		SignBytesVersion:    params.SignBytesVersion,
+		SignBytesVersion:    version,
 		SignerPQCPublicKeys: pqcKeys,
 		AllowKeylessSigners: params.AllowKeylessSigners,
 	})

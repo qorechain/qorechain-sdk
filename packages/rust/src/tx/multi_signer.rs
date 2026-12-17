@@ -488,6 +488,11 @@ pub fn build_multi_signer_hybrid_tx(
 /// ([`check_multi_signer_registered_keys`]). Nothing is signed when the check
 /// fails. To skip the check, call [`build_multi_signer_hybrid_tx`].
 ///
+/// With `params.sign_bytes_version` unset, the sign-bytes form is asked of the
+/// network at `rest_url` (the process-wide resolver), as the TypeScript SDK
+/// does; [`build_multi_signer_hybrid_tx`] has no URL and returns an error for
+/// a chain whose form depends on an upgrade.
+///
 /// `signer_addresses` holds each signer's `qor1...` address, in the order of
 /// `params.signers`.
 pub async fn build_multi_signer_hybrid_tx_checked(
@@ -512,5 +517,19 @@ pub async fn build_multi_signer_hybrid_tx_checked(
         })
         .collect::<Vec<_>>();
     check_multi_signer_registered_keys(rest_url, &signers).await?;
+    let mut params = params;
+    if params.sign_bytes_version.is_none() {
+        // No explicit form: ask the network which one it verifies, as the
+        // TypeScript SDK does (cached by the process-wide resolver).
+        params.sign_bytes_version = Some(
+            crate::signbytes::default_sign_bytes_resolver()
+                .resolve(
+                    crate::signbytes::SignBytesMode::Auto,
+                    &params.chain_id,
+                    Some(rest_url),
+                )
+                .await?,
+        );
+    }
     build_multi_signer_hybrid_tx(params)
 }

@@ -63,6 +63,13 @@ async fn mock(registered: Option<HashMap<String, Vec<u8>>>) -> Mock {
                                 let path = req.uri().path().to_string();
                                 let _ = req.into_body().collect().await;
                                 let mut resp = Response::new(Full::new(Bytes::new()));
+                                if path == "/qorechain/pqc/v1/protocol_features" {
+                                    // The network verifies the v2 sign-bytes form.
+                                    *resp.body_mut() = Full::new(Bytes::from(
+                                        r#"{"features":[{"name":"pqc-sign-bytes-v2","enabled":true,"known":true}],"height":"9"}"#,
+                                    ));
+                                    return Ok::<_, Infallible>(resp);
+                                }
                                 let Some(addr) = path.strip_prefix("/qorechain/pqc/v1/account/") else {
                                     *resp.status_mut() = StatusCode::NOT_FOUND;
                                     return Ok::<_, Infallible>(resp);
@@ -301,4 +308,25 @@ async fn unreadable_registration_is_an_error() {
         "cannot read the registered post-quantum key of",
         &accs[0].address,
     );
+}
+
+#[tokio::test]
+async fn the_checked_builder_resolves_the_sign_bytes_form_from_the_network() {
+    // No explicit version on a chain whose form depends on an upgrade: the
+    // checked builder has the REST URL, so it asks the network (as the
+    // TypeScript SDK does) instead of refusing.
+    let accs = accounts();
+    let keys = vec![Some(k(1)), Some(k(2))];
+    let m = mock(Some(registry(&accs[..2], &keys))).await;
+    let mut p = params(&accs[..2], &keys);
+    p.sign_bytes_version = None;
+    let built = build_multi_signer_hybrid_tx_checked(p, &m.url, &addrs(&accs[..2]))
+        .await
+        .unwrap();
+    assert_eq!(built.sign_bytes_version, SignBytesVersion::V2);
+
+    // The plain builder has no REST URL: an error, never a panic.
+    let mut p = params(&accs[..2], &keys);
+    p.sign_bytes_version = None;
+    assert!(build_multi_signer_hybrid_tx(p).is_err());
 }

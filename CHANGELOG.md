@@ -140,6 +140,17 @@ Read this before upgrading from 0.16.0.
   `tx.KindPQCKeyAlreadyRegistered`. Rust: `PQC_KEY_ALREADY_REGISTERED_REASON`,
   `PQC_KEY_ALREADY_REGISTERED_KIND`. The ensure helpers still count it as
   "already registered".
+- **Go, Rust and Java: the multi-signer builders pick the sign-bytes form
+  themselves.** As in TypeScript, an unset version with a REST URL is asked of
+  the network (Go `tx.BuildMultiSignerHybridTx` with `RestURL`, new
+  `Resolver` field; Rust `build_multi_signer_hybrid_tx_checked`; Java
+  `MultiSignerHybridTx.build` with `restUrl`). Without a REST URL on mainnet
+  or testnet the builders return an error (Java: `MultiSignerHybridException`
+  from `build` and `signBytes`, which threw `IllegalStateException`).
+- **Go: the key registration and possession helpers take the automatic fee.**
+  `pqcdx.Signer.Fee.Gas = tx.GasAuto` now simulates over `RestURL` and prices
+  the gas at the new `Signer.GasPrice` (`Signer.GasMultiplier` optional), as
+  the other Go builders do; it used to be refused as an invalid gas value.
 
 ## [0.16.0] - 2026-12-15
 

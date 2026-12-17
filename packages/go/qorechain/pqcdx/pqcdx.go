@@ -12,8 +12,9 @@
 //
 // The helper mirrors the SDK's module-helper style (see the crossvm helper): a
 // caller-supplied Signer carries the explicit account number, sequence, chain id,
-// and fee - the Go SDK never simulates or auto-fetches these - and the high-level
-// methods build, sign, and broadcast using that context.
+// and fee (an explicit one, or Fee.Gas = tx.GasAuto to simulate over RestURL, as
+// the other Go builders do), and the high-level methods build, sign, and
+// broadcast using that context.
 //
 // On-chain mapping: MsgRegisterPQCKeyV2 { sender, public_key, algorithm_id,
 // ecdsa_pubkey, key_type } at /qorechain.pqc.v1.MsgRegisterPQCKeyV2 (the chain's
@@ -468,8 +469,19 @@ type Signer struct {
 	AccountNumber uint64
 	// Sequence is the signer's current account sequence (nonce).
 	Sequence uint64
-	// Fee is the explicit fee to pay.
+	// Fee is the fee to pay. Set Fee.Gas to tx.GasAuto ("auto") to simulate
+	// the transaction over RestURL and price the gas limit at GasPrice, as the
+	// other Go builders do: the classical registration takes
+	// simulated * GasMultiplier (tx.DefaultGasMultiplier when zero), the hybrid
+	// transactions (MigrateToHybrid, EnsurePQCPossessionProven) take
+	// tx.HybridGasWanted (or simulated * GasMultiplier when set).
 	Fee tx.Fee
+	// GasPrice prices an automatic fee (Fee.Gas == tx.GasAuto). Empty uses
+	// tx.DefaultGasPrice.
+	GasPrice string
+	// GasMultiplier scales the simulated gas of an automatic fee. Zero uses
+	// the default rule (see Fee).
+	GasMultiplier float64
 	// Mode is the broadcast mode (defaults to tx.BroadcastSync).
 	Mode tx.BroadcastMode
 	// Wait configures post-broadcast polling (zero values use sensible defaults).
@@ -907,10 +919,12 @@ func (c *Client) MigrateToHybrid(msgs []sdk.Msg, opts MigrateToHybridOptions) (*
 			IncludePQCPublicKey: opts.IncludePQCPublicKey,
 			SignBytesVersion:    c.signer.SignBytesVersion,
 		},
-		RestURL:  c.signer.RestURL,
-		Mode:     c.signer.Mode,
-		Wait:     c.signer.Wait,
-		Resolver: c.signer.SignBytesResolver,
+		RestURL:       c.signer.RestURL,
+		Mode:          c.signer.Mode,
+		Wait:          c.signer.Wait,
+		Resolver:      c.signer.SignBytesResolver,
+		GasPrice:      c.signer.GasPrice,
+		GasMultiplier: c.signer.GasMultiplier,
 	})
 	if err != nil {
 		return nil, err
@@ -926,16 +940,47 @@ func (c *Client) MigrateToHybrid(msgs []sdk.Msg, opts MigrateToHybridOptions) (*
 }
 
 // build signs the given messages into a BuiltTx using the helper's Signer
-// (classical secp256k1 signature).
+// (classical secp256k1 signature). With Fee.Gas == tx.GasAuto the tx is
+// simulated first over RestURL and priced at GasPrice.
 func (c *Client) build(msgs []sdk.Msg) (*tx.BuiltTx, error) {
+	fee := c.signer.Fee
+	if fee.Gas == tx.GasAuto {
+		var err error
+		if fee, err = c.autoFee(msgs); err != nil {
+			return nil, err
+		}
+	}
+	return c.sign(msgs, fee)
+}
+
+func (c *Client) sign(msgs []sdk.Msg, fee tx.Fee) (*tx.BuiltTx, error) {
 	return tx.SendMessages(tx.SendMessagesParams{
 		Account:       c.signer.Account,
 		Messages:      msgs,
-		Fee:           c.signer.Fee,
+		Fee:           fee,
 		ChainID:       c.signer.ChainID,
 		AccountNumber: c.signer.AccountNumber,
 		Sequence:      c.signer.Sequence,
 	})
+}
+
+// autoFee simulates the classical tx and prices simulated * GasMultiplier
+// (tx.DefaultGasMultiplier when zero) at GasPrice (tx.DefaultGasPrice when
+// empty), keeping Fee.Granter / Fee.Payer.
+func (c *Client) autoFee(msgs []sdk.Msg) (tx.Fee, error) {
+	if c.signer.RestURL == "" {
+		return tx.Fee{}, errors.New("pqcdx: automatic gas needs Signer.RestURL to simulate")
+	}
+	probe, err := c.sign(msgs, tx.Fee{Granter: c.signer.Fee.Granter, Payer: c.signer.Fee.Payer})
+	if err != nil {
+		return tx.Fee{}, err
+	}
+	fee, err := tx.EstimateFee(c.signer.RestURL, probe.TxRawBytes, c.signer.GasMultiplier, c.signer.GasPrice, nil)
+	if err != nil {
+		return tx.Fee{}, fmt.Errorf("pqcdx: simulate: %w", err)
+	}
+	fee.Granter, fee.Payer = c.signer.Fee.Granter, c.signer.Fee.Payer
+	return fee, nil
 }
 
 // broadcast builds, signs (classical), and broadcasts the given messages, waiting
