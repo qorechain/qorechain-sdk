@@ -2,6 +2,7 @@ package messages
 
 import (
 	"encoding/hex"
+	"errors"
 	"fmt"
 
 	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/pqc"
@@ -100,6 +101,30 @@ func VerifyProofOfPossession(chainID, account string, publicKey, proof []byte) b
 	return pqc.PQCVerify(publicKey, bz, proof)
 }
 
+// ErrProofOfPossessionMismatch is returned (wrapped) when a proof of
+// possession does not verify under the key being registered over the
+// proof-of-possession bytes for this chain and this account, the message's
+// sender: a proof made for another account, chain or key, a proof over other
+// bytes (a multisig member's, any other domain) or a corrupted proof. The
+// chain would charge the fee and refuse it in the block, so nothing is sent.
+// Kind: "pqc_proof_of_possession_mismatch".
+var ErrProofOfPossessionMismatch = errors.New("the proof of possession is not for this account, key and message; nothing was sent")
+
+// KindProofOfPossessionMismatch is the stable kind of ErrProofOfPossessionMismatch.
+const KindProofOfPossessionMismatch = "pqc_proof_of_possession_mismatch"
+
+// AssertProofOfPossession checks a proof of possession locally, exactly as the
+// chain will, before it is sent: it must verify under publicKey over
+// ProofOfPossessionSignBytes(chainID, ML-DSA-87, account, publicKey), where
+// account is the sender of the message carrying it. It returns an error
+// wrapping ErrProofOfPossessionMismatch when it does not.
+func AssertProofOfPossession(chainID, account string, publicKey, proof []byte) error {
+	if !VerifyProofOfPossession(chainID, account, publicKey, proof) {
+		return fmt.Errorf("%w (chain %q, account %s)", ErrProofOfPossessionMismatch, chainID, account)
+	}
+	return nil
+}
+
 // BuildProvePQCKeyPossessionMsg builds MsgProvePQCKeyPossession for address:
 // keypair, the account's REGISTERED key, signs the proof-of-possession sign
 // bytes (chain chainID, algorithm ML-DSA-87, account address, its own public
@@ -121,6 +146,11 @@ func BuildProvePQCKeyPossessionMsg(address string, keypair pqc.Keypair, chainID 
 	}
 	proof, err := SignProofOfPossession(chainID, address, keypair)
 	if err != nil {
+		return nil, fmt.Errorf("prove key possession: %w", err)
+	}
+	// Checked as the chain will: a keypair whose secret key is not its
+	// public key's makes a proof the block refuses after charging the fee.
+	if err := AssertProofOfPossession(chainID, address, keypair.PublicKey, proof); err != nil {
 		return nil, fmt.Errorf("prove key possession: %w", err)
 	}
 	return Pqc.ProvePQCKeyPossession(address, proof), nil

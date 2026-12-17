@@ -3,6 +3,7 @@ package pqcdx
 import (
 	"context"
 	"encoding/json"
+	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/messages"
 	"io"
 	"net"
 	"net/http"
@@ -135,7 +136,10 @@ func TestEnsureExplicitProofChoiceMakesNoQuery(t *testing.T) {
 	t.Run("explicit proof", func(t *testing.T) {
 		ps := newPossessionServer(t, 500, `down`, "0")
 		signer := restSigner(t, ps.URL)
-		proof := []byte{1, 2, 3}
+		proof, err := messages.SignProofOfPossession(signer.ChainID, signer.Account.Address, signer.PQCKeypair)
+		if err != nil {
+			t.Fatal(err)
+		}
 		if _, err := New(signer, Options{}).EnsurePQCRegistered(RegisterOptions{ProofOfPossession: proof}); err != nil {
 			t.Fatal(err)
 		}

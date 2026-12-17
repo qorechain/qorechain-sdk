@@ -501,6 +501,13 @@ public final class PqcDx {
                                 ByteString.copyFrom(ecdsaPubkey == null ? new byte[0] : ecdsaPubkey))
                         .setKeyType(keyType);
         if (o.proofOfPossession != null && o.proofOfPossession.length > 0) {
+            // A proof the block would refuse still costs the fee: with the chain id at hand,
+            // check it the way the chain will (this sender, this key, the registration
+            // bytes), whether the helper signed it or the caller passed it.
+            if (signer.chainId != null && !signer.chainId.isEmpty()) {
+                KeyIntegrity.assertProofOfPossession(
+                        signer.chainId, signer.sender, signer.pqcKeypair.publicKey, o.proofOfPossession);
+            }
             msg.setProofOfPossession(ByteString.copyFrom(o.proofOfPossession));
         }
         return QorechainMessages.pqc.registerPqcKeyV2(msg.build());
@@ -703,6 +710,9 @@ public final class PqcDx {
         }
         KeyIntegrity.validateRegisteredKey(null, keypair.publicKey);
         byte[] proof = KeyIntegrity.signProofOfPossession(chainId, address, keypair);
+        // Checked as the chain will: a keypair whose secret key is not its public key's makes a
+        // proof the block refuses after charging the fee.
+        KeyIntegrity.assertProofOfPossession(chainId, address, keypair.publicKey, proof);
         return QorechainMessages.pqc.provePqcKeyPossession(
                 qorechain.pqc.v1.Tx.MsgProvePQCKeyPossession.newBuilder()
                         .setSender(address)

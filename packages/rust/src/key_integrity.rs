@@ -238,6 +238,62 @@ pub fn verify_proof_of_possession(
     }
 }
 
+/// A proof of possession that the block would refuse, caught before sending.
+///
+/// It does not verify under the key being registered over the
+/// proof-of-possession bytes for this chain and this account (the message's
+/// sender): a proof made for another account, chain or key, a proof over other
+/// bytes (a multisig member's, any other domain) or a corrupted proof. The
+/// chain would charge the fee and refuse it, so nothing is sent.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error(
+    "the proof of possession is not for this account, key and message: it does not verify \
+     under the key being registered over the proof-of-possession bytes for chain {chain_id} \
+     and account {account}. Nothing was sent."
+)]
+pub struct ProofOfPossessionMismatchError {
+    /// The chain id the proof was checked against.
+    pub chain_id: String,
+    /// The account (message sender) the proof was checked against.
+    pub account: String,
+}
+
+impl ProofOfPossessionMismatchError {
+    /// A short stable identifier for this error.
+    pub const KIND: &'static str = "pqc_proof_of_possession_mismatch";
+
+    /// [`ProofOfPossessionMismatchError::KIND`].
+    pub fn kind(&self) -> &'static str {
+        Self::KIND
+    }
+}
+
+/// Checks a proof of possession locally, exactly as the chain will, before it
+/// is sent: it must verify under `public_key` over
+/// [`proof_of_possession_sign_bytes`] for `chain_id`, `account` (the sender of
+/// the message carrying it) and `public_key`.
+///
+/// # Errors
+///
+/// [`Error::ProofOfPossessionMismatch`] when it does not.
+pub fn assert_proof_of_possession(
+    chain_id: &str,
+    account: &str,
+    public_key: &[u8],
+    proof: &[u8],
+) -> Result<()> {
+    if verify_proof_of_possession(chain_id, account, public_key, proof) {
+        Ok(())
+    } else {
+        Err(Error::ProofOfPossessionMismatch(
+            ProofOfPossessionMismatchError {
+                chain_id: chain_id.to_string(),
+                account: account.to_string(),
+            },
+        ))
+    }
+}
+
 /// Builds a signed `MsgProvePQCKeyPossession` (packed into an `Any`) for
 /// `address`: `keypair`, the key registered for that account, signs the
 /// proof-of-possession bytes over `chain_id`, ML-DSA-87, `address` and its own
@@ -247,7 +303,8 @@ pub fn verify_proof_of_possession(
 /// # Errors
 ///
 /// [`Error::Pqc`] when `address` or `chain_id` is empty, or the public key is
-/// empty or degenerate; as [`pqc_sign`] otherwise.
+/// empty or degenerate; [`Error::ProofOfPossessionMismatch`] when the secret
+/// key does not belong to the public key; as [`pqc_sign`] otherwise.
 pub fn build_prove_pqc_key_possession_msg(
     address: &str,
     keypair: &crate::pqc::PqcKeypair,
@@ -266,6 +323,9 @@ pub fn build_prove_pqc_key_possession_msg(
     validate_registered_pqc_key("", &keypair.public_key)?;
     let proof =
         sign_proof_of_possession(chain_id, address, &keypair.public_key, &keypair.secret_key)?;
+    // Checked as the chain will: a keypair whose secret key is not its public
+    // key's makes a proof the block refuses after charging the fee.
+    assert_proof_of_possession(chain_id, address, &keypair.public_key, &proof)?;
     Ok(crate::msg::pqc::prove_pqc_key_possession_any(
         address, proof,
     ))

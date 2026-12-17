@@ -40,7 +40,7 @@ import { bytesToHex, hexToBytes } from "@noble/hashes/utils";
 
 import { pqc as pqcMsg } from "../messages/qorechain";
 import { validateClassicalKeyForSender } from "../pqc/classical-key";
-import { signProofOfPossession, validateRegisteredPqcKey } from "../pqc/key-integrity";
+import { assertProofOfPossession, signProofOfPossession, validateRegisteredPqcKey } from "../pqc/key-integrity";
 import { CHAIN_UPGRADE_V3_2_3, isUpgradeApplied } from "../tx/upgrades";
 import {
   isProofOfPossessionExpected,
@@ -442,6 +442,12 @@ export interface EnsurePqcRegisteredOptions {
    * {@link ensurePqcRegistered} signs it itself: with `rest`, when the network
    * reads it; without `rest`, always (every live network is past v3.2.3, and
    * a registration without it is refused after the next network upgrade). Pass it to override.
+   *
+   * Signed or passed, the proof is checked locally before anything is sent: it
+   * must verify under `pqcKeypair.publicKey` over the proof-of-possession
+   * bytes for this chain and the sender. Otherwise a
+   * {@link ../pqc/key-integrity.ProofOfPossessionMismatchError} is thrown and
+   * nothing is sent (the chain would charge the fee and refuse it).
    */
   proofOfPossession?: Uint8Array;
   /**
@@ -511,13 +517,23 @@ export interface EnsurePqcRegisteredResult {
  */
 export function buildRegisterPqcKeyMsg(
   sender: string,
-  opts: Pick<EnsurePqcRegisteredOptions, "pqcKeypair" | "ecdsaPubkey" | "keyType" | "proofOfPossession">,
+  opts: Pick<EnsurePqcRegisteredOptions, "pqcKeypair" | "ecdsaPubkey" | "keyType" | "proofOfPossession" | "chainId">,
 ): EncodeObject {
   const keyType = opts.keyType ?? "hybrid";
   // Refusals the chain makes after the fee is charged; caught here instead.
   // Not network-gated: such a registration is wrong on any network.
   validateClassicalKeyForSender(sender, opts.ecdsaPubkey);
   validateRegisteredPqcKey(keyType, opts.pqcKeypair.publicKey);
+  // With the chain id at hand, a proof is checked as the chain will check it.
+  if (opts.chainId && opts.proofOfPossession && opts.proofOfPossession.length > 0) {
+    assertProofOfPossession({
+      chainId: opts.chainId,
+      account: sender,
+      publicKey: opts.pqcKeypair.publicKey,
+      algorithmId: AlgorithmDilithium5,
+      proof: opts.proofOfPossession,
+    });
+  }
   return pqcMsg.registerPqcKeyV2({
     sender,
     publicKey: opts.pqcKeypair.publicKey,
@@ -622,6 +638,29 @@ export async function ensurePqcRegistered(
     }
   }
 
+  // A proof the block would refuse still costs the fee: check it here, the way
+  // the chain will (this account, this key, the registration bytes), whether
+  // the helper signed it or the caller passed it.
+  if (proofOfPossession && proofOfPossession.length > 0) {
+    const chainId =
+      opts.chainId ??
+      tx.expectedChainId ??
+      (opts.rest ? await fetchChainId(opts.rest, opts.fetch) : await tx.getChainId());
+    if (!chainId) {
+      throw new Error(
+        "ensurePqcRegistered: the proof of possession names the chain; pass `chainId` or `rest` so it can be " +
+          "checked before it is sent",
+      );
+    }
+    assertProofOfPossession({
+      chainId,
+      account: sender,
+      publicKey: opts.pqcKeypair.publicKey,
+      algorithmId: AlgorithmDilithium5,
+      proof: proofOfPossession,
+    });
+  }
+
   const message = buildRegisterPqcKeyMsg(sender, { ...opts, proofOfPossession });
   let result: BroadcastResult;
   try {
@@ -698,6 +737,15 @@ export function buildProvePqcKeyPossessionMsg(
     account: address,
     algorithmId: AlgorithmDilithium5,
     keypair: opts.pqcKeypair,
+  });
+  // Checked as the chain will: a keypair whose secret key is not its public
+  // key's makes a proof the block refuses (after charging the fee).
+  assertProofOfPossession({
+    chainId: opts.chainId,
+    account: address,
+    publicKey: opts.pqcKeypair.publicKey,
+    algorithmId: AlgorithmDilithium5,
+    proof: proofOfPossession,
   });
   return pqcMsg.provePqcKeyPossession({ sender: address, proofOfPossession });
 }

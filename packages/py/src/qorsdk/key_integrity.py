@@ -139,6 +139,48 @@ def verify_proof_of_possession(
         return False
 
 
+class ProofOfPossessionMismatchError(ValueError):
+    """A proof of possession that the block would refuse, caught before sending.
+
+    It does not verify under the key being registered over the
+    proof-of-possession bytes for this chain and this account (the message's
+    sender): a proof made for another account, chain or key, a proof over other
+    bytes (a multisig member's, any other domain) or a corrupted proof. The
+    chain would charge the fee and refuse it, so nothing is sent.
+    """
+
+    kind = "pqc_proof_of_possession_mismatch"
+
+    def __init__(self, chain_id: str, account: str) -> None:
+        self.chain_id = chain_id
+        self.account = account
+        super().__init__(
+            "the proof of possession is not for this account, key and message: it does not "
+            "verify under the key being registered over the proof-of-possession bytes for "
+            f"chain {chain_id} and account {account}. Nothing was sent."
+        )
+
+
+def assert_proof_of_possession(
+    *, chain_id: str, account: str, public_key: bytes, proof: bytes, algorithm_id: int = 1
+) -> None:
+    """Check a proof of possession locally, exactly as the chain will, before it
+    is sent: it must verify under ``public_key`` over
+    :func:`proof_of_possession_sign_bytes` for ``chain_id``, ``account`` (the
+    sender of the message carrying it) and ``public_key``.
+
+    :raises ProofOfPossessionMismatchError: When it does not.
+    """
+    if not verify_proof_of_possession(
+        chain_id=chain_id,
+        account=account,
+        public_key=public_key,
+        proof=proof,
+        algorithm_id=algorithm_id,
+    ):
+        raise ProofOfPossessionMismatchError(chain_id, account)
+
+
 # --------------------------------------------------------------------------- #
 # whether to attach the proof to a registration
 # --------------------------------------------------------------------------- #

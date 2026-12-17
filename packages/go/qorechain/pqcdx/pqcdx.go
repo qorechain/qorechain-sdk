@@ -601,6 +601,17 @@ func (c *Client) registerMessage(keyType string, proofOfPossession []byte) (*pqc
 		c.signer.Account.PublicKey,
 		keyType,
 	)
+	// A proof the block would refuse still costs the fee: check it here, the
+	// way the chain will (this account, this key, the registration bytes),
+	// whether the helper signed it or the caller passed it.
+	if len(proofOfPossession) > 0 {
+		if c.signer.ChainID == "" {
+			return nil, errors.New("pqcdx: Signer.ChainID is required to check the proof of possession before it is sent")
+		}
+		if err := messages.AssertProofOfPossession(c.signer.ChainID, c.signer.Account.Address, c.signer.PQCKeypair.PublicKey, proofOfPossession); err != nil {
+			return nil, fmt.Errorf("pqcdx: %w", err)
+		}
+	}
 	msg.ProofOfPossession = proofOfPossession
 	return msg, nil
 }

@@ -56,6 +56,7 @@ from .accounts import Secp256k1Account
 from .classical_key import validate_classical_key_for_sender
 from .errors import QoreTxError, parse_tx_code, tx_error_from, unreadable_code_error
 from .key_integrity import (
+    assert_proof_of_possession,
     should_attach_proof_of_possession,
     sign_proof_of_possession,
     validate_registered_pqc_key,
@@ -527,6 +528,7 @@ def build_register_pqc_key(
     ecdsa_pubkey: bytes,
     key_type: str = HYBRID_KEY_TYPE,
     proof_of_possession: bytes = b"",
+    chain_id: str | None = None,
 ) -> Msg:
     """Build a ``MsgRegisterPQCKeyV2`` :class:`~qorsdk.messages.Msg` (no signing).
 
@@ -537,15 +539,27 @@ def build_register_pqc_key(
     ``proof_of_possession`` (chain v3.2.3) comes from
     :func:`qorsdk.key_integrity.sign_proof_of_possession`. A node below v3.2.3
     refuses the whole transaction when it is set, so pass it only once the
-    network has applied v3.2.3.
+    network has applied v3.2.3. With ``chain_id`` given, the proof is checked
+    locally as the chain will check it (this sender, this key, the
+    proof-of-possession bytes).
 
     :raises ValueError: If ``ecdsa_pubkey`` is not empty and not the sender's own
         33-byte compressed key (refused from chain v3.2.2), or the key is
         ``classical_only``, empty or degenerate (refused from v3.2.3). Not
         network-gated: such a registration is wrong anywhere.
+    :raises qorsdk.key_integrity.ProofOfPossessionMismatchError: With
+        ``chain_id`` given, when the proof is not for this account, key and
+        message.
     """
     validate_classical_key_for_sender(sender, ecdsa_pubkey)
     validate_registered_pqc_key(key_type, dilithium_pubkey)
+    if chain_id and proof_of_possession:
+        assert_proof_of_possession(
+            chain_id=chain_id,
+            account=sender,
+            public_key=dilithium_pubkey,
+            proof=proof_of_possession,
+        )
     message: Msg = msg.pqc.register_pqc_key_v2(
         sender=sender,
         public_key=dilithium_pubkey,
@@ -586,6 +600,11 @@ def build_prove_pqc_key_possession_msg(
         raise ValueError("build_prove_pqc_key_possession_msg: chain_id is required")
     validate_registered_pqc_key(None, bytes(pqc_keypair.public_key))
     proof = sign_proof_of_possession(chain_id=chain_id, account=address, keypair=pqc_keypair)
+    # Checked as the chain will: a keypair whose secret key is not its public
+    # key's makes a proof the block refuses after charging the fee.
+    assert_proof_of_possession(
+        chain_id=chain_id, account=address, public_key=pqc_keypair.public_key, proof=proof
+    )
     message: Msg = msg.pqc.prove_pqc_key_possession(sender=address, proof_of_possession=proof)
     return message
 
@@ -792,6 +811,9 @@ def ensure_pqc_registered(
         ecdsa_pubkey=account.public_key,
         key_type=key_type,
         proof_of_possession=proof,
+        # The proof, signed here or passed in, is checked as the chain will
+        # check it before anything is sent.
+        chain_id=chain_id,
     )
     response = _broadcast_messages(
         account=account,

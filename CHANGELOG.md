@@ -151,6 +151,21 @@ Read this before upgrading from 0.16.0.
   `pqcdx.Signer.Fee.Gas = tx.GasAuto` now simulates over `RestURL` and prices
   the gas at the new `Signer.GasPrice` (`Signer.GasMultiplier` optional), as
   the other Go builders do; it used to be refused as an invalid gas value.
+- **All five SDKs: proofs of possession are verified locally before a
+  registration or possession proof is sent.** The proof must verify under the
+  key being registered, over the proof-of-possession bytes for this chain and
+  the message's sender; a proof made for another account or key, over other
+  bytes, or damaged is refused with nothing sent. This covers a proof the
+  helper signs and one the caller passes. TypeScript:
+  `assertProofOfPossession`, `ProofOfPossessionMismatchError`. Python:
+  `assert_proof_of_possession`, `ProofOfPossessionMismatchError`
+  (`build_register_pqc_key` takes an optional `chain_id` to check). Go:
+  `messages.AssertProofOfPossession`, `messages.ErrProofOfPossessionMismatch`.
+  Rust: `key_integrity::assert_proof_of_possession`,
+  `Error::ProofOfPossessionMismatch`. Java:
+  `KeyIntegrity.assertProofOfPossession`,
+  `KeyIntegrity.ProofOfPossessionMismatchException`. Kind:
+  `pqc_proof_of_possession_mismatch`.
 
 ## [0.16.0] - 2026-12-15
 

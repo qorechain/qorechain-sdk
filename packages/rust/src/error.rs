@@ -113,6 +113,12 @@ pub enum Error {
     #[error(transparent)]
     PqcKeyMismatch(#[from] crate::pqc_dx::PqcKeyMismatchError),
 
+    /// A proof of possession that is not for this account, key and message
+    /// (see [`crate::key_integrity::assert_proof_of_possession`]). Nothing was
+    /// sent.
+    #[error(transparent)]
+    ProofOfPossessionMismatch(#[from] crate::key_integrity::ProofOfPossessionMismatchError),
+
     /// The post-quantum sign-bytes version (v1 / v2) could not be chosen or
     /// parsed. The message says what to pass instead (a REST URL, or an explicit
     /// version). See [`crate::signbytes`].

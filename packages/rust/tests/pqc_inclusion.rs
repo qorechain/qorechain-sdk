@@ -258,3 +258,127 @@ async fn possession_proof_included_returns_the_hash() {
     assert_eq!(res.tx_hash.as_deref(), Some("C0FFEE"));
     assert_eq!(server.tx_reads(), 2);
 }
+
+// --------------------------------------------------------------------------
+// Proofs of possession are checked locally before anything is sent: a proof
+// the block would refuse still costs the fee.
+// --------------------------------------------------------------------------
+
+const OTHER_ACCOUNT: &str = "qor1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq";
+
+/// The bytes a multisig member key signs: another domain than the proof of
+/// possession.
+fn multisig_member_bytes(chain_id: &str, account: &str, public_key: &[u8]) -> Vec<u8> {
+    let mut out = format!("qorechain-pqc-multisig-pop-v1|{chain_id}|").into_bytes();
+    out.extend_from_slice(&1u32.to_be_bytes());
+    out.extend_from_slice(format!("|{account}|").as_bytes());
+    out.extend_from_slice(public_key);
+    out
+}
+
+fn pop_refused(err: Error) {
+    match err {
+        Error::ProofOfPossessionMismatch(e) => {
+            assert_eq!(e.kind(), "pqc_proof_of_possession_mismatch");
+            assert!(
+                e.to_string()
+                    .contains("not for this account, key and message"),
+                "{e}"
+            );
+        }
+        other => panic!("expected ProofOfPossessionMismatch, got {other}"),
+    }
+}
+
+#[tokio::test]
+async fn pop_valid_proof_passes_and_is_sent() {
+    let kp = keypair();
+    let dx = make_dx("http://127.0.0.1:1", &kp);
+    let proof = dx.proof_of_possession().unwrap();
+    qorechain::key_integrity::assert_proof_of_possession(
+        &dx.chain_id,
+        &dx.sender,
+        &kp.public_key,
+        &proof,
+    )
+    .unwrap();
+    dx.build_register_with_proof_of_possession(proof).unwrap();
+
+    let server = MockServer::start(unregistered(), Some(r#"{"code":0}"#), 0).await;
+    let dx = make_dx(&server.base_url, &kp);
+    dx.ensure_pqc_registered_with_wait(ProofOfPossessionMode::Attach, fast())
+        .await
+        .unwrap();
+    assert_eq!(server.count(|p| p == BROADCAST_PATH), 1);
+}
+
+#[tokio::test]
+async fn pop_proof_for_another_account_is_refused() {
+    let kp = keypair();
+    let dx = make_dx("http://127.0.0.1:1", &kp);
+    let proof = qorechain::key_integrity::sign_proof_of_possession(
+        &dx.chain_id,
+        OTHER_ACCOUNT,
+        &kp.public_key,
+        &kp.secret_key,
+    )
+    .unwrap();
+    pop_refused(
+        dx.build_register_with_proof_of_possession(proof)
+            .unwrap_err(),
+    );
+}
+
+#[tokio::test]
+async fn pop_proof_over_multisig_member_bytes_is_refused() {
+    let kp = keypair();
+    let dx = make_dx("http://127.0.0.1:1", &kp);
+    let proof = qorechain::pqc::pqc_sign(
+        &kp.secret_key,
+        &multisig_member_bytes(&dx.chain_id, &dx.sender, &kp.public_key),
+    )
+    .unwrap();
+    pop_refused(
+        dx.build_register_with_proof_of_possession(proof)
+            .unwrap_err(),
+    );
+}
+
+#[tokio::test]
+async fn pop_corrupted_proof_is_refused() {
+    let kp = keypair();
+    let dx = make_dx("http://127.0.0.1:1", &kp);
+    let mut proof = dx.proof_of_possession().unwrap();
+    proof[10] ^= 0xff;
+    pop_refused(
+        dx.build_register_with_proof_of_possession(proof)
+            .unwrap_err(),
+    );
+}
+
+#[tokio::test]
+async fn pop_mismatched_keypair_is_refused_and_nothing_is_sent() {
+    // The bound secret key is not the public key's: both the registration and
+    // the possession proof are refused before anything is broadcast.
+    let kp = keypair();
+    let other = pqc_keypair_from_seed(&[9u8; 32]);
+    let server = MockServer::start(unregistered(), Some(r#"{"code":0}"#), 0).await;
+    let mut dx = make_dx(&server.base_url, &kp);
+    dx.pqc_secret_key = other.secret_key.clone();
+    pop_refused(
+        dx.ensure_pqc_registered_with_wait(ProofOfPossessionMode::Attach, fast())
+            .await
+            .unwrap_err(),
+    );
+
+    let server2 = MockServer::start(registered_unproven(&kp), Some(r#"{"code":0}"#), 0).await;
+    let mut dx = make_dx(&server2.base_url, &kp);
+    dx.pqc_secret_key = other.secret_key;
+    pop_refused(
+        dx.ensure_pqc_possession_proven_with_wait(fast())
+            .await
+            .unwrap_err(),
+    );
+    assert_eq!(server.count(|p| p == BROADCAST_PATH), 0);
+    assert_eq!(server2.count(|p| p == BROADCAST_PATH), 0);
+}

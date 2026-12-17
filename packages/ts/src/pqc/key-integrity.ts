@@ -130,3 +130,44 @@ export function verifyProofOfPossession(input: ProofOfPossessionInput & { proof:
     return false;
   }
 }
+
+/**
+ * Thrown when a proof of possession would be refused in the block: it does not
+ * verify under the key being registered over the proof-of-possession bytes for
+ * this chain, this account (the message's sender) and this key. That covers a
+ * proof made for another account, chain or key, a proof over other bytes (a
+ * multisig member's, any other domain) and a corrupted proof. Nothing is sent:
+ * the chain would charge the fee and refuse it (pqc 231).
+ */
+export class ProofOfPossessionMismatchError extends Error {
+  /** A short stable identifier, like `QoreTxError.kind`. */
+  readonly kind = "pqc_proof_of_possession_mismatch";
+  constructor(
+    /** The chain id the proof was checked against. */
+    readonly chainId: string,
+    /** The account (message sender) the proof was checked against. */
+    readonly account: string,
+  ) {
+    super(
+      `the proof of possession is not for this account, key and message: it does not verify under the key ` +
+        `being registered over the proof-of-possession bytes for chain ${chainId} and account ${account}. ` +
+        "Nothing was sent.",
+    );
+    this.name = "ProofOfPossessionMismatchError";
+    Object.setPrototypeOf(this, ProofOfPossessionMismatchError.prototype);
+  }
+}
+
+/**
+ * Check a proof of possession locally, exactly as the chain will, before it is
+ * sent: it must verify under `publicKey` over
+ * {@link proofOfPossessionSignBytes} for `chainId`, `account` (the sender of
+ * the message carrying it) and `publicKey`.
+ *
+ * @throws {ProofOfPossessionMismatchError} when it does not.
+ */
+export function assertProofOfPossession(input: ProofOfPossessionInput & { proof: Uint8Array }): void {
+  if (!verifyProofOfPossession(input)) {
+    throw new ProofOfPossessionMismatchError(input.chainId, input.account);
+  }
+}

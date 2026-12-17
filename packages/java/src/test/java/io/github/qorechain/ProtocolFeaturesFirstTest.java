@@ -1,5 +1,6 @@
 package io.github.qorechain;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -477,9 +478,12 @@ class ProtocolFeaturesFirstTest {
         broadcastTxs.clear();
 
         PqcDx.EnsureOptions given = unregistered();
-        given.proofOfPossession = new byte[] {1, 2, 3};
-        PqcDx.ensurePqcRegistered(signer(), new Broadcaster(baseUrl), null, given);
-        assertEquals(3, registeredProof().length);
+        PqcDx.Signer s = signer();
+        byte[] proof =
+                io.github.qorechain.pqc.KeyIntegrity.signProofOfPossession(s.chainId, s.sender, s.pqcKeypair);
+        given.proofOfPossession = proof;
+        PqcDx.ensurePqcRegistered(s, new Broadcaster(baseUrl), null, given);
+        assertArrayEquals(proof, registeredProof());
 
         assertEquals(0, featureRequests.get());
         assertEquals(0, planRequests.get());

@@ -500,6 +500,8 @@ export {
   proofOfPossessionSignBytes,
   signProofOfPossession,
   verifyProofOfPossession,
+  assertProofOfPossession,
+  ProofOfPossessionMismatchError,
 } from "./pqc/key-integrity";
 export type { ProofOfPossessionInput } from "./pqc/key-integrity";
 

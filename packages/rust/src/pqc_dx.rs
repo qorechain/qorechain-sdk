@@ -519,9 +519,21 @@ impl PqcDx {
     /// When the classical key is not the sender's (refused from v3.2.2), or the
     /// key is `classical_only`, empty or degenerate (refused from v3.2.3) - not
     /// network-gated: such a registration is wrong anywhere.
+    /// [`Error::ProofOfPossessionMismatch`] when a non-empty `proof` is not for
+    /// this account, key and message (checked as the chain will check it).
     pub fn build_register_with_proof_of_possession(&self, proof: Vec<u8>) -> Result<BuiltTx> {
         crate::classical_key::validate_classical_key_for_sender(&self.sender, &self.public_key)?;
         crate::key_integrity::validate_registered_pqc_key(&self.key_type(), &self.pqc_public_key)?;
+        // A proof the block would refuse still costs the fee: check it here,
+        // whether this signer made it or the caller passed it.
+        if !proof.is_empty() {
+            crate::key_integrity::assert_proof_of_possession(
+                &self.chain_id,
+                &self.sender,
+                &self.pqc_public_key,
+                &proof,
+            )?;
+        }
         let mut register = crate::msg::pqc::register_pqc_key_v2(
             self.sender.clone(),
             self.pqc_public_key.clone(),

@@ -11,6 +11,7 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import io.github.qorechain.accounts.Account;
 import io.github.qorechain.accounts.Accounts;
+import io.github.qorechain.pqc.KeyIntegrity;
 import io.github.qorechain.pqc.Pqc;
 import io.github.qorechain.pqc.PqcDx;
 import io.github.qorechain.pqc.PqcKeypair;
@@ -248,5 +249,79 @@ class PqcInclusionTest {
         assertFalse(r.alreadyProven);
         assertEquals("C0FFEE", r.txHash);
         assertEquals(1, restTxReads.get());
+    }
+
+    // ------------------------------------------------------------------
+    // Proofs of possession are checked locally before anything is sent: a
+    // proof the block would refuse still costs the fee.
+    // ------------------------------------------------------------------
+
+    private static final String OTHER_ACCOUNT = "qor1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq";
+
+    /** The bytes a multisig member key signs: another domain than the proof of possession. */
+    private static byte[] multisigMemberBytes(String chainId, String account, byte[] publicKey) {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        out.writeBytes(("qorechain-pqc-multisig-pop-v1|" + chainId + "|").getBytes(StandardCharsets.UTF_8));
+        out.writeBytes(new byte[] {0, 0, 0, 1});
+        out.writeBytes(("|" + account + "|").getBytes(StandardCharsets.UTF_8));
+        out.writeBytes(publicKey);
+        return out.toByteArray();
+    }
+
+    private PqcDx.EnsureOptions withProof(byte[] proof) {
+        PqcDx.EnsureOptions o = new PqcDx.EnsureOptions();
+        o.proofOfPossession = proof;
+        return o;
+    }
+
+    private void refusedLocally(byte[] proof) {
+        KeyIntegrity.ProofOfPossessionMismatchException e =
+                assertThrows(
+                        KeyIntegrity.ProofOfPossessionMismatchException.class,
+                        () -> PqcDx.ensurePqcRegistered(signer(true), bc(), null, withProof(proof)));
+        assertEquals("pqc_proof_of_possession_mismatch", e.kind);
+        assertTrue(e.getMessage().contains("not for this account, key and message"), e.getMessage());
+        assertEquals(0, broadcasts.size());
+    }
+
+    @Test
+    void popValidProofPassesAndIsSent() {
+        PqcDx.Signer s = signer(true);
+        byte[] proof = KeyIntegrity.signProofOfPossession(s.chainId, s.sender, MINE);
+        KeyIntegrity.assertProofOfPossession(s.chainId, s.sender, MINE.publicKey, proof);
+        PqcDx.EnsureResult r = PqcDx.ensurePqcRegistered(s, bc(), null, withProof(proof));
+        assertEquals("C0FFEE", r.txHash);
+        assertEquals(1, broadcasts.size());
+    }
+
+    @Test
+    void popProofForAnotherAccountIsRefusedAndNothingIsSent() {
+        refusedLocally(KeyIntegrity.signProofOfPossession("qorechain-diana", OTHER_ACCOUNT, MINE));
+    }
+
+    @Test
+    void popProofOverMultisigMemberBytesIsRefused() {
+        PqcDx.Signer s = signer(true);
+        refusedLocally(Pqc.pqcSign(MINE.secretKey, multisigMemberBytes(s.chainId, s.sender, MINE.publicKey)));
+    }
+
+    @Test
+    void popCorruptedProofIsRefused() {
+        PqcDx.Signer s = signer(true);
+        byte[] proof = KeyIntegrity.signProofOfPossession(s.chainId, s.sender, MINE);
+        proof[10] ^= (byte) 0xff;
+        refusedLocally(proof);
+    }
+
+    @Test
+    void popMismatchedKeypairIsRefusedForTheProofOfPossession() {
+        accountBody = registered(MINE.publicKey, false);
+        PqcDx.Signer s = signer(true);
+        PqcKeypair other = Pqc.generatePqcKeypair(fill(9));
+        s.pqcKeypair = new PqcKeypair(MINE.publicKey, other.secretKey);
+        assertThrows(
+                KeyIntegrity.ProofOfPossessionMismatchException.class,
+                () -> PqcDx.ensurePqcPossessionProven(s, bc(), null));
+        assertEquals(0, broadcasts.size());
     }
 }

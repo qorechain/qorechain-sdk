@@ -137,4 +137,49 @@ public final class KeyIntegrity {
             return false;
         }
     }
+
+    /** The stable kind of {@link ProofOfPossessionMismatchException}. */
+    public static final String PROOF_OF_POSSESSION_MISMATCH = "pqc_proof_of_possession_mismatch";
+
+    /**
+     * A proof of possession that the block would refuse, caught before sending. It does not
+     * verify under the key being registered over the proof-of-possession bytes for this chain
+     * and this account (the message's sender): a proof made for another account, chain or key,
+     * a proof over other bytes (a multisig member's, any other domain) or a corrupted proof.
+     * The chain would charge the fee and refuse it, so nothing is sent.
+     */
+    public static final class ProofOfPossessionMismatchException extends IllegalArgumentException {
+        private static final long serialVersionUID = 1L;
+
+        /** A short stable identifier, like {@code TxError.QoreTxException#kind}. */
+        public final String kind = PROOF_OF_POSSESSION_MISMATCH;
+        /** The chain id the proof was checked against. */
+        public final String chainId;
+        /** The account (message sender) the proof was checked against. */
+        public final String account;
+
+        public ProofOfPossessionMismatchException(String chainId, String account) {
+            super(
+                    "the proof of possession is not for this account, key and message: it does not"
+                            + " verify under the key being registered over the proof-of-possession"
+                            + " bytes for chain " + chainId + " and account " + account
+                            + ". Nothing was sent.");
+            this.chainId = chainId;
+            this.account = account;
+        }
+    }
+
+    /**
+     * Check a proof of possession locally, exactly as the chain will, before it is sent: it
+     * must verify under {@code publicKey} over {@link #proofOfPossessionSignBytes} for {@code
+     * chainId}, {@code account} (the sender of the message carrying it) and {@code publicKey}.
+     *
+     * @throws ProofOfPossessionMismatchException when it does not.
+     */
+    public static void assertProofOfPossession(
+            String chainId, String account, byte[] publicKey, byte[] proof) {
+        if (!verifyProofOfPossession(chainId, account, publicKey, proof)) {
+            throw new ProofOfPossessionMismatchException(chainId, account);
+        }
+    }
 }

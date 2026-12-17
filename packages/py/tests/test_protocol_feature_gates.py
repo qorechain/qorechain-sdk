@@ -35,6 +35,7 @@ from qorsdk import (
     generate_pqc_keypair,
     lookup_protocol_feature,
     should_attach_proof_of_possession,
+    sign_proof_of_possession,
 )
 from qorsdk import authenticator as authenticator_module
 
@@ -309,10 +310,10 @@ def _registered_proof(route: respx.Route) -> bytes:
     return bytes(register.proof_of_possession)
 
 
-def _ensure(**extra):
+def _ensure(pqc_keypair=None, **extra):
     return ensure_pqc_registered(
         account=derive_native_account(TEST_MNEMONIC),
-        pqc_keypair=generate_pqc_keypair(),
+        pqc_keypair=pqc_keypair or generate_pqc_keypair(),
         chain_id=CHAIN_ID,
         account_number=4,
         rest_url=REST,
@@ -374,8 +375,12 @@ def test_ensure_explicit_proof_is_attached_as_given():
     _mock_unregistered()
     features = respx.get(FEATURES_URL).mock(return_value=httpx.Response(500))
     route = _mock_broadcast()
-    _ensure(proof_of_possession=b"\x01\x02")
-    assert _registered_proof(route) == b"\x01\x02"
+    keypair = generate_pqc_keypair()
+    proof = sign_proof_of_possession(
+        chain_id=CHAIN_ID, account=derive_native_account(TEST_MNEMONIC).address, keypair=keypair
+    )
+    _ensure(pqc_keypair=keypair, proof_of_possession=proof)
+    assert _registered_proof(route) == proof
     assert features.call_count == 0
 
 
