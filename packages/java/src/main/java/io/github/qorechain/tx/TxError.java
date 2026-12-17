@@ -104,6 +104,14 @@ public final class TxError {
 
         // ---- pqc ----
         Map<Integer, String[]> pqc = new HashMap<>();
+        // The chain's text: "PQC account already registered". A second registration from an
+        // account that has a key; the helpers treat it as "already registered".
+        pqc.put(
+                7,
+                new String[] {
+                    "pqc_key_already_registered",
+                    "this account already has a post-quantum key registered; use rotation to change it"
+                });
         pqc.put(21, new String[] {"pqc_signature_invalid", "invalid PQC signature"});
         // The EVM authorisation window (chain v3.2.0). Code 28 carries two states -
         // an unusable window and an account with no registered post-quantum key;

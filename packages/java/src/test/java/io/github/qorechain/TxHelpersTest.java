@@ -38,8 +38,8 @@ class TxHelpersTest {
 
     @Test
     void decodeUnknownCodespace() {
-        TxError.QoreTxException e = TxError.decode(7, "pqc", "bad key", "H");
-        assertEquals("pqc_7", e.kind);
+        TxError.QoreTxException e = TxError.decode(5, "pqc", "bad key", "H");
+        assertEquals("pqc_5", e.kind);
         org.junit.jupiter.api.Assertions.assertTrue(e.getMessage().contains("module \"pqc\""));
     }
 }

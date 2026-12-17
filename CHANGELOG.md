@@ -132,6 +132,14 @@ Read this before upgrading from 0.16.0.
   `Signer.waitTimeoutMs` / `waitPollIntervalMs`, and `Broadcaster.waitForTx`
   for a signer without a REST URL. Rust: `ensure_pqc_registered_with_wait` /
   `ensure_pqc_possession_proven_with_wait`.
+- **All five SDKs: pqc code 7 has its own decoding.** "PQC account already
+  registered" now decodes as `pqc_key_already_registered` with the hint "this
+  account already has a post-quantum key registered; use rotation to change
+  it", instead of a generic `pqc_7` (TypeScript, Python, Java) or "unknown pqc
+  error" (Go, Rust). Go: `tx.PQCKeyAlreadyRegisteredReason`,
+  `tx.KindPQCKeyAlreadyRegistered`. Rust: `PQC_KEY_ALREADY_REGISTERED_REASON`,
+  `PQC_KEY_ALREADY_REGISTERED_KIND`. The ensure helpers still count it as
+  "already registered".
 
 ## [0.16.0] - 2026-12-15
 

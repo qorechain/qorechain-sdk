@@ -54,6 +54,14 @@ pub const PQC_KEY_REQUIRED_REASON: &str = "PQC key required: this account has no
 pub const HYBRID_SIGNATURE_REQUIRED_REASON: &str =
     "hybrid signature required: the account has a PQC key";
 
+/// The `reason` of pqc 7 (the chain's text: "PQC account already
+/// registered"): the account already has a post-quantum key. The `pqc_dx`
+/// helpers treat it as "already registered".
+pub const PQC_KEY_ALREADY_REGISTERED_REASON: &str =
+    "this account already has a post-quantum key registered; use rotation to change it";
+/// The kind string the other SDKs give pqc 7.
+pub const PQC_KEY_ALREADY_REGISTERED_KIND: &str = "pqc_key_already_registered";
+
 /// Tells pqc 8 / pqc 20 apart. pqc 8 is always an account without a PQC key
 /// (classical fallback disabled). pqc 20 is either a keyless account or a keyed
 /// account that sent no hybrid extension; only the text tells them apart.
@@ -293,6 +301,8 @@ fn module_reason(codespace: &str, code: u32) -> Option<&'static str> {
         ("abstractaccount", 11) => {
             "linked key authorization refused - the nonce is not the key's authenticator sequence, or the key signed the bare digest where the network asks for the readable authorization"
         }
+        // The chain's text: "PQC account already registered".
+        ("pqc", 7) => PQC_KEY_ALREADY_REGISTERED_REASON,
         // pqc hybrid-signature verification (surfaced on a MsgRotatePQCKey whose
         // dual signatures or hybrid cosignature do not verify).
         ("pqc", 21) => "hybrid PQC signature verification failed",

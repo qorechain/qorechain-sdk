@@ -118,6 +118,12 @@ const ABSTRACTACCOUNT_CODES: Record<number, { kind: string; message: string }> =
  * deterministic ML-DSA signatures are both accepted.)
  */
 const PQC_CODES: Record<number, { kind: string; message: string }> = {
+  // The chain's text: "PQC account already registered". A second registration
+  // from an account that has a key; the helpers treat it as "already done".
+  7: {
+    kind: "pqc_key_already_registered",
+    message: "this account already has a post-quantum key registered; use rotation to change it",
+  },
   21: {
     kind: "hybrid_verify_failed",
     message:

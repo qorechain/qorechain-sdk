@@ -36,9 +36,9 @@ def test_decode_insufficient_fee():
 
 
 def test_decode_module_codespace_falls_back_to_raw_log():
-    decoded = decode_tx_error(7, "pqc", "pqc key not registered")
+    decoded = decode_tx_error(5, "pqc", "pqc key not registered")
     assert decoded.codespace == "pqc"
-    assert decoded.kind == "pqc_7"
+    assert decoded.kind == "pqc_5"
     assert "pqc key not registered" in decoded.message
     assert 'module "pqc"' in decoded.message
 

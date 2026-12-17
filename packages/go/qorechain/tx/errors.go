@@ -114,6 +114,9 @@ var moduleCodespaceReasons = map[string]map[uint32]string{
 	},
 	// QoreChain custom modules - enumerated codes plus generic per-module fallbacks.
 	"pqc": {
+		// 7: the chain's text is "PQC account already registered": a second
+		// registration from an account that has a key.
+		7: PQCKeyAlreadyRegisteredReason,
 		// 21: hybrid (classical + ML-DSA) signature verification failed.
 		21: "hybrid verify failed",
 		// 26-28: the EVM authorisation window (chain v3.2.0). Code 28 carries
@@ -276,6 +279,14 @@ func DecodeTxError(code uint32, codespace, rawLog string) *QoreTxError {
 // RateLimitedReason is the Reason of a refusal from the per-sender
 // transaction rate limit. Wait and retry.
 const RateLimitedReason = "rate limited"
+
+// PQCKeyAlreadyRegisteredReason is the Reason of pqc 7 (the chain's text:
+// "PQC account already registered"): the account already has a post-quantum
+// key. The pqcdx helpers treat it as "already registered".
+const PQCKeyAlreadyRegisteredReason = "this account already has a post-quantum key registered; use rotation to change it"
+
+// KindPQCKeyAlreadyRegistered is the kind string the other SDKs give pqc 7.
+const KindPQCKeyAlreadyRegistered = "pqc_key_already_registered"
 
 // Reasons for pqc 8 / pqc 20, which cover two different remedies.
 const (

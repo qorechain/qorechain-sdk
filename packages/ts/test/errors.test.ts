@@ -32,11 +32,11 @@ describe("decodeTxError", () => {
 
   it("falls back to the raw log for module (incl. qorechain) codespaces", () => {
     const d = decodeTxError({
-      code: 7,
+      code: 5,
       codespace: "pqc",
       rawLog: "hybrid signature verification failed",
     });
-    expect(d.kind).toBe("pqc_7");
+    expect(d.kind).toBe("pqc_5");
     expect(d.codespace).toBe("pqc");
     expect(d.message).toContain("module \"pqc\"");
     expect(d.message).toContain("hybrid signature verification failed");
