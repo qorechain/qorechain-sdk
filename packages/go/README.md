@@ -324,23 +324,26 @@ validator attestations; v2 adds the chain id). `signbytes.VersionFor(chainID,
 appliedHeight)` mirrors the chain's own switch (pass the greatest height any of
 `signbytes.V2Upgrades` answered).
 
-### Several signers with different post-quantum keys
+### Several signers in one transaction
 
-A transaction whose signers hold different registered post-quantum keys carries
-one hybrid signature per distinct key, in the order each key first appears among
-the signers (the messages' signers, repeats removed). Signers that share a key
-share one signature. Every signature covers the same hybrid sign-bytes, over the
-body without the hybrid signatures and the full auth info, and none carries a
-public key. The network must have its `pqc-hybrid-multi-signer` feature
-(`tx.PQCHybridMultiSignerFeature`) switched on; without it a transaction carries
-at most one hybrid signature. With one distinct key the result is the same
-transaction `BuildHybridTx` makes.
+From chain v3.3.0 a transaction carries at most one post-quantum hybrid
+signature. Signers that each sign with their own post-quantum key therefore
+cannot share a transaction: `tx.BuildMultiSignerHybridTx` and the distributed
+steps refuse two or more distinct keys with a `*tx.PQCSingleHybridExtensionError`
+(kind `pqc_single_hybrid_extension`) before anything is signed. Send one
+transaction per post-quantum signer, or use a post-quantum multisig account for
+joint control. The chain's own refusal decodes to the same reason
+(`tx.IsPQCSingleHybridExtension(err)`).
+
+Signers that share one key share one hybrid signature, which covers the hybrid
+sign-bytes over the body without the hybrid signature and the full auth info.
+With one key the result is the same transaction `BuildHybridTx` makes.
 
 ```go
 built, err := tx.BuildMultiSignerHybridTx(tx.BuildMultiSignerHybridTxParams{
 	Signers: []tx.MultiSigner{ // in the messages' signer order; the first pays the fee
-		{Account: alice, AccountNumber: 12, Sequence: 3, PQCKeypair: &aliceKey},
-		{Account: bob, AccountNumber: 40, Sequence: 0, PQCKeypair: &bobKey},
+		{Account: alice, AccountNumber: 12, Sequence: 3, PQCKeypair: &sharedKey},
+		{Account: aliceVesting, AccountNumber: 40, Sequence: 0, PQCKeypair: &sharedKey},
 	},
 	Messages:         msgs,
 	Fee:              fee,
@@ -355,8 +358,8 @@ network that requires hybrid signatures refuses the transaction; set
 `AllowKeylessSigners` only for a network in optional mode.
 
 When the keys are held by different parties, sign in two steps:
-`tx.MultiSignerHybridSignBytesFor` returns `SignBytes` and the ordered distinct
-`Keys`; each key holder returns `pqc.PQCSign(secretKey, SignBytes)`;
+`tx.MultiSignerHybridSignBytesFor` returns `SignBytes` and the key in `Keys`;
+the key holder returns `pqc.PQCSign(secretKey, SignBytes)`;
 `tx.AttachMultiSignerHybridSignatures` checks the count, the order and every
 signature and returns the final body bytes, which each signer then signs
 classically (`SIGN_MODE_DIRECT`, its own account number).
@@ -1098,6 +1101,58 @@ if err == nil && kind == authenticator.DetectedRawSpelling {
 ```
 
 The canonical PQC key does not depend on a BIP-39 passphrase: the SDK takes none.
+
+## Chain v3.3.0
+
+`query.ChainUpgradeV3_3_0` (`"v3.3.0"`) is the plan name; check it with
+`IsUpgradeApplied`.
+
+**Cross-VM callback from the EVM.** The bridge precompile `0x0901` has a second
+method, `executeCrossVMCallWithCallback` (selector `0xe152b7a0`), for a contract
+that asks to be called back by the CosmWasm contract or SVM program below its
+call. Setting bit `0x80` in `targetVM` on `executeCrossVMCall` is refused by the
+network, and by the encoder:
+
+```go
+data, err := evm.EncodeCrossVMCallWithCallback(evm.BridgeTargetVMCosmWasm, "qor1...", []byte(`{"swap":{}}`))
+_, err = evm.EncodeCrossVMCall(0x81, "qor1...", payload) // *evm.CrossVMTargetVMError, kind crossvm_callback_bit
+svm, err := evm.BridgeSVMCallbackData(program, accounts, ixData) // SVM target with callback
+```
+
+The precompile answers only once governance opens it; it is closed on mainnet
+at the v3.3.0 upgrade.
+
+**EVM gas cap.** `evm.Client.EthEstimateGas` turns the node's "gas required
+exceeds allowance" into `*evm.EVMGasCapExceededError` (kind
+`evm_gas_cap_exceeded`): the call needs more than the 16,777,216 gas cap, or
+more than the sender's balance can pay for.
+
+**Search by height range.** A node refuses a `tx_search` or `block_search`
+matching more than 100,000 results (`*tx.SearchTooManyMatchesError`, kind
+`search_too_many_matches`). Query with a height range, or walk a long history in
+windows (halved automatically when a window still matches too many):
+
+```go
+page, err := tx.SearchTxsByHeightRange(rest, []string{"message.sender=qor1..."}, 4_000_000, 4_010_000, 1, 100, nil)
+err = tx.SearchTxsInHeightWindows(rest, []string{"message.sender=qor1..."}, 1, latest, nil,
+	func(r *tx.TxResult) error { fmt.Println(r.Height, r.TxHash); return nil })
+```
+
+**Riding through a network pause.** `tx.BroadcastAndWait` (and everything built
+on it) broadcasts once, computes the hash locally (`tx.TxHashHex`) and from then
+on only looks the transaction up by hash: connection errors, timeouts and 5xx
+answers while waiting are retried until the deadline, and "already in the
+mempool" is polled. The deadline is a `*tx.TxInclusionTimeoutError` (kind
+`tx_inclusion_timeout`) carrying `TxHash`: look it up later and do not send it
+again.
+
+```go
+res, err := tx.BroadcastAndWait(tx.BroadcastAndWaitParams{RestURL: rest, TxBytes: built.TxRawBytes, Mode: tx.BroadcastSync})
+var te *tx.TxInclusionTimeoutError
+if errors.As(err, &te) {
+	// unknown outcome: later, tx.WaitForTx(rest, te.TxHash, tx.WaitOptions{}, nil)
+}
+```
 
 ## Development
 
