@@ -504,10 +504,14 @@ public final class PqcDx {
             // A proof the block would refuse still costs the fee: with the chain id at hand,
             // check it the way the chain will (this sender, this key, the registration
             // bytes), whether the helper signed it or the caller passed it.
-            if (signer.chainId != null && !signer.chainId.isEmpty()) {
-                KeyIntegrity.assertProofOfPossession(
-                        signer.chainId, signer.sender, signer.pqcKeypair.publicKey, o.proofOfPossession);
+            if (signer.chainId == null || signer.chainId.isEmpty()) {
+                throw new IllegalArgumentException(
+                        "a proof of possession is checked against the chain id before it is sent, and"
+                                + " signer.chainId is not set; set it (the chain the proof was signed for)."
+                                + " Nothing was sent.");
             }
+            KeyIntegrity.assertProofOfPossession(
+                    signer.chainId, signer.sender, signer.pqcKeypair.publicKey, o.proofOfPossession);
             msg.setProofOfPossession(ByteString.copyFrom(o.proofOfPossession));
         }
         return QorechainMessages.pqc.registerPqcKeyV2(msg.build());
@@ -840,10 +844,20 @@ public final class PqcDx {
         // registration pre-flight and send hybrid.
         EnsureOptions ensure = new EnsureOptions();
         ensure.status = new PqcStatus(true, PqcAlgorithm.ALGORITHM_DILITHIUM5, signer.pqcKeypair.publicKey);
-        Broadcaster.Result result = migrateToHybrid(s, bc, null, ensure).send(List.of(message), true);
-        REGISTERED_CACHE.remove(cacheKey(signer.restUrl, address));
-        // CheckTx passed; the block may still refuse the proof (the fee is charged then).
-        waitForInclusion(signer, bc, result.transactionHash);
+        Broadcaster.Result result;
+        try {
+            result = migrateToHybrid(s, bc, null, ensure).send(List.of(message), true);
+            REGISTERED_CACHE.remove(cacheKey(signer.restUrl, address));
+            // CheckTx passed; the block may still refuse the proof (the fee is charged then).
+            waitForInclusion(signer, bc, result.transactionHash);
+        } catch (TxError.QoreTxException e) {
+            // Proven meanwhile (another client, or an earlier attempt that landed): done.
+            if (TxError.PQC_POSSESSION_ALREADY_PROVEN.equals(e.kind)) {
+                REGISTERED_CACHE.remove(cacheKey(signer.restUrl, address));
+                return new ProveResult(true, null, null);
+            }
+            throw e;
+        }
         REGISTERED_CACHE.remove(cacheKey(signer.restUrl, address));
         return new ProveResult(false, result.transactionHash, result);
     }

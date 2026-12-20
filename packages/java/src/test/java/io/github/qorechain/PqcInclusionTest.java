@@ -243,6 +243,38 @@ class PqcInclusionTest {
     }
 
     @Test
+    void possessionAlreadyProvenInTheBlockCountsAsProven() {
+        accountBody = registered(MINE.publicKey, false);
+        delivered = "{\"code\":231,\"codespace\":\"pqc\",\"log\":\"failed to execute message; message index: 0:"
+                + " the key of qor1x is already proven: PQC proof of possession does not verify\"}";
+        PqcDx.ProveResult r = PqcDx.ensurePqcPossessionProven(signer(true), bc(), null);
+        assertTrue(r.alreadyProven);
+        assertEquals(1, broadcasts.size());
+    }
+
+    @Test
+    void provenKeyIsSkippedWithoutSending() {
+        accountBody = registered(MINE.publicKey, true);
+        PqcDx.ProveResult r = PqcDx.ensurePqcPossessionProven(signer(true), bc(), null);
+        assertTrue(r.alreadyProven);
+        assertEquals(0, broadcasts.size());
+    }
+
+    @Test
+    void proofWithoutAChainIdIsRefusedClearly() {
+        PqcDx.Signer s = signer(true);
+        PqcDx.EnsureOptions o = new PqcDx.EnsureOptions();
+        o.proofOfPossession =
+                io.github.qorechain.pqc.KeyIntegrity.signProofOfPossession("qorechain-diana", s.sender, MINE);
+        s.chainId = null;
+        IllegalArgumentException e =
+                assertThrows(IllegalArgumentException.class, () -> PqcDx.buildRegisterPqcKeyMsg(s, o));
+        assertTrue(e.getMessage().contains("chain id"), e.getMessage());
+        s.chainId = "qorechain-diana";
+        PqcDx.buildRegisterPqcKeyMsg(s, o);
+    }
+
+    @Test
     void possessionProofIncludedReturnsTheHash() {
         accountBody = registered(MINE.publicKey, false);
         PqcDx.ProveResult r = PqcDx.ensurePqcPossessionProven(signer(true), bc(), null);
