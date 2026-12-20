@@ -498,6 +498,49 @@ required exceeds allowance", `AiClient::simulate_with_risk_score` returns
 `Error::Kind` of kind `evm_gas_cap_exceeded` naming the cap; map your own
 `eth_estimateGas` errors with `classify_evm_estimate_error`.
 
+### Chain v3.3.0 at a glance
+
+```rust,ignore
+use qorechain::{is_upgrade_applied, RestClient, CHAIN_UPGRADE_V3_3_0};
+
+let rest = RestClient::new("https://api.qore.host");
+if is_upgrade_applied(&rest, CHAIN_UPGRADE_V3_3_0, None).await? {
+    // One post-quantum signature per transaction, 16,777,216 EVM gas cap,
+    // height ranges for searches past 100,000 matches, cross-VM callback.
+}
+```
+
+Refusals are typed. `tx::check_broadcast_response(&resp)` turns a sync
+broadcast answer with a CheckTx code into `Error::Tx` (codespace, code, reason,
+`kind()`); `tx::broadcast_checked` does both steps. A failed simulation
+(`tx::estimate_gas`) reads the codespace and code from the node's text
+("codespace: pqc code: 231", "Query failed with (6): ...") the same way. A
+possession proof for a key that is already proven decodes to kind
+`pqc_possession_already_proven` ("this key's possession is already proven;
+nothing to send"), and `PqcDx::ensure_pqc_possession_proven` reports it as
+already proven.
+
+### Linked keys: EIP-712 authorization (chain v3.3.0)
+
+A MetaMask-style linked key signs the readable "QoreChain authorization v1"
+text with `personal_sign`, or the same fields as EIP-712 typed data with
+`eth_signTypedData_v4` (domain `QoreChain` / `1`, primary type
+`QoreChainAuthorization`), never a bare digest.
+
+```rust,ignore
+use qorechain::authorization::{
+    cosmos_authorization_typed_data_hash, authorization_typed_data, authorization_details_text,
+    sign_authorization_typed_data,
+};
+
+// For a browser wallet: the JSON to pass to eth_signTypedData_v4.
+let details = authorization_details_text(&[("to", to.into()), ("amount", "1500000uqor".into()), ("nonce", nonce.to_string())]);
+let typed = authorization_typed_data("send", chain_id, account, &details, &digest);
+// Or sign locally with the linked secp256k1 key (65 bytes r || s || v).
+let hash = cosmos_authorization_typed_data_hash(chain_id, account, to, "1500000uqor", nonce, &digest);
+let signature = sign_authorization_typed_data(&private_key, &hash)?;
+```
+
 ### Typed queries
 
 `TypedQueryClient` runs the modules' gRPC `Query` services over the chain RPC
