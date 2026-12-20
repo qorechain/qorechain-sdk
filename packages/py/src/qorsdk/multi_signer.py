@@ -1,4 +1,14 @@
-"""Several hybrid signers with different post-quantum keys in one transaction.
+"""Several hybrid signers in one transaction.
+
+From chain v3.3.0 a transaction carries at most one post-quantum hybrid
+signature extension, so all its post-quantum signers must share ONE key. Two
+different accounts that each sign with their own post-quantum key cannot sign
+one transaction together: the builders here refuse that with
+:class:`PqcSingleHybridExtensionError` (``kind``
+``"pqc_single_hybrid_extension"``). Send one transaction per post-quantum
+signer, or use a post-quantum multisig account for joint control. The rules
+below for several distinct keys describe networks before v3.3.0 and are kept
+for reference.
 
 A network with the multi-signer support switched on (protocol feature
 ``pqc-hybrid-multi-signer``) accepts a transaction whose signers hold
@@ -59,6 +69,7 @@ from cosmpy.protos.cosmos.tx.v1beta1.tx_pb2 import (
 from google.protobuf.any_pb2 import Any as ProtoAny
 
 from .accounts import Secp256k1Account
+from .errors import PQC_SINGLE_HYBRID_EXTENSION_KIND, PQC_SINGLE_HYBRID_EXTENSION_MESSAGE
 from .pqc import (
     ALGORITHM_DILITHIUM5,
     HYBRID_SIG_TYPE_URL,
@@ -80,6 +91,27 @@ PQC_HYBRID_MULTI_SIGNER_FEATURE = "pqc-hybrid-multi-signer"
 
 class MultiSignerHybridError(ValueError):
     """A multi-signer hybrid transaction the network would refuse."""
+
+
+class PqcSingleHybridExtensionError(MultiSignerHybridError):
+    """The signers carry two or more distinct post-quantum keys.
+
+    From chain v3.3.0 a transaction carries at most one post-quantum hybrid
+    signature extension. Nothing was signed.
+    """
+
+    #: A short stable identifier, like :attr:`qorsdk.errors.QoreTxError.kind`.
+    kind = PQC_SINGLE_HYBRID_EXTENSION_KIND
+
+    def __init__(self, distinct_keys: int) -> None:
+        super().__init__(PQC_SINGLE_HYBRID_EXTENSION_MESSAGE)
+        #: How many distinct post-quantum keys the signers carry.
+        self.distinct_keys = distinct_keys
+
+
+def _require_single_key(count: int) -> None:
+    if count > 1:
+        raise PqcSingleHybridExtensionError(count)
 
 
 @dataclass(frozen=True)
@@ -211,6 +243,8 @@ def multi_signer_hybrid_sign_bytes(
         a network in the optional hybrid mode accepts that.
     :raises MultiSignerHybridError: No signer, no key at all, a keyless signer
         without ``allow_keyless_signers``, or a key the network refuses.
+    :raises PqcSingleHybridExtensionError: Two or more distinct post-quantum
+        keys (chain v3.3.0 takes one hybrid signature extension per transaction).
     """
     if not signer_pqc_public_keys:
         raise MultiSignerHybridError("a transaction needs at least one signer")
@@ -236,6 +270,7 @@ def multi_signer_hybrid_sign_bytes(
         raise MultiSignerHybridError(
             "no signer holds a post-quantum key; build a classical transaction instead"
         )
+    _require_single_key(len(keys))
     b0 = _strip_hybrid_extensions(body_bytes).SerializeToString()
     return MultiSignerHybridSignRequest(
         sign_bytes=hybrid_sign_bytes(version, chain_id, b0, bytes(auth_info_bytes)),
@@ -264,6 +299,7 @@ def attach_multi_signer_hybrid_signatures(
         the same signature twice).
     """
     keys = request.pqc_public_keys
+    _require_single_key(len(keys))
     if len(signatures) != len(keys):
         raise MultiSignerHybridError(
             f"expected {len(keys)} post-quantum signature(s), one per distinct key in "
@@ -485,6 +521,7 @@ def build_multi_signer_hybrid_tx(
 __all__ = [
     "PQC_HYBRID_MULTI_SIGNER_FEATURE",
     "MultiSignerHybridError",
+    "PqcSingleHybridExtensionError",
     "HybridSigner",
     "MultiSignerHybridSignRequest",
     "MultiSignerBuiltTx",

@@ -23,6 +23,7 @@ from qorsdk import (
 from qorsdk.multi_signer import (
     HybridSigner,
     MultiSignerHybridError,
+    PqcSingleHybridExtensionError,
     attach_multi_signer_hybrid_signatures,
     build_multi_signer_auth_info,
     build_multi_signer_hybrid_tx,
@@ -110,35 +111,40 @@ def _classical_ok(account, signature, body, auth, account_number):
     )
 
 
-def test_two_signers_two_keys(accounts, keys):
-    built = _build(accounts[:2], keys[:2])
+SINGLE = (
+    "a transaction carries at most one post-quantum signature; send one transaction "
+    "per post-quantum signer or use a post-quantum multisig account"
+)
+
+
+def test_two_signers_two_keys_refused(accounts, keys):
+    # Chain v3.3.0: one hybrid signature extension per transaction.
+    with pytest.raises(PqcSingleHybridExtensionError) as e:
+        _build(accounts[:2], keys[:2])
+    assert e.value.kind == "pqc_single_hybrid_extension"
+    assert str(e.value) == SINGLE
+    assert e.value.distinct_keys == 2
+    assert isinstance(e.value, MultiSignerHybridError)
+    with pytest.raises(PqcSingleHybridExtensionError):
+        _build(accounts, [keys[1], keys[0], keys[1]])
+
+
+def test_shared_key_takes_one_extension(accounts, keys):
+    built = _build(accounts, [keys[1], keys[1], keys[1]])
     exts = _extensions(built.body_bytes)
-    assert len(exts) == 2
-    assert built.pqc_public_keys == (keys[0].public_key, keys[1].public_key)
+    assert len(exts) == 1
+    assert built.pqc_public_keys == (keys[1].public_key,)
     expected = hybrid_sign_bytes("v2", CHAIN_ID, _b0(built.body_bytes), built.auth_info_bytes)
     assert built.pqc_signed_message == expected
-    for ext, kp in zip(exts, keys[:2], strict=True):
-        assert ext.pqc_public_key == b""
-        assert pqc_verify(kp.public_key, expected, ext.pqc_signature)
+    assert pqc_verify(keys[1].public_key, expected, exts[0].pqc_signature)
     auth = AuthInfo()
     auth.ParseFromString(built.auth_info_bytes)
-    assert [s.sequence for s in auth.signer_infos] == [0, 1]
-    assert len(built.tx_raw.signatures) == 2
-    for i, a in enumerate(accounts[:2]):
+    assert [s.sequence for s in auth.signer_infos] == [0, 1, 2]
+    assert len(built.tx_raw.signatures) == 3
+    for i, a in enumerate(accounts):
         assert _classical_ok(
             a, built.tx_raw.signatures[i], built.body_bytes, built.auth_info_bytes, 10 + i
         )
-
-
-def test_shared_key_takes_one_extension_in_first_seen_order(accounts, keys):
-    # A(k1) B(k0) C(k1): two extensions, k1 then k0.
-    built = _build(accounts, [keys[1], keys[0], keys[1]])
-    exts = _extensions(built.body_bytes)
-    assert len(exts) == 2
-    assert built.pqc_public_keys == (keys[1].public_key, keys[0].public_key)
-    assert pqc_verify(keys[1].public_key, built.pqc_signed_message, exts[0].pqc_signature)
-    assert pqc_verify(keys[0].public_key, built.pqc_signed_message, exts[1].pqc_signature)
-    assert len(built.tx_raw.signatures) == 3
 
 
 def test_single_key_is_todays_single_signer_tx(accounts, keys):
@@ -172,7 +178,7 @@ def test_keyless_signer_allowed_for_optional_mode(accounts, keys):
 def test_keypair_mismatch_refused(accounts, keys):
     bad = PqcKeypair(public_key=keys[0].public_key, secret_key=keys[1].secret_key)
     with pytest.raises(MultiSignerHybridError, match="does not verify"):
-        _build(accounts[:2], [bad, keys[1]])
+        _build(accounts[:1], [bad])
 
 
 def test_duplicate_classical_signer_refused(accounts, keys):
@@ -199,11 +205,11 @@ def _request(accounts, pubkeys):
 
 
 def test_distributed_flow_matches_one_shot(accounts, keys):
-    req = _request(accounts, [keys[0].public_key, keys[1].public_key, keys[0].public_key])
-    assert req.pqc_public_keys == (keys[0].public_key, keys[1].public_key)
-    assert req.signer_key_index == (0, 1, 0)
-    sigs = [pqc_sign(k.secret_key, req.sign_bytes) for k in keys[:2]]
-    body = attach_multi_signer_hybrid_signatures(req, sigs)
+    k0 = keys[0].public_key
+    req = _request(accounts, [k0, k0, k0])
+    assert req.pqc_public_keys == (k0,)
+    assert req.signer_key_index == (0, 0, 0)
+    body = attach_multi_signer_hybrid_signatures(req, [pqc_sign(keys[0].secret_key, req.sign_bytes)])
     classical = [
         sign_direct(
             a.private_key,
@@ -214,7 +220,7 @@ def test_distributed_flow_matches_one_shot(accounts, keys):
         )
         for i, a in enumerate(accounts)
     ]
-    built = _build(accounts, [keys[0], keys[1], keys[0]])
+    built = _build(accounts, [keys[0], keys[0], keys[0]])
     assert body == built.body_bytes
     assert classical == list(built.tx_raw.signatures)
     # The bytes to sign ignore any hybrid extension already in the body.
@@ -222,30 +228,48 @@ def test_distributed_flow_matches_one_shot(accounts, keys):
         body_bytes=body,
         auth_info_bytes=req.auth_info_bytes,
         chain_id=CHAIN_ID,
-        signer_pqc_public_keys=[keys[0].public_key, keys[1].public_key, keys[0].public_key],
+        signer_pqc_public_keys=[k0, k0, k0],
         sign_bytes_version="v2",
     )
     assert again.sign_bytes == req.sign_bytes
 
 
-@pytest.mark.parametrize("case", ["missing", "extra", "duplicate", "swapped", "foreign"])
+def test_distributed_two_keys_refused(accounts, keys):
+    with pytest.raises(PqcSingleHybridExtensionError, match="at most one post-quantum signature"):
+        _request(accounts, [keys[0].public_key, keys[1].public_key, keys[0].public_key])
+    # A request assembled by hand with two keys is refused at attach time too.
+    req = _request(accounts[:1], [keys[0].public_key])
+    by_hand = type(req)(
+        sign_bytes=req.sign_bytes,
+        sign_bytes_version=req.sign_bytes_version,
+        body_without_pqc_ext=req.body_without_pqc_ext,
+        auth_info_bytes=req.auth_info_bytes,
+        pqc_public_keys=(keys[0].public_key, keys[1].public_key),
+        signer_key_index=(0, 1),
+    )
+    sigs = [pqc_sign(k.secret_key, req.sign_bytes) for k in keys[:2]]
+    with pytest.raises(PqcSingleHybridExtensionError):
+        attach_multi_signer_hybrid_signatures(by_hand, sigs)
+
+
+@pytest.mark.parametrize("case", ["missing", "extra", "duplicate", "foreign"])
 def test_attach_refuses_wrong_signatures(accounts, keys, case):
-    req = _request(accounts[:2], [keys[0].public_key, keys[1].public_key])
+    k0 = keys[0].public_key
+    req = _request(accounts[:2], [k0, k0])
     s0, s1, s2 = (pqc_sign(k.secret_key, req.sign_bytes) for k in keys)
     sigs = {
-        "missing": [s0],
-        "extra": [s0, s1, s1],
+        "missing": [],
+        "extra": [s0, s1],
         "duplicate": [s0, s0],
-        "swapped": [s1, s0],
-        "foreign": [s0, s2],
+        "foreign": [s2],
     }[case]
     with pytest.raises(MultiSignerHybridError):
         attach_multi_signer_hybrid_signatures(req, sigs)
 
 
 def test_attach_refuses_signature_over_other_bytes(accounts, keys):
-    req = _request(accounts[:2], [keys[0].public_key, keys[1].public_key])
-    sigs = [pqc_sign(k.secret_key, req.sign_bytes + b"x") for k in keys[:2]]
+    req = _request(accounts[:1], [keys[0].public_key])
+    sigs = [pqc_sign(keys[0].secret_key, req.sign_bytes + b"x")]
     with pytest.raises(MultiSignerHybridError, match="does not verify"):
         attach_multi_signer_hybrid_signatures(req, sigs)
 

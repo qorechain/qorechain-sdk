@@ -92,8 +92,8 @@ def _build(accounts, keypairs, registered, **kw):
 @respx.mock
 def test_matching_registered_keys_pass(accounts, keys):
     k0, k1 = keys
-    built, route = _build(accounts, [k0, k1, k0], [k0, k1, k0])
-    assert len(built.pqc_signatures) == 2
+    built, route = _build(accounts, [k0, k0, k0], [k0, k0, k0])
+    assert len(built.pqc_signatures) == 1
     assert route.call_count == 3
 
 
@@ -108,7 +108,7 @@ def test_keyless_signer_with_nothing_registered_passes(accounts, keys):
 def test_supplied_key_differs_from_registered(accounts, keys):
     k0, k1 = keys
     with pytest.raises(MultiSignerHybridError, match="differs from the key registered") as e:
-        _build(accounts[:2], [k0, k1], [k0, k0])
+        _build(accounts[:2], [k0, k0], [k0, k1])
     assert accounts[1].address in str(e.value)
 
 
@@ -116,7 +116,7 @@ def test_supplied_key_differs_from_registered(accounts, keys):
 def test_supplied_key_with_nothing_registered(accounts, keys):
     k0, k1 = keys
     with pytest.raises(MultiSignerHybridError, match="has no registered post-quantum key") as e:
-        _build(accounts[:2], [k0, k1], [k0, None])
+        _build(accounts[:2], [k0, k0], [k0, None])
     assert accounts[1].address in str(e.value)
 
 
@@ -131,8 +131,8 @@ def test_no_supplied_key_but_one_registered(accounts, keys):
 @respx.mock
 def test_check_can_be_skipped(accounts, keys):
     k0, k1 = keys
-    built, route = _build(accounts[:2], [k0, k1], [k0, k0], check_registered_keys=False)
-    assert len(built.pqc_signatures) == 2
+    built, route = _build(accounts[:2], [k0, k0], [k0, k1], check_registered_keys=False)
+    assert len(built.pqc_signatures) == 1
     assert route.call_count == 0
 
 

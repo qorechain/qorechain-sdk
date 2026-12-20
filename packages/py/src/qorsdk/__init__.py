@@ -182,10 +182,14 @@ from .errors import (
     DecodedTxError,
     QoreTxError,
     decode_tx_error,
+    PQC_SINGLE_HYBRID_EXTENSION_KIND,
+    PQC_SINGLE_HYBRID_EXTENSION_MESSAGE,
     error_from_text,
+    is_single_hybrid_extension_log,
     is_tx_failure,
     tx_error_from,
 )
+from .multi_signer import PqcSingleHybridExtensionError
 from .evm_delegation import (
     AUTHORIZE_EVM_DELEGATION_TYPE_URL,
     CLEAR_EVM_DELEGATION_TYPE_URL,
@@ -570,6 +574,7 @@ from .upgrades import (
     CHAIN_UPGRADE_V3_2_4,
     CHAIN_UPGRADE_V3_2_5,
     CHAIN_UPGRADE_V3_2_10,
+    CHAIN_UPGRADE_V3_3_0,
     applied_plan_path,
     clear_upgrade_cache,
     is_upgrade_applied,
@@ -985,6 +990,10 @@ __all__ = [
     "ChainIdMismatchError",
     "DecodedTxError",
     "QoreTxError",
+    "PQC_SINGLE_HYBRID_EXTENSION_KIND",
+    "PQC_SINGLE_HYBRID_EXTENSION_MESSAGE",
+    "is_single_hybrid_extension_log",
+    "PqcSingleHybridExtensionError",
     "decode_tx_error",
     "error_from_text",
     "is_tx_failure",
@@ -1127,6 +1136,7 @@ __all__ = [
     "qcb_cancel_withdrawal_msg",
     # chain v3.2.10: EVM bridge to SVM programs
     "CHAIN_UPGRADE_V3_2_10",
+    "CHAIN_UPGRADE_V3_3_0",
     "is_upgrade_applied_async",
     "upgrade_applied_height_async",
     "lookup_protocol_feature_rest_async",

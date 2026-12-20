@@ -46,6 +46,29 @@ CHAIN_UPGRADE_V3_2_5 = "v3.2.5"
 #: SVM window's bridge budget).
 CHAIN_UPGRADE_V3_2_10 = "v3.2.10"
 
+#: Chain v3.3.0. What it brings for clients:
+#:
+#: * a new post-quantum key registration must carry its proof of possession
+#:   (keys registered earlier keep working);
+#: * hybrid signing is mandatory: a keyless account may only send its key
+#:   registration;
+#: * the EVM transaction gas cap is 16,777,216
+#:   (:data:`qorsdk.gas.EVM_TX_MAX_GAS`);
+#: * cross-VM calls from the EVM that ask for a callback use
+#:   ``executeCrossVMCallWithCallback`` on ``0x0901``; a target VM with bit
+#:   0x80 set on ``executeCrossVMCall`` is refused (the bridge answers only once
+#:   governance opens it);
+#: * linked wallet keys sign the readable authorization or EIP-712, never a
+#:   bare digest;
+#: * a post-quantum multisig account can hold an ML-KEM key in the KEM registry;
+#: * a transaction carries at most one post-quantum hybrid signature extension
+#:   (one transaction per post-quantum signer, or a post-quantum multisig
+#:   account for joint control);
+#: * nodes refuse a ``tx_search`` / ``block_search`` matching more than 100,000
+#:   transactions or blocks: search by height range
+#:   (:func:`qorsdk.search.search_txs_by_height_range`).
+CHAIN_UPGRADE_V3_3_0 = "v3.3.0"
+
 #: How long a "not applied yet" answer is trusted before asking again, seconds.
 NOT_APPLIED_TTL_S = 60.0
 

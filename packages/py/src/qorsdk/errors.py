@@ -295,6 +295,7 @@ REGISTERED_ERRORS: tuple[tuple[str, int, str], ...] = (
     ("pqc", 8, "classical fallback not allowed"),
     ("pqc", 20, "hybrid PQC signature required"),
     ("pqc", 21, "hybrid PQC signature verification failed"),
+    ("pqc", 24, "malformed PQC extension payload"),
     ("pqc", 26, "no open EVM authorisation window"),
     ("pqc", 27, "EVM authorisation window exhausted"),
     ("pqc", 28, "invalid EVM authorisation window"),
@@ -344,6 +345,35 @@ def error_from_text(text: str | None) -> tuple[str, int] | None:
     return (best[0], best[1]) if best else None
 
 
+#: :attr:`QoreTxError.kind` (and ``kind`` of the builders' refusal) for a
+#: transaction with post-quantum signatures from more than one key. From chain
+#: v3.3.0 a transaction carries at most one hybrid signature extension.
+PQC_SINGLE_HYBRID_EXTENSION_KIND = "pqc_single_hybrid_extension"
+
+#: The message of :data:`PQC_SINGLE_HYBRID_EXTENSION_KIND`.
+PQC_SINGLE_HYBRID_EXTENSION_MESSAGE = (
+    "a transaction carries at most one post-quantum signature; send one transaction "
+    "per post-quantum signer or use a post-quantum multisig account"
+)
+
+# The chain's text (pqc 24, "malformed PQC extension payload: 2 PQC hybrid
+# signature extensions; a transaction carries at most one"). The multisig
+# variant ("... at most one PQC multisig extension") is a different refusal.
+_SINGLE_EXTENSION_TEXT = "a transaction carries at most one"
+
+
+def is_single_hybrid_extension_log(raw_log: str | None) -> bool:
+    """True when ``raw_log`` is the chain's refusal of a second post-quantum
+    hybrid signature extension in one transaction (chain v3.3.0)."""
+    if not raw_log:
+        return False
+    low = raw_log.lower()
+    at = low.find(_SINGLE_EXTENSION_TEXT)
+    if at < 0:
+        return False
+    return not low[at + len(_SINGLE_EXTENSION_TEXT) :].lstrip().startswith("pqc multisig")
+
+
 @dataclass(frozen=True)
 class DecodedTxError:
     """A decoded, human-readable transaction error."""
@@ -386,6 +416,15 @@ def decode_tx_error(
         ``"sdk"``.
     :param raw_log: The raw ABCI log string, used as a fallback message.
     """
+    if is_single_hybrid_extension_log(raw_log):
+        return DecodedTxError(
+            code=code if code > 0 else 24,
+            codespace=codespace or "pqc",
+            message=f"{PQC_SINGLE_HYBRID_EXTENSION_MESSAGE} ({raw_log})",
+            kind=PQC_SINGLE_HYBRID_EXTENSION_KIND,
+            raw_log=raw_log,
+        )
+
     # A refusal without a code (a failed simulation): name it from the text.
     if not code > 0 and raw_log:
         named = error_from_text(raw_log)
