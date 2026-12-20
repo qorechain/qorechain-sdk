@@ -68,7 +68,7 @@ from .protocol_features import lookup_protocol_feature
 from .qor import pqc_status_address
 from .rest import RestClient
 from .signbytes import SignBytesVersion
-from .track import wait_for_tx
+from .track import is_transient_network_error, tx_hash_of, wait_for_tx
 from .tx import broadcast, build_hybrid_tx, hybrid_sign_and_broadcast, send_messages
 
 #: The default ``key_type`` registered for an ML-DSA-87 (Dilithium-5) key,
@@ -460,6 +460,9 @@ def _raise_if_check_tx_failed(response: Any) -> None:
             raw_log=tx.get("raw_log") or tx.get("log") or None,
             tx_hash=_extract_tx_hash(response),
         )
+    if code == 19 and (tx.get("codespace") or "sdk") == "sdk":
+        # Already in the mempool: the transaction is on its way; poll it.
+        return
     if code != 0:
         raise tx_error_from(
             code,
@@ -484,8 +487,9 @@ def _wait_for_inclusion(
     there (for example ``pqc`` 231) still charges the fee. Polls
     ``GET {rest_url}/cosmos/tx/v1beta1/txs/{hash}`` until the tx is found and
     raises :class:`~qorsdk.errors.QoreTxError` when its code is not 0, or
-    ``TimeoutError`` when it is not included within ``timeout`` seconds.
-    Returns the hash.
+    :class:`~qorsdk.track.TxInclusionTimeoutError` (a ``TimeoutError`` carrying
+    the hash) when it is not included within ``timeout`` seconds; a pause of the
+    node is ridden through. Returns the hash.
     """
     tx_hash = _extract_tx_hash(response)
     if tx_hash is None:
@@ -659,30 +663,37 @@ def _broadcast_messages(
     node) and retries once on a ``pqc`` code 21 refusal - see
     :func:`qorsdk.tx.hybrid_sign_and_broadcast`.
     """
-    if pqc_keypair is not None:
-        keypair = pqc_keypair
+    # The bytes last handed to the node. When the node does not answer (a
+    # connection error, a timeout or a 5xx, as during an upgrade pause) it may
+    # still have the transaction, so it is not sent again: the answer becomes
+    # its locally computed hash, which the caller then polls.
+    last: list[bytes] = []
+    try:
+        if pqc_keypair is not None:
+            keypair = pqc_keypair
 
-        def build(version: SignBytesVersion) -> Any:
-            return build_hybrid_tx(
-                account=account,
-                pqc_keypair=keypair,
-                messages=messages,
-                fee=fee,
+            def build(version: SignBytesVersion) -> Any:
+                built = build_hybrid_tx(
+                    account=account,
+                    pqc_keypair=keypair,
+                    messages=messages,
+                    fee=fee,
+                    chain_id=chain_id,
+                    account_number=account_number,
+                    sequence=sequence,
+                    memo=memo,
+                    sign_bytes_version=version,
+                )
+                last[:] = [built.tx_raw_bytes]
+                return built
+
+            return hybrid_sign_and_broadcast(
+                build,
                 chain_id=chain_id,
-                account_number=account_number,
-                sequence=sequence,
-                memo=memo,
-                sign_bytes_version=version,
+                rest_url=rest_url,
+                sign_bytes_version=sign_bytes_version,
+                mode=mode,  # type: ignore[arg-type]
             )
-
-        return hybrid_sign_and_broadcast(
-            build,
-            chain_id=chain_id,
-            rest_url=rest_url,
-            sign_bytes_version=sign_bytes_version,
-            mode=mode,  # type: ignore[arg-type]
-        )
-    else:
         built = send_messages(
             account=account,
             messages=messages,
@@ -692,7 +703,12 @@ def _broadcast_messages(
             fee=fee,
             memo=memo,
         )
-    return broadcast(rest_url, built.tx_raw_bytes, mode=mode)  # type: ignore[arg-type]
+        last[:] = [built.tx_raw_bytes]
+        return broadcast(rest_url, built.tx_raw_bytes, mode=mode)  # type: ignore[arg-type]
+    except Exception as err:
+        if not last or not is_transient_network_error(err):
+            raise
+        return {"tx_response": {"txhash": tx_hash_of(last[0]), "code": 0}}
 
 
 def _extract_tx_hash(response: Any) -> str | None:

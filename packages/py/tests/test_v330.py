@@ -296,3 +296,186 @@ def test_async_variants() -> None:
     page, items = asyncio.run(run())
     assert [t["txhash"] for t in page["tx_responses"]] == ["H3", "H4"]
     assert items == ["H3", "H4", "H9"]
+
+
+# --------------------------------------------------------------------------- #
+# Riding through the upgrade pause: never resend, poll by hash
+# --------------------------------------------------------------------------- #
+
+import base64  # noqa: E402
+import hashlib  # noqa: E402
+import json  # noqa: E402
+import threading  # noqa: E402
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # noqa: E402
+
+from qorsdk import (  # noqa: E402
+    TxInclusionTimeoutError,
+    broadcast_and_wait,
+    broadcast_tx_bytes_and_wait,
+    is_transient_network_error,
+    tx_hash_of,
+    wait_for_tx,
+)
+
+TX = b"\x0a\x03abc"
+TX_HASH = hashlib.sha256(TX).hexdigest().upper()
+
+
+class _Node:
+    """A local REST node: POST /cosmos/tx/v1beta1/txs and GET .../txs/{hash}.
+
+    ``script`` maps a request kind to a list of answers used in order (the last
+    one repeats): an int status, ``"drop"`` (close the connection), or a JSON
+    body (200)."""
+
+    def __init__(self, post: list, get: list) -> None:
+        self.script = {"POST": post, "GET": get}
+        self.count = {"POST": 0, "GET": 0}
+        self.posted: list[bytes] = []
+        node = self
+
+        class H(BaseHTTPRequestHandler):
+            def log_message(self, *a):  # noqa: ANN002
+                pass
+
+            def _answer(self, kind: str) -> None:
+                answers = node.script[kind]
+                a = answers[min(node.count[kind], len(answers) - 1)]
+                node.count[kind] += 1
+                if a == "drop":
+                    self.close_connection = True
+                    self.connection.close()
+                    return
+                if isinstance(a, int):
+                    self.send_response(a)
+                    self.end_headers()
+                    self.wfile.write(b"node unavailable")
+                    return
+                body = json.dumps(a).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_POST(self) -> None:
+                n = int(self.headers.get("Content-Length", "0"))
+                node.posted.append(base64.b64decode(json.loads(self.rfile.read(n))["tx_bytes"]))
+                self._answer("POST")
+
+            def do_GET(self) -> None:
+                assert self.path.endswith("/cosmos/tx/v1beta1/txs/" + TX_HASH), self.path
+                self._answer("GET")
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), H)
+        self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def close(self) -> None:
+        self.server.shutdown()
+        self.server.server_close()
+
+
+INCLUDED = {"tx_response": {"txhash": TX_HASH, "height": "4881501", "code": 0}}
+ACCEPTED = {"tx_response": {"txhash": TX_HASH, "code": 0}}
+
+
+def test_tx_hash_of() -> None:
+    assert tx_hash_of(TX) == TX_HASH and len(TX_HASH) == 64
+
+
+def test_transient_errors() -> None:
+    req = httpx.Request("GET", "http://x")
+    assert is_transient_network_error(httpx.ConnectError("refused", request=req))
+    assert is_transient_network_error(httpx.ReadTimeout("slow", request=req))
+    assert is_transient_network_error(QoreHttpError(502, "u", "bad gateway"))
+    assert is_transient_network_error(QoreHttpError(429, "u", ""))
+    assert is_transient_network_error(
+        httpx.HTTPStatusError("503", request=req, response=httpx.Response(503, request=req))
+    )
+    assert is_transient_network_error(ConnectionResetError())
+    assert not is_transient_network_error(QoreHttpError(400, "u", "bad"))
+    assert not is_transient_network_error(ValueError("x"))
+
+
+def test_wait_rides_through_a_pause() -> None:
+    node = _Node(post=[ACCEPTED], get=[503, "drop", 502, 404, INCLUDED])
+    try:
+        with RestClient(node.url) as rest:
+            got = wait_for_tx(rest, TX_HASH, timeout=10, poll_interval=0.01)
+        assert got.height == 4881501
+        assert node.count["GET"] == 5
+    finally:
+        node.close()
+
+
+def test_broadcast_sends_once_and_polls_after_a_failed_post() -> None:
+    # The POST fails (the node may still have the tx): never resend, poll the hash.
+    node = _Node(post=[503], get=[404, 500, INCLUDED])
+    try:
+        got = broadcast_tx_bytes_and_wait(node.url, TX, timeout=10, poll_interval=0.01)
+        assert got.tx_hash == TX_HASH
+        assert node.count["POST"] == 1 and node.posted == [TX]
+    finally:
+        node.close()
+
+
+def test_broadcast_dropped_connection_then_included() -> None:
+    node = _Node(post=["drop"], get=["drop", INCLUDED])
+    try:
+        got = broadcast_tx_bytes_and_wait(node.url, TX, timeout=10, poll_interval=0.01)
+        assert got.height == 4881501 and node.count["POST"] == 1
+    finally:
+        node.close()
+
+
+def test_broadcast_already_in_mempool_polls() -> None:
+    in_cache = {"tx_response": {"txhash": TX_HASH, "code": 19, "raw_log": "tx already in mempool"}}
+    node = _Node(post=[in_cache], get=[404, INCLUDED])
+    try:
+        assert broadcast_tx_bytes_and_wait(node.url, TX, timeout=10, poll_interval=0.01).code == 0
+        assert node.count["POST"] == 1
+    finally:
+        node.close()
+
+
+def test_broadcast_check_tx_refusal_raises() -> None:
+    refused = {"tx_response": {"txhash": TX_HASH, "code": 5, "raw_log": "insufficient funds"}}
+    node = _Node(post=[refused], get=[INCLUDED])
+    try:
+        with pytest.raises(QoreTxError) as e:
+            broadcast_tx_bytes_and_wait(node.url, TX, timeout=10, poll_interval=0.01)
+        assert e.value.kind == "insufficient_funds" and node.count["GET"] == 0
+    finally:
+        node.close()
+
+
+def test_timeout_carries_the_hash() -> None:
+    node = _Node(post=[503], get=[503])
+    try:
+        with pytest.raises(TxInclusionTimeoutError) as e:
+            broadcast_tx_bytes_and_wait(node.url, TX, timeout=0.2, poll_interval=0.02)
+        err = e.value
+        assert err.kind == "tx_inclusion_timeout"
+        assert err.tx_hash == TX_HASH
+        assert TX_HASH in str(err) and "do not send it again" in str(err)
+        assert isinstance(err, TimeoutError)
+        assert node.count["POST"] == 1
+    finally:
+        node.close()
+
+
+def test_broadcast_and_wait_with_known_hash() -> None:
+    def broadcaster() -> str:
+        raise httpx.ConnectError("refused", request=httpx.Request("POST", "http://x"))
+
+    seen = []
+
+    def fetcher(h: str):
+        seen.append(h)
+        return INCLUDED
+
+    got = broadcast_and_wait(broadcaster, fetcher, timeout=5, poll_interval=0.01, tx_hash=TX_HASH)
+    assert got.tx_hash == TX_HASH and seen == [TX_HASH]
+    with pytest.raises(httpx.ConnectError):
+        broadcast_and_wait(broadcaster, fetcher, timeout=5, poll_interval=0.01)

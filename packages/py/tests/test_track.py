@@ -64,12 +64,22 @@ def test_wait_for_tx_times_out():
         wait_for_tx(fetcher, "HASH", timeout=0.05, poll_interval=0.02)
 
 
-def test_wait_for_tx_propagates_non_404_errors():
+def test_wait_for_tx_propagates_non_transient_errors():
     def fetcher(_hash):
-        raise QoreHttpError(500, "url", "boom")
+        raise QoreHttpError(400, "url", "bad request")
 
     with pytest.raises(QoreHttpError):
         wait_for_tx(fetcher, "HASH", timeout=5, poll_interval=0.01)
+
+
+def test_wait_for_tx_keeps_polling_through_5xx():
+    # A node that answers 5xx (for example during an upgrade pause) is an
+    # unknown, not a failure: the wait goes on until the deadline.
+    def fetcher(_hash):
+        raise QoreHttpError(500, "url", "boom")
+
+    with pytest.raises(TimeoutError):
+        wait_for_tx(fetcher, "HASH", timeout=0.05, poll_interval=0.01)
 
 
 def test_broadcast_and_wait_chains():

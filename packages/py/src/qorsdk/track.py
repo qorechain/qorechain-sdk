@@ -8,18 +8,79 @@ a typed :class:`~qorechain.errors.QoreTxError` if it landed with a non-zero code
 :func:`broadcast_and_wait` chains a ``sync`` broadcast with :func:`wait_for_tx`.
 :func:`with_retry` retries a callable with exponential backoff - useful for
 wrapping flaky read RPC calls.
+
+Riding through a pause of the network (a chain upgrade stops blocks for a short
+while and the REST endpoints stall or answer 5xx):
+
+* :func:`wait_for_tx` reads a connection error, a timeout or a 5xx / 408 / 429
+  answer as "unknown" and keeps polling until its deadline;
+* :func:`broadcast_tx_bytes_and_wait` sends the signed bytes ONCE and then
+  polls by the hash it computes locally (:func:`tx_hash_of`), so a broadcast
+  whose answer was lost is never sent again;
+* at the deadline :class:`TxInclusionTimeoutError` carries the hash, so the
+  caller can look the transaction up later instead of sending it again.
 """
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+import httpx
+
 from .errors import parse_tx_code, tx_error_from, unreadable_code_error
 from .rest import QoreHttpError, RestClient
 from .search import get_tx
+
+#: :attr:`TxInclusionTimeoutError.kind`.
+TX_INCLUSION_TIMEOUT_KIND = "tx_inclusion_timeout"
+
+
+class TxInclusionTimeoutError(TimeoutError):
+    """The transaction was not seen in a block before the deadline.
+
+    It may still be included: look it up later by :attr:`tx_hash`
+    (:func:`~qorsdk.search.get_tx`) and do not send it again.
+    """
+
+    #: A short stable identifier, like :attr:`qorsdk.errors.QoreTxError.kind`.
+    kind = TX_INCLUSION_TIMEOUT_KIND
+
+    def __init__(self, tx_hash: str, timeout: float) -> None:
+        super().__init__(
+            f"transaction {tx_hash} was not seen in a block within {timeout}s; it may "
+            "still be included: look it up by hash later and do not send it again"
+        )
+        #: The transaction hash to look up.
+        self.tx_hash = tx_hash
+        #: The seconds waited.
+        self.timeout = timeout
+
+
+def tx_hash_of(tx_bytes: bytes) -> str:
+    """The hash a node gives the signed ``TxRaw`` bytes: upper-case hex SHA-256."""
+    return hashlib.sha256(bytes(tx_bytes)).hexdigest().upper()
+
+
+_TRANSIENT_STATUS = frozenset({408, 425, 429})
+
+
+def is_transient_network_error(err: BaseException) -> bool:
+    """True when ``err`` says nothing about a transaction's fate: a connection
+    error, a timeout, or a 5xx / 408 / 425 / 429 answer. A node pausing for an
+    upgrade answers like this."""
+    if isinstance(err, httpx.TransportError):
+        return True
+    if isinstance(err, httpx.HTTPStatusError):
+        status = err.response.status_code
+        return status >= 500 or status in _TRANSIENT_STATUS
+    if isinstance(err, QoreHttpError):
+        return err.status >= 500 or err.status in _TRANSIENT_STATUS
+    return isinstance(err, (ConnectionError, TimeoutError))
 
 #: A function that fetches a tx by hash; defaults to :func:`~qorechain.search.get_tx`.
 GetTxFn = Callable[[str], Any]
@@ -102,9 +163,13 @@ def wait_for_tx(
     :param timeout: Total seconds to wait before giving up.
     :param poll_interval: Seconds between polls.
     :returns: The decoded :class:`IncludedTx` once found.
+    A connection error, a timeout or a 5xx / 408 / 429 answer while polling is
+    read as "unknown" and polling goes on until the deadline.
+
     :raises QoreTxError: If the tx is included with a non-zero code, or with a
         code that is not an integer.
-    :raises TimeoutError: If the tx is not included within ``timeout``.
+    :raises TxInclusionTimeoutError: (a ``TimeoutError``) If the tx is not seen
+        within ``timeout``; it carries the hash to look up later.
     """
     if isinstance(fetcher, RestClient):
         rest = fetcher
@@ -117,8 +182,9 @@ def wait_for_tx(
         res: Any = None
         try:
             res = get(tx_hash)
-        except Exception as err:  # noqa: BLE001 - re-raised unless a benign 404
-            if not (isinstance(err, Exception) and _is_not_found(err)):
+        except Exception as err:  # noqa: BLE001 - re-raised unless benign
+            # Not found yet, or no answer at all (a pause): keep polling.
+            if not (_is_not_found(err) or is_transient_network_error(err)):
                 raise
 
         included = _to_included_tx(tx_hash, res) if res is not None else None
@@ -136,9 +202,7 @@ def wait_for_tx(
             return included
 
         if time.monotonic() + poll_interval > deadline:
-            raise TimeoutError(
-                f"timed out after {timeout}s waiting for tx {tx_hash} to be included"
-            )
+            raise TxInclusionTimeoutError(tx_hash, timeout)
         time.sleep(poll_interval)
 
 
@@ -152,16 +216,87 @@ def broadcast_and_wait(
     *,
     timeout: float = 60.0,
     poll_interval: float = 2.0,
+    tx_hash: str | None = None,
 ) -> IncludedTx:
     """Broadcast (sync) and then wait for inclusion.
 
     :param broadcaster: A callable that submits the tx and returns its hash.
+        It is called once and never again.
     :param fetcher: A :class:`~qorechain.rest.RestClient` or ``GetTxFn`` to poll.
+    :param tx_hash: The transaction's hash when known in advance
+        (:func:`tx_hash_of` of the signed bytes). Then a broadcaster that fails
+        with a connection error, a timeout or a 5xx answer is not an answer
+        about the transaction: the hash is polled instead of sending again.
     """
-    tx_hash = broadcaster()
-    return wait_for_tx(
-        fetcher, tx_hash, timeout=timeout, poll_interval=poll_interval
-    )
+    try:
+        sent_hash = broadcaster()
+    except Exception as err:  # noqa: BLE001 - re-raised unless the outcome is unknown
+        if tx_hash is None or not is_transient_network_error(err):
+            raise
+        sent_hash = tx_hash
+    return wait_for_tx(fetcher, sent_hash, timeout=timeout, poll_interval=poll_interval)
+
+
+def broadcast_tx_bytes_and_wait(
+    rest_url: str,
+    tx_bytes: bytes,
+    *,
+    timeout: float = 60.0,
+    poll_interval: float = 2.0,
+    client: httpx.Client | None = None,
+    request_timeout: float = 30.0,
+) -> IncludedTx:
+    """Send signed ``TxRaw`` bytes once (``BROADCAST_MODE_SYNC``) and wait until
+    they are in a block, riding through a pause of the network.
+
+    The hash is computed locally (:func:`tx_hash_of`). When the POST fails with
+    a connection error, a timeout or a 5xx answer the node may still have the
+    transaction, so it is NOT sent again: the hash is polled until ``timeout``.
+    A CheckTx answer "already in the mempool" (``sdk`` 19) is polled too; any
+    other non-zero CheckTx code raises.
+
+    :raises QoreTxError: CheckTx refused the transaction, or the block did.
+    :raises TxInclusionTimeoutError: Not seen in a block within ``timeout``.
+    """
+    tx_hash = tx_hash_of(tx_bytes)
+    url = f"{rest_url.rstrip('/')}/cosmos/tx/v1beta1/txs"
+    payload = {
+        "tx_bytes": base64.b64encode(bytes(tx_bytes)).decode("ascii"),
+        "mode": "BROADCAST_MODE_SYNC",
+    }
+    owns = client is None
+    http = client or httpx.Client(timeout=request_timeout)
+    try:
+        answer: Any = None
+        try:
+            resp = http.post(url, json=payload)
+            resp.raise_for_status()
+            answer = resp.json()
+        except (httpx.HTTPError, ValueError) as err:
+            if not (is_transient_network_error(err) or isinstance(err, ValueError)):
+                raise
+        _raise_if_refused(answer, tx_hash)
+        with RestClient(rest_url) as rest:
+            return wait_for_tx(rest, tx_hash, timeout=timeout, poll_interval=poll_interval)
+    finally:
+        if owns:
+            http.close()
+
+
+def _raise_if_refused(answer: Any, tx_hash: str) -> None:
+    """Raise when a sync broadcast answer is a definite CheckTx refusal."""
+    tx = answer.get("tx_response", answer) if isinstance(answer, dict) else None
+    if not isinstance(tx, dict):
+        return
+    raw_code = tx.get("code")
+    code = parse_tx_code(raw_code)
+    log = tx.get("raw_log") or tx.get("log") or None
+    if code is None:
+        raise unreadable_code_error(raw_code, codespace=tx.get("codespace") or None, raw_log=log, tx_hash=tx_hash)
+    space = tx.get("codespace") or "sdk"
+    if code == 0 or (code == 19 and space == "sdk"):
+        return
+    raise tx_error_from(code, codespace=tx.get("codespace") or None, raw_log=log, tx_hash=tx_hash)
 
 
 def with_retry(

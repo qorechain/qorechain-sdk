@@ -195,3 +195,37 @@ def test_possession_proof_included_returns_the_hash():
     res = _prove()
     assert res["already_proven"] is False
     assert res["tx_hash"] == "PROVE0"
+
+
+@respx.mock
+def test_prove_rides_through_a_lost_broadcast_answer() -> None:
+    # The POST gets no answer (an upgrade pause): the proof is not sent again,
+    # its hash is polled until the block has it.
+    _node(found=True, key=KEYPAIR.public_key, proven=False)
+    post = respx.post(f"{REST}/cosmos/tx/v1beta1/txs").mock(return_value=httpx.Response(503))
+    seen: list[str] = []
+
+    def lookup(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url).rsplit("/", 1)[1])
+        if len(seen) < 3:
+            return httpx.Response(502)
+        return httpx.Response(
+            200, json={"tx_response": {"txhash": seen[-1], "height": "12", "code": 0}}
+        )
+
+    respx.get(url__regex=TX_URL).mock(side_effect=lookup)
+    out = _prove()
+    assert post.call_count == 1
+    assert out["tx_hash"] == seen[0] and len(seen[0]) == 64
+
+
+@respx.mock
+def test_register_already_in_mempool_polls() -> None:
+    _node(found=False)
+    respx.post(f"{REST}/cosmos/tx/v1beta1/txs").mock(
+        return_value=httpx.Response(
+            200, json={"tx_response": {"code": 19, "txhash": "AB" * 32, "raw_log": "tx already in mempool"}}
+        )
+    )
+    _delivered("AB" * 32, 0)
+    assert _register()["tx_hash"] == "AB" * 32

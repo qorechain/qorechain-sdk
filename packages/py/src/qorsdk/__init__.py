@@ -562,8 +562,13 @@ from .svm_window import (
     verify_svm_window_key_proof,
 )
 from .track import (
+    TX_INCLUSION_TIMEOUT_KIND,
     IncludedTx,
+    TxInclusionTimeoutError,
     broadcast_and_wait,
+    broadcast_tx_bytes_and_wait,
+    is_transient_network_error,
+    tx_hash_of,
     wait_for_tx,
     with_retry,
 )
@@ -1028,6 +1033,11 @@ __all__ = [
     # tx tracking
     "IncludedTx",
     "wait_for_tx",
+    "TX_INCLUSION_TIMEOUT_KIND",
+    "TxInclusionTimeoutError",
+    "broadcast_tx_bytes_and_wait",
+    "is_transient_network_error",
+    "tx_hash_of",
     "broadcast_and_wait",
     "with_retry",
     # search
