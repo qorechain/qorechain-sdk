@@ -128,6 +128,25 @@ try {
 `Broadcaster.submit` returns `unconfirmed = true` with the hash when the node
 could not be reached; `TxTracker.waitForTx` (REST) rides through the same way.
 
+### Linked keys: EIP-712 authorizations
+
+A MetaMask-style linked key may sign the readable authorization as EIP-712
+typed data instead of the text (the network accepts either):
+
+```java
+byte[] hash = Authorization.cosmosTypedDataHash(chainId, account, to, "1000uqor", nonce, digest);
+String forWallet = Authorization.typedDataJson("send", chainId, account, details, digest); // eth_signTypedData_v4
+byte[] sig = Authorization.signTypedDataHash(privateKey, hash);  // 65 bytes, v = 27/28
+```
+
+### Refusals
+
+CheckTx refusals, simulation refusals and JSON-RPC broadcast errors are thrown
+as `TxError.QoreTxException` with the codespace and code the text names
+(`TxError.decodeText`). Proving a key that is already proven decodes to
+`pqc_possession_already_proven`; `PqcDx.ensurePqcPossessionProven` treats it as
+done.
+
 ### EVM gas cap
 
 `eth_estimateGas` answering "gas required exceeds allowance" throws
