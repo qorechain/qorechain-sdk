@@ -20,6 +20,20 @@ import java.util.List;
  * <p>The call is synchronous, carries no value, and may not be a STATICCALL or a
  * DELEGATECALL. An account caller also needs a live EVM window that lists
  * {@code 0x0901}.
+ *
+ * <p>From chain v3.3.0 a contract that wants the chain to call it back (a swap or
+ * flash-loan callback from a CosmWasm contract or an SVM program) uses its own
+ * method, {@code executeCrossVMCallWithCallback(uint8,string,bytes)} (selector
+ * {@code 0xe152b7a0}, same arguments and answer, targetVM 1 or 2): {@link
+ * #encodeCallWithCallback}. The older way of asking for a callback, bit {@code 0x80}
+ * set in targetVM ({@code 0x81}, {@code 0x82}), is refused by the network from
+ * v3.3.0, so {@link #encodeCall} refuses it too. A contract that uses the callback
+ * method must be written to be reentered.
+ *
+ * <p>The precompile answers only once governance has opened it (its address in the
+ * active precompiles and the target on the bridge allowlist). On mainnet it is closed
+ * at the v3.3.0 upgrade and opens through separate governance votes; until then a
+ * call returns empty data.
  */
 public final class EvmCrossVmBridge {
 
@@ -30,6 +44,40 @@ public final class EvmCrossVmBridge {
 
     /** The function signature the selector is taken from. */
     public static final String SIGNATURE = "executeCrossVMCall(uint8,string,bytes)";
+
+    /** The callback method's signature (chain v3.3.0). */
+    public static final String CALLBACK_SIGNATURE = "executeCrossVMCallWithCallback(uint8,string,bytes)";
+
+    /** Selector of {@link #SIGNATURE}: {@code 0x3c11078c}. */
+    public static final String SELECTOR = "0x3c11078c";
+
+    /** Selector of {@link #CALLBACK_SIGNATURE}: {@code 0xe152b7a0}. */
+    public static final String CALLBACK_SELECTOR = "0xe152b7a0";
+
+    /** The bit the network refuses in targetVM from v3.3.0 (the old callback request). */
+    public static final int CALLBACK_BIT = 0x80;
+
+    /** {@link CrossVmTargetVmException#kind} of a targetVM with bit {@code 0x80} on the plain method. */
+    public static final String KIND_CALLBACK_BIT = "crossvm_callback_bit";
+
+    /** {@link CrossVmTargetVmException#kind} of a callback targetVM other than 1 or 2. */
+    public static final String KIND_CALLBACK_TARGET_VM = "crossvm_callback_target_vm";
+
+    /** A targetVM the network would refuse; nothing was encoded. */
+    public static final class CrossVmTargetVmException extends IllegalArgumentException {
+        private static final long serialVersionUID = 1L;
+
+        /** {@link #KIND_CALLBACK_BIT} or {@link #KIND_CALLBACK_TARGET_VM}. */
+        public final String kind;
+        /** The refused targetVM. */
+        public final int targetVm;
+
+        public CrossVmTargetVmException(String kind, int targetVm, String message) {
+            super(message);
+            this.kind = kind;
+            this.targetVm = targetVm;
+        }
+    }
 
     /** Bridge target VM number of CosmWasm. */
     public static final int TARGET_VM_COSMWASM = 1;
@@ -52,18 +100,58 @@ public final class EvmCrossVmBridge {
         }
     }
 
-    /** Calldata of {@code executeCrossVMCall(targetVm, targetContract, payload)}. */
+    /**
+     * Calldata of {@code executeCrossVMCall(targetVm, targetContract, payload)}.
+     *
+     * @throws CrossVmTargetVmException (kind {@link #KIND_CALLBACK_BIT}) for a targetVM with
+     *     bit {@code 0x80} set: the network refuses it from v3.3.0; use {@link
+     *     #encodeCallWithCallback} with targetVM 1 or 2.
+     */
     public static byte[] encodeCall(int targetVm, String targetContract, byte[] payload) {
         if (targetVm < 0 || targetVm > 255) {
             throw new IllegalArgumentException("targetVM is a uint8, got " + targetVm);
         }
+        if ((targetVm & CALLBACK_BIT) != 0) {
+            throw new CrossVmTargetVmException(
+                    KIND_CALLBACK_BIT,
+                    targetVm,
+                    String.format(
+                            "targetVM 0x%02x sets bit 0x80, which the network refuses from v3.3.0;"
+                                    + " call executeCrossVMCallWithCallback with targetVM 1 (CosmWasm)"
+                                    + " or 2 (SVM) instead",
+                            targetVm));
+        }
+        return encode(SIGNATURE, targetVm, targetContract, payload);
+    }
+
+    /**
+     * Calldata of {@code executeCrossVMCallWithCallback(targetVm, targetContract, payload)}
+     * (chain v3.3.0, selector {@code 0xe152b7a0}): the same call, from a contract that asks
+     * to be callable by the chain below it. Use it only from a contract written to be
+     * reentered.
+     *
+     * @throws CrossVmTargetVmException (kind {@link #KIND_CALLBACK_TARGET_VM}) unless
+     *     targetVM is 1 (CosmWasm) or 2 (SVM).
+     */
+    public static byte[] encodeCallWithCallback(int targetVm, String targetContract, byte[] payload) {
+        if (targetVm != TARGET_VM_COSMWASM && targetVm != TARGET_VM_SVM) {
+            throw new CrossVmTargetVmException(
+                    KIND_CALLBACK_TARGET_VM,
+                    targetVm,
+                    "executeCrossVMCallWithCallback takes targetVM 1 (CosmWasm) or 2 (SVM), got "
+                            + targetVm);
+        }
+        return encode(CALLBACK_SIGNATURE, targetVm, targetContract, payload);
+    }
+
+    private static byte[] encode(String signature, int targetVm, String targetContract, byte[] payload) {
         byte[] contract = (targetContract == null ? "" : targetContract).getBytes(StandardCharsets.UTF_8);
         byte[] p = payload == null ? new byte[0] : payload;
         byte[] contractTail = rightPad(contract);
         long contractOffset = 3 * 32;
         long payloadOffset = contractOffset + 32 + contractTail.length;
         return concat(
-                EvmPrecompiles.selector(SIGNATURE),
+                EvmPrecompiles.selector(signature),
                 EvmPrecompiles.leftPad32(BigInteger.valueOf(targetVm)),
                 EvmPrecompiles.leftPad32(BigInteger.valueOf(contractOffset)),
                 EvmPrecompiles.leftPad32(BigInteger.valueOf(payloadOffset)),
@@ -80,6 +168,22 @@ public final class EvmCrossVmBridge {
     public static byte[] svmCallData(String program, List<CrossVmSvm.AccountMeta> accounts, byte[] data) {
         CrossVmSvm.bridgeTarget(program);
         return encodeCall(TARGET_VM_SVM, program, CrossVmSvm.encodeInstruction(accounts, data));
+    }
+
+    /**
+     * Calldata of {@code executeCrossVMCallWithCallback(2, program, payload)} (chain v3.3.0).
+     */
+    public static byte[] svmCallDataWithCallback(
+            String program, List<CrossVmSvm.AccountMeta> accounts, byte[] data) {
+        CrossVmSvm.bridgeTarget(program);
+        return encodeCallWithCallback(TARGET_VM_SVM, program, CrossVmSvm.encodeInstruction(accounts, data));
+    }
+
+    /** {@link #svmCallRequest} with {@link #svmCallDataWithCallback} (chain v3.3.0). */
+    public static CallRequest svmCallRequestWithCallback(
+            String program, List<CrossVmSvm.AccountMeta> accounts, byte[] data) {
+        return new CallRequest(
+                ADDRESS, Hex.encodePrefixed(svmCallDataWithCallback(program, accounts, data)), BigInteger.ZERO);
     }
 
     /**
