@@ -76,9 +76,9 @@ fn decode_tx_error_module_codespaces() {
     assert_eq!(amm.reason, "unknown amm error");
 
     // QoreChain module codespace fallback.
-    let pqc = decode_tx_error(3, "pqc", "bad key").unwrap();
+    let pqc = decode_tx_error(99, "pqc", "bad key").unwrap();
     assert_eq!(pqc.reason, "unknown pqc error");
-    assert_eq!(pqc.code, 3);
+    assert_eq!(pqc.code, 99);
 }
 
 #[test]

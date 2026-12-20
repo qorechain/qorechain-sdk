@@ -79,3 +79,22 @@ fn a_check_tx_refusal_in_a_broadcast_answer_is_typed() {
         other => panic!("{other:?}"),
     }
 }
+
+#[test]
+fn invalid_pqc_key_length_wins_over_query_failed() {
+    let text = "Query failed with (6): rpc error: code = Unknown desc = dilithium pubkey required for hybrid or pqc_only key type: invalid PQC key length [cosmos/cosmos-sdk@v0.53/baseapp/baseapp.go:1000] with gas used: '1159': unknown request";
+    let e = decode_refusal_text(text).unwrap();
+    assert_eq!((e.codespace.as_str(), e.code), ("pqc", 3));
+    assert_eq!(
+        e.kind(),
+        Some(qorechain::tx::errors::PQC_KEY_INVALID_LENGTH_KIND)
+    );
+    assert_eq!(
+        qorechain::tx::errors::PQC_KEY_INVALID_LENGTH_KIND,
+        "pqc_key_invalid_length"
+    );
+    assert_eq!(
+        decode_tx_error(3, "pqc", "").unwrap().kind(),
+        Some("pqc_key_invalid_length")
+    );
+}

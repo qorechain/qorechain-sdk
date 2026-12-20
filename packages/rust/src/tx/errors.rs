@@ -53,6 +53,9 @@ impl QoreTxError {
         if self.reason == PQC_POSSESSION_ALREADY_PROVEN_REASON {
             return Some(PQC_POSSESSION_ALREADY_PROVEN_KIND);
         }
+        if self.reason == PQC_KEY_INVALID_LENGTH_REASON {
+            return Some(PQC_KEY_INVALID_LENGTH_KIND);
+        }
         if self.reason == PQC_KEY_ALREADY_REGISTERED_REASON {
             return Some(PQC_KEY_ALREADY_REGISTERED_KIND);
         }
@@ -109,6 +112,13 @@ pub const HYBRID_SIGNATURE_REQUIRED_REASON: &str =
 /// helpers treat it as "already registered".
 pub const PQC_KEY_ALREADY_REGISTERED_REASON: &str =
     "this account already has a post-quantum key registered; use rotation to change it";
+/// The `reason` of pqc 3 (the chain's text: "invalid PQC key length"): the
+/// post-quantum public key is missing or not the length of its algorithm (an
+/// ML-DSA-87 key is 2592 bytes), for example a hybrid key type without the key.
+pub const PQC_KEY_INVALID_LENGTH_REASON: &str =
+    "invalid PQC key length - the post-quantum public key is missing or not the length of its algorithm (ML-DSA-87: 2592 bytes)";
+/// The kind string the other SDKs give pqc 3.
+pub const PQC_KEY_INVALID_LENGTH_KIND: &str = "pqc_key_invalid_length";
 /// The kind string the other SDKs give pqc 7.
 pub const PQC_KEY_ALREADY_REGISTERED_KIND: &str = "pqc_key_already_registered";
 
@@ -158,6 +168,7 @@ pub const REGISTERED_ERRORS: &[(&str, u32, &str)] = &[
     ("sdk", 19, "tx already in mempool"),
     ("sdk", 32, "incorrect account sequence"),
     ("pqc", 2, "PQC signature verification failed"),
+    ("pqc", 3, "invalid PQC key length"),
     ("pqc", 6, "PQC account not found"),
     ("pqc", 7, "PQC account already registered"),
     ("pqc", 8, "classical fallback not allowed"),
@@ -355,6 +366,7 @@ fn module_reason(codespace: &str, code: u32) -> Option<&'static str> {
         ("abstractaccount", 11) => {
             "linked key authorization refused - the nonce is not the key's authenticator sequence, or the key signed the bare digest where the network asks for the readable authorization"
         }
+        ("pqc", 3) => PQC_KEY_INVALID_LENGTH_REASON,
         // The chain's text: "PQC account already registered".
         ("pqc", 7) => PQC_KEY_ALREADY_REGISTERED_REASON,
         // pqc hybrid-signature verification (surfaced on a MsgRotatePQCKey whose
