@@ -444,3 +444,42 @@ async fn possession_proof_already_in_the_mempool_is_polled() {
     assert_eq!(res.tx_hash.as_deref(), Some("C0FFEE"));
     assert_eq!(server.count(|p| p == BROADCAST_PATH), 1);
 }
+
+#[tokio::test]
+async fn possession_proof_refused_as_already_proven_counts_as_proven() {
+    const ALREADY: &str = r#"{"code":231,"codespace":"pqc","raw_log":"PQC proof of possession does not verify: the key of qor1x is already proven"}"#;
+    let kp = keypair();
+    // In the block.
+    let server = MockServer::start(registered_unproven(&kp), Some(ALREADY), 0).await;
+    let dx = make_dx(&server.base_url, &kp);
+    let res = dx.ensure_pqc_possession_proven().await.unwrap();
+    assert!(res.already_proven);
+    assert!(res.tx_hash.is_none());
+    // At CheckTx.
+    let server = MockServer::start_with_broadcast(
+        registered_unproven(&kp),
+        None,
+        0,
+        (
+            200,
+            r#"{"tx_response":{"code":231,"codespace":"pqc","txhash":"C0FFEE","raw_log":"PQC proof of possession does not verify: the key of qor1x is already proven"}}"#,
+        ),
+    )
+    .await;
+    let dx = make_dx(&server.base_url, &kp);
+    let res = dx.ensure_pqc_possession_proven().await.unwrap();
+    assert!(res.already_proven);
+    assert_eq!(server.tx_reads(), 0);
+}
+
+#[test]
+fn a_proof_without_a_chain_id_is_refused_clearly() {
+    let kp = keypair();
+    let mut dx = make_dx("http://127.0.0.1:1", &kp);
+    let proof = dx.proof_of_possession().unwrap();
+    dx.chain_id = String::new();
+    let err = dx
+        .build_register_with_proof_of_possession(proof)
+        .unwrap_err();
+    assert!(err.to_string().contains("chain id is required"), "{err}");
+}

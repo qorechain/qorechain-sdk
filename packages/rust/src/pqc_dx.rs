@@ -469,12 +469,34 @@ impl PqcDx {
             }])
             .await?;
         if let Some(err) = check_tx_error(&sent.response) {
+            forget_pqc_status(&self.rest_url, &self.sender);
+            // Proven in the meantime (another device, a race): nothing to do.
+            if err.kind() == Some(crate::tx::PQC_POSSESSION_ALREADY_PROVEN_KIND) {
+                return Ok(ProveResult {
+                    already_proven: true,
+                    tx_hash: None,
+                    response: Some(sent.response),
+                });
+            }
             return Err(Error::Tx(err));
         }
         forget_pqc_status(&self.rest_url, &self.sender);
         // CheckTx passed; the block may still refuse the proof (the fee is
         // charged then).
-        let tx_hash = self.wait_for_inclusion(&sent.response, wait).await?;
+        let tx_hash = match self.wait_for_inclusion(&sent.response, wait).await {
+            Ok(h) => h,
+            Err(Error::Tx(e))
+                if e.kind() == Some(crate::tx::PQC_POSSESSION_ALREADY_PROVEN_KIND) =>
+            {
+                forget_pqc_status(&self.rest_url, &self.sender);
+                return Ok(ProveResult {
+                    already_proven: true,
+                    tx_hash: None,
+                    response: Some(sent.response),
+                });
+            }
+            Err(e) => return Err(e),
+        };
         forget_pqc_status(&self.rest_url, &self.sender);
         Ok(ProveResult {
             already_proven: false,
@@ -531,6 +553,13 @@ impl PqcDx {
         // A proof the block would refuse still costs the fee: check it here,
         // whether this signer made it or the caller passed it.
         if !proof.is_empty() {
+            if self.chain_id.trim().is_empty() {
+                return Err(Error::Pqc(
+                    "proof of possession: the chain id is required to check the proof before \
+                     it is sent (set PqcDx::chain_id); nothing was built"
+                        .into(),
+                ));
+            }
             crate::key_integrity::assert_proof_of_possession(
                 &self.chain_id,
                 &self.sender,
