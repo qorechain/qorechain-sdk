@@ -86,6 +86,7 @@ func (e *TxInclusionTimeoutError) Unwrap() error { return e.LastErr }
 type httpStatusError struct {
 	Status int
 	msg    string
+	body   string
 }
 
 func (e *httpStatusError) Error() string { return e.msg }
@@ -172,7 +173,7 @@ func fetchTxResult(url string, httpClient *http.Client) (*TxResult, bool, error)
 		if containsNotFound(body) {
 			return nil, false, nil
 		}
-		return nil, false, &httpStatusError{Status: resp.StatusCode,
+		return nil, false, &httpStatusError{Status: resp.StatusCode, body: string(body),
 			msg: fmt.Sprintf("get tx HTTP %d for %s: %s", resp.StatusCode, url, string(body))}
 	}
 	result, err := parseTxResponse(body)

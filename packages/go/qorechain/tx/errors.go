@@ -3,6 +3,8 @@ package tx
 import (
 	"errors"
 	"fmt"
+	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -275,6 +277,8 @@ func DecodeTxError(code uint32, codespace, rawLog string) *QoreTxError {
 		reason = RateLimitedReason
 	} else if isSingleHybridExtensionLog(rawLog) {
 		reason = PQCSingleHybridExtensionReason
+	} else if codespace == "pqc" && strings.Contains(strings.ToLower(rawLog), "already proven") {
+		reason = PQCPossessionAlreadyProvenReason
 	}
 	return &QoreTxError{
 		Code:      code,
@@ -295,6 +299,22 @@ const PQCKeyAlreadyRegisteredReason = "this account already has a post-quantum k
 
 // KindPQCKeyAlreadyRegistered is the kind string the other SDKs give pqc 7.
 const KindPQCKeyAlreadyRegistered = "pqc_key_already_registered"
+
+// PQCPossessionAlreadyProvenReason is the Reason of a proof of possession sent
+// for a key whose possession is already proven (pqc 231 with the chain's text
+// "the key of <address> is already proven"). Nothing needs to be sent.
+const PQCPossessionAlreadyProvenReason = "this key's possession is already proven; nothing to send"
+
+// KindPQCPossessionAlreadyProven is the kind string the other SDKs give that
+// refusal.
+const KindPQCPossessionAlreadyProven = "pqc_possession_already_proven"
+
+// IsPQCPossessionAlreadyProven reports whether err is a decoded refusal of a
+// proof for a key whose possession is already proven.
+func IsPQCPossessionAlreadyProven(err error) bool {
+	var qe *QoreTxError
+	return errors.As(err, &qe) && qe.Reason == PQCPossessionAlreadyProvenReason
+}
 
 // PQCSingleHybridExtensionReason is the Reason of a transaction that carries
 // more than one post-quantum hybrid signature extension (chain v3.3.0: the
@@ -328,6 +348,10 @@ func IsPQCSingleHybridExtension(err error) bool {
 	var qe *QoreTxError
 	return errors.As(err, &qe) && qe.Reason == PQCSingleHybridExtensionReason
 }
+
+// explicitCodeRe finds a stated codespace and code: "codespace: pqc code: 231",
+// "codespace pqc, code 8", or JSON "codespace":"pqc","code":234.
+var explicitCodeRe = regexp.MustCompile(`"?codespace"?\s*[:=]?\s*"?([a-z][a-z0-9_]*)"?\s*,?\s*"?code"?\s*[:=]?\s*(\d+)`)
 
 // isSingleHybridExtensionLog recognises the chain's refusal of a second hybrid
 // extension, not the multisig extension's own "at most one PQC multisig
@@ -400,7 +424,17 @@ func reasonFor(code uint32, codespace string) string {
 // simulation (the chain reports the module's message but no code): it matches
 // RegisteredErrors (longest match wins) and decodes that codespace and code.
 // It returns nil when the text names no registered error.
+//
+// Text that states its codespace and code ("codespace: pqc code: 231", or the
+// JSON fields "codespace":"pqc","code":231) is decoded from those first. The
+// ABCI query code of a "Query failed with (6): ..." wrapper is not the
+// refusal's code and is never read as one.
 func DecodeRefusalText(text string) *QoreTxError {
+	if m := explicitCodeRe.FindStringSubmatch(text); m != nil {
+		if code, err := strconv.ParseUint(m[2], 10, 32); err == nil && code != 0 {
+			return DecodeTxError(uint32(code), m[1], text)
+		}
+	}
 	if isSingleHybridExtensionLog(text) {
 		return DecodeTxError(24, "pqc", text)
 	}

@@ -153,6 +153,14 @@ func BroadcastAndWait(params BroadcastAndWaitParams) (*TxResult, error) {
 	raw, err := Broadcast(params.RestURL, params.TxBytes, params.Mode, params.HTTPClient)
 	if err != nil {
 		if _, known := broadcastModeMap[params.Mode]; !known || !isTransientError(err) {
+			// A refusal the node states in the error body comes back decoded.
+			var he *httpStatusError
+			if errors.As(err, &he) {
+				if txErr := DecodeRefusalText(he.body); txErr != nil {
+					txErr.TxHash = hash
+					return nil, fmt.Errorf("broadcast HTTP %d: %w", he.Status, txErr)
+				}
+			}
 			return nil, err
 		}
 		return waitForTx(params.RestURL, hash, params.Wait, params.HTTPClient, true)

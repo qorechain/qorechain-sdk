@@ -483,7 +483,7 @@ func Broadcast(restURL string, txBytes []byte, mode BroadcastMode, httpClient *h
 		return nil, err
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, &httpStatusError{Status: resp.StatusCode, msg: fmt.Sprintf("broadcast HTTP %d for %s: %s", resp.StatusCode, u, string(body))}
+		return nil, &httpStatusError{Status: resp.StatusCode, body: string(body), msg: fmt.Sprintf("broadcast HTTP %d for %s: %s", resp.StatusCode, u, string(body))}
 	}
 	return json.RawMessage(body), nil
 }
