@@ -362,6 +362,24 @@ PQC_SINGLE_HYBRID_EXTENSION_MESSAGE = (
 _SINGLE_EXTENSION_TEXT = "a transaction carries at most one"
 
 
+#: Kind of the chain's refusal to prove a key whose possession is already
+#: proven (pqc 231, "the key of <address> is already proven").
+PQC_POSSESSION_ALREADY_PROVEN_KIND = "pqc_possession_already_proven"
+
+#: The message of :data:`PQC_POSSESSION_ALREADY_PROVEN_KIND`.
+PQC_POSSESSION_ALREADY_PROVEN_MESSAGE = "this key's possession is already proven; nothing to send"
+
+
+def is_possession_already_proven_log(codespace: str | None, raw_log: str | None) -> bool:
+    """True when ``raw_log`` is the chain's refusal of a proof for a key whose
+    possession is already proven (the ``pqc`` module; a bridge deposit that is
+    "already proven" is a different refusal)."""
+    if not raw_log or codespace not in (None, "", "pqc"):
+        return False
+    low = raw_log.lower()
+    return "already proven" in low and "deposit" not in low
+
+
 def is_single_hybrid_extension_log(raw_log: str | None) -> bool:
     """True when ``raw_log`` is the chain's refusal of a second post-quantum
     hybrid signature extension in one transaction (chain v3.3.0)."""
@@ -416,6 +434,15 @@ def decode_tx_error(
         ``"sdk"``.
     :param raw_log: The raw ABCI log string, used as a fallback message.
     """
+    if is_possession_already_proven_log(codespace, raw_log):
+        return DecodedTxError(
+            code=code if code > 0 else 231,
+            codespace=codespace or "pqc",
+            message=f"{PQC_POSSESSION_ALREADY_PROVEN_MESSAGE} ({raw_log})",
+            kind=PQC_POSSESSION_ALREADY_PROVEN_KIND,
+            raw_log=raw_log,
+        )
+
     if is_single_hybrid_extension_log(raw_log):
         return DecodedTxError(
             code=code if code > 0 else 24,

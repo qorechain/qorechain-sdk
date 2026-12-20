@@ -54,7 +54,13 @@ import httpx
 
 from .accounts import Secp256k1Account
 from .classical_key import validate_classical_key_for_sender
-from .errors import QoreTxError, parse_tx_code, tx_error_from, unreadable_code_error
+from .errors import (
+    PQC_POSSESSION_ALREADY_PROVEN_KIND,
+    QoreTxError,
+    parse_tx_code,
+    tx_error_from,
+    unreadable_code_error,
+)
 from .key_integrity import (
     assert_proof_of_possession,
     should_attach_proof_of_possession,
@@ -964,11 +970,18 @@ def ensure_pqc_possession_proven(
         sign_bytes_version=sign_bytes_version,
     )
     _forget_status(rest_url, address)
-    _raise_if_check_tx_failed(response)
-    # CheckTx passed; the block may still refuse it (the fee is charged then).
-    tx_hash = _wait_for_inclusion(
-        rest_url, response, timeout=wait_timeout, poll_interval=wait_poll_interval
-    )
+    try:
+        _raise_if_check_tx_failed(response)
+        # CheckTx passed; the block may still refuse it (the fee is charged then).
+        tx_hash = _wait_for_inclusion(
+            rest_url, response, timeout=wait_timeout, poll_interval=wait_poll_interval
+        )
+    except QoreTxError as err:
+        # Proven meanwhile (a race, or a stale answer): the goal is met.
+        if err.kind == PQC_POSSESSION_ALREADY_PROVEN_KIND:
+            _forget_status(rest_url, address)
+            return {"already_proven": True}
+        raise
     _forget_status(rest_url, address)
     return {"already_proven": False, "response": response, "tx_hash": tx_hash}
 

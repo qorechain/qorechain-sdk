@@ -232,3 +232,36 @@ def test_register_already_in_mempool_polls() -> None:
     )
     _delivered("AB" * 32, 0)
     assert _register()["tx_hash"] == "AB" * 32
+
+
+ALREADY_PROVEN = (
+    "PQC proof of possession does not verify: the key of qor1abc is already proven"
+)
+
+
+@respx.mock
+def test_prove_refused_at_checktx_as_already_proven_is_done() -> None:
+    _node(found=True, key=KEYPAIR.public_key, proven=False)
+    respx.post(f"{REST}/cosmos/tx/v1beta1/txs").mock(
+        return_value=httpx.Response(
+            200,
+            json={"tx_response": {"code": 231, "codespace": "pqc", "raw_log": ALREADY_PROVEN}},
+        )
+    )
+    assert _prove()["already_proven"] is True
+
+
+@respx.mock
+def test_prove_refused_in_block_as_already_proven_is_done() -> None:
+    _node(found=True, key=KEYPAIR.public_key, proven=False)
+    _checktx_ok("CD" * 32)
+    _delivered("CD" * 32, 231, "pqc", ALREADY_PROVEN)
+    assert _prove()["already_proven"] is True
+
+
+@respx.mock
+def test_proven_key_sends_nothing() -> None:
+    _node(found=True, key=KEYPAIR.public_key, proven=True)
+    post = respx.post(f"{REST}/cosmos/tx/v1beta1/txs")
+    assert _prove() == {"already_proven": True}
+    assert post.call_count == 0

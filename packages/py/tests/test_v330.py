@@ -558,3 +558,29 @@ def test_estimate_ok_and_async() -> None:
                 await c.simulate_with_risk_score({"from": "0x" + "11" * 20})
 
     asyncio.run(run())
+
+
+# --------------------------------------------------------------------------- #
+# Possession already proven (pqc 231, "the key of ... is already proven")
+# --------------------------------------------------------------------------- #
+
+PROVEN_LOG = (
+    "failed to execute message; message index: 0: PQC proof of possession does not "
+    "verify: the key of qor1abc is already proven"
+)
+PROVEN_HINT = "this key's possession is already proven; nothing to send"
+
+
+def test_decode_already_proven() -> None:
+    d = decode_tx_error(231, "pqc", PROVEN_LOG)
+    assert d.kind == "pqc_possession_already_proven"
+    assert d.message.startswith(PROVEN_HINT) and PROVEN_LOG in d.message
+    t = decode_tx_error(0, None, PROVEN_LOG)
+    assert (t.kind, t.codespace, t.code) == ("pqc_possession_already_proven", "pqc", 231)
+    # The generic 231 hint still applies to a proof that does not verify.
+    assert decode_tx_error(231, "pqc", "PQC proof of possession does not verify").kind == (
+        "pqc_proof_of_possession_invalid"
+    )
+    # A bridge deposit "already proven" is not this.
+    bridge = "deposit 0xab is already proven"
+    assert decode_tx_error(9, "bridge", bridge).kind != "pqc_possession_already_proven"

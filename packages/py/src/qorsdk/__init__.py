@@ -195,6 +195,8 @@ from .crossvm_svm import (
 )
 from .denom import from_base, to_base
 from .errors import (
+    PQC_POSSESSION_ALREADY_PROVEN_KIND,
+    PQC_POSSESSION_ALREADY_PROVEN_MESSAGE,
     PQC_SINGLE_HYBRID_EXTENSION_KIND,
     PQC_SINGLE_HYBRID_EXTENSION_MESSAGE,
     ChainIdMismatchError,
@@ -202,6 +204,7 @@ from .errors import (
     QoreTxError,
     decode_tx_error,
     error_from_text,
+    is_possession_already_proven_log,
     is_single_hybrid_extension_log,
     is_tx_failure,
     tx_error_from,
@@ -1034,6 +1037,9 @@ __all__ = [
     "DecodedTxError",
     "QoreTxError",
     "PQC_SINGLE_HYBRID_EXTENSION_KIND",
+    "PQC_POSSESSION_ALREADY_PROVEN_KIND",
+    "PQC_POSSESSION_ALREADY_PROVEN_MESSAGE",
+    "is_possession_already_proven_log",
     "PQC_SINGLE_HYBRID_EXTENSION_MESSAGE",
     "is_single_hybrid_extension_log",
     "PqcSingleHybridExtensionError",
