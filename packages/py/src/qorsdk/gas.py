@@ -143,6 +143,86 @@ def check_evm_gas_limit(gas: int, *, cap: int = EVM_TX_MAX_GAS) -> int:
     return gas
 
 
+#: :attr:`EvmGasCapExceededError.kind`.
+EVM_GAS_CAP_EXCEEDED_KIND = "evm_gas_cap_exceeded"
+
+# The node's answer to eth_estimateGas when no gas limit up to the cap lets the
+# call run: "gas required exceeds allowance (16777216)".
+_GAS_CAP_TEXT = "gas required exceeds allowance"
+
+
+class EvmGasCapExceededError(ValueError):
+    """``eth_estimateGas`` answered "gas required exceeds allowance": the call
+    needs more gas than one EVM transaction may use (the network's cap, by
+    default 16,777,216 from chain v3.3.0), or more than the sender's balance can
+    pay for. Nothing was sent."""
+
+    #: A short stable identifier, like :attr:`qorsdk.errors.QoreTxError.kind`.
+    kind = EVM_GAS_CAP_EXCEEDED_KIND
+
+    def __init__(self, node_message: str, cap: int = EVM_TX_MAX_GAS) -> None:
+        super().__init__(
+            "the call needs more gas than an EVM transaction may use: the network's cap "
+            f"is {cap:,} gas per transaction (or the sender's balance cannot pay for that "
+            "much gas); split the work into smaller transactions or check the balance "
+            f"(node: {node_message})"
+        )
+        #: The node's own text.
+        self.node_message = node_message
+        #: The cap named in the message.
+        self.cap = cap
+
+
+def classify_evm_gas_cap_error(
+    err: BaseException, *, cap: int = EVM_TX_MAX_GAS
+) -> EvmGasCapExceededError | None:
+    """The typed error for a node's "gas required exceeds allowance" answer
+    (from a ``JsonRpcError``, a ``QoreHttpError`` body or any exception text),
+    or ``None`` for any other error."""
+    if isinstance(err, EvmGasCapExceededError):
+        return err
+    texts = [str(err), str(getattr(err, "body", "") or ""), str(getattr(err, "data", "") or "")]
+    for text in texts:
+        if _GAS_CAP_TEXT in text.lower():
+            return EvmGasCapExceededError(text, cap)
+    return None
+
+
+def _parse_gas(raw: Any) -> int:
+    return int(raw, 16) if isinstance(raw, str) else int(raw)
+
+
+def estimate_evm_gas(client: Any, call: dict[str, Any], *, cap: int = EVM_TX_MAX_GAS) -> int:
+    """``eth_estimateGas`` for ``call`` through a JSON-RPC client with
+    ``call(method, params)`` (:class:`~qorsdk.qor.QorClient`).
+
+    :raises EvmGasCapExceededError: The node answered "gas required exceeds
+        allowance" (above the cap, by default 16,777,216, or past the balance).
+    """
+    try:
+        raw = client.call("eth_estimateGas", [call])
+    except Exception as err:
+        typed = classify_evm_gas_cap_error(err, cap=cap)
+        if typed is None:
+            raise
+        raise typed from err
+    return _parse_gas(raw)
+
+
+async def estimate_evm_gas_async(
+    client: Any, call: dict[str, Any], *, cap: int = EVM_TX_MAX_GAS
+) -> int:
+    """Async variant of :func:`estimate_evm_gas` (:class:`~qorsdk.qor.AsyncQorClient`)."""
+    try:
+        raw = await client.call("eth_estimateGas", [call])
+    except Exception as err:
+        typed = classify_evm_gas_cap_error(err, cap=cap)
+        if typed is None:
+            raise
+        raise typed from err
+    return _parse_gas(raw)
+
+
 @dataclass(frozen=True)
 class EVMLimits:
     """The EVM execution limits in force (``/qorechain/pqc/v1/evm_limits``)."""

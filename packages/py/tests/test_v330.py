@@ -479,3 +479,69 @@ def test_broadcast_and_wait_with_known_hash() -> None:
     assert got.tx_hash == TX_HASH and seen == [TX_HASH]
     with pytest.raises(httpx.ConnectError):
         broadcast_and_wait(broadcaster, fetcher, timeout=5, poll_interval=0.01)
+
+
+# --------------------------------------------------------------------------- #
+# EVM gas cap: "gas required exceeds allowance"
+# --------------------------------------------------------------------------- #
+
+from qorsdk import (  # noqa: E402
+    AsyncQorClient,
+    EvmGasCapExceededError,
+    JsonRpcError,
+    QorClient,
+    classify_evm_gas_cap_error,
+    estimate_evm_gas,
+    estimate_evm_gas_async,
+)
+
+RPC = "http://evm.test"
+NODE_TEXT = "gas required exceeds allowance (16777216)"
+
+
+def _rpc_error(request: httpx.Request) -> httpx.Response:
+    body = json.loads(request.read())
+    assert body["method"] == "eth_estimateGas"
+    return httpx.Response(
+        200, json={"jsonrpc": "2.0", "id": body["id"], "error": {"code": -32000, "message": NODE_TEXT}}
+    )
+
+
+def test_classify() -> None:
+    err = classify_evm_gas_cap_error(JsonRpcError(-32000, NODE_TEXT))
+    assert isinstance(err, EvmGasCapExceededError)
+    assert err.kind == "evm_gas_cap_exceeded"
+    assert "16,777,216" in str(err) and "balance" in str(err)
+    assert err.node_message == NODE_TEXT
+    assert classify_evm_gas_cap_error(QoreHttpError(500, "u", NODE_TEXT)) is not None
+    assert classify_evm_gas_cap_error(JsonRpcError(3, "execution reverted")) is None
+
+
+@respx.mock
+def test_estimate_maps_the_cap() -> None:
+    respx.post(RPC).mock(side_effect=_rpc_error)
+    with QorClient(RPC) as c:
+        with pytest.raises(EvmGasCapExceededError) as e:
+            estimate_evm_gas(c, {"from": "0x" + "11" * 20, "data": "0x"})
+        assert isinstance(e.value.__cause__, JsonRpcError)
+        with pytest.raises(EvmGasCapExceededError):
+            c.simulate_with_risk_score({"from": "0x" + "11" * 20})
+
+
+@respx.mock
+def test_estimate_ok_and_async() -> None:
+    respx.post(RPC).mock(
+        return_value=httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": "0x5208"})
+    )
+    with QorClient(RPC) as c:
+        assert estimate_evm_gas(c, {"from": "0x" + "11" * 20}) == 21000
+
+    async def run() -> None:
+        respx.post(RPC).mock(side_effect=_rpc_error)
+        async with AsyncQorClient(RPC) as c:
+            with pytest.raises(EvmGasCapExceededError):
+                await estimate_evm_gas_async(c, {"from": "0x" + "11" * 20})
+            with pytest.raises(EvmGasCapExceededError):
+                await c.simulate_with_risk_score({"from": "0x" + "11" * 20})
+
+    asyncio.run(run())

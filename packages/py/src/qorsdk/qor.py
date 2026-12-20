@@ -299,8 +299,9 @@ class AsyncQorClient(AsyncJsonRpcClient):
         call_obj = {
             k: tx[k] for k in ("from", "to", "data", "value") if tx.get(k) is not None
         }
-        gas_hex = await self.call("eth_estimateGas", [call_obj])
-        gas = int(gas_hex, 16) if isinstance(gas_hex, str) else int(gas_hex)
+        from .gas import estimate_evm_gas_async
+
+        gas = await estimate_evm_gas_async(self, call_obj)
 
         tx_data = bytes.fromhex(data_hex[2:]) if data_hex != "0x" else b""
         risk = await self.ai_risk_score(tx_data)

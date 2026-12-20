@@ -162,8 +162,9 @@ def simulate_with_risk_score(client: _EthCaller, tx: dict[str, Any]) -> dict[str
     amount = int(value, 16) if isinstance(value, str) else int(value)
 
     call_obj = {k: tx[k] for k in ("from", "to", "data", "value") if tx.get(k) is not None}
-    gas_hex = client.call("eth_estimateGas", [call_obj])
-    gas = int(gas_hex, 16) if isinstance(gas_hex, str) else int(gas_hex)
+    from .gas import estimate_evm_gas
+
+    gas = estimate_evm_gas(client, call_obj)
 
     tx_data = bytes.fromhex(_strip_0x(data_hex)) if data_hex != "0x" else b""
     risk = ai_risk_score(client, tx_data)
