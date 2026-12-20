@@ -549,21 +549,28 @@ def build_register_pqc_key(
     ``proof_of_possession`` (chain v3.2.3) comes from
     :func:`qorsdk.key_integrity.sign_proof_of_possession`. A node below v3.2.3
     refuses the whole transaction when it is set, so pass it only once the
-    network has applied v3.2.3. With ``chain_id`` given, the proof is checked
-    locally as the chain will check it (this sender, this key, the
-    proof-of-possession bytes).
+    network has applied v3.2.3. With a proof, ``chain_id`` is required and the
+    proof is checked locally as the chain will check it (this chain, this
+    sender, this key, the proof-of-possession bytes).
 
     :raises ValueError: If ``ecdsa_pubkey`` is not empty and not the sender's own
         33-byte compressed key (refused from chain v3.2.2), or the key is
         ``classical_only``, empty or degenerate (refused from v3.2.3). Not
-        network-gated: such a registration is wrong anywhere.
-    :raises qorsdk.key_integrity.ProofOfPossessionMismatchError: With
-        ``chain_id`` given, when the proof is not for this account, key and
-        message.
+        network-gated: such a registration is wrong anywhere. Also a
+        ``proof_of_possession`` without ``chain_id``.
+    :raises qorsdk.key_integrity.ProofOfPossessionMismatchError: When the proof
+        is not for this chain, account, key and message.
     """
     validate_classical_key_for_sender(sender, ecdsa_pubkey)
     validate_registered_pqc_key(key_type, dilithium_pubkey)
-    if chain_id and proof_of_possession:
+    if proof_of_possession and not chain_id:
+        raise ValueError(
+            "build_register_pqc_key: chain_id is required with a proof_of_possession, so the "
+            "proof is checked as the chain will check it (a proof for another chain, account "
+            "or key is refused after the fee is charged). Nothing was built."
+        )
+    if proof_of_possession:
+        assert chain_id is not None
         assert_proof_of_possession(
             chain_id=chain_id,
             account=sender,

@@ -116,3 +116,19 @@ def test_prove_builder_refuses_a_mismatched_keypair():
             pqc_keypair=PqcKeypair(public_key=KEYPAIR.public_key, secret_key=other.secret_key),
             chain_id=CHAIN_ID,
         )
+
+
+def test_register_builder_needs_the_chain_id_with_a_proof():
+    proof = _valid()
+    with pytest.raises(ValueError, match="chain_id"):
+        build_register_pqc_key(
+            sender=ACCOUNT.address,
+            dilithium_pubkey=KEYPAIR.public_key,
+            ecdsa_pubkey=ACCOUNT.public_key,
+            proof_of_possession=proof,
+        )
+    # Without a proof no chain id is needed (a network below proofs).
+    plain = build_register_pqc_key(
+        sender=ACCOUNT.address, dilithium_pubkey=KEYPAIR.public_key, ecdsa_pubkey=ACCOUNT.public_key
+    )
+    assert plain.value.proof_of_possession == b""

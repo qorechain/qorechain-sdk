@@ -85,7 +85,11 @@ def test_proof_of_possession() -> None:
     assert verify_proof_of_possession(**ok)
     assert not verify_proof_of_possession(**{**ok, "chain_id": "qorechain-vladi"})
     m = build_register_pqc_key(
-        sender=SENDER, dilithium_pubkey=kp.public_key, ecdsa_pubkey=b"", proof_of_possession=a
+        sender=SENDER,
+        dilithium_pubkey=kp.public_key,
+        ecdsa_pubkey=b"",
+        proof_of_possession=a,
+        chain_id="qorechain-diana",
     )
     assert m.value.proof_of_possession == a
     plain = build_register_pqc_key(
