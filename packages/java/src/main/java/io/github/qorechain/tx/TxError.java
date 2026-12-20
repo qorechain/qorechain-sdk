@@ -60,6 +60,36 @@ public final class TxError {
         return null;
     }
 
+    /** The kind of a transaction with two or more post-quantum hybrid signature extensions. */
+    public static final String PQC_SINGLE_HYBRID_EXTENSION = "pqc_single_hybrid_extension";
+
+    /** The message of {@link #PQC_SINGLE_HYBRID_EXTENSION}. */
+    public static final String PQC_SINGLE_HYBRID_EXTENSION_MESSAGE =
+            "a transaction carries at most one post-quantum signature; send one transaction per"
+                    + " post-quantum signer or use a post-quantum multisig account";
+
+    /**
+     * The network's refusal of a second hybrid signature extension (chain v3.3.0, pqc 24
+     * "malformed PQC extension payload: 2 PQC hybrid signature extensions; a transaction
+     * carries at most one"). The multisig variant ("... at most one PQC multisig
+     * extension") is a different refusal and is not matched.
+     */
+    static boolean isSingleHybridExtensionLog(String rawLog) {
+        if (rawLog == null) {
+            return false;
+        }
+        String lower = rawLog.toLowerCase(java.util.Locale.ROOT);
+        int at = lower.indexOf("a transaction carries at most one");
+        while (at >= 0) {
+            String rest = lower.substring(at + "a transaction carries at most one".length());
+            if (!rest.startsWith(" pqc multisig")) {
+                return true;
+            }
+            at = lower.indexOf("a transaction carries at most one", at + 1);
+        }
+        return false;
+    }
+
     /** The kind of a refusal from the per-sender transaction rate limit. */
     public static final String RATE_LIMITED = "rate_limited";
 
@@ -304,6 +334,12 @@ public final class TxError {
      */
     public static QoreTxException decode(int code, String codespace, String rawLog, String txHash) {
         // A refusal without a code (a failed simulation): name it from the text.
+        if (isSingleHybridExtensionLog(rawLog)) {
+            String cs = (codespace == null || codespace.isEmpty()) ? (code <= 0 ? "pqc" : "sdk") : codespace;
+            String message = PQC_SINGLE_HYBRID_EXTENSION_MESSAGE + " (" + rawLog + ")";
+            String full = (txHash == null || txHash.isEmpty()) ? message : message + " (tx " + txHash + ")";
+            return new QoreTxException(code, cs, PQC_SINGLE_HYBRID_EXTENSION, rawLog, txHash, full);
+        }
         if (code <= 0) {
             RegisteredError named = errorFromText(rawLog);
             if (named != null) {

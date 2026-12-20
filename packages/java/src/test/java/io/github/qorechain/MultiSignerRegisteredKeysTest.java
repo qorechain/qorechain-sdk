@@ -144,14 +144,14 @@ class MultiSignerRegisteredKeysTest {
         // No explicit version on a chain whose form depends on an upgrade: with restUrl
         // set, the builder asks the network, as the TypeScript SDK does.
         io.github.qorechain.tx.SignBytesResolver.shared().clearCache();
-        register(K0, K1);
-        MultiSignerHybridTx.Options o = options(K0, K1);
+        register(K0, K0);
+        MultiSignerHybridTx.Options o = options(K0, K0);
         o.signBytesVersion = null;
         MultiSignerHybridTx.Built built = MultiSignerHybridTx.build(o);
         assertEquals(SignBytes.Version.V2, built.signBytesVersion);
 
         // Without restUrl the form cannot be decided: a MultiSignerHybridException.
-        MultiSignerHybridTx.Options offline = options(K0, K1);
+        MultiSignerHybridTx.Options offline = options(K0, K0);
         offline.signBytesVersion = null;
         offline.restUrl = null;
         assertThrows(MultiSignerHybridException.class, () -> MultiSignerHybridTx.build(offline));
@@ -159,9 +159,9 @@ class MultiSignerRegisteredKeysTest {
 
     @Test
     void matchingRegisteredKeysPass() {
-        register(K0, K1, K0);
-        MultiSignerHybridTx.Built built = MultiSignerHybridTx.build(options(K0, K1, K0));
-        assertEquals(2, built.pqcSignatures.size());
+        register(K0, K0, K0);
+        MultiSignerHybridTx.Built built = MultiSignerHybridTx.build(options(K0, K0, K0));
+        assertEquals(1, built.pqcSignatures.size());
         assertEquals(3, reads.get());
 
         register(K0, null);
@@ -172,9 +172,9 @@ class MultiSignerRegisteredKeysTest {
 
     @Test
     void suppliedKeyDiffersFromRegistered() {
-        register(K0, K0);
+        register(K0, K1);
         refused(
-                () -> MultiSignerHybridTx.build(options(K0, K1)),
+                () -> MultiSignerHybridTx.build(options(K0, K0)),
                 "differs from the key registered",
                 ACCS[1].address);
     }
@@ -183,7 +183,7 @@ class MultiSignerRegisteredKeysTest {
     void suppliedKeyWithNothingRegistered() {
         register(K0, null);
         refused(
-                () -> MultiSignerHybridTx.build(options(K0, K1)),
+                () -> MultiSignerHybridTx.build(options(K0, K0)),
                 "has no registered post-quantum key",
                 ACCS[1].address);
     }
@@ -198,10 +198,10 @@ class MultiSignerRegisteredKeysTest {
 
     @Test
     void checkCanBeSkipped() {
-        register(K0, K0);
-        MultiSignerHybridTx.Options o = options(K0, K1);
+        register(K1, K1);
+        MultiSignerHybridTx.Options o = options(K0, K0);
         o.checkRegisteredKeys = false;
-        assertEquals(2, MultiSignerHybridTx.build(o).pqcSignatures.size());
+        assertEquals(1, MultiSignerHybridTx.build(o).pqcSignatures.size());
         assertEquals(0, reads.get());
     }
 
@@ -234,5 +234,14 @@ class MultiSignerRegisteredKeysTest {
         assertTrue(
                 e.getMessage().contains("cannot read the registered post-quantum key of " + ACCS[0].address),
                 e.getMessage());
+    }
+
+    @Test
+    void twoDistinctKeysAreRefusedBeforeAnyRead() {
+        register(K0, K1);
+        assertThrows(
+                MultiSignerHybridTx.PqcSingleHybridExtensionException.class,
+                () -> MultiSignerHybridTx.build(options(K0, K1)));
+        assertEquals(0, reads.get());
     }
 }

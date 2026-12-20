@@ -19,7 +19,18 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Several hybrid signers with different post-quantum keys in one transaction.
+ * Several hybrid signers in one transaction.
+ *
+ * <p><b>Chain v3.3.0:</b> a transaction carries at most one post-quantum hybrid signature
+ * extension. A transaction whose signers hold two or more DIFFERENT post-quantum keys cannot
+ * execute, so {@link #build}, {@link #signBytes} and {@link #attachSignatures} refuse it with
+ * {@link PqcSingleHybridExtensionException} (kind {@link
+ * TxError#PQC_SINGLE_HYBRID_EXTENSION}) before anything is signed. Send one transaction per
+ * post-quantum signer, or use a post-quantum multisig account for joint control. Signers that
+ * share one key (and keyless signers on a network in the optional mode) still build as below.
+ *
+ * <p>The rule the builders follow for the one extension (the multi-key form described next
+ * was accepted only below v3.3.0):
  *
  * <p>A network with the multi-signer support switched on (protocol feature
  * {@link #PQC_HYBRID_MULTI_SIGNER_FEATURE}) accepts a transaction whose signers hold
@@ -64,11 +75,45 @@ public final class MultiSignerHybridTx {
     private static final String SECP256K1_PUBKEY_TYPE_URL = "/cosmos.crypto.secp256k1.PubKey";
 
     /** A multi-signer hybrid transaction the network would refuse. */
-    public static final class MultiSignerHybridException extends IllegalArgumentException {
+    public static class MultiSignerHybridException extends IllegalArgumentException {
         private static final long serialVersionUID = 1L;
 
         public MultiSignerHybridException(String message) {
             super(message);
+        }
+    }
+
+    /**
+     * Two or more DIFFERENT post-quantum keys among a transaction's signers (kind {@link
+     * TxError#PQC_SINGLE_HYBRID_EXTENSION}). From chain v3.3.0 a transaction carries at most
+     * one hybrid signature extension, so such a transaction cannot execute: send one
+     * transaction per post-quantum signer, or use a post-quantum multisig account for joint
+     * control. Nothing was signed.
+     */
+    public static final class PqcSingleHybridExtensionException extends MultiSignerHybridException {
+        private static final long serialVersionUID = 1L;
+
+        /** {@link TxError#PQC_SINGLE_HYBRID_EXTENSION}. */
+        public final String kind = TxError.PQC_SINGLE_HYBRID_EXTENSION;
+        /** How many distinct post-quantum keys the signers hold. */
+        public final int distinctKeys;
+
+        public PqcSingleHybridExtensionException(int distinctKeys) {
+            super(TxError.PQC_SINGLE_HYBRID_EXTENSION_MESSAGE);
+            this.distinctKeys = distinctKeys;
+        }
+    }
+
+    /** Refuse two or more distinct keys (null entries are keyless signers). */
+    private static void requireOneDistinctKey(List<byte[]> keys) {
+        List<byte[]> seen = new ArrayList<>();
+        for (byte[] k : keys) {
+            if (k != null && indexOf(seen, k) < 0) {
+                seen.add(k);
+            }
+        }
+        if (seen.size() > 1) {
+            throw new PqcSingleHybridExtensionException(seen.size());
         }
     }
 
@@ -452,6 +497,9 @@ public final class MultiSignerHybridTx {
             throw new MultiSignerHybridException(
                     "no signer holds a post-quantum key; build a classical transaction instead");
         }
+        if (keys.size() > 1) {
+            throw new PqcSingleHybridExtensionException(keys.size());
+        }
         cosmos.tx.v1beta1.TxOuterClass.TxBody.Builder body = parseBody(bodyBytes).toBuilder();
         List<Any> keep = new ArrayList<>();
         for (Any o : body.getExtensionOptionsList()) {
@@ -480,6 +528,9 @@ public final class MultiSignerHybridTx {
      */
     public static byte[] attachSignatures(SignRequest request, List<byte[]> signatures) {
         List<byte[]> keys = request.pqcPublicKeys;
+        if (keys.size() > 1) {
+            throw new PqcSingleHybridExtensionException(keys.size());
+        }
         if (signatures == null || signatures.size() != keys.size()) {
             throw new MultiSignerHybridException(
                     "expected "
@@ -560,6 +611,8 @@ public final class MultiSignerHybridTx {
             classical.add(new SignerKey(s.secp256k1PublicKey, s.sequence));
             pqcKeys.add(s.pqcKeypair == null ? null : s.pqcKeypair.publicKey);
         }
+        // Refused before any network read: the transaction could not execute.
+        requireOneDistinctKey(pqcKeys);
         byte[] authInfoBytes = authInfo(classical, opts.fee);
         boolean check =
                 opts.checkRegisteredKeys == null ? opts.restUrl != null : opts.checkRegisteredKeys;

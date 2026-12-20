@@ -15,6 +15,7 @@ import io.github.qorechain.pqc.PqcKeypair;
 import io.github.qorechain.tx.HybridTx;
 import io.github.qorechain.tx.MultiSignerHybridTx;
 import io.github.qorechain.tx.MultiSignerHybridTx.MultiSignerHybridException;
+import io.github.qorechain.tx.MultiSignerHybridTx.PqcSingleHybridExtensionException;
 import io.github.qorechain.tx.NativeTx;
 import io.github.qorechain.tx.SignBytes;
 import io.github.qorechain.tx.StdFee;
@@ -24,7 +25,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** Several hybrid signers with different post-quantum keys in one transaction. */
+/** Several hybrid signers in one transaction: at most one distinct post-quantum key (chain v3.3.0). */
 class MultiSignerHybridTxTest {
 
     private static final String MNEMONIC =
@@ -107,26 +108,43 @@ class MultiSignerHybridTxTest {
     }
 
     @Test
-    void twoSignersTwoKeys() throws Exception {
-        MultiSignerHybridTx.Built built = build(2, KEYS, false);
+    void twoSignersTwoKeysAreRefused() {
+        // Chain v3.3.0: a transaction carries at most one hybrid signature extension.
+        PqcSingleHybridExtensionException e =
+                assertThrows(PqcSingleHybridExtensionException.class, () -> build(2, KEYS, false));
+        assertEquals("pqc_single_hybrid_extension", e.kind);
+        assertEquals(2, e.distinctKeys);
+        assertEquals(
+                "a transaction carries at most one post-quantum signature; send one transaction"
+                        + " per post-quantum signer or use a post-quantum multisig account",
+                e.getMessage());
+        // Still a MultiSignerHybridException for callers that catch that.
+        assertThrows(
+                MultiSignerHybridException.class,
+                () -> build(3, new PqcKeypair[] {KEYS[1], KEYS[0], KEYS[1]}, false));
+    }
+
+    @Test
+    void sharedKeyTakesOneExtension() throws Exception {
+        MultiSignerHybridTx.Built built =
+                build(3, new PqcKeypair[] {KEYS[1], KEYS[1], KEYS[1]}, false);
         var exts = extensions(built.bodyBytes);
-        assertEquals(2, exts.size());
+        assertEquals(1, exts.size());
+        assertArrayEquals(KEYS[1].publicKey, built.pqcPublicKeys.get(0));
         byte[] expected =
                 SignBytes.hybrid(
                         SignBytes.Version.V2, CHAIN_ID, b0(built.bodyBytes), built.authInfoBytes);
         assertArrayEquals(expected, built.pqcSignedMessage);
-        for (int i = 0; i < 2; i++) {
-            assertTrue(exts.get(i).getPqcPublicKey().isEmpty());
-            assertTrue(
-                    Pqc.pqcVerify(
-                            KEYS[i].publicKey, expected, exts.get(i).getPqcSignature().toByteArray()));
-            assertArrayEquals(KEYS[i].publicKey, built.pqcPublicKeys.get(i));
-        }
+        assertTrue(
+                Pqc.pqcVerify(
+                        KEYS[1].publicKey,
+                        built.pqcSignedMessage,
+                        exts.get(0).getPqcSignature().toByteArray()));
         var auth = cosmos.tx.v1beta1.TxOuterClass.AuthInfo.parseFrom(built.authInfoBytes);
         assertEquals(0, auth.getSignerInfos(0).getSequence());
         assertEquals(1, auth.getSignerInfos(1).getSequence());
-        assertEquals(2, built.txRaw.getSignaturesCount());
-        for (int i = 0; i < 2; i++) {
+        assertEquals(3, built.txRaw.getSignaturesCount());
+        for (int i = 0; i < 3; i++) {
             assertArrayEquals(
                     MultiSignerHybridTx.signDirect(
                             ACCS[i].privateKey,
@@ -136,28 +154,6 @@ class MultiSignerHybridTxTest {
                             10 + i),
                     built.txRaw.getSignatures(i).toByteArray());
         }
-    }
-
-    @Test
-    void sharedKeyTakesOneExtensionInFirstSeenOrder() throws Exception {
-        // A(k1) B(k0) C(k1): two extensions, k1 then k0.
-        MultiSignerHybridTx.Built built =
-                build(3, new PqcKeypair[] {KEYS[1], KEYS[0], KEYS[1]}, false);
-        var exts = extensions(built.bodyBytes);
-        assertEquals(2, exts.size());
-        assertArrayEquals(KEYS[1].publicKey, built.pqcPublicKeys.get(0));
-        assertArrayEquals(KEYS[0].publicKey, built.pqcPublicKeys.get(1));
-        assertTrue(
-                Pqc.pqcVerify(
-                        KEYS[1].publicKey,
-                        built.pqcSignedMessage,
-                        exts.get(0).getPqcSignature().toByteArray()));
-        assertTrue(
-                Pqc.pqcVerify(
-                        KEYS[0].publicKey,
-                        built.pqcSignedMessage,
-                        exts.get(1).getPqcSignature().toByteArray()));
-        assertEquals(3, built.txRaw.getSignaturesCount());
     }
 
     @Test
@@ -195,7 +191,7 @@ class MultiSignerHybridTxTest {
         var err =
                 assertThrows(
                         MultiSignerHybridException.class,
-                        () -> build(2, new PqcKeypair[] {bad, KEYS[1]}, false));
+                        () -> build(2, new PqcKeypair[] {bad, bad}, false));
         assertTrue(err.getMessage().contains("does not verify"));
     }
 
@@ -209,16 +205,13 @@ class MultiSignerHybridTxTest {
 
     @Test
     void distributedFlowMatchesOneShot() {
-        List<byte[]> pubs = List.of(KEYS[0].publicKey, KEYS[1].publicKey, KEYS[0].publicKey);
+        List<byte[]> pubs = List.of(KEYS[0].publicKey, KEYS[0].publicKey, KEYS[0].publicKey);
         MultiSignerHybridTx.SignRequest req = request(3, pubs);
-        assertEquals(Arrays.asList(0, 1, 0), req.signerKeyIndex);
-        List<byte[]> sigs =
-                List.of(
-                        Pqc.pqcSign(KEYS[0].secretKey, req.signBytes),
-                        Pqc.pqcSign(KEYS[1].secretKey, req.signBytes));
+        assertEquals(Arrays.asList(0, 0, 0), req.signerKeyIndex);
+        List<byte[]> sigs = List.of(Pqc.pqcSign(KEYS[0].secretKey, req.signBytes));
         byte[] body = MultiSignerHybridTx.attachSignatures(req, sigs);
         MultiSignerHybridTx.Built built =
-                build(3, new PqcKeypair[] {KEYS[0], KEYS[1], KEYS[0]}, false);
+                build(3, new PqcKeypair[] {KEYS[0], KEYS[0], KEYS[0]}, false);
         assertArrayEquals(built.bodyBytes, body);
         for (int i = 0; i < 3; i++) {
             assertArrayEquals(
@@ -234,24 +227,27 @@ class MultiSignerHybridTxTest {
     }
 
     @Test
+    void distributedFlowRefusesTwoDistinctKeys() {
+        PqcSingleHybridExtensionException e =
+                assertThrows(
+                        PqcSingleHybridExtensionException.class,
+                        () -> request(2, List.of(KEYS[0].publicKey, KEYS[1].publicKey)));
+        assertEquals("pqc_single_hybrid_extension", e.kind);
+    }
+
+    @Test
     void attachRefusesWrongSignatures() {
         MultiSignerHybridTx.SignRequest req =
-                request(2, List.of(KEYS[0].publicKey, KEYS[1].publicKey));
+                request(2, List.of(KEYS[0].publicKey, KEYS[0].publicKey));
         byte[] s0 = Pqc.pqcSign(KEYS[0].secretKey, req.signBytes);
-        byte[] s1 = Pqc.pqcSign(KEYS[1].secretKey, req.signBytes);
         byte[] s2 = Pqc.pqcSign(KEYS[2].secretKey, req.signBytes);
         byte[] other = Arrays.copyOf(req.signBytes, req.signBytes.length + 1);
         Map<String, List<byte[]>> cases =
                 Map.of(
-                        "missing", List.of(s0),
-                        "extra", List.of(s0, s1, s1),
-                        "duplicate", List.of(s0, s0),
-                        "swapped", List.of(s1, s0),
-                        "foreign", List.of(s0, s2),
-                        "other bytes",
-                                List.of(
-                                        Pqc.pqcSign(KEYS[0].secretKey, other),
-                                        Pqc.pqcSign(KEYS[1].secretKey, other)));
+                        "missing", List.of(),
+                        "extra", List.of(s0, s0),
+                        "foreign", List.of(s2),
+                        "other bytes", List.of(Pqc.pqcSign(KEYS[0].secretKey, other)));
         cases.forEach(
                 (name, sigs) ->
                         assertThrows(
