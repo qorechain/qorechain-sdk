@@ -54,6 +54,30 @@ public final class ChainUpgrades {
      */
     public static final String V3_2_10 = "v3.2.10";
 
+    /**
+     * Chain v3.3.0. What it brings for clients:
+     *
+     * <ul>
+     *   <li>a new post-quantum key registration must carry its proof of possession
+     *       ({@code MsgRegisterPQCKeyV2}); keys registered earlier keep working;
+     *   <li>hybrid signing is mandatory: a keyless account may only send its key
+     *       registration;
+     *   <li>an EVM transaction may ask for at most 16,777,216 gas;
+     *   <li>cross-VM calls from the EVM that want a callback use {@code
+     *       executeCrossVMCallWithCallback} on {@code 0x0901}; targetVM with bit {@code 0x80}
+     *       is refused (see {@link io.github.qorechain.evm.EvmCrossVmBridge});
+     *   <li>linked wallet keys sign the readable authorization text or EIP-712, never a
+     *       bare digest;
+     *   <li>a post-quantum multisig account can hold an ML-KEM key;
+     *   <li>a transaction carries at most one post-quantum hybrid signature extension (see
+     *       {@link io.github.qorechain.tx.MultiSignerHybridTx});
+     *   <li>a node refuses a {@code tx_search} or {@code block_search} matching more than
+     *       100,000 results; search with a height range (see {@link
+     *       RestClient#searchTxsByHeightRange}).
+     * </ul>
+     */
+    public static final String V3_3_0 = "v3.3.0";
+
     /** How long a "not applied yet" answer is trusted, in milliseconds. */
     static final long NOT_APPLIED_TTL_MS = 60_000L;
 

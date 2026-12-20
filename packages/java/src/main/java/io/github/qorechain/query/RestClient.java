@@ -374,7 +374,14 @@ public final class RestClient {
         return searchTxs(query, null, limit, orderBy);
     }
 
-    /** As {@link #searchTxs(String, Integer, String)}, with a 1-based {@code page}. */
+    /**
+     * As {@link #searchTxs(String, Integer, String)}, with a 1-based {@code page}.
+     *
+     * @throws SearchTooManyMatchesException when the node refuses a query matching more than
+     *     its bound (100,000 by default from chain v3.3.0); pass a height range ({@link
+     *     #searchTxsByHeightRange}) or walk the range in windows ({@link
+     *     #searchTxsInHeightWindows}).
+     */
     public JsonNode searchTxs(String query, Integer page, Integer limit, String orderBy) {
         Map<String, String> q = Http.query();
         q.put("query", query);
@@ -389,7 +396,182 @@ public final class RestClient {
         } else if ("desc".equals(orderBy)) {
             q.put("order_by", "ORDER_BY_DESC");
         }
-        return get("/cosmos/tx/v1beta1/txs", q);
+        try {
+            return get("/cosmos/tx/v1beta1/txs", q);
+        } catch (RuntimeException e) {
+            if (isTooManyMatches(e)) {
+                throw new SearchTooManyMatchesException(query, e);
+            }
+            throw e;
+        }
+    }
+
+    // ---- bounded search (chain v3.3.0) ----
+
+    /**
+     * The default number of transactions or blocks a node lets one {@code tx_search} or
+     * {@code block_search} match (chain v3.3.0, {@code [rpc] max_search_matches}). An
+     * operator may set another bound on its own node.
+     */
+    public static final int MAX_SEARCH_MATCHES = 100_000;
+
+    /** The default window of {@link #searchTxsInHeightWindows}, in blocks. */
+    public static final long DEFAULT_SEARCH_WINDOW_BLOCKS = 10_000L;
+
+    /** The default page size of {@link #searchTxsInHeightWindows}. */
+    public static final int DEFAULT_SEARCH_PAGE_LIMIT = 100;
+
+    /** The node's text when a search matches more than its bound. */
+    static final String TOO_MANY_MATCHES_TEXT = "matches too many results";
+
+    /**
+     * The node refused a search whose query matches more transactions or blocks than its
+     * bound ({@link #MAX_SEARCH_MATCHES} by default). Narrow it with a height range.
+     */
+    public static final class SearchTooManyMatchesException extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        /** {@code "search_too_many_matches"}. */
+        public static final String KIND = "search_too_many_matches";
+
+        /** {@link #KIND}. */
+        public final String kind = KIND;
+        /** The refused query. */
+        public final String query;
+
+        public SearchTooManyMatchesException(String query, Throwable cause) {
+            super(
+                    "the node refuses a search matching more than its bound (100,000 transactions"
+                            + " or blocks by default); pass a height range"
+                            + " (searchTxsByHeightRange) or walk the heights in windows"
+                            + " (searchTxsInHeightWindows). Query: "
+                            + query,
+                    cause);
+            this.query = query;
+        }
+    }
+
+    /** Whether {@code e} (or a cause) is the node's too-many-matches refusal. */
+    public static boolean isTooManyMatches(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof SearchTooManyMatchesException) {
+                return true;
+            }
+            String m = t.getMessage();
+            if (m != null && m.toLowerCase(java.util.Locale.ROOT).contains(TOO_MANY_MATCHES_TEXT)) {
+                return true;
+            }
+            if (t instanceof Http.QoreHttpException) {
+                String body = ((Http.QoreHttpException) t).body;
+                if (body != null && body.toLowerCase(java.util.Locale.ROOT).contains(TOO_MANY_MATCHES_TEXT)) {
+                    return true;
+                }
+            }
+            if (t.getCause() == t) {
+                break;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * {@code query} limited to heights {@code fromHeight..toHeight} (both included): {@code
+     * query AND tx.height>=fromHeight AND tx.height<=toHeight}. An empty query gives the range
+     * alone.
+     */
+    public static String heightRangeQuery(String query, long fromHeight, long toHeight) {
+        if (fromHeight < 1 || toHeight < fromHeight) {
+            throw new IllegalArgumentException(
+                    "a height range needs 1 <= fromHeight <= toHeight, got " + fromHeight + ".." + toHeight);
+        }
+        String range = "tx.height>=" + fromHeight + " AND tx.height<=" + toHeight;
+        String q = query == null ? "" : query.trim();
+        return q.isEmpty() ? range : q + " AND " + range;
+    }
+
+    /**
+     * Search transactions by event query within heights {@code fromHeight..toHeight} (both
+     * included). A height range keeps a search far below the node's bound and is much
+     * cheaper for the node than an open query.
+     *
+     * @throws SearchTooManyMatchesException when even the range matches too many; narrow it
+     *     or use {@link #searchTxsInHeightWindows}.
+     */
+    public JsonNode searchTxsByHeightRange(
+            String query, long fromHeight, long toHeight, Integer page, Integer limit, String orderBy) {
+        return searchTxs(heightRangeQuery(query, fromHeight, toHeight), page, limit, orderBy);
+    }
+
+    /**
+     * Walk heights {@code fromHeight..toHeight} in windows of {@code windowBlocks}, oldest
+     * first, and hand every matching {@code tx_response} to {@code sink}, page by page ({@code
+     * pageLimit} per page). A window the node still refuses as too many matches is halved and
+     * asked again, down to one block; one block that still matches too many throws {@link
+     * SearchTooManyMatchesException}.
+     */
+    public void forEachTxInHeightWindows(
+            String query,
+            long fromHeight,
+            long toHeight,
+            long windowBlocks,
+            int pageLimit,
+            java.util.function.Consumer<JsonNode> sink) {
+        if (windowBlocks < 1) {
+            throw new IllegalArgumentException("windowBlocks must be at least 1, got " + windowBlocks);
+        }
+        if (pageLimit < 1) {
+            throw new IllegalArgumentException("pageLimit must be at least 1, got " + pageLimit);
+        }
+        heightRangeQuery(query, fromHeight, toHeight); // validates the range
+        long start = fromHeight;
+        long window = windowBlocks;
+        while (start <= toHeight) {
+            long end = Math.min(toHeight, start + window - 1);
+            List<JsonNode> got = new ArrayList<>();
+            try {
+                int page = 1;
+                long seen = 0;
+                while (true) {
+                    JsonNode res = searchTxsByHeightRange(query, start, end, page, pageLimit, "asc");
+                    JsonNode txs = res == null ? null : res.get("tx_responses");
+                    int n = txs == null || !txs.isArray() ? 0 : txs.size();
+                    for (int i = 0; i < n; i++) {
+                        got.add(txs.get(i));
+                    }
+                    seen += n;
+                    long total = res == null ? 0 : res.path("total").asLong(res.path("pagination").path("total").asLong(0));
+                    if (n < pageLimit || (total > 0 && seen >= total)) {
+                        break;
+                    }
+                    page++;
+                }
+            } catch (SearchTooManyMatchesException e) {
+                if (end == start) {
+                    throw e;
+                }
+                window = Math.max(1, (end - start + 1) / 2);
+                continue;
+            }
+            got.forEach(sink);
+            start = end + 1;
+        }
+    }
+
+    /**
+     * {@link #forEachTxInHeightWindows} collected into a list, with windows of {@link
+     * #DEFAULT_SEARCH_WINDOW_BLOCKS} and pages of {@link #DEFAULT_SEARCH_PAGE_LIMIT}.
+     */
+    public List<JsonNode> searchTxsInHeightWindows(String query, long fromHeight, long toHeight) {
+        return searchTxsInHeightWindows(
+                query, fromHeight, toHeight, DEFAULT_SEARCH_WINDOW_BLOCKS, DEFAULT_SEARCH_PAGE_LIMIT);
+    }
+
+    /** {@link #forEachTxInHeightWindows} collected into a list. */
+    public List<JsonNode> searchTxsInHeightWindows(
+            String query, long fromHeight, long toHeight, long windowBlocks, int pageLimit) {
+        List<JsonNode> out = new ArrayList<>();
+        forEachTxInHeightWindows(query, fromHeight, toHeight, windowBlocks, pageLimit, out::add);
+        return out;
     }
 
     /**
