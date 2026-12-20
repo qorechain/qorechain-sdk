@@ -360,6 +360,12 @@ export {
   getLatestBlock,
   searchTxs,
   buildEventsQuery,
+  searchTxsByHeightRange,
+  heightRangeQuery,
+  iterateTxsByHeightWindows,
+  SearchTooManyMatchesError,
+  isSearchTooManyMatches,
+  MAX_SEARCH_MATCHES,
 } from "./search";
 export type {
   GetTxResponse,
@@ -368,6 +374,8 @@ export type {
   TxOrderBy,
   SearchTxsOptions,
   EventFilters,
+  SearchTxsByHeightRangeOptions,
+  IterateTxsByHeightWindowsOptions,
 } from "./search";
 // Authenticator lanes (v3.1.85): byte-exact sign-bytes builders for the EVM
 // and Native (Cosmos) spend lanes and the PQC key-rotation payload. Pure byte
