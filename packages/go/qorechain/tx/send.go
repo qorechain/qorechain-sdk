@@ -2,6 +2,7 @@ package tx
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -136,22 +137,47 @@ type BroadcastAndWaitParams struct {
 // BroadcastAndWait broadcasts a signed tx and then polls until it is included in
 // a block (or the wait deadline elapses). It returns the confirmed TxResult.
 //
-// A non-zero broadcast (CheckTx) code is returned as a *QoreTxError immediately;
-// a non-zero delivery (DeliverTx) code surfaces on the returned TxResult and as
-// a *QoreTxError from WaitForTx.
+// The tx is broadcast exactly once and never again: its hash (TxHashHex) is
+// computed before the broadcast, and every retry is a lookup by that hash.
+// A broadcast whose outcome is unknown (a connection error, a timeout, 5xx,
+// 408, 429), and CheckTx code 19 (already in the mempool), go on to polling;
+// while polling, the same unknown answers are retried until the deadline, so a
+// short pause of the network (an upgrade) is ridden through. The deadline is a
+// *TxInclusionTimeoutError carrying the hash: look it up later, do not resend.
+//
+// Any other non-zero broadcast (CheckTx) code is returned as a *QoreTxError
+// immediately, as is another 4xx answer; a non-zero delivery (DeliverTx) code
+// surfaces on the returned TxResult and as a *QoreTxError from WaitForTx.
 func BroadcastAndWait(params BroadcastAndWaitParams) (*TxResult, error) {
+	hash := TxHashHex(params.TxBytes)
 	raw, err := Broadcast(params.RestURL, params.TxBytes, params.Mode, params.HTTPClient)
 	if err != nil {
-		return nil, err
+		if _, known := broadcastModeMap[params.Mode]; !known || !isTransientError(err) {
+			return nil, err
+		}
+		return waitForTx(params.RestURL, hash, params.Wait, params.HTTPClient, true)
 	}
-	hash, txErr, err := parseBroadcastResponse(raw)
+	got, txErr, err := parseBroadcastResponse(raw)
 	if err != nil {
-		return nil, err
+		// An answer that cannot be read: the outcome is unknown, so look the
+		// tx up by its hash.
+		return waitForTx(params.RestURL, hash, params.Wait, params.HTTPClient, true)
 	}
 	if txErr != nil {
-		return nil, txErr
+		var qe *QoreTxError
+		if !errors.As(txErr, &qe) || !isAlreadyInMempool(qe) {
+			return nil, txErr
+		}
+	}
+	if got != "" {
+		hash = got
 	}
 	return WaitForTx(params.RestURL, hash, params.Wait, params.HTTPClient)
+}
+
+// isAlreadyInMempool is CheckTx sdk code 19: the same tx was received before.
+func isAlreadyInMempool(e *QoreTxError) bool {
+	return e.Code == 19 && (e.Codespace == "" || e.Codespace == "sdk")
 }
 
 // parseBroadcastResponse extracts the tx hash from a /cosmos/tx/v1beta1/txs
