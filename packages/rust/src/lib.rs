@@ -140,9 +140,13 @@ pub use authenticator::{
 };
 
 pub use authorization::{
-    authorization_is_readable, cosmos_authorization_text, evm_authorization_text,
-    format_wei_as_qor, AA_ED25519_SIGN_READABLE_FEATURE, AA_ETH_SIGN_READABLE_FEATURE,
-    AUTHORIZATION_TEXT_HEADER,
+    authorization_details_text, authorization_is_readable, authorization_text,
+    authorization_typed_data, authorization_typed_data_hash, cosmos_authorization_text,
+    cosmos_authorization_typed_data_hash, evm_authorization_text,
+    evm_authorization_typed_data_hash, format_wei_as_qor, sign_authorization_typed_data,
+    AA_ED25519_SIGN_READABLE_FEATURE, AA_ETH_SIGN_READABLE_FEATURE, AUTHORIZATION_TEXT_HEADER,
+    AUTHORIZATION_TYPED_DOMAIN_NAME, AUTHORIZATION_TYPED_DOMAIN_VERSION,
+    AUTHORIZATION_TYPED_PRIMARY_TYPE,
 };
 
 pub use authenticator::{
