@@ -40,6 +40,29 @@ const ChainUpgradeV3_2_5 = "v3.2.5"
 // fallback for a node that does not list it.
 const ChainUpgradeV3_2_10 = "v3.2.10"
 
+// ChainUpgradeV3_3_0 is the v3.3.0 plan. What it brings for clients:
+//   - a new post-quantum key registration must carry its proof of possession
+//     (MsgRegisterPQCKeyV2); keys registered earlier keep working;
+//   - hybrid signing is mandatory: a keyless account may only send its key
+//     registration;
+//   - the EVM transaction gas cap is 16,777,216 (eth_estimateGas above it
+//     answers "gas required exceeds allowance");
+//   - the cross-VM callback method executeCrossVMCallWithCallback (selector
+//     0xe152b7a0) on the bridge precompile 0x0901; targetVM with bit 0x80 on
+//     executeCrossVMCall is refused;
+//   - linked wallet keys sign the readable authorization text or EIP-712,
+//     never a bare digest;
+//   - the KEM key registry accepts post-quantum multisig accounts;
+//   - a transaction carries at most one post-quantum hybrid signature
+//     extension (one transaction per post-quantum signer, or a post-quantum
+//     multisig account);
+//   - tx_search and block_search refuse a query matching more than 100,000
+//     transactions or blocks: query by height range.
+//
+// Some features ship in the binary closed and open on mainnet step by step
+// through governance (the bridge precompile 0x0901 among them).
+const ChainUpgradeV3_3_0 = "v3.3.0"
+
 // Nodes do not report their binary version (node_info application_version is
 // empty on purpose), so feature detection asks applied_plan by plan name, and
 // asks EVERY plan name that brings the feature (mainnet and testnet did not
