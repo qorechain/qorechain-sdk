@@ -791,9 +791,17 @@ export {
   cosmosAuthorizationView,
   evmAuthorizationView,
   authorizationText,
+  authorizationTypedData,
+  authorizationTypedDataHash,
+  AUTHORIZATION_TYPED_DATA_DOMAIN,
   resolveAuthorizationForm,
 } from "./tx/authorization";
-export type { AuthorizationForm, AuthorizationView } from "./tx/authorization";
+export type {
+  AuthorizationForm,
+  AuthorizationView,
+  AuthorizationTypedData,
+  AuthorizationTypedDataInput,
+} from "./tx/authorization";
 
 // Authenticator-lane wallet DX (v3.1.85): mirror the reference wallet-adapter -
 // link a Phantom (ed25519) or MetaMask (secp256k1) key and build a relayer-ready

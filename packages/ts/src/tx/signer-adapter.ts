@@ -22,7 +22,7 @@ import {
  *
  * @param privateKey - Raw 32-byte secp256k1 private key (e.g. the `privateKey`
  *   field of a {@link Secp256k1Account} from `deriveNativeAccount`).
- * @param prefix - Bech32 account prefix for the network (QoreChain: `"qor"`).
+ * @param prefix - Bech32 account prefix. Defaults to `"qor"` (QoreChain).
  * @returns A direct (protobuf) offline signer whose single account address is
  *   the bech32 encoding of the key under `prefix`.
  */

@@ -8,6 +8,8 @@
  * the digest.
  */
 
+import { keccak_256 } from "@noble/hashes/sha3";
+
 import { lookupProtocolFeature } from "../pqc/protocol-features";
 import type { FetchLike } from "../query/http";
 
@@ -88,6 +90,112 @@ export function authorizationText(p: {
     ...p.view.details.map(([name, value]) => `${name}: ${value}`),
     `digest: 0x${hex(p.digest)}`,
   ].join("\n");
+}
+
+/**
+ * The EIP-712 domain of the readable authorization: no `chainId`, since the
+ * chain id is a field of the message (a wallet signs it on any network).
+ */
+export const AUTHORIZATION_TYPED_DATA_DOMAIN = { name: "QoreChain", version: "1" } as const;
+
+/** The inputs of {@link authorizationTypedData} and {@link authorizationTypedDataHash}. */
+export interface AuthorizationTypedDataInput {
+  view: AuthorizationView;
+  chainId: string;
+  /** The account the key is linked to. */
+  account: string;
+  /** The 32-byte authorization digest. */
+  digest: Uint8Array;
+}
+
+/** The `eth_signTypedData_v4` request body for the readable authorization. */
+export interface AuthorizationTypedData {
+  types: {
+    EIP712Domain: { name: string; type: string }[];
+    QoreChainAuthorization: { name: string; type: string }[];
+  };
+  domain: { name: "QoreChain"; version: "1" };
+  primaryType: "QoreChainAuthorization";
+  message: { action: string; chain: string; account: string; details: string; digest: `0x${string}` };
+}
+
+function detailsText(view: AuthorizationView): string {
+  return view.details.map(([name, value]) => `${name}: ${value}`).join("\n");
+}
+
+/**
+ * The readable authorization as EIP-712 typed data, for a 20-byte address key
+ * (MetaMask) that signs with `eth_signTypedData_v4` instead of
+ * `personal_sign` the text of {@link authorizationText}. The network accepts
+ * either form for such a key:
+ *
+ * `QoreChainAuthorization(string action,string chain,string account,string details,bytes32 digest)`,
+ * domain `{ name: "QoreChain", version: "1" }`, `details` = the detail lines
+ * joined by one newline.
+ *
+ * Pass `JSON.stringify(typedData)` as the second parameter of
+ * `eth_signTypedData_v4`; the 65-byte answer is the linked key's signature.
+ */
+export function authorizationTypedData(p: AuthorizationTypedDataInput): AuthorizationTypedData {
+  if (p.digest.length !== 32) throw new Error(`digest must be 32 bytes, got ${p.digest.length}`);
+  return {
+    types: {
+      EIP712Domain: [
+        { name: "name", type: "string" },
+        { name: "version", type: "string" },
+      ],
+      QoreChainAuthorization: [
+        { name: "action", type: "string" },
+        { name: "chain", type: "string" },
+        { name: "account", type: "string" },
+        { name: "details", type: "string" },
+        { name: "digest", type: "bytes32" },
+      ],
+    },
+    domain: { ...AUTHORIZATION_TYPED_DATA_DOMAIN },
+    primaryType: "QoreChainAuthorization",
+    message: {
+      action: p.view.action,
+      chain: p.chainId,
+      account: p.account,
+      details: detailsText(p.view),
+      digest: `0x${hex(p.digest)}`,
+    },
+  };
+}
+
+/**
+ * The 32-byte hash `eth_signTypedData_v4` signs for
+ * {@link authorizationTypedData}: `keccak256(0x1901 ‖ domainSeparator ‖
+ * hashStruct(message))`, as the network computes it.
+ */
+export function authorizationTypedDataHash(p: AuthorizationTypedDataInput): Uint8Array {
+  if (p.digest.length !== 32) throw new Error(`digest must be 32 bytes, got ${p.digest.length}`);
+  const enc = new TextEncoder();
+  const k = (s: string) => keccak_256(enc.encode(s));
+  const cat = (...parts: Uint8Array[]) => {
+    const out = new Uint8Array(parts.reduce((n, x) => n + x.length, 0));
+    let at = 0;
+    for (const x of parts) {
+      out.set(x, at);
+      at += x.length;
+    }
+    return out;
+  };
+  const domain = keccak_256(
+    cat(k("EIP712Domain(string name,string version)"), k(AUTHORIZATION_TYPED_DATA_DOMAIN.name), k(AUTHORIZATION_TYPED_DATA_DOMAIN.version)),
+  );
+  const struct = keccak_256(
+    cat(
+      k("QoreChainAuthorization(string action,string chain,string account,string details,bytes32 digest)"),
+      k(p.view.action),
+      k(p.chainId),
+      k(p.account),
+      k(detailsText(p.view)),
+      p.digest,
+    ),
+  );
+  return keccak_256(cat(Uint8Array.from([0x19, 0x01]), domain, struct));
 }
 
 /**

@@ -57,6 +57,7 @@ import {
 } from "../tx/authenticator";
 import {
   authorizationText,
+  authorizationTypedData,
   cosmosAuthorizationView,
   evmAuthorizationView,
   resolveAuthorizationForm,
@@ -723,6 +724,15 @@ async function authorizationBytes(
     digest: Uint8Array;
   },
 ): Promise<Uint8Array> {
+  const form = await authorizationFormFor(o, p);
+  if (form === "digest") return p.digest;
+  return enc.encode(authorizationText(p));
+}
+
+async function authorizationFormFor(
+  o: AuthorizationFormOptions,
+  p: { fallback?: AuthorizationForm; scheme: AuthenticatorScheme; pubkey: Uint8Array },
+): Promise<AuthorizationForm> {
   let form = o.authorizationForm;
   if (form === undefined) {
     if (o.rest) form = await resolveAuthorizationForm({ rest: o.rest, scheme: p.scheme, pubkey: p.pubkey, fetch: o.fetch });
@@ -734,9 +744,30 @@ async function authorizationBytes(
       );
     }
   }
-  if (form === "digest") return p.digest;
-  if (form !== "readable") throw new Error(`authorizationForm must be "readable" or "digest", got ${String(form)}`);
-  return enc.encode(authorizationText(p));
+  if (form !== "readable" && form !== "digest") {
+    throw new Error(`authorizationForm must be "readable" or "digest", got ${String(form)}`);
+  }
+  return form;
+}
+
+/**
+ * The MetaMask signature of the authorization: EIP-712 typed data
+ * (`eth_signTypedData_v4`) when `typedData` is set and the network asks for
+ * the readable form, otherwise `personal_sign` of the text or the digest.
+ */
+async function metaMaskAuthorizationSignature(
+  opts: AuthorizationFormOptions & { provider: Eip1193Provider; address: string; typedData?: boolean },
+  p: { pubkey: Uint8Array; view: AuthorizationView; chainId: string; account: string; digest: Uint8Array },
+): Promise<Uint8Array> {
+  const q = { ...p, scheme: "secp256k1" as const };
+  if (opts.typedData && (await authorizationFormFor(opts, q)) === "readable") {
+    const sigHex = await opts.provider.request({
+      method: "eth_signTypedData_v4",
+      params: [opts.address, JSON.stringify(authorizationTypedData(p))],
+    });
+    return hexToBytes(sigHex);
+  }
+  return ethPersonalSign(opts.provider, opts.address, await authorizationBytes(opts, q));
 }
 
 /** An explicit `digestVersion` wins; with `rest` the network decides; else v1. */
@@ -925,6 +956,12 @@ export interface BuildMetaMaskExecuteEvmOptions extends AuthorizationFormOptions
    * network when `rest` is given, else `"v1"`.
    */
   digestVersion?: EvmAuthDigestVersion;
+  /**
+   * Where the network asks for the readable form, sign it as EIP-712 typed
+   * data (`eth_signTypedData_v4`, {@link authorizationTypedData}) instead of
+   * `personal_sign` of the text. The network accepts either. Default `false`.
+   */
+  typedData?: boolean;
 }
 
 /**
@@ -951,8 +988,10 @@ export async function buildMetaMaskExecuteEvm(
   const pubkey = hexToBytes(address);
   const digest = await evmDigest(opts, { chainId, account, pubkey, to, value, data, nonce, gasLimit });
   const view = evmAuthorizationView({ to, value, data, gasLimit, nonce });
-  const bytes = await authorizationBytes(opts, { scheme: "secp256k1", pubkey, view, chainId, account, digest });
-  const signature = await ethPersonalSign(provider, address, bytes);
+  const signature = await metaMaskAuthorizationSignature(
+    { ...opts, provider, address },
+    { pubkey, view, chainId, account, digest },
+  );
   return executeEvmMsg({
     relayer,
     account,
@@ -980,6 +1019,12 @@ export interface BuildMetaMaskExecuteCosmosOptions extends AuthorizationFormOpti
   amount: string;
   /** The per-authenticator sequence for `(account, address)`. */
   nonce: number | bigint;
+  /**
+   * Where the network asks for the readable form, sign it as EIP-712 typed
+   * data (`eth_signTypedData_v4`, {@link authorizationTypedData}) instead of
+   * `personal_sign` of the text. The network accepts either. Default `false`.
+   */
+  typedData?: boolean;
 }
 
 /**
@@ -995,8 +1040,10 @@ export async function buildMetaMaskExecuteCosmos(
   const pubkey = hexToBytes(address);
   const digest = cosmosAuthSignBytes({ chainId, account, pubkey, to, amount, nonce });
   const view = cosmosAuthorizationView({ to, amount, nonce });
-  const bytes = await authorizationBytes(opts, { scheme: "secp256k1", pubkey, view, chainId, account, digest });
-  const signature = await ethPersonalSign(provider, address, bytes);
+  const signature = await metaMaskAuthorizationSignature(
+    { ...opts, provider, address },
+    { pubkey, view, chainId, account, digest },
+  );
   return executeCosmosMsg({
     relayer,
     account,
