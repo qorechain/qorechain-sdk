@@ -28,6 +28,7 @@ export interface DecodedEvmError {
     | "panic"
     | "rpc"
     | "execution"
+    | "gas_cap_exceeded"
     | "unknown";
   /** The custom-error or revert function name, when decoded. */
   errorName?: string;
@@ -35,6 +36,56 @@ export interface DecodedEvmError {
   args?: readonly unknown[];
   /** The raw revert data, when present. */
   data?: Hex;
+}
+
+/** The network's EVM transaction gas cap (2^24, chain v3.3.0 on mainnet). */
+export const EVM_TX_GAS_CAP = 16_777_216n;
+
+const GAS_CAP_TEXT = "gas required exceeds allowance";
+
+const GAS_CAP_MESSAGE =
+  "the transaction needs more gas than the network allows: eth_estimateGas answered " +
+  '"gas required exceeds allowance". One EVM transaction may use at most 16,777,216 gas; ' +
+  "split the work into smaller transactions (the same answer also comes when the sender's " +
+  "balance cannot pay for that much gas at the gas price)";
+
+/** Whether an error or message is the node's "gas required exceeds allowance" answer. */
+export function isEvmGasCapAnswer(error: unknown): boolean {
+  const seen = new Set<unknown>();
+  let e: unknown = error;
+  while (e !== undefined && e !== null && !seen.has(e)) {
+    seen.add(e);
+    if (typeof e === "string") return e.includes(GAS_CAP_TEXT);
+    const o = e as { message?: unknown; details?: unknown; shortMessage?: unknown; cause?: unknown };
+    for (const t of [o.message, o.details, o.shortMessage]) {
+      if (typeof t === "string" && t.includes(GAS_CAP_TEXT)) return true;
+    }
+    e = o.cause;
+  }
+  return false;
+}
+
+/**
+ * Thrown by {@link simulateWithRiskScore} (and available to any caller of
+ * `estimateGas`) when the node answers "gas required exceeds allowance":
+ * the transaction asks for more than the 16,777,216 gas cap.
+ */
+export class EvmGasCapExceededError extends Error {
+  /** A short stable identifier. */
+  readonly kind = "evm_gas_cap_exceeded";
+  /** The cap, 16,777,216. */
+  readonly cap = EVM_TX_GAS_CAP;
+  constructor(readonly cause?: unknown) {
+    super(GAS_CAP_MESSAGE);
+    this.name = "EvmGasCapExceededError";
+    Object.setPrototypeOf(this, EvmGasCapExceededError.prototype);
+  }
+
+  /** The typed error for `error` when it is the gas cap answer, otherwise `undefined`. */
+  static from(error: unknown): EvmGasCapExceededError | undefined {
+    if (error instanceof EvmGasCapExceededError) return error;
+    return isEvmGasCapAnswer(error) ? new EvmGasCapExceededError(error) : undefined;
+  }
 }
 
 /** Extract a `0x`-prefixed revert data blob from common viem error shapes. */
@@ -57,6 +108,9 @@ function extractRevertData(err: unknown): Hex | undefined {
  * @returns A {@link DecodedEvmError}.
  */
 export function decodeEvmError(error: unknown, abi?: Abi): DecodedEvmError {
+  if (isEvmGasCapAnswer(error)) {
+    return { message: GAS_CAP_MESSAGE, kind: "gas_cap_exceeded" };
+  }
   if (error instanceof BaseError) {
     // Prefer a contract-level revert: it carries the reason or custom error.
     const revert = error.walk(

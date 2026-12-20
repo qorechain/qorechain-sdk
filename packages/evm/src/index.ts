@@ -142,17 +142,31 @@ export {
   type Eip6963ProviderDetail,
 } from "./wallet";
 
-export { decodeEvmError, type DecodedEvmError } from "./errors";
+export {
+  decodeEvmError,
+  EVM_TX_GAS_CAP,
+  EvmGasCapExceededError,
+  isEvmGasCapAnswer,
+  type DecodedEvmError,
+} from "./errors";
 
-// Cross-VM bridge precompile 0x0901; target VM 2 (SVM) from chain v3.2.10.
+// Cross-VM bridge precompile 0x0901; target VM 2 (SVM) from chain v3.2.10;
+// executeCrossVMCallWithCallback from chain v3.3.0.
 export {
   IQORE_CROSSVM_ABI,
   BRIDGE_TARGET_VM,
+  CROSSVM_SELECTORS,
+  CROSSVM_CALLBACK_BIT,
+  CrossVmTargetVmError,
+  crossVmCallData,
+  crossVmCallWithCallbackData,
   encodeSvmInstruction,
   bridgeSvmCallData,
   bridgeSvmCallRequest,
   decodeBridgeAnswer,
   type SvmInstructionAccount,
+  type CrossVmCallArgs,
+  type BridgeSvmCallOptions,
 } from "./crossvm-bridge";
 
 export {

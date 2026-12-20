@@ -34,6 +34,7 @@ import {
 } from "viem";
 
 import { IQORE_AI_ABI } from "./abi";
+import { EvmGasCapExceededError } from "./errors";
 import {
   AI_RISK_SCORE_ADDRESS,
   AI_ANOMALY_CHECK_ADDRESS,
@@ -167,7 +168,9 @@ export interface PreflightResult {
  * `safe` flag is **advisory** - off-chain dApps should set and enforce their own
  * policy (and contracts can `require` on the level on-chain).
  *
- *  - `gas` - `eth_estimateGas` for the transaction.
+ *  - `gas` - `eth_estimateGas` for the transaction. A node answer of "gas
+ *    required exceeds allowance" throws {@link EvmGasCapExceededError} (the
+ *    16,777,216 gas cap).
  *  - `risk` - {@link aiRiskScore} over `tx.data` (or, when absent, the deployed
  *    bytecode at `tx.to`, so a plain transfer to a contract is still scored).
  *  - `anomaly` - {@link aiAnomalyCheck} over `(tx.from, tx.value ?? 0)`.
@@ -190,12 +193,16 @@ export async function simulateWithRiskScore(
   }
 
   const [gas, risk, anomaly] = await Promise.all([
-    client.estimateGas({
-      account: tx.from,
-      to: tx.to,
-      data: tx.data,
-      value,
-    }),
+    client
+      .estimateGas({
+        account: tx.from,
+        to: tx.to,
+        data: tx.data,
+        value,
+      })
+      .catch((e: unknown) => {
+        throw EvmGasCapExceededError.from(e) ?? e;
+      }),
     aiRiskScore(client, riskData),
     aiAnomalyCheck(client, tx.from, value),
   ]);
