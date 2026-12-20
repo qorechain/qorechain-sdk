@@ -22,6 +22,20 @@ Three pieces:
 * The EVM calldata of ``executeCrossVMCall(uint8,string,bytes)`` with target VM
   2 (:func:`bridge_svm_call_data`), for an account sending the call itself, and
   :func:`decode_bridge_answer` for the program's return data.
+
+* From chain v3.3.0, ``executeCrossVMCallWithCallback(uint8,string,bytes)``
+  (selector ``0xe152b7a0``): the same call, made by a contract that asks to be
+  callable by the chain below it (a swap or flash-loan callback from a CosmWasm
+  contract or an SVM program). It takes target VM 1 (CosmWasm) or 2 (SVM).
+  Callers used to ask for a callback by setting bit 0x80 in the target VM of
+  ``executeCrossVMCall``; from v3.3.0 the network refuses 0x81 / 0x82 there, so
+  :func:`crossvm_call_data` refuses any target VM with that bit
+  (:class:`CrossVmTargetVmError`) and :func:`crossvm_call_with_callback_data`
+  encodes the new method. Use it only from a contract written to be reentered.
+
+The precompile ``0x0901`` answers only once governance has opened it (it is
+closed on mainnet at the v3.3.0 upgrade); a call to an inactive precompile
+returns empty data.
 """
 
 from __future__ import annotations
@@ -44,6 +58,21 @@ CROSSVM_BRIDGE_PRECOMPILE = "0x0000000000000000000000000000000000000901"
 
 #: The bridge function the calldata helpers encode.
 CROSSVM_BRIDGE_CALL_SIGNATURE = "executeCrossVMCall(uint8,string,bytes)"
+
+#: The bridge function for a caller that asks to be called back (chain v3.3.0).
+CROSSVM_BRIDGE_CALLBACK_SIGNATURE = "executeCrossVMCallWithCallback(uint8,string,bytes)"
+
+#: ``keccak256(CROSSVM_BRIDGE_CALL_SIGNATURE)[:4]``.
+CROSSVM_BRIDGE_CALL_SELECTOR = "0x3c11078c"
+
+#: ``keccak256(CROSSVM_BRIDGE_CALLBACK_SIGNATURE)[:4]``.
+CROSSVM_BRIDGE_CALLBACK_SELECTOR = "0xe152b7a0"
+
+#: The bridge precompile's target VM number for CosmWasm.
+CROSSVM_BRIDGE_TARGET_VM_COSMWASM = 1
+
+#: The target VM bit older callers set to ask for a callback; refused from v3.3.0.
+CROSSVM_CALLBACK_BIT = 0x80
 
 #: Pin mode of :func:`bridge_svm_allowlist_entry`.
 BridgeSvmPinMode = Literal["auto", "pinned", "unpinned"]
@@ -359,25 +388,113 @@ def _dynamic(data: bytes) -> bytes:
     return _word(len(data)) + data + b"\x00" * ((-len(data)) % _WORD)
 
 
+class CrossVmTargetVmError(ValueError):
+    """A target VM the bridge method refuses; nothing was encoded.
+
+    ``kind`` is ``"crossvm_callback_bit"`` for a target VM with bit 0x80 on
+    ``executeCrossVMCall`` (use ``executeCrossVMCallWithCallback``), or
+    ``"crossvm_callback_target_vm"`` for a callback call whose target VM is not
+    1 (CosmWasm) or 2 (SVM).
+    """
+
+    def __init__(self, kind: str, target_vm: int, message: str) -> None:
+        super().__init__(message)
+        #: A short stable identifier.
+        self.kind = kind
+        #: The target VM that was refused.
+        self.target_vm = target_vm
+
+
+def _check_uint8(target_vm: int) -> int:
+    if isinstance(target_vm, bool) or not isinstance(target_vm, int) or not 0 <= target_vm <= 255:
+        raise ValueError(f"target VM must be an integer from 0 to 255, got {target_vm!r}")
+    return target_vm
+
+
+def _encode_bridge_call(signature: str, target_vm: int, target: bytes, payload: bytes) -> str:
+    string_tail = _dynamic(target)
+    head = _word(target_vm) + _word(3 * _WORD) + _word(3 * _WORD + len(string_tail))
+    body = head + string_tail + _dynamic(payload)
+    return "0x" + (selector(signature) + body).hex()
+
+
+def crossvm_call_data(
+    target_vm: int, target_contract: str, payload: bytes | bytearray | str
+) -> str:
+    """Calldata for ``executeCrossVMCall(target_vm, target_contract, payload)``,
+    ``0x`` hex (``payload`` as bytes or ``0x`` hex).
+
+    :raises CrossVmTargetVmError: ``target_vm`` has bit 0x80 set (``kind``
+        ``"crossvm_callback_bit"``): the network refuses that from v3.3.0; call
+        :func:`crossvm_call_with_callback_data` with target VM 1 or 2 instead.
+    :raises ValueError: ``target_vm`` is not a uint8.
+    """
+    vm = _check_uint8(target_vm)
+    if vm & CROSSVM_CALLBACK_BIT:
+        raise CrossVmTargetVmError(
+            "crossvm_callback_bit",
+            vm,
+            f"target VM 0x{vm:02x} sets bit 0x80, which the network refuses on "
+            "executeCrossVMCall from chain v3.3.0; to be called back, call "
+            "executeCrossVMCallWithCallback with target VM 1 (CosmWasm) or 2 (SVM)",
+        )
+    return _encode_bridge_call(
+        CROSSVM_BRIDGE_CALL_SIGNATURE,
+        vm,
+        target_contract.encode(),
+        _bytes_of(payload, "payload"),
+    )
+
+
+def crossvm_call_with_callback_data(
+    target_vm: int, target_contract: str, payload: bytes | bytearray | str
+) -> str:
+    """Calldata for ``executeCrossVMCallWithCallback(target_vm, target_contract,
+    payload)`` (chain v3.3.0, selector ``0xe152b7a0``), ``0x`` hex.
+
+    Same arguments and answer as ``executeCrossVMCall``; the calling contract
+    may then be called back by the chain below its call, so it must be written
+    to be reentered. Answered only once governance has opened ``0x0901`` and
+    switched the callback on.
+
+    :raises CrossVmTargetVmError: ``target_vm`` is not 1 (CosmWasm) or 2 (SVM)
+        (``kind`` ``"crossvm_callback_target_vm"``).
+    """
+    vm = _check_uint8(target_vm)
+    if vm not in (CROSSVM_BRIDGE_TARGET_VM_COSMWASM, CROSSVM_BRIDGE_TARGET_VM_SVM):
+        raise CrossVmTargetVmError(
+            "crossvm_callback_target_vm",
+            vm,
+            f"executeCrossVMCallWithCallback takes target VM 1 (CosmWasm) or 2 (SVM), "
+            f"got 0x{vm:02x}",
+        )
+    return _encode_bridge_call(
+        CROSSVM_BRIDGE_CALLBACK_SIGNATURE,
+        vm,
+        target_contract.encode(),
+        _bytes_of(payload, "payload"),
+    )
+
+
 def bridge_svm_call_data(
     *,
     program: str,
     accounts: Iterable[SvmAccountMetaInput],
     data: bytes | bytearray | str,
+    callback: bool = False,
 ) -> str:
     """Calldata for ``executeCrossVMCall(2, program, payload)`` (chain v3.2.10),
     ``0x`` hex. The payload is :func:`encode_crossvm_svm_instruction`.
+
+    With ``callback=True`` the method is ``executeCrossVMCallWithCallback``
+    (chain v3.3.0): the caller may be called back by the program.
 
     :raises ValueError: A non-canonical program or a bad account.
     """
     target = bridge_svm_target(program)[len("svm:") :].encode()
     payload = encode_crossvm_svm_instruction(accounts, data)
-    string_tail = _dynamic(target)
-    head = (
-        _word(CROSSVM_BRIDGE_TARGET_VM_SVM) + _word(3 * _WORD) + _word(3 * _WORD + len(string_tail))
-    )
-    body = head + string_tail + _dynamic(payload)
-    return "0x" + (selector(CROSSVM_BRIDGE_CALL_SIGNATURE) + body).hex()
+    signature = CROSSVM_BRIDGE_CALLBACK_SIGNATURE if callback else CROSSVM_BRIDGE_CALL_SIGNATURE
+    return _encode_bridge_call(signature, CROSSVM_BRIDGE_TARGET_VM_SVM, target, payload)
 
 
 def bridge_svm_call_request(
@@ -385,14 +502,18 @@ def bridge_svm_call_request(
     program: str,
     accounts: Iterable[SvmAccountMetaInput],
     data: bytes | bytearray | str,
+    callback: bool = False,
 ) -> dict[str, Any]:
     """A transaction request for a direct bridge call from an account:
     ``{"to": 0x...0901, "data": ..., "value": 0}`` (the bridge refuses value).
     Contracts call ``IQoreCrossVM(0x0901).executeCrossVMCall(2, program,
-    payload)`` with the payload from :func:`encode_crossvm_svm_instruction`."""
+    payload)`` with the payload from :func:`encode_crossvm_svm_instruction`.
+    ``callback=True`` encodes ``executeCrossVMCallWithCallback`` instead."""
     return {
         "to": CROSSVM_BRIDGE_PRECOMPILE,
-        "data": bridge_svm_call_data(program=program, accounts=accounts, data=data),
+        "data": bridge_svm_call_data(
+            program=program, accounts=accounts, data=data, callback=callback
+        ),
         "value": 0,
     }
 
@@ -420,6 +541,14 @@ __all__ = [
     "CROSSVM_BRIDGE_TARGET_VM_SVM",
     "CROSSVM_BRIDGE_PRECOMPILE",
     "CROSSVM_BRIDGE_CALL_SIGNATURE",
+    "CROSSVM_BRIDGE_CALLBACK_SIGNATURE",
+    "CROSSVM_BRIDGE_CALL_SELECTOR",
+    "CROSSVM_BRIDGE_CALLBACK_SELECTOR",
+    "CROSSVM_BRIDGE_TARGET_VM_COSMWASM",
+    "CROSSVM_CALLBACK_BIT",
+    "CrossVmTargetVmError",
+    "crossvm_call_data",
+    "crossvm_call_with_callback_data",
     "BridgeSvmPinMode",
     "SvmAccountMeta",
     "SvmAccountMetaInput",
