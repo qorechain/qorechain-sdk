@@ -118,6 +118,10 @@ const ABSTRACTACCOUNT_CODES: Record<number, { kind: string; message: string }> =
  * deterministic ML-DSA signatures are both accepted.)
  */
 const PQC_CODES: Record<number, { kind: string; message: string }> = {
+  3: {
+    kind: "pqc_key_invalid_length",
+    message: "invalid PQC key length: the post-quantum public key is missing or is not a 2592-byte ML-DSA-87 key",
+  },
   // The chain's text: "PQC account already registered". A second registration
   // from an account that has a key; the helpers treat it as "already done".
   7: {

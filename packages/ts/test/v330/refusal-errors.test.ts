@@ -39,7 +39,7 @@ describe("refusals before a block become QoreTxError", () => {
   it("a refusal at simulate", () => {
     const e = toQoreTxError(SIM_ERR);
     expect(e).toBeInstanceOf(QoreTxError);
-    expect(e).toMatchObject({ codespace: "pqc", code: 3 });
+    expect(e).toMatchObject({ codespace: "pqc", code: 3, kind: "pqc_key_invalid_length" });
     const unknown = toQoreTxError(new Error("Query failed with (6): rpc error: code = Unknown desc = something new: unknown request"));
     expect(unknown).toMatchObject({ kind: "simulation_refused" });
     expect(unknown!.message).toMatch(/something new/);
