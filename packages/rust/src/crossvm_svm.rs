@@ -25,13 +25,16 @@
 //! - The EVM calldata of `executeCrossVMCall(uint8,string,bytes)` with target
 //!   VM 2 ([`bridge_svm_call_data`]) and the decoder of its `bytes` answer
 //!   ([`decode_bridge_answer`]). The ABI is encoded by hand, as in
-//!   [`crate::ai`].
+//!   [`crate::ai`]. Chain v3.3.0 adds `executeCrossVMCallWithCallback`
+//!   ([`crossvm_call_with_callback_data`], selector `0xe152b7a0`) and refuses a
+//!   target VM with bit 0x80 on the old selector ([`crossvm_call_data`] refuses
+//!   it before sending). The bridge answers only once governance opens it; on
+//!   mainnet it is closed at the v3.3.0 upgrade.
 
 use crate::error::{Error, Result};
 use crate::proto::qorechain::crossvm::v1::BridgeTargetPin;
 use crate::query::RestClient;
 use crate::svm_window::SvmPubkeyInput;
-use crate::utils::keccak256;
 use serde_json::Value;
 
 /// The bridge precompile's target VM number for the SVM
@@ -43,6 +46,25 @@ pub const CROSSVM_BRIDGE_PRECOMPILE: &str = "0x000000000000000000000000000000000
 
 /// The Solidity signature of the bridge call.
 pub const CROSSVM_BRIDGE_CALL_SIGNATURE: &str = "executeCrossVMCall(uint8,string,bytes)";
+
+/// The bridge's target VM number for CosmWasm.
+pub const CROSSVM_BRIDGE_TARGET_VM_COSMWASM: u8 = 1;
+
+/// The selector of `executeCrossVMCall(uint8,string,bytes)`.
+pub const CROSSVM_BRIDGE_CALL_SELECTOR: [u8; 4] = [0x3c, 0x11, 0x07, 0x8c];
+
+/// The Solidity signature of the bridge call that asks for a callback (chain
+/// v3.3.0).
+pub const CROSSVM_BRIDGE_CALL_WITH_CALLBACK_SIGNATURE: &str =
+    "executeCrossVMCallWithCallback(uint8,string,bytes)";
+
+/// The selector of `executeCrossVMCallWithCallback(uint8,string,bytes)`.
+pub const CROSSVM_BRIDGE_CALL_WITH_CALLBACK_SELECTOR: [u8; 4] = [0xe1, 0x52, 0xb7, 0xa0];
+
+/// The target VM bit older clients set on `executeCrossVMCall` to ask for a
+/// callback. From chain v3.3.0 the network refuses such a target VM (0x81,
+/// 0x82); the encoders here refuse it before anything is sent.
+pub const CROSSVM_BRIDGE_CALLBACK_BIT: u8 = 0x80;
 
 /// One account an SVM instruction may touch.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -407,6 +429,93 @@ fn padded(out: &mut Vec<u8>, data: &[u8]) {
     }
 }
 
+fn bridge_call(selector: [u8; 4], target_vm: u8, target_contract: &str, payload: &[u8]) -> Vec<u8> {
+    let contract = target_contract.as_bytes();
+    let contract_tail = 32 + contract.len().div_ceil(32) * 32;
+    let mut out = Vec::with_capacity(4 + 96 + contract_tail + 32 + payload.len() + 31);
+    out.extend_from_slice(&selector);
+    out.extend_from_slice(&word(u64::from(target_vm)));
+    out.extend_from_slice(&word(0x60));
+    out.extend_from_slice(&word((0x60 + contract_tail) as u64));
+    padded(&mut out, contract);
+    padded(&mut out, payload);
+    out
+}
+
+fn kind_error(kind: &'static str, message: String) -> Error {
+    Error::Kind(crate::error::KindError::new(kind, message))
+}
+
+/// Calldata for `executeCrossVMCall(target_vm, target_contract, payload)` to
+/// [`CROSSVM_BRIDGE_PRECOMPILE`]: target VM 1 (CosmWasm, `target_contract` a
+/// `qor1...` contract, `payload` its JSON execute message) or 2 (SVM, a base58
+/// program and an [`encode_crossvm_svm_instruction`] payload).
+///
+/// The bridge answers only once governance has opened `0x0901` and listed the
+/// target; on mainnet it is closed at the v3.3.0 upgrade and opens through
+/// governance.
+///
+/// # Errors
+///
+/// [`Error::Kind`] of kind [`crate::error::KIND_CROSSVM_CALLBACK_BIT`] for a
+/// target VM with bit 0x80 set (0x81, 0x82): from chain v3.3.0 the network
+/// refuses it; ask for a callback with [`crossvm_call_with_callback_data`].
+pub fn crossvm_call_data(target_vm: u8, target_contract: &str, payload: &[u8]) -> Result<Vec<u8>> {
+    if target_vm & CROSSVM_BRIDGE_CALLBACK_BIT != 0 {
+        return Err(kind_error(
+            crate::error::KIND_CROSSVM_CALLBACK_BIT,
+            format!(
+                "target VM {target_vm:#04x} sets bit 0x80, which the network refuses on \
+                 executeCrossVMCall from chain v3.3.0; call executeCrossVMCallWithCallback with \
+                 target VM 1 (CosmWasm) or 2 (SVM) instead (crossvm_call_with_callback_data)"
+            ),
+        ));
+    }
+    Ok(bridge_call(
+        CROSSVM_BRIDGE_CALL_SELECTOR,
+        target_vm,
+        target_contract,
+        payload,
+    ))
+}
+
+/// Calldata for `executeCrossVMCallWithCallback(target_vm, target_contract,
+/// payload)` (chain v3.3.0): the same call as [`crossvm_call_data`], made by a
+/// contract that asks to be callable by the chain below it (a swap or
+/// flash-loan callback from a CosmWasm contract or an SVM program). Use it
+/// only from a contract written to be reentered. Same answer as
+/// `executeCrossVMCall` ([`decode_bridge_answer`]).
+///
+/// The bridge answers only once governance has opened `0x0901` and the
+/// callback switch; on mainnet it is closed at the v3.3.0 upgrade.
+///
+/// # Errors
+///
+/// [`Error::Kind`] of kind [`crate::error::KIND_CROSSVM_CALLBACK_TARGET_VM`]
+/// for a target VM other than 1 (CosmWasm) or 2 (SVM).
+pub fn crossvm_call_with_callback_data(
+    target_vm: u8,
+    target_contract: &str,
+    payload: &[u8],
+) -> Result<Vec<u8>> {
+    if target_vm != CROSSVM_BRIDGE_TARGET_VM_COSMWASM && target_vm != CROSSVM_BRIDGE_TARGET_VM_SVM
+    {
+        return Err(kind_error(
+            crate::error::KIND_CROSSVM_CALLBACK_TARGET_VM,
+            format!(
+                "executeCrossVMCallWithCallback takes target VM 1 (CosmWasm) or 2 (SVM), got \
+                 {target_vm}"
+            ),
+        ));
+    }
+    Ok(bridge_call(
+        CROSSVM_BRIDGE_CALL_WITH_CALLBACK_SELECTOR,
+        target_vm,
+        target_contract,
+        payload,
+    ))
+}
+
 /// Calldata for `executeCrossVMCall(2, program, payload)` to
 /// [`CROSSVM_BRIDGE_PRECOMPILE`] (chain v3.2.10). Send it with no value: the
 /// bridge refuses one, and it may not be a STATICCALL or a DELEGATECALL. An
@@ -423,16 +532,24 @@ pub fn bridge_svm_call_data(
 ) -> Result<Vec<u8>> {
     bridge_svm_target(program)?;
     let payload = encode_crossvm_svm_instruction(accounts, data)?;
-    let program = program.as_bytes();
-    let program_tail = 32 + program.len().div_ceil(32) * 32;
-    let mut out = Vec::with_capacity(4 + 96 + program_tail + 32 + payload.len() + 31);
-    out.extend_from_slice(&keccak256(CROSSVM_BRIDGE_CALL_SIGNATURE.as_bytes())[..4]);
-    out.extend_from_slice(&word(u64::from(CROSSVM_BRIDGE_TARGET_VM_SVM)));
-    out.extend_from_slice(&word(0x60));
-    out.extend_from_slice(&word((0x60 + program_tail) as u64));
-    padded(&mut out, program);
-    padded(&mut out, &payload);
-    Ok(out)
+    crossvm_call_data(CROSSVM_BRIDGE_TARGET_VM_SVM, program, &payload)
+}
+
+/// [`bridge_svm_call_data`] through `executeCrossVMCallWithCallback(2,
+/// program, payload)` (chain v3.3.0): the calling contract may be called back
+/// by the program. Only from a contract written to be reentered.
+///
+/// # Errors
+///
+/// [`Error::InvalidInput`] for a non-canonical program or a bad account.
+pub fn bridge_svm_call_with_callback_data(
+    program: &str,
+    accounts: &[SvmAccountMetaInput],
+    data: &[u8],
+) -> Result<Vec<u8>> {
+    bridge_svm_target(program)?;
+    let payload = encode_crossvm_svm_instruction(accounts, data)?;
+    crossvm_call_with_callback_data(CROSSVM_BRIDGE_TARGET_VM_SVM, program, &payload)
 }
 
 /// Decodes the bridge's answer (ABI `bytes`) to the callee's raw return data.

@@ -596,6 +596,26 @@ lane is derived from the execution context rather than from the caller's own
 description of itself. The SDK still sends the field so older nodes keep
 accepting the message.
 
+### Cross-VM calls from the EVM with a callback (chain v3.3.0)
+
+The bridge precompile `0x0901` takes `executeCrossVMCall(uint8,string,bytes)`
+(`0x3c11078c`) and, from chain v3.3.0, `executeCrossVMCallWithCallback`
+(`0xe152b7a0`, target VM 1 CosmWasm or 2 SVM) for a contract that asks to be
+called back (written to be reentered). Older clients set bit 0x80 on the target
+VM of the plain call; the network now refuses 0x81 / 0x82 and so does
+`crossvm_call_data` (kind `crossvm_callback_bit`). The bridge answers only once
+governance opens it; on mainnet it is closed at the upgrade and opens through
+governance.
+
+```rust,ignore
+use qorechain::{crossvm_call_data, crossvm_call_with_callback_data, decode_bridge_answer};
+
+let plain = crossvm_call_data(1, "qor1...contract", br#"{"ping":{}}"#)?;
+let with_callback = crossvm_call_with_callback_data(1, "qor1...contract", br#"{"ping":{}}"#)?;
+// SVM programs: bridge_svm_call_data / bridge_svm_call_with_callback_data.
+let result = decode_bridge_answer(&return_data)?;
+```
+
 ### PQC key helpers (v0.5.0)
 
 The `pqc_dx` module registers the signer's PQC key in one idempotent call: check

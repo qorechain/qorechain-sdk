@@ -44,6 +44,27 @@ pub const CHAIN_UPGRADE_V3_2_5: &str = "v3.2.5";
 /// this plan is only the fall back when a node does not list the switch.
 pub const CHAIN_UPGRADE_V3_2_10: &str = "v3.2.10";
 
+/// Chain v3.3.0. What it brings for clients:
+///
+/// - a new post-quantum key registration must carry its proof of possession
+///   (`MsgRegisterPQCKeyV2`); keys registered earlier keep working;
+/// - hybrid signing is mandatory: a keyless account may only send its key
+///   registration;
+/// - the EVM transaction gas cap is 16,777,216
+///   ([`crate::tx::DEFAULT_EVM_TX_MAX_GAS`]);
+/// - a contract asks the cross-VM bridge `0x0901` for a callback with
+///   `executeCrossVMCallWithCallback`
+///   ([`crate::crossvm_svm::crossvm_call_with_callback_data`]); target VM
+///   values with bit 0x80 on `executeCrossVMCall` are refused;
+/// - linked wallet keys sign the readable authorization text or EIP-712,
+///   never a bare digest;
+/// - the ML-KEM key registry accepts multisig accounts;
+/// - a transaction carries at most one post-quantum hybrid signature
+///   ([`crate::error::KIND_PQC_SINGLE_HYBRID_EXTENSION`]);
+/// - a node refuses a `tx_search` / `block_search` matching more than 100,000
+///   results ([`crate::tx::search::search_txs_by_height_range`]).
+pub const CHAIN_UPGRADE_V3_3_0: &str = "v3.3.0";
+
 /// How long a "not applied yet" answer is trusted. An applied plan stays
 /// applied and is cached for the life of the process.
 const NOT_APPLIED_TTL: Duration = Duration::from_secs(60);

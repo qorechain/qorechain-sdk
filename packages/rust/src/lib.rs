@@ -197,7 +197,7 @@ pub use query::{JsonRpcClient, QorClient, RestClient, TypedQueryClient, QOR_METH
 pub use upgrades::{
     clear_upgrade_cache, is_upgrade_applied, require_upgrade_applied, upgrade_applied_height,
     CHAIN_UPGRADE_V3_2_10, CHAIN_UPGRADE_V3_2_2, CHAIN_UPGRADE_V3_2_3, CHAIN_UPGRADE_V3_2_4,
-    CHAIN_UPGRADE_V3_2_5,
+    CHAIN_UPGRADE_V3_2_5, CHAIN_UPGRADE_V3_3_0,
 };
 
 pub use abstractaccount::{
@@ -286,12 +286,15 @@ pub use svm_window::{
 pub use qcb::{to_qcb_hex32, QcbHex32Input, QcbWithdrawParams};
 
 pub use crossvm_svm::{
-    bridge_svm_allowlist_entry, bridge_svm_call_data, bridge_svm_program_path, bridge_svm_target,
+    bridge_svm_allowlist_entry, bridge_svm_call_data, bridge_svm_call_with_callback_data,
+    bridge_svm_program_path, bridge_svm_target, crossvm_call_data, crossvm_call_with_callback_data,
     decode_bridge_answer, decode_crossvm_svm_instruction, encode_crossvm_svm_instruction,
     encode_crossvm_svm_instruction_hex, fetch_bridge_svm_program, is_canonical_svm_program,
     parse_bridge_svm_program, BridgeSvmAllowlistEntry, BridgeSvmPinMode, BridgeSvmProgram,
-    SvmAccountMeta, SvmAccountMetaInput, SvmInstruction, CROSSVM_BRIDGE_CALL_SIGNATURE,
-    CROSSVM_BRIDGE_PRECOMPILE, CROSSVM_BRIDGE_TARGET_VM_SVM,
+    SvmAccountMeta, SvmAccountMetaInput, SvmInstruction, CROSSVM_BRIDGE_CALLBACK_BIT,
+    CROSSVM_BRIDGE_CALL_SELECTOR, CROSSVM_BRIDGE_CALL_SIGNATURE,
+    CROSSVM_BRIDGE_CALL_WITH_CALLBACK_SELECTOR, CROSSVM_BRIDGE_CALL_WITH_CALLBACK_SIGNATURE,
+    CROSSVM_BRIDGE_PRECOMPILE, CROSSVM_BRIDGE_TARGET_VM_COSMWASM, CROSSVM_BRIDGE_TARGET_VM_SVM,
 };
 
 pub use msg::crossvm::{
