@@ -1,10 +1,14 @@
 package tx
 
-// Several hybrid signers with different post-quantum keys in one transaction.
+// Several hybrid signers in one transaction.
 //
-// Needs the network's pqc-hybrid-multi-signer protocol feature. Below it a
-// transaction carries at most one hybrid signature extension, so only signers
-// that share one post-quantum key can sign together.
+// From chain v3.3.0 a transaction carries at most one post-quantum hybrid
+// signature extension, so signers that each sign with their own post-quantum
+// key cannot share a transaction: the builders here refuse two or more
+// distinct keys with a *PQCSingleHybridExtensionError before anything is
+// signed. Send one transaction per post-quantum signer, or use a post-quantum
+// multisig account for joint control. Signers that share one key (one
+// extension) are still built.
 //
 // The rule the network applies:
 //
@@ -216,6 +220,9 @@ func orderPQCKeys(keys [][]byte, allowKeyless bool) ([][]byte, []int, error) {
 	}
 	if len(out) == 0 {
 		return nil, nil, errors.New("no signer holds a post-quantum key: build a classical transaction instead")
+	}
+	if len(out) > 1 {
+		return nil, nil, &PQCSingleHybridExtensionError{Kind: KindPQCSingleHybridExtension, DistinctKeys: len(out)}
 	}
 	return out, index, nil
 }

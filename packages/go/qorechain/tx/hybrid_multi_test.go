@@ -81,26 +81,21 @@ func hybridExtsOf(t *testing.T, bodyBytes []byte) []pqcv1.PQCHybridSignature {
 	return out
 }
 
-func TestMultiSignerHybridTwoKeys(t *testing.T) {
+func TestMultiSignerHybridSharedKey(t *testing.T) {
 	f := newMultiFixture(t, 2)
-	built, err := f.build([]*pqc.Keypair{&f.k0, &f.k1}, false)
+	built, err := f.build([]*pqc.Keypair{&f.k0, &f.k0}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	exts := hybridExtsOf(t, built.BodyBytes)
-	if len(exts) != 2 {
-		t.Fatalf("%d extensions, want 2", len(exts))
+	if len(exts) != 1 {
+		t.Fatalf("%d extensions, want 1", len(exts))
 	}
-	for i, k := range []pqc.Keypair{f.k0, f.k1} {
-		if len(exts[i].PQCPublicKey) != 0 {
-			t.Errorf("extension %d carries a public key", i)
-		}
-		if !pqc.PQCVerify(k.PublicKey, built.PQCSignedMessage, exts[i].PQCSignature) {
-			t.Errorf("extension %d does not verify", i)
-		}
+	if !pqc.PQCVerify(f.k0.PublicKey, built.PQCSignedMessage, exts[0].PQCSignature) {
+		t.Error("extension does not verify")
 	}
 	// The signed bytes are the single signer form over the body without the
-	// extensions and the full auth info.
+	// extension and the full auth info.
 	var body sdktx.TxBody
 	if err := proto.Unmarshal(built.BodyBytes, &body); err != nil {
 		t.Fatal(err)
@@ -121,30 +116,23 @@ func TestMultiSignerHybridTwoKeys(t *testing.T) {
 	if len(built.TxRaw.Signatures) != 2 {
 		t.Errorf("%d classical signatures, want 2", len(built.TxRaw.Signatures))
 	}
-}
-
-func TestMultiSignerHybridSharedKeyOrder(t *testing.T) {
-	f := newMultiFixture(t, 3)
-	built, err := f.build([]*pqc.Keypair{&f.k0, &f.k1, &f.k0}, false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	exts := hybridExtsOf(t, built.BodyBytes)
-	if len(exts) != 2 {
-		t.Fatalf("%d extensions, want 2", len(exts))
-	}
-	if !bytes.Equal(built.PQCPublicKeys[0], f.k0.PublicKey) || !bytes.Equal(built.PQCPublicKeys[1], f.k1.PublicKey) {
-		t.Error("keys not in first-seen order")
-	}
-	if !pqc.PQCVerify(f.k0.PublicKey, built.PQCSignedMessage, exts[0].PQCSignature) ||
-		!pqc.PQCVerify(f.k1.PublicKey, built.PQCSignedMessage, exts[1].PQCSignature) {
-		t.Error("extensions not in order k0, k1")
-	}
-	if got := built.SignerKeyIndex; len(got) != 3 || got[0] != 0 || got[1] != 1 || got[2] != 0 {
+	if got := built.SignerKeyIndex; len(got) != 2 || got[0] != 0 || got[1] != 0 {
 		t.Errorf("signer key index %v", got)
 	}
-	if len(built.TxRaw.Signatures) != 3 {
-		t.Errorf("%d classical signatures, want 3", len(built.TxRaw.Signatures))
+}
+
+// From chain v3.3.0 a transaction carries at most one hybrid extension, so
+// signers with their own distinct keys are refused before anything is signed.
+func TestMultiSignerHybridDistinctKeysRefused(t *testing.T) {
+	f := newMultiFixture(t, 3)
+	for _, keys := range [][]*pqc.Keypair{{&f.k0, &f.k1}, {&f.k0, &f.k1, &f.k0}} {
+		built, err := f.build(keys, false)
+		if built != nil || !IsPQCSingleHybridExtension(err) || err.Error() != PQCSingleHybridExtensionReason {
+			t.Fatalf("%d signers: %v", len(keys), err)
+		}
+	}
+	if _, err := f.build([]*pqc.Keypair{&f.k0, nil, &f.k1}, true); !IsPQCSingleHybridExtension(err) {
+		t.Fatalf("keyless between two keys: %v", err)
 	}
 }
 
@@ -171,11 +159,11 @@ func TestMultiSignerHybridRefusals(t *testing.T) {
 	if _, err := f.build([]*pqc.Keypair{&f.k0, nil}, false); err == nil || !strings.Contains(err.Error(), "no post-quantum key") {
 		t.Errorf("keyless signer: %v", err)
 	}
-	built, err := f.build([]*pqc.Keypair{&f.k0, nil, &f.k1}, true)
+	built, err := f.build([]*pqc.Keypair{&f.k0, nil, &f.k0}, true)
 	if err != nil {
 		t.Fatalf("keyless allowed: %v", err)
 	}
-	if len(hybridExtsOf(t, built.BodyBytes)) != 2 || built.SignerKeyIndex[1] != -1 {
+	if len(hybridExtsOf(t, built.BodyBytes)) != 1 || built.SignerKeyIndex[1] != -1 {
 		t.Error("keyless signer took an extension")
 	}
 	weak := pqc.Keypair{PublicKey: make([]byte, pqc.MLDSA87PublicKeyLength), SecretKey: f.k1.SecretKey}
@@ -184,7 +172,7 @@ func TestMultiSignerHybridRefusals(t *testing.T) {
 		t.Errorf("degenerate key: %v", err)
 	}
 	mismatch := pqc.Keypair{PublicKey: f.k1.PublicKey, SecretKey: f.k0.SecretKey}
-	if _, err := f.build([]*pqc.Keypair{&f.k0, &mismatch}, false); err == nil || !strings.Contains(err.Error(), "does not match") {
+	if _, err := f.build([]*pqc.Keypair{&mismatch}, false); err == nil || !strings.Contains(err.Error(), "does not match") {
 		t.Errorf("mismatched keypair: %v", err)
 	}
 }
@@ -211,7 +199,7 @@ func distributedInput(t *testing.T, f *multiFixture) MultiSignerHybridSignBytesP
 	}
 	return MultiSignerHybridSignBytesParams{
 		BodyBytes: bodyBytes, AuthInfoBytes: authInfoBytes, ChainID: testChainID, SignBytesVersion: signbytes.V2,
-		SignerPQCPublicKeys: [][]byte{f.k0.PublicKey, f.k1.PublicKey, f.k0.PublicKey},
+		SignerPQCPublicKeys: [][]byte{f.k0.PublicKey, f.k0.PublicKey, f.k0.PublicKey},
 	}
 }
 
@@ -222,17 +210,17 @@ func TestMultiSignerHybridDistributed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(prep.Keys) != 2 || !bytes.Equal(prep.Keys[0], f.k0.PublicKey) || !bytes.Equal(prep.Keys[1], f.k1.PublicKey) {
-		t.Fatal("keys not in first-seen order")
+	if len(prep.Keys) != 1 || !bytes.Equal(prep.Keys[0], f.k0.PublicKey) {
+		t.Fatal("keys")
 	}
 	s0, _ := pqc.PQCSign(f.k0.SecretKey, prep.SignBytes)
 	s1, _ := pqc.PQCSign(f.k1.SecretKey, prep.SignBytes)
-	finalBody, err := AttachMultiSignerHybridSignatures(AttachMultiSignerHybridSignaturesParams{in, [][]byte{s0, s1}})
+	finalBody, err := AttachMultiSignerHybridSignatures(AttachMultiSignerHybridSignaturesParams{in, [][]byte{s0}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	// Same body as the one-shot builder for the same transaction.
-	built, err := f.build([]*pqc.Keypair{&f.k0, &f.k1, &f.k0}, false)
+	built, err := f.build([]*pqc.Keypair{&f.k0, &f.k0, &f.k0}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -247,19 +235,18 @@ func TestMultiSignerHybridDistributed(t *testing.T) {
 		_, err := AttachMultiSignerHybridSignatures(AttachMultiSignerHybridSignaturesParams{in, sigs})
 		return err
 	}
-	bad := append([]byte(nil), s1...)
+	bad := append([]byte(nil), s0...)
 	bad[10] ^= 1
-	other, _ := pqc.PQCSign(f.k1.SecretKey, []byte{1, 2, 3})
+	other, _ := pqc.PQCSign(f.k0.SecretKey, []byte{1, 2, 3})
 	for name, c := range map[string]struct {
 		sigs [][]byte
 		want string
 	}{
-		"missing":     {[][]byte{s0}, "expected 2"},
-		"extra":       {[][]byte{s0, s1, s1}, "expected 2"},
-		"duplicate":   {[][]byte{s0, s0}, "repeats"},
-		"swapped":     {[][]byte{s1, s0}, "does not verify"},
-		"tampered":    {[][]byte{s0, bad}, "does not verify"},
-		"other bytes": {[][]byte{s0, other}, "does not verify"},
+		"missing":     {nil, "expected 1"},
+		"extra":       {[][]byte{s0, s1}, "expected 1"},
+		"wrong key":   {[][]byte{s1}, "does not verify"},
+		"tampered":    {[][]byte{bad}, "does not verify"},
+		"other bytes": {[][]byte{other}, "does not verify"},
 	} {
 		if err := attach(c.sigs...); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: %v", name, err)
@@ -273,13 +260,23 @@ func TestMultiSignerHybridDistributed(t *testing.T) {
 	if err != nil || !bytes.Equal(prep2.SignBytes, prep.SignBytes) {
 		t.Errorf("sign bytes over a signed body: %v", err)
 	}
-	if _, err := AttachMultiSignerHybridSignatures(AttachMultiSignerHybridSignaturesParams{again, [][]byte{s0, s1}}); err == nil ||
+	if _, err := AttachMultiSignerHybridSignatures(AttachMultiSignerHybridSignaturesParams{again, [][]byte{s0}}); err == nil ||
 		!strings.Contains(err.Error(), "already carries") {
 		t.Errorf("body with extensions: %v", err)
 	}
 
+	// Two distinct keys: refused at both steps.
+	two := in
+	two.SignerPQCPublicKeys = [][]byte{f.k0.PublicKey, f.k1.PublicKey, f.k0.PublicKey}
+	if _, err := MultiSignerHybridSignBytesFor(two); !IsPQCSingleHybridExtension(err) {
+		t.Errorf("two keys, step 1: %v", err)
+	}
+	if _, err := AttachMultiSignerHybridSignatures(AttachMultiSignerHybridSignaturesParams{two, [][]byte{s0, s1}}); !IsPQCSingleHybridExtension(err) {
+		t.Errorf("two keys, step 2: %v", err)
+	}
+
 	keyless := in
-	keyless.SignerPQCPublicKeys = [][]byte{f.k0.PublicKey, nil, f.k1.PublicKey}
+	keyless.SignerPQCPublicKeys = [][]byte{f.k0.PublicKey, nil, f.k0.PublicKey}
 	if _, err := MultiSignerHybridSignBytesFor(keyless); err == nil {
 		t.Error("keyless signer admitted by default")
 	}

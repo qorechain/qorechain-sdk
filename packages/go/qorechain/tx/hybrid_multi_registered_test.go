@@ -63,11 +63,11 @@ func (f *multiFixture) buildChecked(t *testing.T, keys, registered []*pqc.Keypai
 
 func TestMultiSignerRegisteredKeysMatch(t *testing.T) {
 	f := newMultiFixture(t, 3)
-	built, calls, err := f.buildChecked(t, []*pqc.Keypair{&f.k0, &f.k1, &f.k0}, []*pqc.Keypair{&f.k0, &f.k1, &f.k0}, false, false)
+	built, calls, err := f.buildChecked(t, []*pqc.Keypair{&f.k0, &f.k0, &f.k0}, []*pqc.Keypair{&f.k0, &f.k0, &f.k0}, false, false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(built.PQCSignatures) != 2 || *calls != 3 {
+	if len(built.PQCSignatures) != 1 || *calls != 3 {
 		t.Fatalf("signatures %d, calls %d", len(built.PQCSignatures), *calls)
 	}
 	// A keyless signer with nothing registered passes when keyless signers are allowed.
@@ -84,8 +84,8 @@ func TestMultiSignerRegisteredKeysRefusals(t *testing.T) {
 		allowKeyless bool
 		want         string
 	}{
-		{"differs", []*pqc.Keypair{&f.k0, &f.k1}, []*pqc.Keypair{&f.k0, &f.k0}, false, "differs from the key registered"},
-		{"none registered", []*pqc.Keypair{&f.k0, &f.k1}, []*pqc.Keypair{&f.k0, nil}, false, "has no registered post-quantum key"},
+		{"differs", []*pqc.Keypair{&f.k0, &f.k0}, []*pqc.Keypair{&f.k0, &f.k1}, false, "differs from the key registered"},
+		{"none registered", []*pqc.Keypair{&f.k0, &f.k0}, []*pqc.Keypair{&f.k0, nil}, false, "has no registered post-quantum key"},
 		{"none supplied", []*pqc.Keypair{&f.k0, nil}, []*pqc.Keypair{&f.k0, &f.k1}, true, "has a registered post-quantum key"},
 	}
 	for _, c := range cases {
@@ -98,7 +98,7 @@ func TestMultiSignerRegisteredKeysRefusals(t *testing.T) {
 
 func TestMultiSignerRegisteredKeysSkip(t *testing.T) {
 	f := newMultiFixture(t, 2)
-	_, calls, err := f.buildChecked(t, []*pqc.Keypair{&f.k0, &f.k1}, []*pqc.Keypair{&f.k0, &f.k0}, false, true)
+	_, calls, err := f.buildChecked(t, []*pqc.Keypair{&f.k0, &f.k0}, []*pqc.Keypair{&f.k0, &f.k1}, false, true)
 	if err != nil {
 		t.Fatal(err)
 	}

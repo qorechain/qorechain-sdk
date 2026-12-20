@@ -1,6 +1,7 @@
 package tx
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 )
@@ -119,6 +120,10 @@ var moduleCodespaceReasons = map[string]map[uint32]string{
 		7: PQCKeyAlreadyRegisteredReason,
 		// 21: hybrid (classical + ML-DSA) signature verification failed.
 		21: "hybrid verify failed",
+		// 24: a malformed hybrid extension payload; from chain v3.3.0 this
+		// includes a second hybrid extension ("a transaction carries at most
+		// one"), which DecodeTxError names PQCSingleHybridExtensionReason.
+		24: "malformed PQC extension payload",
 		// 26-28: the EVM authorisation window (chain v3.2.0). Code 28 carries
 		// two states - an unusable window and an account with no registered
 		// post-quantum key; ClassifyEVMWindowError separates them on the text.
@@ -205,6 +210,7 @@ var RegisteredErrors = []RegisteredError{
 	{"pqc", 8, "classical fallback not allowed"},
 	{"pqc", 20, "hybrid PQC signature required"},
 	{"pqc", 21, "hybrid PQC signature verification failed"},
+	{"pqc", 24, "malformed PQC extension payload"},
 	{"pqc", 26, "no open EVM authorisation window"},
 	{"pqc", 27, "EVM authorisation window exhausted"},
 	{"pqc", 28, "invalid EVM authorisation window"},
@@ -267,6 +273,8 @@ func DecodeTxError(code uint32, codespace, rawLog string) *QoreTxError {
 		reason = r
 	} else if isRateLimitLog(codespace, code, rawLog) {
 		reason = RateLimitedReason
+	} else if isSingleHybridExtensionLog(rawLog) {
+		reason = PQCSingleHybridExtensionReason
 	}
 	return &QoreTxError{
 		Code:      code,
@@ -287,6 +295,48 @@ const PQCKeyAlreadyRegisteredReason = "this account already has a post-quantum k
 
 // KindPQCKeyAlreadyRegistered is the kind string the other SDKs give pqc 7.
 const KindPQCKeyAlreadyRegistered = "pqc_key_already_registered"
+
+// PQCSingleHybridExtensionReason is the Reason of a transaction that carries
+// more than one post-quantum hybrid signature extension (chain v3.3.0: the
+// chain's text contains "a transaction carries at most one"). Signers that
+// each sign with their own post-quantum key cannot share a transaction.
+const PQCSingleHybridExtensionReason = "a transaction carries at most one post-quantum signature; send one transaction per post-quantum signer or use a post-quantum multisig account"
+
+// KindPQCSingleHybridExtension is the kind string the other SDKs give that
+// refusal.
+const KindPQCSingleHybridExtension = "pqc_single_hybrid_extension"
+
+// PQCSingleHybridExtensionError is returned by the multi-signer hybrid
+// builders when the signers carry two or more distinct post-quantum keys:
+// from chain v3.3.0 such a transaction cannot execute. Nothing is signed.
+type PQCSingleHybridExtensionError struct {
+	// Kind is KindPQCSingleHybridExtension.
+	Kind string
+	// DistinctKeys is the number of distinct post-quantum keys among the signers.
+	DistinctKeys int
+}
+
+func (e *PQCSingleHybridExtensionError) Error() string { return PQCSingleHybridExtensionReason }
+
+// IsPQCSingleHybridExtension reports whether err is the builders'
+// PQCSingleHybridExtensionError or a decoded chain refusal with that reason.
+func IsPQCSingleHybridExtension(err error) bool {
+	var se *PQCSingleHybridExtensionError
+	if errors.As(err, &se) {
+		return true
+	}
+	var qe *QoreTxError
+	return errors.As(err, &qe) && qe.Reason == PQCSingleHybridExtensionReason
+}
+
+// isSingleHybridExtensionLog recognises the chain's refusal of a second hybrid
+// extension, not the multisig extension's own "at most one PQC multisig
+// extension".
+func isSingleHybridExtensionLog(rawLog string) bool {
+	lower := strings.ToLower(rawLog)
+	return strings.Contains(lower, "a transaction carries at most one") &&
+		!strings.Contains(lower, "at most one pqc multisig")
+}
 
 // Reasons for pqc 8 / pqc 20, which cover two different remedies.
 const (
@@ -351,6 +401,9 @@ func reasonFor(code uint32, codespace string) string {
 // RegisteredErrors (longest match wins) and decodes that codespace and code.
 // It returns nil when the text names no registered error.
 func DecodeRefusalText(text string) *QoreTxError {
+	if isSingleHybridExtensionLog(text) {
+		return DecodeTxError(24, "pqc", text)
+	}
 	named, ok := ErrorFromText(text)
 	if !ok {
 		return nil
