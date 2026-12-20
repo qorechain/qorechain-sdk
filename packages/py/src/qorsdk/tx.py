@@ -91,6 +91,12 @@ from google.protobuf.any_pb2 import Any as ProtoAny
 
 from .accounts import Secp256k1Account
 from .crossvm_features import require_crossvm_async_fields_supported_in_tx
+from .errors import (
+    DecodedTxError,
+    QoreTxError,
+    decode_refusal_text,
+    raise_if_check_tx_refused,
+)
 from .pqc import (
     ALGORITHM_DILITHIUM5,
     HYBRID_SIG_TYPE_URL,
@@ -449,6 +455,41 @@ def build_hybrid_tx(
     )
 
 
+class BroadcastRefusedError(QoreTxError, httpx.HTTPStatusError):
+    """A broadcast answered with an HTTP error whose text names a chain
+    refusal (``codespace: <name> code: <n>``, ``Query failed with (<n>)``, or a
+    registered description). Both a :class:`~qorsdk.errors.QoreTxError`
+    (``codespace`` / ``code`` / ``kind`` / ``raw_log``) and the original
+    ``httpx.HTTPStatusError``, so existing handlers still catch it."""
+
+    def __init__(self, decoded: DecodedTxError, err: httpx.HTTPStatusError) -> None:
+        Exception.__init__(self, f"broadcast refused: {decoded.message}")
+        self.code = decoded.code
+        self.codespace = decoded.codespace
+        self.kind = decoded.kind
+        self.raw_log = decoded.raw_log
+        self.tx_hash = None
+        self.request = err.request
+        self.response = err.response
+
+
+def _http_refusal(err: httpx.HTTPStatusError) -> BroadcastRefusedError | None:
+    resp = err.response
+    texts = []
+    try:
+        body = resp.json()
+        if isinstance(body, dict) and isinstance(body.get("message"), str):
+            texts.append(body["message"])
+    except ValueError:
+        pass
+    texts.append(resp.text)
+    for text in texts:
+        decoded = decode_refusal_text(text)
+        if decoded is not None:
+            return BroadcastRefusedError(decoded, err)
+    return None
+
+
 def broadcast(
     rest_url: str,
     tx_bytes: bytes,
@@ -457,6 +498,7 @@ def broadcast(
     timeout: float = 30.0,
     client: httpx.Client | None = None,
     skip_feature_check: bool = False,
+    raise_on_refusal: bool = False,
 ) -> TypingAny:
     """Broadcast signed ``TxRaw`` bytes via the REST ``/cosmos/tx/v1beta1/txs``.
 
@@ -473,7 +515,13 @@ def broadcast(
     :param mode: ``sync`` (after CheckTx), ``async`` (fire-and-forget), or
         ``block`` (wait for inclusion).
     :param skip_feature_check: Do not run the v3.2.8 cross-VM field check.
-    :raises httpx.HTTPStatusError: On a non-2xx response.
+    :param raise_on_refusal: Raise the decoded :class:`~qorsdk.errors.QoreTxError`
+        when the answer carries a CheckTx refusal (a non-zero code other than
+        ``sdk`` 19, see :func:`~qorsdk.errors.raise_if_check_tx_refused`)
+        instead of returning it.
+    :raises BroadcastRefusedError: On a non-2xx response whose text names a
+        chain refusal (a subclass of ``httpx.HTTPStatusError``).
+    :raises httpx.HTTPStatusError: On any other non-2xx response.
     :raises qorsdk.crossvm_features.CrossVmAsyncFieldsUnsupportedError: See above.
     :raises qorsdk.crossvm_features.CrossVmFeatureQueryError: The node could
         not be asked for its protocol features.
@@ -491,8 +539,17 @@ def broadcast(
     http = client or httpx.Client(timeout=timeout)
     try:
         resp = http.post(url, json=payload)
-        resp.raise_for_status()
-        return resp.json()
+        try:
+            resp.raise_for_status()
+        except httpx.HTTPStatusError as err:
+            refused = _http_refusal(err)
+            if refused is not None:
+                raise refused from err
+            raise
+        answer = resp.json()
+        if raise_on_refusal:
+            raise_if_check_tx_refused(answer)
+        return answer
     finally:
         if owns_client:
             http.close()
@@ -508,6 +565,7 @@ def hybrid_sign_and_broadcast(
     client: httpx.Client | None = None,
     resolver: SignBytesResolver | None = None,
     skip_feature_check: bool = False,
+    raise_on_refusal: bool = False,
 ) -> TypingAny:
     """Resolve the sign-bytes form, build via ``build(version)``, and broadcast.
 
@@ -524,6 +582,10 @@ def hybrid_sign_and_broadcast(
 
     Each signed tx goes through :func:`broadcast`, so the v3.2.8 cross-VM
     field check applies (``skip_feature_check`` is passed on).
+
+    With ``raise_on_refusal=True`` a CheckTx refusal of the final attempt is
+    raised as the decoded :class:`~qorsdk.errors.QoreTxError` instead of
+    returned.
 
     :returns: The decoded broadcast response of the final attempt.
     :raises SignBytesVersionError: If ``"auto"`` cannot be resolved.
@@ -546,6 +608,8 @@ def hybrid_sign_and_broadcast(
             raise
     else:
         if not (auto and is_hybrid_signature_rejection(response)):
+            if raise_on_refusal:
+                raise_if_check_tx_refused(response)
             return response
     version = res.resolve(
         chain_id,
@@ -554,10 +618,13 @@ def hybrid_sign_and_broadcast(
         force_refresh=True,
         client=client,
     )
-    return broadcast(
+    final = broadcast(
         rest_url,
         build(version).tx_raw_bytes,
         mode=mode,
         client=client,
         skip_feature_check=skip_feature_check,
     )
+    if raise_on_refusal:
+        raise_if_check_tx_refused(final)
+    return final

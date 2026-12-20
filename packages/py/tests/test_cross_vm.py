@@ -495,3 +495,25 @@ def test_get_message_without_clients_raises():
     client = _client()
     with pytest.raises(ValueError):
         client.get_message("msg-3")
+
+
+@respx.mock
+def test_call_raises_a_check_tx_refusal_typed():
+    from qorsdk import QoreTxError
+
+    _mock_broadcast().mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "tx_response": {
+                    "code": 5,
+                    "codespace": "sdk",
+                    "raw_log": "insufficient funds",
+                    "txhash": "ABC",
+                }
+            },
+        )
+    )
+    with pytest.raises(QoreTxError) as e:
+        _client().call(target_vm="cosmwasm", target_contract="qor1c", cosmwasm={"execute": {}})
+    assert e.value.kind == "insufficient_funds" and e.value.tx_hash == "ABC"

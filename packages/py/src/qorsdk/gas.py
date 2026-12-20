@@ -52,7 +52,11 @@ from typing import Any
 
 import httpx
 
-from .errors import DecodedTxError, QoreTxError, decode_tx_error, error_from_text
+from .errors import (
+    DecodedTxError,
+    QoreTxError,
+    decode_refusal_text,
+)
 from .tx import COSMOS_TX_MAX_GAS as COSMOS_TX_MAX_GAS
 from .tx import BuiltTx, check_cosmos_gas_limit
 from .upgrades import CHAIN_UPGRADE_V3_2_5, upgrade_applied_height
@@ -451,9 +455,11 @@ def _simulate_request(
         try:
             resp.raise_for_status()
         except httpx.HTTPStatusError as err:
-            text = _simulation_text(resp)
-            if error_from_text(text) is not None:
-                raise SimulationRefusedError(decode_tx_error(0, None, text), err) from err
+            decoded = decode_refusal_text(_simulation_text(resp))
+            if decoded is None and resp.text:
+                decoded = decode_refusal_text(resp.text)
+            if decoded is not None:
+                raise SimulationRefusedError(decoded, err) from err
             raise
         return resp.json()
     finally:

@@ -57,9 +57,7 @@ from .classical_key import validate_classical_key_for_sender
 from .errors import (
     PQC_POSSESSION_ALREADY_PROVEN_KIND,
     QoreTxError,
-    parse_tx_code,
-    tx_error_from,
-    unreadable_code_error,
+    raise_if_check_tx_refused,
 )
 from .key_integrity import (
     assert_proof_of_possession,
@@ -447,35 +445,14 @@ def _is_already_registered(response: Any) -> bool:
 
 def _raise_if_check_tx_failed(response: Any) -> None:
     """Raise :class:`~qorsdk.errors.QoreTxError` when the broadcast answer
-    carries a non-zero CheckTx code, or a code that is not an integer (that is
-    not proof of success either; ``kind`` is ``"unreadable_code"``). An absent
-    code is ``0``.
+    carries a CheckTx refusal (:func:`qorsdk.errors.raise_if_check_tx_refused`:
+    a non-zero code, or one that is not an integer; ``sdk`` 19, already in the
+    mempool, is polled instead).
 
     Only the broadcast answer is read: in ``sync`` mode a failure inside the
     block is not known yet and is left to the caller's tracking.
     """
-    tx = response.get("tx_response", response) if isinstance(response, dict) else {}
-    if not isinstance(tx, dict):
-        return
-    raw_code = tx.get("code")
-    code = parse_tx_code(raw_code)
-    if code is None:
-        raise unreadable_code_error(
-            raw_code,
-            codespace=tx.get("codespace") or None,
-            raw_log=tx.get("raw_log") or tx.get("log") or None,
-            tx_hash=_extract_tx_hash(response),
-        )
-    if code == 19 and (tx.get("codespace") or "sdk") == "sdk":
-        # Already in the mempool: the transaction is on its way; poll it.
-        return
-    if code != 0:
-        raise tx_error_from(
-            code,
-            codespace=tx.get("codespace") or None,
-            raw_log=tx.get("raw_log") or tx.get("log") or None,
-            tx_hash=_extract_tx_hash(response),
-        )
+    raise_if_check_tx_refused(response)
 
 
 #: How long the ensure helpers wait for a sent transaction to be included, in

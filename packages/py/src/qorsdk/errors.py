@@ -15,6 +15,7 @@ non-zero code, carrying the decoded fields so callers can branch on
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -102,6 +103,10 @@ MODULE_CODES: dict[str, dict[int, tuple[str, str]]] = {
         ),
     },
     "pqc": {
+        3: (
+            "pqc_key_invalid_length",
+            "invalid PQC key length - an ML-DSA-87 public key is 2592 bytes",
+        ),
         # The chain's text: "PQC account already registered". A second
         # registration from an account that has a key; the helpers treat it as
         # "already done".
@@ -290,6 +295,7 @@ REGISTERED_ERRORS: tuple[tuple[str, int, str], ...] = (
     ("sdk", 19, "tx already in mempool"),
     ("sdk", 32, "incorrect account sequence"),
     ("pqc", 2, "PQC signature verification failed"),
+    ("pqc", 3, "invalid PQC key length"),
     ("pqc", 6, "PQC account not found"),
     ("pqc", 7, "PQC account already registered"),
     ("pqc", 8, "classical fallback not allowed"),
@@ -608,3 +614,64 @@ class ChainIdMismatchError(ValueError):
         self.expected = expected
         self.reported = reported
         super().__init__(f'node reports chain id "{reported}", client configured for "{expected}"')
+
+
+# "... codespace: pqc code: 231", "codespace=pqc code=7" or the JSON
+# '"codespace":"pqc","code":231' in a refusal's text.
+_CODESPACE_CODE_RE = re.compile(
+    r"""codespace["']?\s*[:=]\s*["']?([A-Za-z][A-Za-z0-9_]*)["']?\s*[,;]?\s*"""
+    r"""["']?code["']?\s*[:=]\s*(\d+)"""
+)
+# An ABCI query error as clients print it: "Query failed with (6): <log>".
+_QUERY_FAILED_RE = re.compile(r"Query failed with \((\d+)\):\s*(.*)", re.S)
+
+
+def decode_refusal_text(text: str | None) -> DecodedTxError | None:
+    """Decode a refusal that arrives as text (a failed simulation, a broadcast
+    error body), or ``None`` when the text names no refusal.
+
+    In order: an explicit ``codespace: <name> code: <n>`` (also ``=`` and JSON
+    spellings); ``Query failed with (<n>): <log>``, named from the log when it
+    names a registered refusal, else ``sdk`` ``<n>``; then the chain's registered
+    descriptions (:func:`error_from_text`) and the texts
+    :func:`decode_tx_error` recognises on their own.
+    """
+    if not text:
+        return None
+    m = _CODESPACE_CODE_RE.search(text)
+    if m:
+        return decode_tx_error(int(m.group(2)), m.group(1), text)
+    q = _QUERY_FAILED_RE.search(text)
+    if q:
+        named = decode_refusal_text(q.group(2))
+        if named is not None:
+            return named
+        return decode_tx_error(int(q.group(1)), None, text)
+    if (
+        error_from_text(text) is not None
+        or is_possession_already_proven_log(None, text)
+        or is_single_hybrid_extension_log(text)
+    ):
+        return decode_tx_error(0, None, text)
+    return None
+
+
+def raise_if_check_tx_refused(answer: Any) -> None:
+    """Raise the decoded :class:`QoreTxError` when a ``sync`` broadcast answer
+    carries a CheckTx refusal (a non-zero code), or a code that is not an
+    integer (``kind`` ``"unreadable_code"``). An absent code is ``0``; ``sdk``
+    19 (already in the mempool) is not a refusal: the transaction is on its way.
+    """
+    tx = answer.get("tx_response", answer) if isinstance(answer, dict) else None
+    if not isinstance(tx, dict):
+        return
+    raw_code = tx.get("code")
+    code = parse_tx_code(raw_code)
+    codespace = tx.get("codespace") or None
+    raw_log = tx.get("raw_log") or tx.get("log") or None
+    tx_hash = str(tx["txhash"]) if tx.get("txhash") else None
+    if code is None:
+        raise unreadable_code_error(raw_code, codespace=codespace, raw_log=raw_log, tx_hash=tx_hash)
+    if code == 0 or (code == 19 and (codespace or DEFAULT_CODESPACE) == DEFAULT_CODESPACE):
+        return
+    raise tx_error_from(code, codespace=codespace, raw_log=raw_log, tx_hash=tx_hash)

@@ -557,6 +557,7 @@ class CrossVmClient:
                 sign_bytes_version=self._sign_bytes_version,
                 mode=mode,  # type: ignore[arg-type]
                 skip_feature_check=self._skip_feature_check,
+                raise_on_refusal=True,
             )
         else:
 
@@ -581,6 +582,7 @@ class CrossVmClient:
             built.tx_raw_bytes,
             mode=mode,  # type: ignore[arg-type]
             skip_feature_check=self._skip_feature_check,
+            raise_on_refusal=True,
         )
 
     def call(
