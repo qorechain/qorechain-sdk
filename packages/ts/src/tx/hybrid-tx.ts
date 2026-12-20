@@ -87,7 +87,7 @@ import {
 import type { FetchLike } from "../query/http";
 import type { StdFee } from "./fees";
 import { lookupDeliverCodespace, type BroadcastMode, type BroadcastResult } from "./broadcast";
-import { txErrorFrom } from "../errors";
+import { toQoreTxError, txErrorFrom } from "../errors";
 import { commitTxBytes, type CommitTransport } from "../track";
 
 /** The fields shared by {@link buildHybridTx} and {@link signAndBroadcastHybrid}. */
@@ -386,12 +386,17 @@ export async function signAndBroadcastHybrid(
   const snapshot = snapshotHybridTx(opts);
   const auto = (opts.signBytesVersion ?? "auto") === "auto";
   try {
-    return await broadcastHybridOnce(opts, snapshot, false);
+    try {
+      return await broadcastHybridOnce(opts, snapshot, false);
+    } catch (e) {
+      // Signed the form the network no longer (or not yet) verifies: the answer
+      // was cached across an upgrade. Ask again once and resend once.
+      if (!auto || !isHybridSignBytesRejection(e)) throw e;
+      return await broadcastHybridOnce(opts, snapshot, true);
+    }
   } catch (e) {
-    // Signed the form the network no longer (or not yet) verifies: the answer
-    // was cached across an upgrade. Ask again once and resend once.
-    if (!auto || !isHybridSignBytesRejection(e)) throw e;
-    return broadcastHybridOnce(opts, snapshot, true);
+    // A CheckTx refusal arrives as cosmjs's BroadcastTxError: decode it.
+    throw toQoreTxError(e) ?? e;
   }
 }
 

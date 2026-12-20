@@ -317,6 +317,7 @@ export {
   ChainIdMismatchError,
   PqcSingleHybridExtensionError,
   PQC_SINGLE_HYBRID_EXTENSION_MESSAGE,
+  toQoreTxError,
   txErrorFrom,
 } from "./errors";
 export type {

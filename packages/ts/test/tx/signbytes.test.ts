@@ -593,7 +593,7 @@ describe("signAndBroadcastHybrid retries once on a pqc code-21 refusal", () => {
         rest: "https://lcd.example",
         fetch: planFetch({ height: "5746000" }),
       }),
-    ).rejects.toThrow("refused");
+    ).rejects.toMatchObject({ name: "QoreTxError", codespace: "sdk", code: 21 });
     expect(transport.broadcastTx).toHaveBeenCalledTimes(1);
   });
 

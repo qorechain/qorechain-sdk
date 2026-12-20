@@ -235,7 +235,13 @@ describe("ensurePqcPossessionProven", () => {
 
 describe("pqc 231 hint", () => {
   it("names the possession helper", () => {
-    const e = decodeTxError({ code: 231, codespace: "pqc", rawLog: "the key of qor1x is already proven" });
+    const e = decodeTxError({ code: 231, codespace: "pqc", rawLog: "PQC proof of possession does not verify" });
     expect(e.message).toMatch(/ensurePqcPossessionProven/);
+  });
+
+  it("a key already proven has its own kind: nothing to send", () => {
+    const e = decodeTxError({ code: 231, codespace: "pqc", rawLog: "the key of qor1x is already proven" });
+    expect(e.kind).toBe("pqc_possession_already_proven");
+    expect(e.message).toMatch(/nothing to send/);
   });
 });

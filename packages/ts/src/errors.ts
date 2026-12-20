@@ -279,6 +279,7 @@ const REGISTERED_ERRORS: ReadonlyArray<readonly [codespace: string, code: number
   ["sdk", 19, "tx already in mempool"],
   ["sdk", 32, "incorrect account sequence"],
   ["pqc", 2, "PQC signature verification failed"],
+  ["pqc", 3, "invalid PQC key length"],
   ["pqc", 6, "PQC account not found"],
   ["pqc", 7, "PQC account already registered"],
   ["pqc", 8, "classical fallback not allowed"],
@@ -354,6 +355,18 @@ export function decodeTxError(input: TxErrorInput): DecodedTxError {
       codespace: input.codespace || "pqc",
       kind: "pqc_single_hybrid_extension",
       message: `${PQC_SINGLE_HYBRID_EXTENSION_MESSAGE} (${rawLog})`,
+      rawLog,
+    };
+  }
+
+  // pqc 231 for a key whose possession was proven before (chain text "the key
+  // of <addr> is already proven"): nothing to send.
+  if (rawLog && /key of \S+ is already proven/.test(rawLog)) {
+    return {
+      code: input.code,
+      codespace: input.codespace || "pqc",
+      kind: "pqc_possession_already_proven",
+      message: `this key's possession is already proven; nothing to send (${rawLog})`,
       rawLog,
     };
   }
@@ -457,6 +470,49 @@ export class QoreTxError extends Error {
     this.txHash = txHash;
     Object.setPrototypeOf(this, QoreTxError.prototype);
   }
+}
+
+/**
+ * The {@link QoreTxError} for a refusal that arrives as a thrown error before
+ * any block: cosmjs's `BroadcastTxError` (a CheckTx refusal, with `code`,
+ * `codespace` and `log`), a message naming "codespace: X ... code: N", or a
+ * refused simulation ("Query failed with (6): ..."). `undefined` for any other
+ * error (a connection error, for one), which the caller rethrows as is.
+ */
+export function toQoreTxError(err: unknown): QoreTxError | undefined {
+  if (err instanceof QoreTxError) return err;
+  if (!err || typeof err !== "object") return undefined;
+  const e = err as { code?: unknown; codespace?: unknown; log?: unknown; message?: unknown; txHash?: unknown };
+  const message = typeof e.message === "string" ? e.message : "";
+  const txHash = typeof e.txHash === "string" ? e.txHash : undefined;
+  if (typeof e.code === "number" && e.code > 0 && typeof e.codespace === "string") {
+    return txErrorFrom({
+      code: e.code,
+      codespace: e.codespace,
+      rawLog: typeof e.log === "string" ? e.log : message,
+      txHash,
+    });
+  }
+  const a = /failed with code (\d+) \(codespace: ([\w-]+)\)(?:\. Log: )?([\s\S]*)/.exec(message);
+  if (a) return txErrorFrom({ code: Number(a[1]), codespace: a[2], rawLog: a[3] || message, txHash });
+  const b = /codespace:\s*([\w-]+)[,\s]+code:\s*(\d+)/.exec(message);
+  if (b) return txErrorFrom({ code: Number(b[2]), codespace: b[1], rawLog: message, txHash });
+  if (/Query failed with \(\d+\)|failed to simulate|simulation failed/i.test(message)) {
+    const desc = /desc = ([\s\S]*?)(?: \[[^\]]*\])?(?: with gas used[\s\S]*)?$/.exec(message)?.[1] ?? message;
+    const named = errorFromText(message);
+    if (named) return txErrorFrom({ ...named, rawLog: desc, txHash });
+    return new QoreTxError(
+      {
+        code: 0,
+        codespace: "sdk",
+        kind: "simulation_refused",
+        message: `the node refused the transaction in simulation: ${desc}`,
+        rawLog: desc,
+      },
+      txHash,
+    );
+  }
+  return undefined;
 }
 
 /**

@@ -44,7 +44,7 @@ import { MsgSend } from "cosmjs-types/cosmos/bank/v1beta1/tx";
 import type { Coin } from "../query/rest";
 import { lookupDeliverCodespace, type BroadcastMode, type BroadcastResult } from "./broadcast";
 import { commitTxBytes, type CommitTransport } from "../track";
-import { ChainIdMismatchError, txErrorFrom } from "../errors";
+import { ChainIdMismatchError, toQoreTxError, txErrorFrom } from "../errors";
 import { GasPrice, calculateFee } from "./gas";
 import { carriesWasmExecution, checkCosmosGasLimit, WASM_GAS_MULTIPLIER_MIN, type StdFee } from "./fees";
 import { buildHybridTx, signAndBroadcastHybrid, type HybridBroadcaster } from "./hybrid-tx";
@@ -702,8 +702,12 @@ export class TxClient {
     messages: readonly EncodeObject[],
     opts: SimulateOptions = {},
   ): Promise<number> {
-    if (this.signsHybrid(messages)) return (await this.simulateHybrid(messages, opts.memo)).gas;
-    return this.client.simulate(this.senderAddress, messages, opts.memo);
+    try {
+      if (this.signsHybrid(messages)) return (await this.simulateHybrid(messages, opts.memo)).gas;
+      return await this.client.simulate(this.senderAddress, messages, opts.memo);
+    } catch (e) {
+      throw toQoreTxError(e) ?? e;
+    }
   }
 
   /**
@@ -726,7 +730,12 @@ export class TxClient {
     memo?: string,
     gasMultiplier?: number,
   ): Promise<GasEstimate> {
-    const est = await this.estimateGasRule(messages, memo, gasMultiplier);
+    let est: GasEstimate;
+    try {
+      est = await this.estimateGasRule(messages, memo, gasMultiplier);
+    } catch (e) {
+      throw toQoreTxError(e) ?? e;
+    }
     if (!carriesWasmExecution(messages)) return est;
     // CosmWasm / cross-VM: the first call of a contract code in a block costs
     // much more than its simulation may show, so never less than 1.3x.
@@ -802,12 +811,28 @@ export class TxClient {
    * - `commit` (default): polls until the tx lands in a block; returns the full
    *   result and throws a {@link QoreTxError} on a non-zero delivery code.
    * - `sync` / `async`: returns after mempool submission with just the tx hash.
+   *
+   * A refusal before any block (CheckTx, or the simulation of the `"auto"` fee)
+   * also throws a {@link QoreTxError}, decoded from the node's text.
    */
   async signAndBroadcast(
     messages: readonly EncodeObject[],
     fee: FeeInput,
     memo = "",
     opts: SignAndBroadcastOptions = {},
+  ): Promise<BroadcastResult> {
+    try {
+      return await this.signAndBroadcastInner(messages, fee, memo, opts);
+    } catch (e) {
+      throw toQoreTxError(e) ?? e;
+    }
+  }
+
+  private async signAndBroadcastInner(
+    messages: readonly EncodeObject[],
+    fee: FeeInput,
+    memo: string,
+    opts: SignAndBroadcastOptions,
   ): Promise<BroadcastResult> {
     const mode: BroadcastMode = opts.mode ?? "commit";
     // One private copy, taken before the first await, feeds BOTH the "auto"
