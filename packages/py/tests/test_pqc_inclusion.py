@@ -224,7 +224,10 @@ def test_register_already_in_mempool_polls() -> None:
     _node(found=False)
     respx.post(f"{REST}/cosmos/tx/v1beta1/txs").mock(
         return_value=httpx.Response(
-            200, json={"tx_response": {"code": 19, "txhash": "AB" * 32, "raw_log": "tx already in mempool"}}
+            200,
+            json={
+                "tx_response": {"code": 19, "txhash": "AB" * 32, "raw_log": "tx already in mempool"}
+            },
         )
     )
     _delivered("AB" * 32, 0)

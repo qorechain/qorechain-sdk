@@ -292,7 +292,9 @@ def _raise_if_refused(answer: Any, tx_hash: str) -> None:
     code = parse_tx_code(raw_code)
     log = tx.get("raw_log") or tx.get("log") or None
     if code is None:
-        raise unreadable_code_error(raw_code, codespace=tx.get("codespace") or None, raw_log=log, tx_hash=tx_hash)
+        raise unreadable_code_error(
+            raw_code, codespace=tx.get("codespace") or None, raw_log=log, tx_hash=tx_hash
+        )
     space = tx.get("codespace") or "sdk"
     if code == 0 or (code == 19 and space == "sdk"):
         return

@@ -209,7 +209,8 @@ def test_distributed_flow_matches_one_shot(accounts, keys):
     req = _request(accounts, [k0, k0, k0])
     assert req.pqc_public_keys == (k0,)
     assert req.signer_key_index == (0, 0, 0)
-    body = attach_multi_signer_hybrid_signatures(req, [pqc_sign(keys[0].secret_key, req.sign_bytes)])
+    sig = pqc_sign(keys[0].secret_key, req.sign_bytes)
+    body = attach_multi_signer_hybrid_signatures(req, [sig])
     classical = [
         sign_direct(
             a.private_key,

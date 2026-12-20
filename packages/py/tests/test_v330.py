@@ -50,7 +50,10 @@ def test_decode_text_only() -> None:
 
 
 def test_multisig_variant_is_not_this_kind() -> None:
-    log = "malformed PQC multisig signature extension: a transaction carries at most one PQC multisig extension"
+    log = (
+        "malformed PQC multisig signature extension: "
+        "a transaction carries at most one PQC multisig extension"
+    )
     assert decode_tx_error(322, "pqc", log).kind != "pqc_single_hybrid_extension"
 
 
@@ -259,7 +262,12 @@ def test_window_iterator_walks_and_halves() -> None:
         got = [
             t["height"]
             for t in iter_txs_by_height_windows(
-                rest, "message.sender='qor1a'", from_height=1, to_height=120, window_blocks=40, limit=5
+                rest,
+                "message.sender='qor1a'",
+                from_height=1,
+                to_height=120,
+                window_blocks=40,
+                limit=5,
             )
         ]
     assert got == [str(h) for h in heights]
@@ -503,7 +511,12 @@ def _rpc_error(request: httpx.Request) -> httpx.Response:
     body = json.loads(request.read())
     assert body["method"] == "eth_estimateGas"
     return httpx.Response(
-        200, json={"jsonrpc": "2.0", "id": body["id"], "error": {"code": -32000, "message": NODE_TEXT}}
+        200,
+        json={
+            "jsonrpc": "2.0",
+            "id": body["id"],
+            "error": {"code": -32000, "message": NODE_TEXT},
+        },
     )
 
 
