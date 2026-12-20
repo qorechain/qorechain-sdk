@@ -267,6 +267,8 @@ export {
   carriesWasmExecution,
   checkCosmosGasLimit,
   checkEvmGasLimit,
+  estimateEvmGas,
+  EvmGasCapExceededError,
   fetchEvmLimits,
   MIN_GAS_PRICE_FLOOR_UQOR,
   fetchMinGasPriceUqor,
@@ -344,10 +346,25 @@ export type {
 
 // Tx tracking + retry: poll for inclusion, broadcast-and-wait, and a transient
 // error retry helper.
-export { waitForTx, broadcastAndWait, withRetry, parseTxCode } from "./track";
+export {
+  waitForTx,
+  broadcastAndWait,
+  withRetry,
+  parseTxCode,
+  txHashOf,
+  isTransientNetworkError,
+  TxInclusionTimeoutError,
+  broadcastTxBytesAndWait,
+  commitTxBytes,
+} from "./track";
 export type {
   GetTxFn,
   WaitForTxOptions,
+  BroadcastAndWaitOptions,
+  BroadcastTxBytesOptions,
+  CommitTransport,
+  CommittedTx,
+  IndexedTxLike,
   IncludedTx,
   SyncBroadcaster,
   RetryOptions,

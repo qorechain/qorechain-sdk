@@ -38,10 +38,12 @@ import {
   type GeneratedType,
 } from "@cosmjs/proto-signing";
 import { SimulateRequest, SimulateResponse } from "cosmjs-types/cosmos/tx/v1beta1/service";
+import { TxRaw } from "cosmjs-types/cosmos/tx/v1beta1/tx";
 import { qorechainRegistry } from "../messages/registry";
 import { MsgSend } from "cosmjs-types/cosmos/bank/v1beta1/tx";
 import type { Coin } from "../query/rest";
 import { lookupDeliverCodespace, type BroadcastMode, type BroadcastResult } from "./broadcast";
+import { commitTxBytes, type CommitTransport } from "../track";
 import { ChainIdMismatchError, txErrorFrom } from "../errors";
 import { GasPrice, calculateFee } from "./gas";
 import { carriesWasmExecution, checkCosmosGasLimit, WASM_GAS_MULTIPLIER_MIN, type StdFee } from "./fees";
@@ -140,6 +142,15 @@ export interface SigningClientLike {
   getSequence?(address: string): Promise<{ accountNumber: number | bigint; sequence: number | bigint }>;
   broadcastTx?: HybridBroadcaster["broadcastTx"];
   broadcastTxSync?: HybridBroadcaster["broadcastTxSync"];
+  // With `sign`, `broadcastTxSync` and `getTx` (cosmjs provides all three),
+  // commit mode sends once and waits by hash (see SignAndBroadcastOptions).
+  sign?(
+    signerAddress: string,
+    messages: readonly EncodeObject[],
+    fee: StdFee,
+    memo: string,
+  ): Promise<TxRaw>;
+  getTx?: CommitTransport["getTx"];
 }
 
 /**
@@ -327,6 +338,16 @@ export interface SignAndBroadcastOptions {
    * Only for a network known to run chain v3.2.8 or later.
    */
   skipFeatureCheck?: boolean;
+  /**
+   * `commit` mode: how long to wait for the block, in ms. Defaults to 60000.
+   * Used when the signing client can look transactions up (`getTx`, as
+   * cosmjs's `SigningStargateClient` does): the transaction is sent once and
+   * then looked up by hash through connection errors and 5xx answers; the
+   * deadline throws {@link TxInclusionTimeoutError} with the hash.
+   */
+  commitTimeoutMs?: number;
+  /** `commit` mode: delay between lookups, in ms. Defaults to 3000. */
+  commitPollIntervalMs?: number;
 }
 
 /** The switch a node lists when it understands `MsgCrossVMCall.async_gas_limit` (field 8, chain v3.2.8). */
@@ -827,16 +848,21 @@ export class TxClient {
         signBytesVersion: h.signBytesVersion,
         transport: this.client as HybridBroadcaster,
         mode,
+        commitTimeoutMs: opts.commitTimeoutMs,
+        commitPollIntervalMs: opts.commitPollIntervalMs,
       });
     }
 
     if (mode === "commit") {
-      const res = await this.client.signAndBroadcast(
-        this.senderAddress,
-        msgs,
-        resolvedFee,
-        memo,
-      );
+      const c = this.client;
+      const res =
+        c.sign && c.broadcastTxSync && c.getTx
+          ? await commitTxBytes(
+              { broadcastTxSync: (b) => c.broadcastTxSync!(b), getTx: (h) => c.getTx!(h) },
+              TxRaw.encode(await c.sign(this.senderAddress, msgs, resolvedFee, memo)).finish(),
+              { timeoutMs: opts.commitTimeoutMs, pollIntervalMs: opts.commitPollIntervalMs },
+            )
+          : await c.signAndBroadcast(this.senderAddress, msgs, resolvedFee, memo);
       if (res.code !== 0) {
         throw txErrorFrom({
           code: res.code,

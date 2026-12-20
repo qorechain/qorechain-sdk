@@ -88,6 +88,7 @@ import type { FetchLike } from "../query/http";
 import type { StdFee } from "./fees";
 import { lookupDeliverCodespace, type BroadcastMode, type BroadcastResult } from "./broadcast";
 import { txErrorFrom } from "../errors";
+import { commitTxBytes, type CommitTransport } from "../track";
 
 /** The fields shared by {@link buildHybridTx} and {@link signAndBroadcastHybrid}. */
 export interface BuildHybridTxOptions {
@@ -349,6 +350,12 @@ export interface HybridBroadcaster {
   }>;
   /** Submit and return after CheckTx: returns the tx hash. */
   broadcastTxSync(tx: Uint8Array): Promise<string>;
+  /**
+   * Look a transaction up by hash (cosmjs `getTx`). When present, `commit`
+   * mode sends once and waits by hash through a node pause instead of using
+   * {@link broadcastTx}.
+   */
+  getTx?: CommitTransport["getTx"];
 }
 
 /** Options for {@link signAndBroadcastHybrid}. */
@@ -357,6 +364,10 @@ export interface SignAndBroadcastHybridOptions extends BuildHybridTxOptions {
   transport: HybridBroadcaster;
   /** Broadcast mode. Defaults to `"commit"`. */
   mode?: BroadcastMode;
+  /** `commit` mode with a transport that has `getTx`: wait this long, in ms (default 60000). */
+  commitTimeoutMs?: number;
+  /** `commit` mode with a transport that has `getTx`: delay between lookups, in ms (default 3000). */
+  commitPollIntervalMs?: number;
 }
 
 /**
@@ -394,7 +405,13 @@ async function broadcastHybridOnce(
   const built = await buildHybridTxFromSnapshot(opts, snapshot, forceRefresh);
 
   if (mode === "commit") {
-    const res = await transport.broadcastTx(built.txRawBytes);
+    const res = transport.getTx
+      ? await commitTxBytes(
+          { broadcastTxSync: (b) => transport.broadcastTxSync(b), getTx: (h) => transport.getTx!(h) },
+          built.txRawBytes,
+          { timeoutMs: opts.commitTimeoutMs, pollIntervalMs: opts.commitPollIntervalMs },
+        )
+      : await transport.broadcastTx(built.txRawBytes);
     if (res.code !== 0) {
       const codespace =
         (res as { codespace?: string }).codespace ??

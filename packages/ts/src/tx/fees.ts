@@ -172,6 +172,63 @@ export function checkEvmGasLimit(gas: number | string | bigint, cap: number | bi
   }
 }
 
+const EVM_GAS_CAP_TEXT = "gas required exceeds allowance";
+
+/**
+ * `eth_estimateGas` answered "gas required exceeds allowance": the
+ * transaction needs more than the network's EVM transaction gas cap of
+ * 16,777,216 (or the sender's balance cannot pay for that much gas).
+ */
+export class EvmGasCapExceededError extends Error {
+  /** A short stable identifier. */
+  readonly kind = "evm_gas_cap_exceeded";
+  /** The cap, 16,777,216. */
+  readonly cap = BigInt(EVM_TX_MAX_GAS_DEFAULT);
+  constructor(readonly cause?: unknown) {
+    super(
+      "the transaction needs more gas than the network allows: eth_estimateGas answered " +
+        '"gas required exceeds allowance". One EVM transaction may use at most 16,777,216 gas; ' +
+        "split the work into smaller transactions (the same answer also comes when the sender's " +
+        "balance cannot pay for that much gas at the gas price)",
+    );
+    this.name = "EvmGasCapExceededError";
+    Object.setPrototypeOf(this, EvmGasCapExceededError.prototype);
+  }
+
+  /** The typed error when `err` is the node's gas cap answer, otherwise `undefined`. */
+  static from(err: unknown): EvmGasCapExceededError | undefined {
+    if (err instanceof EvmGasCapExceededError) return err;
+    const seen = new Set<unknown>();
+    let e: unknown = err;
+    while (e && !seen.has(e)) {
+      seen.add(e);
+      const m = typeof e === "string" ? e : (e as { message?: unknown }).message;
+      if (typeof m === "string" && m.includes(EVM_GAS_CAP_TEXT)) return new EvmGasCapExceededError(err);
+      e = typeof e === "object" ? (e as { cause?: unknown }).cause : undefined;
+    }
+    return undefined;
+  }
+}
+
+/**
+ * `eth_estimateGas` over a JSON-RPC client, as a bigint.
+ *
+ * @throws {@link EvmGasCapExceededError} when the node answers "gas required
+ *   exceeds allowance" (the 16,777,216 cap).
+ */
+export async function estimateEvmGas(
+  rpc: { call<T>(method: string, params?: unknown[]): Promise<T> },
+  tx: Record<string, unknown>,
+  block?: string,
+): Promise<bigint> {
+  try {
+    const hex = await rpc.call<string>("eth_estimateGas", block ? [tx, block] : [tx]);
+    return BigInt(hex);
+  } catch (err) {
+    throw EvmGasCapExceededError.from(err) ?? err;
+  }
+}
+
 /** The EVM execution limits in force. */
 export interface EvmLimits {
   /** Most gas one EVM transaction may ask for. */
