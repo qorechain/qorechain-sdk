@@ -117,6 +117,9 @@ var moduleCodespaceReasons = map[string]map[uint32]string{
 	},
 	// QoreChain custom modules - enumerated codes plus generic per-module fallbacks.
 	"pqc": {
+		// 3: "invalid PQC key length" (for example a hybrid or pqc_only
+		// registration without its ML-DSA-87 key).
+		3: PQCKeyInvalidLengthReason,
 		// 7: the chain's text is "PQC account already registered": a second
 		// registration from an account that has a key.
 		7: PQCKeyAlreadyRegisteredReason,
@@ -207,6 +210,7 @@ var RegisteredErrors = []RegisteredError{
 	{"sdk", 19, "tx already in mempool"},
 	{"sdk", 32, "incorrect account sequence"},
 	{"pqc", 2, "PQC signature verification failed"},
+	{"pqc", 3, "invalid PQC key length"},
 	{"pqc", 6, "PQC account not found"},
 	{"pqc", 7, "PQC account already registered"},
 	{"pqc", 8, "classical fallback not allowed"},
@@ -299,6 +303,14 @@ const PQCKeyAlreadyRegisteredReason = "this account already has a post-quantum k
 
 // KindPQCKeyAlreadyRegistered is the kind string the other SDKs give pqc 7.
 const KindPQCKeyAlreadyRegistered = "pqc_key_already_registered"
+
+// PQCKeyInvalidLengthReason is the Reason of pqc 3 (the chain's text "invalid
+// PQC key length"): the post-quantum key is missing or not an ML-DSA-87 key of
+// the right size.
+const PQCKeyInvalidLengthReason = "invalid PQC key length: the post-quantum public key is missing or is not a 2592-byte ML-DSA-87 key"
+
+// KindPQCKeyInvalidLength is the kind string the other SDKs give pqc 3.
+const KindPQCKeyInvalidLength = "pqc_key_invalid_length"
 
 // PQCPossessionAlreadyProvenReason is the Reason of a proof of possession sent
 // for a key whose possession is already proven (pqc 231 with the chain's text
