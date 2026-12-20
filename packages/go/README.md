@@ -1027,6 +1027,19 @@ key; when true, sign `authenticator.CosmosAuthorizationText` or
 `authenticator.EVMAuthorizationText` (a MetaMask key with EIP-191 `personal_sign`). On
 the testnet this applies to keys linked by a 20-byte Ethereum address.
 
+From chain v3.3.0 such a key may instead sign the same fields as EIP-712 typed
+data (`eth_signTypedData_v4`, domain `QoreChain` version `1`, primary type
+`QoreChainAuthorization`):
+
+```go
+td := authenticator.CosmosAuthorizationTypedData(chainID, account, to, "1000uqor", nonce, digest)
+payload, _ := td.JSON()        // hand to the wallet's eth_signTypedData_v4
+h := td.Hash()                 // the hash the wallet signs and the chain recomputes
+_, sig, _ := authenticator.SignAuthorizationTypedData(privKey, td) // local key: 65-byte r||s||v
+```
+
+`authenticator.EVMAuthorizationTypedData` is the MsgExecuteEVM form.
+
 **NONCE semantics:**
 
 - `MsgExecuteEVM.Nonce` = the linked key's **authenticator sequence**: a counter the
