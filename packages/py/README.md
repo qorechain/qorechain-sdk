@@ -1308,6 +1308,35 @@ answers "gas required exceeds allowance", `estimate_evm_gas(client, call)`
 for that gas gives the same answer. `classify_evm_gas_cap_error(err)` maps any
 error you already hold.
 
+#### Linked keys: EIP-712 authorization
+
+A MetaMask-style linked key signs the readable authorization text
+(`personal_sign`) or the same fields as EIP-712 typed data. Hand the typed data
+to `eth_signTypedData_v4`; the 65-byte signature goes in the message's
+`signature` field:
+
+```python
+from qorsdk import cosmos_authorization_typed_data, typed_data_hash
+
+typed = cosmos_authorization_typed_data(chain_id, account, to, "1000uqor", nonce, digest)
+signature = wallet.sign_typed_data_v4(typed)   # signs typed_data_hash(typed)
+```
+
+`evm_authorization_typed_data` covers `MsgExecuteEVM`; `authorization_text` and
+`authorization_typed_data` take any action and detail lines.
+
+#### Typed refusals
+
+A refusal at simulate (`SimulationRefusedError`) or in a broadcast's HTTP error
+(`BroadcastRefusedError`) is decoded from texts such as `codespace: pqc code:
+231` or `Query failed with (6): ...` (`decode_refusal_text`). Pass
+`raise_on_refusal=True` to `broadcast` / `hybrid_sign_and_broadcast` to raise a
+CheckTx refusal as `QoreTxError` (`raise_if_check_tx_refused` does it for an
+answer you hold); `CrossVmClient` always raises it. A proof for a key already
+proven decodes to `pqc_possession_already_proven`, which
+`ensure_pqc_possession_proven` treats as done. `build_register_pqc_key` needs
+`chain_id` whenever it is given a `proof_of_possession`.
+
 ## Regenerating protobuf code (maintainers)
 
 The generated protobuf modules under `src/qorechain/proto/` are committed, so
