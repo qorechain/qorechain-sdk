@@ -58,6 +58,83 @@ export JAVA_HOME="$(/usr/libexec/java_home -v 21 2>/dev/null || echo /opt/homebr
 ./gradlew publishToMavenLocal   # validate packaging (main + sources + javadoc jars)
 ```
 
+## Chain v3.3.0
+
+`ChainUpgrades.V3_3_0` is the plan name (`"v3.3.0"`).
+
+### Cross-VM callback from the EVM
+
+A contract that wants the chain to call it back uses its own method on
+`0x0901`, `executeCrossVMCallWithCallback` (selector `0xe152b7a0`, targetVM 1
+CosmWasm or 2 SVM). Setting bit `0x80` in targetVM (`0x81`, `0x82`) on
+`executeCrossVMCall` is refused by the network, and `encodeCall` refuses it with
+`EvmCrossVmBridge.CrossVmTargetVmException` (kind `crossvm_callback_bit`).
+`0x0901` answers only once governance opens it; on mainnet it is closed at the
+upgrade.
+
+```java
+byte[] call = EvmCrossVmBridge.encodeCallWithCallback(
+    EvmCrossVmBridge.TARGET_VM_COSMWASM, "qor1contract...", payload);
+EvmCrossVmBridge.CallRequest req =
+    EvmCrossVmBridge.svmCallRequestWithCallback(program, accounts, data);
+```
+
+### One post-quantum signature per transaction
+
+A transaction whose signers hold two different post-quantum keys cannot execute.
+`MultiSignerHybridTx` refuses it before signing, and the network's refusal
+decodes to the same kind:
+
+```java
+try {
+    MultiSignerHybridTx.build(o);
+} catch (MultiSignerHybridTx.PqcSingleHybridExtensionException e) {
+    // e.kind == "pqc_single_hybrid_extension": one transaction per signer
+}
+TxError.decode(24, "pqc", rawLog, hash).kind; // "pqc_single_hybrid_extension"
+```
+
+### Searching with a height range
+
+A node refuses a `tx_search` matching more than 100,000 transactions
+(`RestClient.SearchTooManyMatchesException`, kind `search_too_many_matches`).
+Search with a height range, or walk a long span in windows (a window the node
+still refuses is halved):
+
+```java
+RestClient rest = new RestClient("https://api.qore.host");
+JsonNode page = rest.searchTxsByHeightRange(
+    "message.sender='qor1...'", 4_800_000, 4_801_000, 1, 100, "asc");
+List<JsonNode> all = rest.searchTxsInHeightWindows(
+    "message.sender='qor1...'", 4_000_000, 4_900_000);   // 10,000-block windows
+```
+
+### Riding through the upgrade pause
+
+During the upgrade there is a short pause with no blocks. A transaction is
+submitted once and then looked up by its hash (computed locally), never sent
+again; connection errors, 5xx answers and timeouts while waiting keep the
+wait going until the deadline, and "tx already in mempool" counts as accepted.
+
+```java
+Broadcaster bc = new Broadcaster(rpcUrl);
+try {
+    Broadcaster.Result r = bc.broadcastAndWait(txBytes, 120_000, 2_000);
+} catch (TxInclusionTimeoutException e) {
+    // e.kind == "tx_inclusion_timeout": look e.txHash up later, do not resend
+}
+```
+
+`Broadcaster.submit` returns `unconfirmed = true` with the hash when the node
+could not be reached; `TxTracker.waitForTx` (REST) rides through the same way.
+
+### EVM gas cap
+
+`eth_estimateGas` answering "gas required exceeds allowance" throws
+`EvmGasCapExceededException` (kind `evm_gas_cap_exceeded`): the call needs more
+than the 16,777,216 gas one EVM transaction may ask for, or more than the
+sender's balance can pay for.
+
 ## Chain v3.2.8
 
 ### Linking a key: possession proof and spending rule
@@ -585,6 +662,13 @@ function; `SignBytes.isHybridVerifyRejection` detects the refusal.
 `HybridTx.frame(version, chainId, b0, auth)`.
 
 ## Several signers with different post-quantum keys
+
+**From chain v3.3.0 a transaction carries at most one post-quantum signature.**
+`MultiSignerHybridTx` refuses signers holding two or more different keys with
+`MultiSignerHybridTx.PqcSingleHybridExtensionException` (kind
+`pqc_single_hybrid_extension`); send one transaction per post-quantum signer, or
+use a post-quantum multisig account. Signers that share one key still build as
+below. The rest of this section describes the multi-key form accepted below v3.3.0.
 
 A transaction whose signers hold different registered post-quantum keys
 carries one hybrid signature per distinct key, in the order each key first
