@@ -28,7 +28,7 @@ import {
  */
 export async function directSignerFromPrivateKey(
   privateKey: Uint8Array,
-  prefix: string,
+  prefix: string = "qor",
 ): Promise<OfflineDirectSigner> {
   if (privateKey.length !== 32) {
     throw new Error(
