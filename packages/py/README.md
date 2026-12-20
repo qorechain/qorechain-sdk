@@ -581,17 +581,35 @@ known-answer vectors byte-for-byte:
 `is_hybrid_signature_rejection(resp_or_error)` detects the `pqc` code-21 refusal
 (code 21 from any other codespace, such as `sdk` "tx too large", does not match).
 
-### Several signers with different post-quantum keys
+### Several signers in one transaction
 
-A transaction whose signers hold different registered post-quantum keys
+From chain v3.3.0 a transaction carries at most one post-quantum hybrid
+signature, so every post-quantum signer of one transaction must share ONE key.
+Two different accounts that each sign with their own post-quantum key (a
+two-sender batch, a joint payment) cannot sign one transaction together: the
+builders below refuse that before signing with `PqcSingleHybridExtensionError`
+(`kind == "pqc_single_hybrid_extension"`). Send one transaction per
+post-quantum signer, or use a post-quantum multisig account for joint control.
+The network's refusal of such a transaction decodes to the same `kind`.
+
+```python
+from qorsdk import PqcSingleHybridExtensionError
+
+try:
+    build_multi_signer_hybrid_tx(signers=[alice_signer, bob_signer], ...)
+except PqcSingleHybridExtensionError:
+    # one transaction each instead
+    ...
+```
+
+Before v3.3.0 the rule below applied (kept for older networks' history): a
+transaction whose signers hold different registered post-quantum keys
 carries one hybrid signature per distinct key, in the order each key first
 appears among the signers. Every key signs the same hybrid sign-bytes, no
 extension carries a public key, and each signer still adds its own classical
-signature. The network must have the multi-signer support switched on
-(protocol feature `pqc-hybrid-multi-signer`); with a single distinct key the
-result is exactly the transaction `build_hybrid_tx` builds. A signer without a
-post-quantum key is refused unless you pass `allow_keyless_signers=True` for a
-network in the optional hybrid mode.
+signature. With a single distinct key the result is exactly the transaction
+`build_hybrid_tx` builds. A signer without a post-quantum key is refused unless
+you pass `allow_keyless_signers=True` for a network in the optional hybrid mode.
 
 ```python
 from qorsdk.multi_signer import (
@@ -599,11 +617,11 @@ from qorsdk.multi_signer import (
     multi_signer_hybrid_sign_bytes, attach_multi_signer_hybrid_signatures, sign_direct,
 )
 
-# All keys local: signers in the transaction's signer order.
+# All keys local: signers in the transaction's signer order, one shared key.
 built = build_multi_signer_hybrid_tx(
     signers=[
-        HybridSigner(account=alice, account_number=12, sequence=4, pqc_keypair=alice_pqc),
-        HybridSigner(account=bob, account_number=31, sequence=0, pqc_keypair=bob_pqc),
+        HybridSigner(account=alice, account_number=12, sequence=4, pqc_keypair=shared_pqc),
+        HybridSigner(account=bob, account_number=31, sequence=0, pqc_keypair=shared_pqc),
     ],
     messages=[msg_from_alice, msg_from_bob],
     fee={"amount": [{"denom": "uqor", "amount": "60000"}], "gas": "400000"},
@@ -616,10 +634,10 @@ broadcast(rest_url, built.tx_raw_bytes)
 # pqc_sign, then attach (checked: count, order, each verifies) and sign classically.
 req = multi_signer_hybrid_sign_bytes(
     body_bytes=body, auth_info_bytes=auth_info, chain_id="qorechain-vladi",
-    signer_pqc_public_keys=[alice_pqc.public_key, bob_pqc.public_key],
+    signer_pqc_public_keys=[shared_pqc.public_key, shared_pqc.public_key],
     sign_bytes_version="v2",
 )
-final_body = attach_multi_signer_hybrid_signatures(req, [sig_alice, sig_bob])
+final_body = attach_multi_signer_hybrid_signatures(req, [shared_sig])
 sig = sign_direct(alice.private_key, body_bytes=final_body,
                   auth_info_bytes=req.auth_info_bytes, chain_id="qorechain-vladi",
                   account_number=12)
@@ -1208,6 +1226,87 @@ migrating or re-registering the PQC key closes the window.
   returns `max(min_gas_price / 10^12, 0.1)` uqor per gas as an exact `Decimal`;
   `recommended_gas_price_uqor(rest, margin="1.5")` returns `max(0.15, that x
   margin)`. The default gas price stays `0.15uqor`.
+
+### Chain v3.3.0
+
+`CHAIN_UPGRADE_V3_3_0 = "v3.3.0"` is the plan name
+(`is_upgrade_applied(rest, CHAIN_UPGRADE_V3_3_0)`).
+
+#### Cross-VM calls from the EVM with a callback
+
+A contract that wants to be called back by the CosmWasm contract or SVM
+program it calls (a swap or flash-loan callback) uses
+`executeCrossVMCallWithCallback(uint8,string,bytes)` (selector `0xe152b7a0`)
+on `0x0901`, with target VM 1 (CosmWasm) or 2 (SVM). Setting bit 0x80 in the
+target VM of `executeCrossVMCall` is refused by the network from v3.3.0, and
+the encoders refuse it first (`CrossVmTargetVmError`, `kind ==
+"crossvm_callback_bit"`). The precompile answers only once governance opens it
+(it is closed on mainnet at the upgrade).
+
+```python
+from qorsdk import crossvm_call_data, crossvm_call_with_callback_data, bridge_svm_call_request
+
+data = crossvm_call_data(1, "qor1contract...", b'{"ping":{}}')                 # 0x3c11078c...
+cb = crossvm_call_with_callback_data(1, "qor1contract...", b'{"swap":{}}')     # 0xe152b7a0...
+req = bridge_svm_call_request(program=prog, accounts=metas, data=ix, callback=True)
+```
+
+#### Searching transactions by height range
+
+Nodes refuse a `tx_search` / `block_search` matching more than 100,000
+transactions or blocks (`MAX_SEARCH_MATCHES`); `search_txs` then raises
+`SearchTooManyMatchesError` (`kind == "search_too_many_matches"`, a
+`QoreHttpError`). Query by height range, which is also much cheaper for the
+node, and walk long histories in windows (a window that still matches too many
+is halved automatically):
+
+```python
+from qorsdk import RestClient, search_txs_by_height_range, iter_txs_by_height_windows
+
+with RestClient(rest_url) as rest:
+    page = search_txs_by_height_range(
+        rest, {"message.sender": addr}, from_height=4_881_500, to_height=4_882_500, limit=100
+    )
+    for tx in iter_txs_by_height_windows(
+        rest, {"message.sender": addr}, from_height=1, to_height=latest, window_blocks=10_000
+    ):
+        print(tx["txhash"], tx["height"])
+```
+
+`search_txs_by_height_range_async` and `aiter_txs_by_height_windows` take an
+`AsyncRestClient`.
+
+#### Riding through the upgrade pause
+
+During an upgrade the chain makes no blocks for a short while and REST, RPC and
+EVM endpoints stall or answer errors. Do not send a transaction again because
+its broadcast failed: it may already be in the mempool. Poll it by hash:
+
+```python
+from qorsdk import broadcast_tx_bytes_and_wait, TxInclusionTimeoutError
+
+try:
+    included = broadcast_tx_bytes_and_wait(rest_url, built.tx_raw_bytes, timeout=120)
+except TxInclusionTimeoutError as e:
+    save_for_later(e.tx_hash)  # look it up later with get_tx; do not resend
+```
+
+`broadcast_tx_bytes_and_wait` sends the bytes once and polls the hash it
+computes itself (`tx_hash_of(tx_bytes)`); a failed POST, "already in the
+mempool" (`sdk` 19), connection errors, timeouts and 5xx answers all lead to
+polling until the deadline. `wait_for_tx` keeps polling through the same
+errors and raises `TxInclusionTimeoutError` (a `TimeoutError` with `tx_hash`).
+`broadcast_and_wait(..., tx_hash=tx_hash_of(tx_bytes))` polls instead of
+failing when the broadcaster gets no answer. The PQC ensure helpers do the same.
+
+#### EVM gas cap
+
+One EVM transaction may use at most 16,777,216 gas. When `eth_estimateGas`
+answers "gas required exceeds allowance", `estimate_evm_gas(client, call)`
+(and `simulate_with_risk_score`) raise `EvmGasCapExceededError` (`kind ==
+"evm_gas_cap_exceeded"`), naming the cap; the sender's balance being too low
+for that gas gives the same answer. `classify_evm_gas_cap_error(err)` maps any
+error you already hold.
 
 ## Regenerating protobuf code (maintainers)
 
