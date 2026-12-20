@@ -57,7 +57,9 @@ type ProveResult struct {
 //     is off, not listed, or cannot be read, nothing sent). Then it signs the
 //     proof with BuildProvePQCKeyPossessionMsg and sends
 //     MsgProvePQCKeyPossession as an ordinary hybrid transaction from the
-//     account (Signer.Sequence, Signer.Fee). A refusal is a *tx.QoreTxError.
+//     account (Signer.Sequence, Signer.Fee). A refusal is a *tx.QoreTxError,
+//     except the chain's "already proven" refusal (the key was proven
+//     meanwhile), which returns AlreadyProven.
 func (c *Client) EnsurePQCPossessionProven(opts ProveOptions) (ProveResult, error) {
 	rest := strings.TrimRight(strings.TrimSpace(c.signer.RestURL), "/")
 	if rest == "" {
@@ -134,6 +136,11 @@ func (c *Client) EnsurePQCPossessionProven(opts ProveOptions) (ProveResult, erro
 	})
 	forgetStatus(rest, addr)
 	if err != nil {
+		// Proven between the read and the broadcast (another client, a
+		// retry): the chain refuses the proof as already proven.
+		if tx.IsPQCPossessionAlreadyProven(err) {
+			return ProveResult{AlreadyProven: true}, nil
+		}
 		return ProveResult{}, err
 	}
 	res := ProveResult{Result: out.Result}

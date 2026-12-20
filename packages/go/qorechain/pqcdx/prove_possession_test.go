@@ -37,6 +37,8 @@ type proveServer struct {
 	features   string
 	reads      int
 	broadcasts []string
+	// answer replaces the broadcast answer when set.
+	answer string
 }
 
 func newProveServer(t *testing.T, account, features string) *proveServer {
@@ -57,6 +59,10 @@ func newProveServer(t *testing.T, account, features string) *proveServer {
 		case r.URL.Path == "/cosmos/tx/v1beta1/txs" && r.Method == http.MethodPost:
 			b, _ := io.ReadAll(r.Body)
 			ps.broadcasts = append(ps.broadcasts, string(b))
+			if ps.answer != "" {
+				_, _ = w.Write([]byte(ps.answer))
+				return
+			}
 			_, _ = w.Write([]byte(`{"tx_response":{"txhash":"PROVE1","code":0}}`))
 		default:
 			_, _ = w.Write([]byte(`{"tx_response":{"txhash":"PROVE1","code":0,"height":"10"}}`))
@@ -313,5 +319,19 @@ func TestEnsurePossessionProvenConfiguredChainIDNotChecked(t *testing.T) {
 	m := ps.sentProve(t)
 	if !messages.VerifyProofOfPossession("my-chain-1", signer.Account.Address, mineKP.PublicKey, m.ProofOfPossession) {
 		t.Fatal("the proof must name the configured chain")
+	}
+}
+
+// Proven between the read and the broadcast: the chain refuses the proof as
+// already proven, which is the outcome the helper was asked for.
+func TestEnsurePossessionProvenRefusedAsAlreadyProven(t *testing.T) {
+	ps := newProveServer(t, accountAnswer(mineKP.PublicKey, boolPtr(false)), proofFeatureOn)
+	ps.answer = `{"tx_response":{"txhash":"PROVE1","code":231,"codespace":"pqc","raw_log":"PQC proof of possession does not verify: the key of qor1x is already proven"}}`
+	res, err := New(proveSigner(t, ps.URL), Options{}).EnsurePQCPossessionProven(ProveOptions{})
+	if err != nil || !res.AlreadyProven {
+		t.Fatalf("res %+v, err %v", res, err)
+	}
+	if ps.sent() != 1 {
+		t.Fatalf("broadcasts = %d", ps.sent())
 	}
 }
