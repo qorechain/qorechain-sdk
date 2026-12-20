@@ -313,6 +313,8 @@ export {
   isTxFailure,
   QoreTxError,
   ChainIdMismatchError,
+  PqcSingleHybridExtensionError,
+  PQC_SINGLE_HYBRID_EXTENSION_MESSAGE,
   txErrorFrom,
 } from "./errors";
 export type {
@@ -519,6 +521,7 @@ export {
   CHAIN_UPGRADE_V3_2_4,
   CHAIN_UPGRADE_V3_2_5,
   CHAIN_UPGRADE_V3_2_10,
+  CHAIN_UPGRADE_V3_3_0,
   fetchUpgradeAppliedHeight,
   isUpgradeApplied,
   requireUpgradeApplied,

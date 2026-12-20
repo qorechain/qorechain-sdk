@@ -52,6 +52,32 @@ export const CHAIN_UPGRADE_V3_2_5 = "v3.2.5";
  */
 export const CHAIN_UPGRADE_V3_2_10 = "v3.2.10";
 
+/**
+ * Chain v3.3.0. What it brings for clients:
+ *
+ *  - a new post-quantum key registration must carry a proof of possession
+ *    (`MsgRegisterPQCKeyV2`); keys registered earlier keep working;
+ *  - hybrid signing is mandatory: a keyless account may only send its key
+ *    registration;
+ *  - an EVM transaction may use at most 16,777,216 gas; `eth_estimateGas`
+ *    above it answers "gas required exceeds allowance";
+ *  - cross-VM calls from the EVM that need a callback use
+ *    `executeCrossVMCallWithCallback` (selector 0xe152b7a0); bit 0x80 in
+ *    targetVM on `executeCrossVMCall` is refused;
+ *  - linked wallet keys sign the readable authorization text or EIP-712,
+ *    never a bare digest;
+ *  - a post-quantum multisig account can hold an ML-KEM key in the KEM
+ *    registry;
+ *  - a transaction carries at most one post-quantum hybrid signature
+ *    extension (one transaction per post-quantum signer);
+ *  - a `tx_search` / `block_search` matching more than 100,000 transactions
+ *    or blocks is refused: query by height range.
+ *
+ * Several features ship in the binary but open on mainnet step by step
+ * through governance (among them the cross-VM bridge precompile 0x0901).
+ */
+export const CHAIN_UPGRADE_V3_3_0 = "v3.3.0";
+
 /** How long a "not applied yet" answer is trusted before asking again. */
 const NOT_APPLIED_TTL_MS = 60_000;
 

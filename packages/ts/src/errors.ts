@@ -284,6 +284,7 @@ const REGISTERED_ERRORS: ReadonlyArray<readonly [codespace: string, code: number
   ["pqc", 8, "classical fallback not allowed"],
   ["pqc", 20, "hybrid PQC signature required"],
   ["pqc", 21, "hybrid PQC signature verification failed"],
+  ["pqc", 24, "malformed PQC extension payload"],
   ["pqc", 26, "no open EVM authorisation window"],
   ["pqc", 27, "EVM authorisation window exhausted"],
   ["pqc", 28, "invalid EVM authorisation window"],
@@ -316,6 +317,11 @@ const REGISTERED_ERRORS: ReadonlyArray<readonly [codespace: string, code: number
   ["stakingtier", 13, "stake is locked"],
 ];
 
+/** Whether a raw log is the chain's "at most one hybrid signature extension" refusal. */
+function isSingleHybridExtensionLog(rawLog: string): boolean {
+  return /a transaction carries at most one(?! PQC multisig)/.test(rawLog);
+}
+
 /** The registered error a text-only log names (the longest description it contains). */
 function errorFromText(rawLog: string): { codespace: string; code: number } | undefined {
   let best: (typeof REGISTERED_ERRORS)[number] | undefined;
@@ -337,6 +343,19 @@ export function decodeTxError(input: TxErrorInput): DecodedTxError {
   if (!(Number(input.code) > 0) && rawLog) {
     const named = errorFromText(rawLog);
     if (named) return decodeTxError({ ...named, rawLog, txHash: input.txHash });
+  }
+
+  // The chain's text (pqc 24, "malformed PQC extension payload: 2 PQC hybrid
+  // signature extensions; a transaction carries at most one"). The PQC
+  // multisig variant ("at most one PQC multisig extension") is another refusal.
+  if (rawLog && isSingleHybridExtensionLog(rawLog)) {
+    return {
+      code: input.code,
+      codespace: input.codespace || "pqc",
+      kind: "pqc_single_hybrid_extension",
+      message: `${PQC_SINGLE_HYBRID_EXTENSION_MESSAGE} (${rawLog})`,
+      rawLog,
+    };
   }
 
   const keyRequirement = classifyPqcKeyRequirement(input.codespace, input.code, rawLog);
@@ -446,6 +465,29 @@ export class QoreTxError extends Error {
  */
 export function txErrorFrom(input: TxErrorInput): QoreTxError {
   return new QoreTxError(decodeTxError(input), input.txHash);
+}
+
+/** The message of {@link PqcSingleHybridExtensionError} and of the decoded refusal. */
+export const PQC_SINGLE_HYBRID_EXTENSION_MESSAGE =
+  "a transaction carries at most one post-quantum signature; send one transaction per post-quantum signer or use a post-quantum multisig account";
+
+/**
+ * Thrown before signing when a transaction would carry two or more
+ * post-quantum hybrid signature extensions: its signers include two different
+ * accounts that each sign with their own post-quantum key. From chain v3.3.0
+ * such a transaction cannot execute. Nothing is signed or sent.
+ */
+export class PqcSingleHybridExtensionError extends Error {
+  /** A short stable identifier, like {@link QoreTxError.kind}. */
+  readonly kind = "pqc_single_hybrid_extension";
+  constructor(
+    /** How many distinct post-quantum keys the signers carry. */
+    readonly distinctKeys: number,
+  ) {
+    super(`${PQC_SINGLE_HYBRID_EXTENSION_MESSAGE} (the signers carry ${distinctKeys} different post-quantum keys)`);
+    this.name = "PqcSingleHybridExtensionError";
+    Object.setPrototypeOf(this, PqcSingleHybridExtensionError.prototype);
+  }
 }
 
 /**

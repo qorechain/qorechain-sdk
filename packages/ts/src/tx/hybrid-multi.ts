@@ -1,32 +1,32 @@
 /**
- * Several hybrid signers with different post-quantum keys in one transaction.
+ * Several hybrid signers in one transaction.
  *
- * Needs the network's `pqc-hybrid-multi-signer` protocol feature. Below it a
- * transaction carries at most one hybrid signature extension, so only signers
- * that share one post-quantum key can sign together.
+ * From chain v3.3.0 a transaction carries at most one post-quantum hybrid
+ * signature extension, so every hybrid signer of one transaction must share
+ * one post-quantum key. A transaction whose signers include two different
+ * accounts that each sign with their own post-quantum key cannot execute: the
+ * builders here refuse it with a {@link PqcSingleHybridExtensionError} before
+ * anything is signed. Send one transaction per post-quantum signer, or use a
+ * post-quantum multisig account for joint control.
  *
  * The rule the network applies:
  *
- *  - The transaction carries one `PQCHybridSignature` extension per DISTINCT
- *    registered post-quantum key among its signers, in the order each key is
- *    first seen among the signers. The signer order is the order of the
- *    messages' signers with repeats removed (the order of `signer_infos` and of
- *    `TxRaw.signatures`).
- *  - Signers that share a key share one extension.
- *  - Every extension signs the SAME bytes: the hybrid sign-bytes the single
- *    signer path signs (v1 or v2, whichever the network verifies), over the
- *    body with every hybrid extension removed and the full auth info (every
- *    signer info and the fee).
- *  - With two or more extensions, no extension may carry a public key.
+ *  - The transaction carries one `PQCHybridSignature` extension for the one
+ *    registered post-quantum key among its signers. The signer order is the
+ *    order of the messages' signers with repeats removed (the order of
+ *    `signer_infos` and of `TxRaw.signatures`).
+ *  - The extension signs the hybrid sign-bytes the single signer path signs
+ *    (v1 or v2, whichever the network verifies), over the body without the
+ *    hybrid extension and the full auth info (every signer info and the fee).
  *  - A signer without a registered key takes no extension. The network refuses
  *    such a signer when hybrid signatures are required, so the builders here
  *    refuse it unless the caller passes `allowKeylessSigners: true` (only for a
  *    network in optional mode).
  *  - The classical SIGN_MODE_DIRECT signatures (one per signer, each with its
- *    own account number) are over the FINAL body, the one WITH the extensions.
+ *    own account number) are over the FINAL body, the one WITH the extension.
  *
- * With one distinct key the result is exactly the single signer hybrid
- * transaction ({@link buildHybridTx}).
+ * The result is exactly the single signer hybrid transaction
+ * ({@link buildHybridTx}) when there is one signer.
  *
  * Two ways to build:
  *  - {@link buildMultiSignerHybridTx}: every key is local; returns signed
@@ -59,6 +59,7 @@ import {
   type PqcKeypair,
 } from "../accounts/pqc";
 import { isDegeneratePqcPublicKey } from "../pqc/key-integrity";
+import { PqcSingleHybridExtensionError } from "../errors";
 import { checkCosmosGasLimit, type StdFee } from "./fees";
 import { encodeHybridExtension } from "./hybrid";
 import {
@@ -69,7 +70,11 @@ import {
 } from "./signbytes";
 import type { FetchLike } from "../query/http";
 
-/** The network protocol feature that admits several hybrid signature extensions. */
+/**
+ * The protocol feature name that once admitted several hybrid signature
+ * extensions. From chain v3.3.0 a transaction carries at most one, whatever
+ * the feature reports.
+ */
 export const PQC_HYBRID_MULTI_SIGNER_FEATURE = "pqc-hybrid-multi-signer";
 
 /** One signer of {@link buildMultiSignerHybridTx}. */
@@ -203,7 +208,8 @@ function hex(b: Uint8Array): string {
 
 /**
  * The distinct keys in first-seen order and each signer's key index. Refuses a
- * weak key, and a keyless signer unless allowed.
+ * weak key, a keyless signer unless allowed, and two or more distinct keys
+ * (one hybrid extension per transaction, chain v3.3.0).
  */
 function orderKeys(
   keys: readonly (Uint8Array | null | undefined)[],
@@ -244,6 +250,7 @@ function orderKeys(
   if (out.length === 0) {
     throw new Error("no signer holds a post-quantum key: build a classical transaction instead");
   }
+  if (out.length > 1) throw new PqcSingleHybridExtensionError(out.length);
   return { keys: out, signerKeyIndex };
 }
 
@@ -263,7 +270,8 @@ function splitBody(bodyBytes: Uint8Array): { body: TxBody; hybrid: Any[] } {
  * hybrid extension and the final auth info. Each key holder signs them with
  * `pqcSign(secretKey, signBytes)`.
  *
- * @throws for a weak key, or a keyless signer unless `allowKeylessSigners`.
+ * @throws for a weak key, or a keyless signer unless `allowKeylessSigners`;
+ *   {@link PqcSingleHybridExtensionError} for two or more distinct keys.
  */
 export function multiSignerHybridSignBytes(input: MultiSignerHybridSignBytesInput): MultiSignerHybridSignBytes {
   const { keys, signerKeyIndex } = orderKeys(input.signerPqcPublicKeys, input.allowKeylessSigners ?? false);
@@ -400,8 +408,8 @@ function fromBase64(b64: string): Uint8Array {
 }
 
 /**
- * Build a fully signed transaction for several signers whose post-quantum keys
- * may differ, when every key is local. See the module header for the rule.
+ * Build a fully signed transaction for several signers, when every key is
+ * local. The hybrid signers must share one post-quantum key (chain v3.3.0). See the module header for the rule.
  *
  * The messages, memo, timeout height, fee and signer list are captured when
  * the call starts.
@@ -410,7 +418,8 @@ function fromBase64(b64: string): Uint8Array {
  * ({@link checkMultiSignerRegisteredKeys}) unless `checkRegisteredKeys: false`.
  *
  * @throws for a weak key, a duplicate signer, a keyless signer unless
- *   `allowKeylessSigners`, or a key that is not the signer's registered key.
+ *   `allowKeylessSigners`, or a key that is not the signer's registered key;
+ *   {@link PqcSingleHybridExtensionError} for two or more distinct keys.
  */
 export async function buildMultiSignerHybridTx(
   opts: BuildMultiSignerHybridTxOptions,

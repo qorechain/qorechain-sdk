@@ -13,6 +13,7 @@ import {
   multiSignerHybridSignBytes,
 } from "../../src/tx/hybrid-multi";
 import { buildHybridTx } from "../../src/tx/hybrid-tx";
+import { PqcSingleHybridExtensionError } from "../../src/errors";
 import { hybridSignBytes } from "../../src/tx/signbytes";
 import { directSignerFromPrivateKey } from "../../src/tx/signer-adapter";
 import {
@@ -75,33 +76,28 @@ async function build(keys: (PqcKeypair | null)[], extra: { allowKeylessSigners?:
 }
 
 describe("buildMultiSignerHybridTx", () => {
-  it("two signers with different keys: one extension each, same bytes, no public key", async () => {
-    const { built } = await build([K0, K1]);
-    const exts = hybridExts(built.bodyBytes);
-    expect(exts).toHaveLength(2);
-    for (const e of exts) expect(e.pqcPublicKey).toHaveLength(0);
-    expect(pqcVerify(K0.publicKey, built.pqcSignedMessage, exts[0].pqcSignature)).toBe(true);
-    expect(pqcVerify(K1.publicKey, built.pqcSignedMessage, exts[1].pqcSignature)).toBe(true);
+  it("refuses two signers with different keys: one hybrid extension per transaction (chain v3.3.0)", async () => {
+    const err = await build([K0, K1]).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(PqcSingleHybridExtensionError);
+    expect((err as PqcSingleHybridExtensionError).kind).toBe("pqc_single_hybrid_extension");
+    expect((err as PqcSingleHybridExtensionError).distinctKeys).toBe(2);
+    expect((err as Error).message).toContain(
+      "a transaction carries at most one post-quantum signature; send one transaction per post-quantum signer or use a post-quantum multisig account",
+    );
+    await expect(build([K0, K1, K0])).rejects.toBeInstanceOf(PqcSingleHybridExtensionError);
+  });
 
-    // The signed bytes are the single signer form over the body without the
-    // extensions and the full auth info.
+  it("signers sharing one key: one extension, no public key, signed over the single signer bytes", async () => {
+    const { built } = await build([K0, K0, K0]);
+    const exts = hybridExts(built.bodyBytes);
+    expect(exts).toHaveLength(1);
+    expect(built.pqcPublicKeys).toEqual([K0.publicKey]);
+    expect(built.signerKeyIndex).toEqual([0, 0, 0]);
+    expect(pqcVerify(K0.publicKey, built.pqcSignedMessage, exts[0].pqcSignature)).toBe(true);
     const b0 = TxBody.encode({ ...TxBody.decode(built.bodyBytes), extensionOptions: [] }).finish();
     expect(built.pqcSignedMessage).toEqual(hybridSignBytes("v2", CHAIN_ID, b0, built.authInfoBytes));
     const auth = AuthInfo.decode(built.authInfoBytes);
-    expect(auth.signerInfos).toHaveLength(2);
-    expect(auth.signerInfos.map((s) => s.sequence)).toEqual([0n, 1n]);
-    expect(built.txRaw.signatures).toHaveLength(2);
-    expect(built.signerKeyIndex).toEqual([0, 1]);
-  });
-
-  it("A(k0) B(k1) C(k0): exactly two extensions, in order k0, k1", async () => {
-    const { built } = await build([K0, K1, K0]);
-    const exts = hybridExts(built.bodyBytes);
-    expect(exts).toHaveLength(2);
-    expect(built.pqcPublicKeys).toEqual([K0.publicKey, K1.publicKey]);
-    expect(built.signerKeyIndex).toEqual([0, 1, 0]);
-    expect(pqcVerify(K0.publicKey, built.pqcSignedMessage, exts[0].pqcSignature)).toBe(true);
-    expect(pqcVerify(K1.publicKey, built.pqcSignedMessage, exts[1].pqcSignature)).toBe(true);
+    expect(auth.signerInfos.map((s) => s.sequence)).toEqual([0n, 1n, 2n]);
     expect(built.txRaw.signatures).toHaveLength(3);
   });
 
@@ -125,19 +121,23 @@ describe("buildMultiSignerHybridTx", () => {
 
   it("refuses a keyless signer unless allowed", async () => {
     await expect(build([K0, null])).rejects.toThrow(/no post-quantum key/);
-    const { built } = await build([K0, null, K1], { allowKeylessSigners: true });
-    expect(hybridExts(built.bodyBytes)).toHaveLength(2);
-    expect(built.signerKeyIndex).toEqual([0, null, 1]);
+    const { built } = await build([K0, null, K0], { allowKeylessSigners: true });
+    expect(hybridExts(built.bodyBytes)).toHaveLength(1);
+    expect(built.signerKeyIndex).toEqual([0, null, 0]);
+    await expect(build([K0, null, K1], { allowKeylessSigners: true })).rejects.toBeInstanceOf(
+      PqcSingleHybridExtensionError,
+    );
   });
 
   it("refuses an all-zero (degenerate) key", async () => {
     const weak = { publicKey: new Uint8Array(K1.publicKey.length), secretKey: K1.secretKey };
     weak.publicKey.set(K1.publicKey.subarray(0, 32));
     await expect(build([K0, weak])).rejects.toThrow(/all zero/);
+    await expect(build([weak, K0])).rejects.toThrow(/all zero/);
   });
 
   it("refuses a keypair whose secret does not match its public key", async () => {
-    await expect(build([K0, { publicKey: K1.publicKey, secretKey: K0.secretKey }])).rejects.toThrow(/does not match/);
+    await expect(build([{ publicKey: K1.publicKey, secretKey: K0.secretKey }])).rejects.toThrow(/does not match/);
   });
 });
 
@@ -160,31 +160,34 @@ describe("distributed multi-signer hybrid signing", () => {
       authInfoBytes,
       chainId: CHAIN_ID,
       signBytesVersion: "v2" as const,
-      signerPqcPublicKeys: [K0.publicKey, K1.publicKey, K0.publicKey],
+      signerPqcPublicKeys: [K0.publicKey, K0.publicKey, K0.publicKey],
     };
     return { ps, input };
   }
 
-  it("computes the sign bytes and ordered keys, then attaches checked signatures", async () => {
+  it("refuses two distinct keys in both steps (chain v3.3.0)", async () => {
+    const { input } = await unsigned();
+    const two = { ...input, signerPqcPublicKeys: [K0.publicKey, K1.publicKey, K0.publicKey] };
+    expect(() => multiSignerHybridSignBytes(two)).toThrow(PqcSingleHybridExtensionError);
+    expect(() => attachMultiSignerHybridSignatures({ ...two, signatures: [new Uint8Array(1), new Uint8Array(1)] })).toThrow(
+      PqcSingleHybridExtensionError,
+    );
+  });
+
+  it("computes the sign bytes and the key, then attaches the checked signature", async () => {
     const { ps, input } = await unsigned();
     const prep = multiSignerHybridSignBytes(input);
-    expect(prep.keys).toEqual([K0.publicKey, K1.publicKey]);
-    expect(prep.signerKeyIndex).toEqual([0, 1, 0]);
-    const sigs = [pqcSign(K0.secretKey, prep.signBytes), pqcSign(K1.secretKey, prep.signBytes)];
+    expect(prep.keys).toEqual([K0.publicKey]);
+    expect(prep.signerKeyIndex).toEqual([0, 0, 0]);
+    const sigs = [pqcSign(K0.secretKey, prep.signBytes)];
     const finalBody = attachMultiSignerHybridSignatures({ ...input, signatures: sigs });
     const exts = hybridExts(finalBody);
     expect(exts.map((e) => e.pqcSignature)).toEqual(sigs);
-    for (const e of exts) expect(e.pqcPublicKey).toHaveLength(0);
 
     // Matches the one-shot builder for the same transaction.
     const oneShot = await buildMultiSignerHybridTx({
       registry: registry(),
-      signers: ps.map((p, i) => ({
-        signer: p.signer,
-        accountNumber: i,
-        sequence: i,
-        pqcKeypair: [K0, K1, K0][i],
-      })),
+      signers: ps.map((p, i) => ({ signer: p.signer, accountNumber: i, sequence: i, pqcKeypair: K0 })),
       messages: ps.map((p) => p.msg),
       fee: FEE,
       memo: "d",
@@ -195,29 +198,26 @@ describe("distributed multi-signer hybrid signing", () => {
     expect(TxRaw.decode(oneShot.txRawBytes).bodyBytes).toEqual(finalBody);
   });
 
-  it("refuses missing, extra, duplicate, swapped and invalid signatures", async () => {
+  it("refuses missing, extra, duplicate and invalid signatures", async () => {
     const { input } = await unsigned();
     const { signBytes } = multiSignerHybridSignBytes(input);
     const s0 = pqcSign(K0.secretKey, signBytes);
-    const s1 = pqcSign(K1.secretKey, signBytes);
     const attach = (signatures: Uint8Array[]) => attachMultiSignerHybridSignatures({ ...input, signatures });
-    expect(() => attach([s0])).toThrow(/expected 2/);
-    expect(() => attach([s0, s1, s1])).toThrow(/expected 2/);
-    expect(() => attach([s0, s0])).toThrow(/repeats/);
-    expect(() => attach([s1, s0])).toThrow(/does not verify/);
-    const bad = new Uint8Array(s1);
+    expect(() => attach([])).toThrow(/expected 1/);
+    expect(() => attach([s0, s0])).toThrow(/expected 1/);
+    const bad = new Uint8Array(s0);
     bad[10] ^= 1;
-    expect(() => attach([s0, bad])).toThrow(/does not verify/);
-    // A signature over other bytes does not verify either.
-    expect(() => attach([s0, pqcSign(K1.secretKey, new Uint8Array([1, 2, 3]))])).toThrow(/does not verify/);
+    expect(() => attach([bad])).toThrow(/does not verify/);
+    expect(() => attach([pqcSign(K1.secretKey, signBytes)])).toThrow(/does not verify/);
+    expect(() => attach([pqcSign(K0.secretKey, new Uint8Array([1, 2, 3]))])).toThrow(/does not verify/);
   });
 
-  it("refuses a body that already carries hybrid signatures", async () => {
+  it("refuses a body that already carries a hybrid signature", async () => {
     const { input } = await unsigned();
     const { signBytes } = multiSignerHybridSignBytes(input);
-    const sigs = [pqcSign(K0.secretKey, signBytes), pqcSign(K1.secretKey, signBytes)];
+    const sigs = [pqcSign(K0.secretKey, signBytes)];
     const finalBody = attachMultiSignerHybridSignatures({ ...input, signatures: sigs });
-    // Step 1 ignores the extensions, step 2 refuses to add more.
+    // Step 1 ignores the extension, step 2 refuses to add more.
     expect(multiSignerHybridSignBytes({ ...input, bodyBytes: finalBody }).signBytes).toEqual(signBytes);
     expect(() => attachMultiSignerHybridSignatures({ ...input, bodyBytes: finalBody, signatures: sigs })).toThrow(
       /already carries/,
@@ -226,15 +226,15 @@ describe("distributed multi-signer hybrid signing", () => {
 
   it("refuses a keyless signer by default and a degenerate key", async () => {
     const { input } = await unsigned();
-    expect(() => multiSignerHybridSignBytes({ ...input, signerPqcPublicKeys: [K0.publicKey, null, K1.publicKey] })).toThrow(
+    expect(() => multiSignerHybridSignBytes({ ...input, signerPqcPublicKeys: [K0.publicKey, null, K0.publicKey] })).toThrow(
       /no post-quantum key/,
     );
     const ok = multiSignerHybridSignBytes({
       ...input,
-      signerPqcPublicKeys: [K0.publicKey, null, K1.publicKey],
+      signerPqcPublicKeys: [K0.publicKey, null, K0.publicKey],
       allowKeylessSigners: true,
     });
-    expect(ok.signerKeyIndex).toEqual([0, null, 1]);
+    expect(ok.signerKeyIndex).toEqual([0, null, 0]);
     const weak = new Uint8Array(K1.publicKey.length);
     weak.set(K1.publicKey.subarray(0, 32));
     expect(() => multiSignerHybridSignBytes({ ...input, signerPqcPublicKeys: [K0.publicKey, weak, K0.publicKey] })).toThrow(
@@ -280,9 +280,9 @@ describe("registered key check", () => {
   }
 
   it("passes when every supplied key is the registered one", async () => {
-    const { run, fetch } = await buildChecked([K0, K1, K0], [K0, K1, K0]);
+    const { run, fetch } = await buildChecked([K0, K0, K0], [K0, K0, K0]);
     const built = await run;
-    expect(hybridExts(built.bodyBytes)).toHaveLength(2);
+    expect(hybridExts(built.bodyBytes)).toHaveLength(1);
     expect(fetch).toHaveBeenCalledTimes(3);
   });
 
@@ -292,7 +292,7 @@ describe("registered key check", () => {
   });
 
   it("refuses a supplied key that differs from the registered one, before signing", async () => {
-    const { run, parties, signDirect } = await buildChecked([K0, K1], [K0, K0]);
+    const { run, parties, signDirect } = await buildChecked([K0, K0], [K0, K1]);
     const err = await run.catch((e: Error) => e);
     expect(err).toBeInstanceOf(Error);
     expect((err as Error).message).toMatch(/differs from the key registered/);
@@ -301,7 +301,7 @@ describe("registered key check", () => {
   });
 
   it("refuses a supplied key for a signer with no registered key", async () => {
-    const { run, parties } = await buildChecked([K0, K1], [K0, null]);
+    const { run, parties } = await buildChecked([K0, K0], [K0, null]);
     const err = (await run.catch((e: Error) => e)) as Error;
     expect(err.message).toMatch(/has no registered post-quantum key/);
     expect(err.message).toContain(parties[1].account.address);
@@ -327,8 +327,8 @@ describe("registered key check", () => {
   });
 
   it("checkRegisteredKeys: false skips the lookup", async () => {
-    const { run, fetch } = await buildChecked([K0, K1], [K0, K0], { checkRegisteredKeys: false });
-    expect(hybridExts((await run).bodyBytes)).toHaveLength(2);
+    const { run, fetch } = await buildChecked([K0, K0], [K0, K1], { checkRegisteredKeys: false });
+    expect(hybridExts((await run).bodyBytes)).toHaveLength(1);
     expect(fetch).not.toHaveBeenCalled();
   });
 
