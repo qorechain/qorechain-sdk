@@ -2,6 +2,7 @@ package tx
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -69,16 +70,156 @@ func SearchTxs(restURL string, events []string, page, limit uint64, httpClient *
 	if query == "" {
 		return nil, fmt.Errorf("at least one event predicate is required")
 	}
+	return searchTxsQuery(restURL, query, page, limit, "", httpClient)
+}
+
+func searchTxsQuery(restURL, query string, page, limit uint64, orderBy string, httpClient *http.Client) (*TxSearchResult, error) {
 	q := url.Values{}
 	q.Set("query", query)
 	q.Set("page", strconv.FormatUint(page, 10))
 	q.Set("limit", strconv.FormatUint(limit, 10))
+	if orderBy != "" {
+		q.Set("order_by", orderBy)
+	}
 	u := trimRightSlash(restURL) + "/cosmos/tx/v1beta1/txs?" + q.Encode()
 	body, err := getJSON(u, httpClient)
 	if err != nil {
-		return nil, err
+		return nil, asSearchError(err)
 	}
 	return parseTxSearch(body)
+}
+
+// MaxSearchMatches is the default bound a node applies to tx_search and
+// block_search from chain v3.3.0: a query matching more transactions or blocks
+// is refused (a node operator may set another bound).
+const MaxSearchMatches = 100_000
+
+// KindSearchTooManyMatches is the kind of SearchTooManyMatchesError.
+const KindSearchTooManyMatches = "search_too_many_matches"
+
+// SearchTooManyMatchesError is returned when the node refuses a search whose
+// query matches more transactions or blocks than its bound (MaxSearchMatches
+// by default). Pass a height range (SearchTxsByHeightRange) or walk the
+// history in windows (SearchTxsInHeightWindows).
+type SearchTooManyMatchesError struct {
+	// Kind is KindSearchTooManyMatches.
+	Kind string
+	// NodeMessage is the node's answer.
+	NodeMessage string
+}
+
+func (e *SearchTooManyMatchesError) Error() string {
+	return "the node refuses a search matching more than its bound of transactions or blocks (100,000 by default); " +
+		"pass a height range (SearchTxsByHeightRange) or walk the history with SearchTxsInHeightWindows (node: " + e.NodeMessage + ")"
+}
+
+// IsSearchTooManyMatches reports whether err is a *SearchTooManyMatchesError.
+func IsSearchTooManyMatches(err error) bool {
+	var se *SearchTooManyMatchesError
+	return errors.As(err, &se)
+}
+
+func asSearchError(err error) error {
+	if err != nil && strings.Contains(strings.ToLower(err.Error()), "matches too many results") {
+		return &SearchTooManyMatchesError{Kind: KindSearchTooManyMatches, NodeMessage: err.Error()}
+	}
+	return err
+}
+
+// HeightRangeQuery appends the inclusive height range [from, to] to a
+// tx-search query: query AND tx.height>=from AND tx.height<=to.
+func HeightRangeQuery(query string, from, to uint64) string {
+	r := fmt.Sprintf("tx.height>=%d AND tx.height<=%d", from, to)
+	if strings.TrimSpace(query) == "" {
+		return r
+	}
+	return query + " AND " + r
+}
+
+// SearchTxsByHeightRange is SearchTxs restricted to the blocks from..to
+// (inclusive), ordered by height ascending. A height range keeps a search
+// under the node's match bound and is much cheaper for the node.
+func SearchTxsByHeightRange(restURL string, events []string, from, to, page, limit uint64, httpClient *http.Client) (*TxSearchResult, error) {
+	if from == 0 || to < from {
+		return nil, fmt.Errorf("invalid height range %d..%d: need 1 <= from <= to", from, to)
+	}
+	if page == 0 {
+		page = 1
+	}
+	if limit == 0 {
+		limit = 100
+	}
+	query := BuildEventQuery(events)
+	if query == "" {
+		return nil, fmt.Errorf("at least one event predicate is required")
+	}
+	return searchTxsQuery(restURL, HeightRangeQuery(query, from, to), page, limit, "ORDER_BY_ASC", httpClient)
+}
+
+// HeightWindowOptions tune SearchTxsInHeightWindows. The zero value is valid.
+type HeightWindowOptions struct {
+	// WindowBlocks is the first window's size in blocks (default 10,000). A
+	// window the node refuses as too many matches is halved, down to 1 block.
+	WindowBlocks uint64
+	// PageLimit is the page size (default 100).
+	PageLimit uint64
+	// HTTPClient is the HTTP client (nil uses the shared default).
+	HTTPClient *http.Client
+}
+
+// SearchTxsInHeightWindows walks the blocks from..to (inclusive) in height
+// windows and calls fn for every matching transaction, in height order. It
+// pages through each window, and halves a window the node refuses as matching
+// too many results (returning *SearchTooManyMatchesError only when a single
+// block is still too many). An error from fn stops the walk and is returned.
+func SearchTxsInHeightWindows(restURL string, events []string, from, to uint64, opts *HeightWindowOptions, fn func(*TxResult) error) error {
+	var o HeightWindowOptions
+	if opts != nil {
+		o = *opts
+	}
+	if o.WindowBlocks == 0 {
+		o.WindowBlocks = 10_000
+	}
+	if o.PageLimit == 0 {
+		o.PageLimit = 100
+	}
+	if from == 0 || to < from {
+		return fmt.Errorf("invalid height range %d..%d: need 1 <= from <= to", from, to)
+	}
+	window := o.WindowBlocks
+	for start := from; start <= to; {
+		end := to
+		if window-1 < to-start {
+			end = start + window - 1
+		}
+		seen, done, err := uint64(0), false, error(nil)
+		for page := uint64(1); !done; page++ {
+			var res *TxSearchResult
+			res, err = SearchTxsByHeightRange(restURL, events, start, end, page, o.PageLimit, o.HTTPClient)
+			if err != nil {
+				break
+			}
+			for _, r := range res.Txs {
+				if ferr := fn(r); ferr != nil {
+					return ferr
+				}
+			}
+			seen += uint64(len(res.Txs))
+			done = len(res.Txs) == 0 || uint64(len(res.Txs)) < o.PageLimit || (res.Total > 0 && seen >= res.Total)
+		}
+		if err != nil {
+			if IsSearchTooManyMatches(err) && seen == 0 && end > start {
+				window = (end - start + 1) / 2
+				continue
+			}
+			return err
+		}
+		if end == to {
+			break
+		}
+		start = end + 1
+	}
+	return nil
 }
 
 // BuildEventQuery joins event predicates into the chain's tx-search query
