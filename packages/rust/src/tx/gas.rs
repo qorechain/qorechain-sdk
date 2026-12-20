@@ -196,6 +196,44 @@ pub fn validate_evm_gas_limit(gas_limit: u64, cap: Option<u64>) -> Result<()> {
     Ok(())
 }
 
+/// The text of a node's `eth_estimateGas` answer when the call needs more gas
+/// than a transaction may carry: "gas required exceeds allowance (N)".
+pub const EVM_GAS_CAP_EXCEEDED_TEXT: &str = "gas required exceeds allowance";
+
+/// Maps an `eth_estimateGas` failure whose text says "gas required exceeds
+/// allowance" to [`Error::Kind`] of kind
+/// [`crate::error::KIND_EVM_GAS_CAP_EXCEEDED`], naming the 16,777,216 cap
+/// (chain v3.3.0); every other error is returned unchanged.
+pub fn classify_evm_estimate_error(err: Error) -> Error {
+    let text = match &err {
+        Error::JsonRpc { message, .. } => message.clone(),
+        Error::Http { body, .. } => body.clone(),
+        Error::Transport(m) | Error::InvalidResponse(m) => m.clone(),
+        _ => return err,
+    };
+    if !text
+        .to_ascii_lowercase()
+        .contains(EVM_GAS_CAP_EXCEEDED_TEXT)
+    {
+        return err;
+    }
+    Error::Kind(crate::error::KindError::new(
+        crate::error::KIND_EVM_GAS_CAP_EXCEEDED,
+        format!(
+            "the EVM transaction needs more gas than the network allows: a transaction may \
+             carry at most 16,777,216 gas (the cap from chain v3.3.0), or the sender's balance \
+             cannot pay for that much gas. Split the work into smaller transactions or fund \
+             the sender. Node answer: {text}"
+        ),
+    ))
+}
+
+/// Whether `err` is the typed `eth_estimateGas` cap refusal of
+/// [`classify_evm_estimate_error`].
+pub fn is_evm_gas_cap_exceeded(err: &Error) -> bool {
+    err.kind() == Some(crate::error::KIND_EVM_GAS_CAP_EXCEEDED)
+}
+
 /// The gas limit for a hybrid transaction on a network that has applied
 /// `v3.2.5`: `ceil(simulated * 1.02) + 2000`, in integer arithmetic.
 pub fn exact_hybrid_gas(simulated: u64) -> u64 {

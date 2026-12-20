@@ -232,7 +232,8 @@ impl AiClient {
         let ret = self
             .rpc
             .call("eth_estimateGas", json!([Value::Object(call)]))
-            .await?;
+            .await
+            .map_err(crate::tx::gas::classify_evm_estimate_error)?;
         parse_hex_quantity(&ret)
     }
 }
