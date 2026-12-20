@@ -16,6 +16,14 @@ import java.util.List;
  *   <li>{@code commit} - submit and wait for the tx to land in a block; throws
  *       on a non-zero delivery code.
  * </ul>
+ *
+ * <p>A transaction is submitted once and never sent again: the submitting request is not
+ * retried, because a request that failed on the way back may still have reached the node.
+ * The hash is computed locally ({@link #txHash}), so a transaction whose submission ended
+ * in a connection error, a 5xx answer or a timeout (a node pausing during an upgrade) is
+ * looked up by that hash instead ({@link #submit}, {@link #broadcastAndWait}). A CheckTx
+ * answer "tx already in mempool" (code 19) means the node holds it: it counts as accepted.
+ * A wait that runs out throws {@link TxInclusionTimeoutException} with the hash.
  */
 public final class Broadcaster {
 
@@ -48,6 +56,12 @@ public final class Broadcaster {
          * them with {@link Authenticator#executionResults}.
          */
         public java.util.List<Event> events = java.util.List.of();
+        /**
+         * True when the submission ended in a connection error, a 5xx answer or a timeout
+         * ({@link #submit}): the node may or may not hold the transaction. Look it up by
+         * {@link #transactionHash} (as {@link #broadcastAndWait} does); never send it again.
+         */
+        public boolean unconfirmed;
 
         public Result(String transactionHash, int code) {
             this.transactionHash = transactionHash;
@@ -100,14 +114,91 @@ public final class Broadcaster {
     }
 
     private final JsonRpcClient rpc;
+    /** Submits transactions: never retried, so a transaction is never sent twice. */
+    private final JsonRpcClient submitRpc;
+
+    /** The wait of a {@link Mode#COMMIT} broadcast that has to fall back to polling, in ms. */
+    public static final long DEFAULT_WAIT_TIMEOUT_MS = 60_000L;
+
+    /** The poll interval of that wait, in ms. */
+    public static final long DEFAULT_POLL_INTERVAL_MS = 2_000L;
+
+    /** The CheckTx code of a transaction the node already holds ("tx already in mempool"). */
+    public static final int CODE_TX_IN_MEMPOOL = 19;
 
     /** @param rpcUrl the consensus RPC endpoint (e.g. {@code http://localhost:26657}). */
     public Broadcaster(String rpcUrl) {
-        this.rpc = new JsonRpcClient(rpcUrl);
+        this(rpcUrl, new Http.Options());
     }
 
     public Broadcaster(String rpcUrl, Http.Options options) {
         this.rpc = new JsonRpcClient(rpcUrl, options);
+        Http.Options once = new Http.Options();
+        once.timeoutMs = options.timeoutMs;
+        once.retryDelayMs = options.retryDelayMs;
+        once.retries = 0;
+        this.submitRpc = new JsonRpcClient(rpcUrl, once);
+    }
+
+    /** The transaction hash of signed {@code TxRaw} bytes: upper-case hex SHA-256. */
+    public static String txHash(byte[] txRawBytes) {
+        return io.github.qorechain.utils.Hex.encode(io.github.qorechain.utils.Hashing.sha256(txRawBytes))
+                .toUpperCase(java.util.Locale.ROOT);
+    }
+
+    /**
+     * Submit {@code txRawBytes} once ({@code broadcast_tx_sync}) and return after CheckTx.
+     *
+     * <p>A CheckTx refusal throws the decoded {@link TxError.QoreTxException}; "tx already in
+     * mempool" (code 19) counts as accepted. When the request ends in a connection error, a
+     * 5xx answer or a timeout, the result carries the locally computed hash with {@link
+     * Result#unconfirmed} set instead of an error: the node may hold the transaction, so look
+     * it up by hash ({@link #waitForTx}); never send it again.
+     */
+    public Result submit(byte[] txRawBytes) {
+        String hash = txHash(txRawBytes);
+        String txB64 = Base64.getEncoder().encodeToString(txRawBytes);
+        JsonNode res;
+        try {
+            res = submitRpc.call("broadcast_tx_sync", List.of(txB64));
+        } catch (RuntimeException e) {
+            if (!TxTracker.isTransientError(e)) {
+                throw e;
+            }
+            Result r = new Result(hash, 0);
+            r.unconfirmed = true;
+            r.rawLog = e.getMessage();
+            return r;
+        }
+        Result r = resultFromCheck(res);
+        if (isInMempool(res)) {
+            Result held = new Result(r.transactionHash == null ? hash : r.transactionHash, 0);
+            held.rawLog = r.rawLog;
+            return held;
+        }
+        if (r.code != 0) {
+            throw TxError.decode(r.code, codespace(res), r.rawLog, r.transactionHash);
+        }
+        if (r.transactionHash == null || r.transactionHash.isEmpty()) {
+            Result withHash = new Result(hash, 0);
+            withHash.rawLog = r.rawLog;
+            withHash.data = r.data;
+            return withHash;
+        }
+        return r;
+    }
+
+    /**
+     * Submit {@code txRawBytes} once ({@link #submit}) and wait for its block ({@link
+     * #waitForTx}), riding through a node that pauses: a failed submission and failed polls
+     * are looked up by hash until {@code timeoutMs}, never re-sent.
+     *
+     * @throws TxError.QoreTxException on a CheckTx refusal or a non-zero code in the block.
+     * @throws TxInclusionTimeoutException with the hash when the tx is not seen in time.
+     */
+    public Result broadcastAndWait(byte[] txRawBytes, long timeoutMs, long pollIntervalMs) {
+        Result submitted = submit(txRawBytes);
+        return waitForTx(submitted.transactionHash, timeoutMs, pollIntervalMs);
     }
 
     /** Broadcast {@code txRawBytes} in the given mode. */
@@ -115,17 +206,37 @@ public final class Broadcaster {
         String txB64 = Base64.getEncoder().encodeToString(txRawBytes);
         switch (mode) {
             case ASYNC: {
-                JsonNode res = rpc.call("broadcast_tx_async", List.of(txB64));
+                JsonNode res = submitRpc.call("broadcast_tx_async", List.of(txB64));
                 return resultFromCheck(res);
             }
             case COMMIT: {
-                JsonNode res = rpc.call("broadcast_tx_commit", List.of(txB64));
+                String hash = txHash(txRawBytes);
+                JsonNode res;
+                try {
+                    res = submitRpc.call("broadcast_tx_commit", List.of(txB64));
+                } catch (RuntimeException e) {
+                    // The node may hold the tx (a pause, or its own commit timeout): look it
+                    // up by hash, never send it again.
+                    if (TxTracker.isTransientError(e) || isCommitTimeout(e)) {
+                        return waitForTx(hash, DEFAULT_WAIT_TIMEOUT_MS, DEFAULT_POLL_INTERVAL_MS);
+                    }
+                    throw e;
+                }
+                JsonNode checkTx = res == null ? null : res.get("check_tx");
+                if (isInMempool(checkTx)) {
+                    return waitForTx(hash, DEFAULT_WAIT_TIMEOUT_MS, DEFAULT_POLL_INTERVAL_MS);
+                }
                 return resultFromCommit(res);
             }
             case SYNC:
             default: {
-                JsonNode res = rpc.call("broadcast_tx_sync", List.of(txB64));
+                JsonNode res = submitRpc.call("broadcast_tx_sync", List.of(txB64));
                 Result r = resultFromCheck(res);
+                if (isInMempool(res)) {
+                    Result held = new Result(r.transactionHash == null ? txHash(txRawBytes) : r.transactionHash, 0);
+                    held.rawLog = r.rawLog;
+                    return held;
+                }
                 if (r.code != 0) {
                     throw TxError.decode(r.code, codespace(res), r.rawLog, r.transactionHash);
                 }
@@ -134,15 +245,40 @@ public final class Broadcaster {
         }
     }
 
+    /** A CheckTx answer "tx already in mempool" ({@code sdk} 19): the node holds the tx. */
+    private static boolean isInMempool(JsonNode check) {
+        if (intOf(check, "code") != CODE_TX_IN_MEMPOOL) {
+            return false;
+        }
+        String cs = text(check, "codespace");
+        return cs == null || cs.isEmpty() || "sdk".equals(cs);
+    }
+
+    /** The node's own {@code broadcast_tx_commit} wait ran out: the tx may still land. */
+    private static boolean isCommitTimeout(RuntimeException e) {
+        if (!(e instanceof JsonRpcClient.JsonRpcException)) {
+            return false;
+        }
+        JsonRpcClient.JsonRpcException j = (JsonRpcClient.JsonRpcException) e;
+        String detail = (j.getMessage() + " " + (j.data == null ? "" : j.data.toString()))
+                .toLowerCase(java.util.Locale.ROOT);
+        return detail.contains("timed out waiting for tx");
+    }
+
     /**
      * Poll the RPC {@code tx} method until {@code txHash} (hex) is in a block, then return its
      * result. Throws the decoded {@link TxError.QoreTxException} when the block refused it
-     * (non-zero code), and {@link IllegalStateException} when it is not included within {@code
-     * timeoutMs}.
+     * (non-zero code). Connection errors, 5xx answers and timeouts while waiting (a node
+     * pausing during an upgrade) are read as "unknown" and polling goes on.
+     *
+     * @throws TxInclusionTimeoutException (an {@link IllegalStateException}, kind {@code
+     *     tx_inclusion_timeout}, carrying the hash) when the tx is not seen within {@code
+     *     timeoutMs}; look it up later, do not send it again.
      */
     public Result waitForTx(String txHash, long timeoutMs, long pollIntervalMs) {
         String hashB64 = Base64.getEncoder().encodeToString(io.github.qorechain.utils.Hex.decode(txHash));
         long deadline = System.currentTimeMillis() + timeoutMs;
+        RuntimeException lastError = null;
         while (true) {
             JsonNode res = null;
             try {
@@ -153,6 +289,11 @@ public final class Broadcaster {
                 if (!detail.contains("not found")) {
                     throw e;
                 }
+            } catch (RuntimeException e) {
+                if (!TxTracker.isTransientError(e)) {
+                    throw e;
+                }
+                lastError = e;
             }
             if (res != null && !res.isNull() && res.has("tx_result")) {
                 JsonNode txResult = res.get("tx_result");
@@ -171,8 +312,7 @@ public final class Broadcaster {
                 return r;
             }
             if (System.currentTimeMillis() + pollIntervalMs > deadline) {
-                throw new IllegalStateException(
-                        "timed out waiting for tx " + txHash + " after " + timeoutMs + "ms");
+                throw new TxInclusionTimeoutException(txHash, timeoutMs, lastError);
             }
             try {
                 Thread.sleep(pollIntervalMs);

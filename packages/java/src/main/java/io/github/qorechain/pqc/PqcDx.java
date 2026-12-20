@@ -620,7 +620,9 @@ public final class PqcDx {
         NativeTx.Built built = NativeTx.buildAndSign(txOpts);
         Broadcaster.Result result;
         try {
-            result = bc.broadcast(built.txRawBytes, Broadcaster.Mode.SYNC);
+            // Submitted once; a submission that failed on the way (a node pausing during an
+            // upgrade) is looked up by hash below, never sent again.
+            result = bc.submit(built.txRawBytes);
             // CheckTx passed; the block may still refuse it (the fee is charged then).
             waitForInclusion(signer, bc, result.transactionHash);
         } catch (TxError.QoreTxException e) {
@@ -838,7 +840,7 @@ public final class PqcDx {
         // registration pre-flight and send hybrid.
         EnsureOptions ensure = new EnsureOptions();
         ensure.status = new PqcStatus(true, PqcAlgorithm.ALGORITHM_DILITHIUM5, signer.pqcKeypair.publicKey);
-        Broadcaster.Result result = migrateToHybrid(s, bc, null, ensure).send(List.of(message));
+        Broadcaster.Result result = migrateToHybrid(s, bc, null, ensure).send(List.of(message), true);
         REGISTERED_CACHE.remove(cacheKey(signer.restUrl, address));
         // CheckTx passed; the block may still refuse the proof (the fee is charged then).
         waitForInclusion(signer, bc, result.transactionHash);
@@ -1164,10 +1166,21 @@ public final class PqcDx {
          * {@code V1}/{@code V2} mode never retries.
          */
         public Broadcaster.Result send(List<TypedMessage> messages) {
+            return send(messages, false);
+        }
+
+        /**
+         * {@link #send(List)}; with {@code submitOnce} a submission that ends in a connection
+         * error, a 5xx answer or a timeout returns {@link Broadcaster.Result#unconfirmed}
+         * with the local hash (to be waited for by hash) instead of throwing.
+         */
+        Broadcaster.Result send(List<TypedMessage> messages, boolean submitOnce) {
             SignBytes.Version version = resolveSignBytesVersion(false);
             HybridTx.Built built = buildHybridTx(messages, version);
             try {
-                return broadcaster.broadcast(built.txRawBytes, Broadcaster.Mode.SYNC);
+                return submitOnce
+                        ? broadcaster.submit(built.txRawBytes)
+                        : broadcaster.broadcast(built.txRawBytes, Broadcaster.Mode.SYNC);
             } catch (TxError.QoreTxException e) {
                 boolean auto =
                         signer.signBytesMode == null || signer.signBytesMode == SignBytes.Mode.AUTO;
@@ -1176,7 +1189,9 @@ public final class PqcDx {
                 }
                 SignBytes.Version fresh = resolveSignBytesVersion(true);
                 HybridTx.Built rebuilt = buildHybridTx(messages, fresh);
-                return broadcaster.broadcast(rebuilt.txRawBytes, Broadcaster.Mode.SYNC);
+                return submitOnce
+                        ? broadcaster.submit(rebuilt.txRawBytes)
+                        : broadcaster.broadcast(rebuilt.txRawBytes, Broadcaster.Mode.SYNC);
             }
         }
 
