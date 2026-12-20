@@ -128,8 +128,9 @@ public final class AutoGas {
     /**
      * Simulate signed {@code txBytes} and return {@code gas_used}.
      *
-     * @throws TxError.QoreTxException when the chain refuses the transaction with
-     *     a registered error it names in text only.
+     * @throws TxError.QoreTxException when the chain refuses the transaction: decoded
+     *     from the codespace and code its text names ({@link TxError#decodeText}), or kind
+     *     {@link TxError#SIMULATION_REFUSED} when it names none.
      * @throws Http.QoreHttpException for any other failed response.
      */
     public static long simulate(String restUrl, byte[] txBytes, Http.Options options) {
@@ -145,8 +146,19 @@ public final class AutoGas {
                     options == null ? new Http.Options() : options);
         } catch (Http.QoreHttpException e) {
             String text = simulationText(e.body);
-            if (TxError.errorFromText(text) != null) {
-                throw TxError.decode(0, null, text, null);
+            TxError.QoreTxException decoded = TxError.decodeText(text, null);
+            if (decoded != null) {
+                throw decoded;
+            }
+            if (isChainRefusal(text)) {
+                // The chain refused the transaction with a reason that names no code.
+                throw new TxError.QoreTxException(
+                        0,
+                        "sdk",
+                        TxError.SIMULATION_REFUSED,
+                        text,
+                        null,
+                        "the network refused the transaction in simulation: " + text);
             }
             throw e;
         }
@@ -184,6 +196,15 @@ public final class AutoGas {
     }
 
     /** The refusal text of a failed simulate response: its {@code message}, else the body. */
+    /** A simulation answer that carries the chain's refusal (not a node or gateway failure). */
+    static boolean isChainRefusal(String text) {
+        if (text == null) {
+            return false;
+        }
+        String l = text.toLowerCase(java.util.Locale.ROOT);
+        return l.contains("desc =") || l.contains("failed to execute message") || l.contains("with gas used");
+    }
+
     static String simulationText(String body) {
         if (body == null) {
             return "";

@@ -316,7 +316,10 @@ class PqcPossessionProofTest {
 
     @Test
     void code231HintNamesTheProvingHelper() {
-        TxError.QoreTxException e = TxError.decode(231, "pqc", "the key of x is already proven", "H");
+        TxError.QoreTxException e = TxError.decode(231, "pqc", "PQC proof of possession does not verify", "H");
         assertTrue(e.getMessage().contains("ensurePqcPossessionProven"), e.getMessage());
+        // A key already proven has its own kind and hint (chain v3.3.0).
+        TxError.QoreTxException p = TxError.decode(231, "pqc", "the key of x is already proven", "H");
+        assertTrue(p.getMessage().contains("already proven; nothing to send"), p.getMessage());
     }
 }

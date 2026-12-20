@@ -60,6 +60,66 @@ public final class TxError {
         return null;
     }
 
+    /** The kind of a proof for a key whose possession is already proven. */
+    public static final String PQC_POSSESSION_ALREADY_PROVEN = "pqc_possession_already_proven";
+
+    /** The message of {@link #PQC_POSSESSION_ALREADY_PROVEN}. */
+    public static final String PQC_POSSESSION_ALREADY_PROVEN_MESSAGE =
+            "this key's possession is already proven; nothing to send";
+
+    /**
+     * The chain's refusal of {@code MsgProvePQCKeyPossession} for a key already proven (pqc
+     * 231, "the key of &lt;address&gt; is already proven: PQC proof of possession does not
+     * verify"). The bridge's "deposit ... is already proven" is a different refusal.
+     */
+    static boolean isAlreadyProvenLog(String codespace, String rawLog) {
+        if (rawLog == null || !(codespace == null || codespace.isEmpty() || "pqc".equals(codespace))) {
+            return false;
+        }
+        String lower = rawLog.toLowerCase(java.util.Locale.ROOT);
+        return lower.contains("already proven") && !lower.contains("deposit");
+    }
+
+    /** The kind of a simulation the chain refused with a reason that names no code. */
+    public static final String SIMULATION_REFUSED = "simulation_refused";
+
+    private static final java.util.regex.Pattern CODE_THEN_CODESPACE =
+            java.util.regex.Pattern.compile("code (\\d+) \\(codespace: ([A-Za-z0-9_]+)\\)");
+    private static final java.util.regex.Pattern CODESPACE_THEN_CODE =
+            java.util.regex.Pattern.compile(
+                    "codespace\"?[:=]? *\"?([A-Za-z0-9_]+)\"?,? *\"?code\"?[:=]? *(\\d+)");
+    private static final java.util.regex.Pattern QUERY_FAILED =
+            java.util.regex.Pattern.compile("Query failed with \\((\\d+)\\)");
+
+    /**
+     * Decode a refusal that arrives as text only (a failed simulation, a JSON-RPC error, a
+     * client library's message): the codespace and code it names ({@code "codespace: pqc
+     * code: 231"}, {@code "code 231 (codespace: pqc)"}), else the registered error it names
+     * ({@link #errorFromText}), else the ABCI code of {@code "Query failed with (6): ..."} in
+     * the {@code sdk} codespace. Returns {@code null} when the text names none of these.
+     */
+    public static QoreTxException decodeText(String text, String txHash) {
+        if (text == null || text.isEmpty()) {
+            return null;
+        }
+        java.util.regex.Matcher m = CODE_THEN_CODESPACE.matcher(text);
+        if (m.find()) {
+            return decode(Integer.parseInt(m.group(1)), m.group(2), text, txHash);
+        }
+        m = CODESPACE_THEN_CODE.matcher(text);
+        if (m.find()) {
+            return decode(Integer.parseInt(m.group(2)), m.group(1), text, txHash);
+        }
+        if (isAlreadyProvenLog(null, text) || isSingleHybridExtensionLog(text) || errorFromText(text) != null) {
+            return decode(0, null, text, txHash);
+        }
+        m = QUERY_FAILED.matcher(text);
+        if (m.find()) {
+            return decode(Integer.parseInt(m.group(1)), "sdk", text, txHash);
+        }
+        return null;
+    }
+
     /** The kind of a transaction with two or more post-quantum hybrid signature extensions. */
     public static final String PQC_SINGLE_HYBRID_EXTENSION = "pqc_single_hybrid_extension";
 
@@ -141,6 +201,12 @@ public final class TxError {
                 new String[] {
                     "pqc_key_already_registered",
                     "this account already has a post-quantum key registered; use rotation to change it"
+                });
+        pqc.put(
+                3,
+                new String[] {
+                    "pqc_key_invalid_length",
+                    "invalid PQC key length - an ML-DSA-87 public key is 2592 bytes"
                 });
         pqc.put(21, new String[] {"pqc_signature_invalid", "invalid PQC signature"});
         // The EVM authorisation window (chain v3.2.0). Code 28 carries two states -
@@ -270,6 +336,7 @@ public final class TxError {
             new RegisteredError("sdk", 19, "tx already in mempool"),
             new RegisteredError("sdk", 32, "incorrect account sequence"),
             new RegisteredError("pqc", 2, "PQC signature verification failed"),
+            new RegisteredError("pqc", 3, "invalid PQC key length"),
             new RegisteredError("pqc", 6, "PQC account not found"),
             new RegisteredError("pqc", 7, "PQC account already registered"),
             new RegisteredError("pqc", 8, "classical fallback not allowed"),
@@ -334,6 +401,13 @@ public final class TxError {
      */
     public static QoreTxException decode(int code, String codespace, String rawLog, String txHash) {
         // A refusal without a code (a failed simulation): name it from the text.
+        if (isAlreadyProvenLog(codespace, rawLog)) {
+            String cs = (codespace == null || codespace.isEmpty()) ? "pqc" : codespace;
+            int c = code <= 0 ? 231 : code;
+            String message = PQC_POSSESSION_ALREADY_PROVEN_MESSAGE + " (" + rawLog + ")";
+            String full = (txHash == null || txHash.isEmpty()) ? message : message + " (tx " + txHash + ")";
+            return new QoreTxException(c, cs, PQC_POSSESSION_ALREADY_PROVEN, rawLog, txHash, full);
+        }
         if (isSingleHybridExtensionLog(rawLog)) {
             String cs = (codespace == null || codespace.isEmpty()) ? (code <= 0 ? "pqc" : "sdk") : codespace;
             String message = PQC_SINGLE_HYBRID_EXTENSION_MESSAGE + " (" + rawLog + ")";

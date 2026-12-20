@@ -162,8 +162,11 @@ public final class Broadcaster {
         try {
             res = submitRpc.call("broadcast_tx_sync", List.of(txB64));
         } catch (RuntimeException e) {
+            if (isAlreadyInCache(e)) {
+                return new Result(hash, 0);
+            }
             if (!TxTracker.isTransientError(e)) {
-                throw e;
+                throw decodedOr(e, hash);
             }
             Result r = new Result(hash, 0);
             r.unconfirmed = true;
@@ -217,10 +220,10 @@ public final class Broadcaster {
                 } catch (RuntimeException e) {
                     // The node may hold the tx (a pause, or its own commit timeout): look it
                     // up by hash, never send it again.
-                    if (TxTracker.isTransientError(e) || isCommitTimeout(e)) {
+                    if (TxTracker.isTransientError(e) || isCommitTimeout(e) || isAlreadyInCache(e)) {
                         return waitForTx(hash, DEFAULT_WAIT_TIMEOUT_MS, DEFAULT_POLL_INTERVAL_MS);
                     }
-                    throw e;
+                    throw decodedOr(e, hash);
                 }
                 JsonNode checkTx = res == null ? null : res.get("check_tx");
                 if (isInMempool(checkTx)) {
@@ -230,7 +233,15 @@ public final class Broadcaster {
             }
             case SYNC:
             default: {
-                JsonNode res = submitRpc.call("broadcast_tx_sync", List.of(txB64));
+                JsonNode res;
+                try {
+                    res = submitRpc.call("broadcast_tx_sync", List.of(txB64));
+                } catch (RuntimeException e) {
+                    if (isAlreadyInCache(e)) {
+                        return new Result(txHash(txRawBytes), 0);
+                    }
+                    throw decodedOr(e, txHash(txRawBytes));
+                }
                 Result r = resultFromCheck(res);
                 if (isInMempool(res)) {
                     Result held = new Result(r.transactionHash == null ? txHash(txRawBytes) : r.transactionHash, 0);
@@ -243,6 +254,36 @@ public final class Broadcaster {
                 return r;
             }
         }
+    }
+
+    /** A JSON-RPC error saying the node already holds the tx ("tx already exists in cache"). */
+    private static boolean isAlreadyInCache(RuntimeException e) {
+        if (!(e instanceof JsonRpcClient.JsonRpcException)) {
+            return false;
+        }
+        JsonRpcClient.JsonRpcException j = (JsonRpcClient.JsonRpcException) e;
+        String detail = (j.getMessage() + " " + (j.data == null ? "" : j.data.toString()))
+                .toLowerCase(java.util.Locale.ROOT);
+        return detail.contains("tx already exists in cache");
+    }
+
+    /**
+     * A JSON-RPC refusal of a broadcast as the decoded {@link TxError.QoreTxException} when its
+     * text names a codespace and code or a registered error ({@link TxError#decodeText}),
+     * else {@code e} itself.
+     */
+    private static RuntimeException decodedOr(RuntimeException e, String hash) {
+        if (e instanceof JsonRpcClient.JsonRpcException) {
+            JsonRpcClient.JsonRpcException j = (JsonRpcClient.JsonRpcException) e;
+            String text = j.getMessage()
+                    + (j.data == null || j.data.isNull() ? "" : ": " + (j.data.isTextual() ? j.data.asText() : j.data.toString()));
+            TxError.QoreTxException decoded = TxError.decodeText(text, hash);
+            if (decoded != null) {
+                decoded.initCause(e);
+                return decoded;
+            }
+        }
+        return e;
     }
 
     /** A CheckTx answer "tx already in mempool" ({@code sdk} 19): the node holds the tx. */
