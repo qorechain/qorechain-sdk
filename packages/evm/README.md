@@ -144,6 +144,31 @@ const { valid } = { valid: await precompiles.pqcVerify(client.publicClient, {
 The precompile addresses and interface ABIs are also exported directly:
 `PRECOMPILE_ADDRESSES`, `IQORE_PQC_ABI`, `IQORE_AI_ABI`, `IQORE_CONSENSUS_ABI`.
 
+### Cross-VM bridge 0x0901 and callbacks (chain v3.3.0)
+
+The bridge precompile answers only once governance has opened it on the network
+(on mainnet it is closed at the v3.3.0 upgrade and opens through a later vote).
+A contract that the called CosmWasm contract or SVM program must be able to call
+back uses `executeCrossVMCallWithCallback` (selector `0xe152b7a0`), targetVM 1
+(CosmWasm) or 2 (SVM). Setting bit 0x80 in targetVM on `executeCrossVMCall`
+(0x81, 0x82) is refused by the network, and by these encoders with
+`CrossVmTargetVmError` (`kind: "crossvm_callback_bit"`).
+
+```ts
+import { crossVmCallData, crossVmCallWithCallbackData, bridgeSvmCallRequest } from "@qorechain/evm";
+
+const plain = crossVmCallData({ targetVM: 1, targetContract: "qor1...", payload: "0x7b7d" });
+const withCallback = crossVmCallWithCallbackData({ targetVM: 2, targetContract: program, payload });
+const req = bridgeSvmCallRequest({ program, accounts, data, callback: true });
+```
+
+### EVM gas cap
+
+One EVM transaction may use at most 16,777,216 gas (`EVM_TX_GAS_CAP`). When
+`eth_estimateGas` answers "gas required exceeds allowance", `decodeEvmError`
+returns `kind: "gas_cap_exceeded"` and `simulateWithRiskScore` throws
+`EvmGasCapExceededError`.
+
 ## License
 
 Apache-2.0

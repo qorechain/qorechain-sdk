@@ -207,47 +207,34 @@ const res = await signAndBroadcastHybrid({
 - `rest` is optional in the TypeScript types, so a caller that forgets it compiles cleanly and only fails at runtime on `qorechain-vladi` / `qorechain-diana`. Cover your wiring with a runtime test, not just a type check.
 - In unit tests, pass `signBytesVersion: "v1"` or `"v2"` explicitly (or inject `fetch`): `"auto"` asks the network, so a test that omits it silently depends on a live node.
 
-#### Several signers with different post-quantum keys
+#### Several signers in one transaction
 
-A transaction whose signers hold different registered post-quantum keys carries
-one hybrid signature per distinct key, in the order each key first appears among
-the signers (the messages' signers, repeats removed). Signers that share a key
-share one signature. Every signature covers the same hybrid sign-bytes, over the
-body without the hybrid signatures and the full auth info, and none carries a
-public key. The network must have its `pqc-hybrid-multi-signer` feature
-(`PQC_HYBRID_MULTI_SIGNER_FEATURE`) switched on; without it a transaction
-carries at most one hybrid signature. With one distinct key the result is the
-same transaction `buildHybridTx` makes.
+From chain v3.3.0 a transaction carries at most one post-quantum hybrid
+signature. Signers that each sign with their own post-quantum key cannot share a
+transaction: `buildMultiSignerHybridTx`, `multiSignerHybridSignBytes` and
+`attachMultiSignerHybridSignatures` throw `PqcSingleHybridExtensionError`
+(`kind: "pqc_single_hybrid_extension"`) before anything is signed. Send one
+transaction per post-quantum signer, or use a post-quantum multisig account for
+joint control. The chain's own refusal decodes to the same kind.
 
 ```ts
-import { buildMultiSignerHybridTx } from "@qorechain/sdk";
+import { buildMultiSignerHybridTx, PqcSingleHybridExtensionError } from "@qorechain/sdk";
 
-const built = await buildMultiSignerHybridTx({
-  registry, messages, fee, chainId, rest, // rest resolves the sign-bytes form
-  signers: [ // in the messages' signer order; the first pays the fee
-    { signer: alice, accountNumber: 12, sequence: 3, pqcKeypair: aliceKey },
-    { signer: bob, accountNumber: 40, sequence: 0, pqcKeypair: bobKey },
-  ],
-});
-// built.txRawBytes is ready to broadcast
+try {
+  await buildMultiSignerHybridTx({ registry, messages, fee, chainId, rest, signers });
+} catch (e) {
+  if (e instanceof PqcSingleHybridExtensionError) {
+    // e.distinctKeys > 1: split into one transaction per post-quantum signer
+  }
+}
 ```
 
-A signer without a post-quantum key is refused, because a network that requires
-hybrid signatures refuses the transaction; pass `allowKeylessSigners: true` only
-for a network in optional mode.
-
-When the keys are held by different parties, sign in two steps:
-`multiSignerHybridSignBytes({ bodyBytes, authInfoBytes, chainId, signBytesVersion, signerPqcPublicKeys })`
-returns `signBytes` and the ordered distinct `keys`; each key holder returns
-`pqcSign(secretKey, signBytes)`; `attachMultiSignerHybridSignatures({ ...same, signatures })`
-checks the count, the order and every signature and returns the final body
-bytes, which each signer then signs classically (`SIGN_MODE_DIRECT`, its own
-account number).
-
-With `rest`, `buildMultiSignerHybridTx` first checks that every signer's key is
-the one the network has registered for its address and refuses otherwise,
-naming the signer (`checkRegisteredKeys: false` skips it); the distributed flow
-runs the same check with `checkMultiSignerRegisteredKeys({ rest, signers })`.
+Signers that share one key still sign together (one hybrid signature, over the
+body without it and the full auth info). A signer without a post-quantum key is
+refused unless `allowKeylessSigners: true` (only for a network in optional
+mode). With `rest`, every signer's key is first compared with its registered key
+(`checkRegisteredKeys: false` skips it; `checkMultiSignerRegisteredKeys` serves
+the two-step flow).
 
 ### EVM authorisation window (v0.8.2, chain v3.2.0)
 
@@ -432,6 +419,66 @@ that brings the feature: `isUpgradeApplied({ rest, upgrade: CHAIN_UPGRADE_V3_2_5
 Mainnet has applied `v3.2.5`, testnet `v3.2.5` and `v3.2.6`; sign-bytes v2 is
 `v3.2.0` on mainnet and `v3.1.98` on testnet. For a human-readable version,
 read `.version` from `https://download.qore.host/<net>/latest.json`.
+
+### Chain v3.3.0 (0.16.2)
+
+Mainnet applies plan `CHAIN_UPGRADE_V3_3_0` ("v3.3.0"); check it with
+`isUpgradeApplied({ rest, upgrade: CHAIN_UPGRADE_V3_3_0 })`.
+
+**Riding through the upgrade pause.** While the network switches there are no
+blocks for a short while and nodes answer with errors. `TxClient` in `commit`
+mode (with a cosmjs client) sends a transaction once and then looks it up by its
+hash; connection errors, timeouts and 5xx answers mean "unknown, keep looking"
+until the deadline, which throws `TxInclusionTimeoutError` carrying `txHash`.
+Look it up later; do not send it again.
+
+```ts
+import { broadcastTxBytesAndWait, TxInclusionTimeoutError, txHashOf } from "@qorechain/sdk";
+
+try {
+  const included = await broadcastTxBytesAndWait(rest, txRawBytes, { timeoutMs: 120_000 });
+} catch (e) {
+  if (e instanceof TxInclusionTimeoutError) console.log("look up later:", e.txHash);
+}
+// txHashOf(txRawBytes) is the hash before anything is sent.
+```
+
+`waitForTx` and `broadcastAndWait({ txHash })` follow the same rule.
+
+**Refusals are typed.** A CheckTx refusal and a refused simulation now throw
+`QoreTxError` with `kind`, `codespace` and `code` (`toQoreTxError(err)` converts
+one yourself). A key whose possession is already proven decodes to
+`pqc_possession_already_proven`: nothing to send.
+
+**Search by height range.** Nodes refuse a `tx_search` matching more than
+100,000 transactions (`SearchTooManyMatchesError`). Pass a range, or walk a long
+history in windows:
+
+```ts
+import { searchTxsByHeightRange, iterateTxsByHeightWindows } from "@qorechain/sdk";
+
+const page = await searchTxsByHeightRange(rest, { "message.sender": addr }, { fromHeight: 4_800_000, toHeight: 4_801_000 });
+for await (const tx of iterateTxsByHeightWindows(rest, { "message.sender": addr }, { fromHeight: 1, toHeight: latest })) {
+  console.log(tx.txhash, tx.height);
+}
+```
+
+**EVM gas cap.** One EVM transaction may use at most 16,777,216 gas.
+`estimateEvmGas(jsonRpc, tx)` throws `EvmGasCapExceededError`
+(`kind: "evm_gas_cap_exceeded"`) when the node answers "gas required exceeds
+allowance".
+
+**Linked keys sign readable text or EIP-712.** `authorizationTypedData` gives the
+`eth_signTypedData_v4` payload of the readable authorization and
+`authorizationTypedDataHash` its hash; the MetaMask builders sign it with
+`typedData: true`.
+
+**Registration proof.** `buildRegisterPqcKeyMsg(sender, { pqcKeypair, chainId })`
+signs the proof of possession itself; a proof passed without `chainId` throws.
+`directSignerFromPrivateKey(key)` now defaults to the `qor` prefix.
+
+Cross-VM calls from the EVM that need a callback use
+`executeCrossVMCallWithCallback` (see `@qorechain/evm`).
 
 ### CosmWasm contracts
 
