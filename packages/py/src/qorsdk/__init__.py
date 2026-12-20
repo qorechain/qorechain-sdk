@@ -439,11 +439,22 @@ from .recovery import (
 )
 from .rest import AsyncRestClient, QoreHttpError, RestClient
 from .search import (
+    DEFAULT_SEARCH_PAGE_LIMIT,
+    DEFAULT_SEARCH_WINDOW_BLOCKS,
+    MAX_SEARCH_MATCHES,
+    SearchTooManyMatchesError,
+    aiter_txs_by_height_windows,
     build_events_query,
     get_block,
     get_latest_block,
     get_tx,
+    height_range_query,
+    is_search_too_many_matches,
+    iter_txs_by_height_windows,
     search_txs,
+    search_txs_async,
+    search_txs_by_height_range,
+    search_txs_by_height_range_async,
 )
 from .sign_eth import (
     ETHSECP256K1_PUBKEY_TYPE,
@@ -1024,6 +1035,17 @@ __all__ = [
     "get_block",
     "get_latest_block",
     "search_txs",
+    "DEFAULT_SEARCH_PAGE_LIMIT",
+    "DEFAULT_SEARCH_WINDOW_BLOCKS",
+    "MAX_SEARCH_MATCHES",
+    "SearchTooManyMatchesError",
+    "aiter_txs_by_height_windows",
+    "height_range_query",
+    "is_search_too_many_matches",
+    "iter_txs_by_height_windows",
+    "search_txs_async",
+    "search_txs_by_height_range",
+    "search_txs_by_height_range_async",
     "build_events_query",
     # subscriptions
     "SubscriptionClient",

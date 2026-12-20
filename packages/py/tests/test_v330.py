@@ -145,3 +145,154 @@ def test_svm_bridge_call_with_callback() -> None:
     assert bridge_svm_call_data(**kw, callback=True) == "0xe152b7a0" + SVM_ARGS_HEX
     req = bridge_svm_call_request(**kw, callback=True)
     assert req == {"to": CROSSVM_BRIDGE_PRECOMPILE, "data": "0xe152b7a0" + SVM_ARGS_HEX, "value": 0}
+
+
+# --------------------------------------------------------------------------- #
+# tx_search height ranges and the 100,000 match bound
+# --------------------------------------------------------------------------- #
+
+import asyncio  # noqa: E402
+import re  # noqa: E402
+from urllib.parse import parse_qs, urlparse  # noqa: E402
+
+import httpx  # noqa: E402
+import respx  # noqa: E402
+
+from qorsdk import (  # noqa: E402
+    MAX_SEARCH_MATCHES,
+    AsyncRestClient,
+    QoreHttpError,
+    RestClient,
+    SearchTooManyMatchesError,
+    aiter_txs_by_height_windows,
+    height_range_query,
+    is_search_too_many_matches,
+    iter_txs_by_height_windows,
+    search_txs,
+    search_txs_by_height_range,
+    search_txs_by_height_range_async,
+)
+
+REST = "http://rest.test"
+TOO_MANY = (
+    '{"code":2,"message":"the query matches too many results: more than 100000 '
+    'transactions; narrow it (for example with a height range)","details":[]}'
+)
+
+
+def test_height_range_query() -> None:
+    assert MAX_SEARCH_MATCHES == 100_000
+    assert (
+        height_range_query("message.sender='qor1a'", 10, 20)
+        == "message.sender='qor1a' AND tx.height>=10 AND tx.height<=20"
+    )
+    assert height_range_query({"message.sender": "qor1a"}, 5, 5) == (
+        "message.sender='qor1a' AND tx.height>=5 AND tx.height<=5"
+    )
+    assert height_range_query("", 1, 2) == "tx.height>=1 AND tx.height<=2"
+    for bad in [(0, 5), (6, 5), (-1, 3)]:
+        with pytest.raises(ValueError):
+            height_range_query("a='b'", *bad)
+
+
+@respx.mock
+def test_search_txs_maps_too_many_matches() -> None:
+    respx.get(f"{REST}/cosmos/tx/v1beta1/txs").mock(return_value=httpx.Response(500, text=TOO_MANY))
+    with RestClient(REST) as rest, pytest.raises(SearchTooManyMatchesError) as e:
+        search_txs(rest, "message.sender='qor1a'")
+    assert e.value.kind == "search_too_many_matches"
+    assert "height range" in str(e.value)
+    assert isinstance(e.value, QoreHttpError) and e.value.status == 500
+    assert is_search_too_many_matches(e.value)
+    assert not is_search_too_many_matches(QoreHttpError(500, "u", "boom"))
+
+
+@respx.mock
+def test_search_by_height_range_sends_the_range() -> None:
+    route = respx.get(f"{REST}/cosmos/tx/v1beta1/txs").mock(
+        return_value=httpx.Response(200, json={"tx_responses": [], "total": "0"})
+    )
+    with RestClient(REST) as rest:
+        search_txs_by_height_range(
+            rest, "message.sender='qor1a'", from_height=7, to_height=9, page=2, limit=50
+        )
+    q = parse_qs(urlparse(str(route.calls.last.request.url)).query)
+    assert q["query"] == ["message.sender='qor1a' AND tx.height>=7 AND tx.height<=9"]
+    assert q["page"] == ["2"] and q["limit"] == ["50"]
+
+
+_RANGE = re.compile(r"tx\.height>=(\d+) AND tx\.height<=(\d+)")
+
+
+def _fake_index(heights: list[int], bound: int):
+    """A REST tx-search endpoint over txs at ``heights`` (one per entry) that
+    refuses a query matching more than ``bound``."""
+    calls: list[tuple[int, int, int]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        q = parse_qs(urlparse(str(request.url)).query)
+        lo, hi = map(int, _RANGE.search(q["query"][0]).groups())
+        page = int(q.get("page", ["1"])[0])
+        limit = int(q.get("limit", ["100"])[0])
+        calls.append((lo, hi, page))
+        match = [h for h in heights if lo <= h <= hi]
+        if len(match) > bound:
+            return httpx.Response(500, text=TOO_MANY)
+        chunk = match[(page - 1) * limit : page * limit]
+        return httpx.Response(
+            200,
+            json={
+                "tx_responses": [{"txhash": f"H{h}", "height": str(h)} for h in chunk],
+                "total": str(len(match)),
+            },
+        )
+
+    return handler, calls
+
+
+@respx.mock
+def test_window_iterator_walks_and_halves() -> None:
+    heights = list(range(1, 41)) + [100] * 5
+    handler, calls = _fake_index(heights, bound=12)
+    respx.get(f"{REST}/cosmos/tx/v1beta1/txs").mock(side_effect=handler)
+    with RestClient(REST) as rest:
+        got = [
+            t["height"]
+            for t in iter_txs_by_height_windows(
+                rest, "message.sender='qor1a'", from_height=1, to_height=120, window_blocks=40, limit=5
+            )
+        ]
+    assert got == [str(h) for h in heights]
+    # The first window (1..40, 40 matches) was refused and halved.
+    assert calls[0][:2] == (1, 40)
+    assert any(hi - lo + 1 < 40 for lo, hi, _ in calls)
+
+
+@respx.mock
+def test_window_iterator_gives_up_at_one_block() -> None:
+    handler, _ = _fake_index([5] * 20, bound=3)
+    respx.get(f"{REST}/cosmos/tx/v1beta1/txs").mock(side_effect=handler)
+    with RestClient(REST) as rest, pytest.raises(SearchTooManyMatchesError):
+        list(iter_txs_by_height_windows(rest, "a='b'", from_height=1, to_height=10))
+
+
+@respx.mock
+def test_async_variants() -> None:
+    heights = [3, 4, 9]
+    handler, _ = _fake_index(heights, bound=100)
+    respx.get(f"{REST}/cosmos/tx/v1beta1/txs").mock(side_effect=handler)
+
+    async def run() -> tuple[object, list[str]]:
+        async with AsyncRestClient(REST) as rest:
+            page = await search_txs_by_height_range_async(rest, "a='b'", from_height=1, to_height=5)
+            items = [
+                t["txhash"]
+                async for t in aiter_txs_by_height_windows(
+                    rest, "a='b'", from_height=1, to_height=10, window_blocks=4
+                )
+            ]
+            return page, items
+
+    page, items = asyncio.run(run())
+    assert [t["txhash"] for t in page["tx_responses"]] == ["H3", "H4"]
+    assert items == ["H3", "H4", "H9"]
