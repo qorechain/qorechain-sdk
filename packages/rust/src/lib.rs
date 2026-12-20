@@ -96,7 +96,11 @@ pub mod unified;
 pub mod upgrades;
 pub mod utils;
 
-pub use error::{Error, Result};
+pub use error::{
+    Error, KindError, Result, KIND_CROSSVM_CALLBACK_BIT, KIND_CROSSVM_CALLBACK_TARGET_VM,
+    KIND_EVM_GAS_CAP_EXCEEDED, KIND_PQC_SINGLE_HYBRID_EXTENSION, KIND_SEARCH_TOO_MANY_MATCHES,
+    KIND_TX_INCLUSION_TIMEOUT,
+};
 
 pub use networks::{
     evm_chain_id, get_network, list_networks, networks, Bech32Prefixes, CoinInfo, Endpoints,

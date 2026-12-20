@@ -67,7 +67,8 @@ pub mod search;
 pub mod track;
 
 pub use errors::{
-    decode_refusal_text, decode_tx_error, error_from_text, QoreTxError, REGISTERED_ERRORS,
+    decode_refusal_text, decode_tx_error, error_from_text, QoreTxError,
+    PQC_SINGLE_HYBRID_EXTENSION_KIND, PQC_SINGLE_HYBRID_EXTENSION_REASON, REGISTERED_ERRORS,
 };
 pub use gas::{
     calculate_fee, estimate_fee, estimate_gas, estimate_gas_wanted, exact_gas_applies,

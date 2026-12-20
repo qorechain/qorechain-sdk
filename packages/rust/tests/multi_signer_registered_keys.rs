@@ -189,7 +189,7 @@ fn refused(err: Error, want: &str, address: &str) {
 #[tokio::test]
 async fn matching_registered_keys_pass() {
     let accs = accounts();
-    let keys = vec![Some(k(1)), Some(k(2)), Some(k(1))];
+    let keys = vec![Some(k(1)), Some(k(1)), Some(k(1))];
     let m = mock(Some(registry(&accs, &keys))).await;
     let built = build_multi_signer_hybrid_tx_checked(
         params(&accs, &keys),
@@ -198,7 +198,7 @@ async fn matching_registered_keys_pass() {
     )
     .await
     .unwrap();
-    assert_eq!(built.pqc_signatures.len(), 2);
+    assert_eq!(built.pqc_signatures.len(), 1);
     assert_eq!(m.reads.load(Ordering::SeqCst), 3);
 
     // A keyless signer with nothing registered passes when keyless signers are allowed.
@@ -256,8 +256,13 @@ async fn the_plain_builder_skips_the_check() {
     let accs = accounts();
     // Registered keys that would be refused; the plain builder reads nothing.
     let built =
-        build_multi_signer_hybrid_tx(params(&accs[..2], &[Some(k(1)), Some(k(2))])).unwrap();
-    assert_eq!(built.pqc_signatures.len(), 2);
+        build_multi_signer_hybrid_tx(params(&accs[..2], &[Some(k(1)), Some(k(1))])).unwrap();
+    assert_eq!(built.pqc_signatures.len(), 1);
+    // Two distinct keys: refused before signing (one post-quantum signature
+    // per transaction from chain v3.3.0).
+    let err =
+        build_multi_signer_hybrid_tx(params(&accs[..2], &[Some(k(1)), Some(k(2))])).unwrap_err();
+    assert_eq!(err.kind(), Some(qorechain::KIND_PQC_SINGLE_HYBRID_EXTENSION));
 }
 
 #[tokio::test]
@@ -316,7 +321,7 @@ async fn the_checked_builder_resolves_the_sign_bytes_form_from_the_network() {
     // checked builder has the REST URL, so it asks the network (as the
     // TypeScript SDK does) instead of refusing.
     let accs = accounts();
-    let keys = vec![Some(k(1)), Some(k(2))];
+    let keys = vec![Some(k(1)), Some(k(1))];
     let m = mock(Some(registry(&accs[..2], &keys))).await;
     let mut p = params(&accs[..2], &keys);
     p.sign_bytes_version = None;

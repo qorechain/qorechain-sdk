@@ -1,4 +1,6 @@
-//! Several hybrid signers with different post-quantum keys in one transaction.
+//! Several hybrid signers in one transaction. From chain v3.3.0 a transaction
+//! carries at most one post-quantum signature: two or more distinct keys are
+//! refused before signing.
 
 use cosmrs::proto::cosmos::bank::v1beta1::MsgSend;
 use cosmrs::proto::cosmos::base::v1beta1::Coin as ProtoCoin;
@@ -10,6 +12,8 @@ use qorechain::accounts::{derive_native_account, Secp256k1Account};
 use qorechain::pqc::{generate_pqc_keypair, pqc_sign, pqc_verify, PqcKeypair, HYBRID_SIG_TYPE_URL};
 use qorechain::proto::qorechain::pqc::v1::PqcHybridSignature;
 use qorechain::signbytes::{hybrid_sign_bytes, SignBytesVersion};
+use qorechain::error::KIND_PQC_SINGLE_HYBRID_EXTENSION;
+use qorechain::tx::errors::PQC_SINGLE_HYBRID_EXTENSION_REASON;
 use qorechain::tx::{
     attach_multi_signer_hybrid_signatures, build_hybrid_tx, build_multi_signer_auth_info,
     build_multi_signer_hybrid_tx, multi_signer_hybrid_sign_bytes, sign_direct_signature,
@@ -141,21 +145,56 @@ fn request(
     )
 }
 
+fn assert_single_extension_refusal(err: qorechain::Error) {
+    assert_eq!(err.kind(), Some(KIND_PQC_SINGLE_HYBRID_EXTENSION), "{err}");
+    assert_eq!(
+        err.to_string(),
+        "a transaction carries at most one post-quantum signature; send one transaction per \
+         post-quantum signer or use a post-quantum multisig account"
+    );
+    assert_eq!(err.to_string(), PQC_SINGLE_HYBRID_EXTENSION_REASON);
+}
+
 #[test]
-fn two_signers_two_keys() {
+fn two_signers_two_keys_refused() {
     let (accs, ks) = (accounts(), keys());
-    let built = build(
+    let err = build(
         &accs[..2],
         &[Some(ks[0].clone()), Some(ks[1].clone())],
         false,
     )
+    .unwrap_err();
+    assert_single_extension_refusal(err);
+    // Shared keys do not help when a second distinct key is present.
+    let err = build(
+        &accs,
+        &[
+            Some(ks[1].clone()),
+            Some(ks[0].clone()),
+            Some(ks[1].clone()),
+        ],
+        false,
+    )
+    .unwrap_err();
+    assert_single_extension_refusal(err);
+}
+
+#[test]
+fn shared_key_takes_one_extension() {
+    let (accs, ks) = (accounts(), keys());
+    let built = build(
+        &accs,
+        &[
+            Some(ks[1].clone()),
+            Some(ks[1].clone()),
+            Some(ks[1].clone()),
+        ],
+        false,
+    )
     .unwrap();
     let exts = extensions(&built.body_bytes);
-    assert_eq!(exts.len(), 2);
-    assert_eq!(
-        built.pqc_public_keys,
-        vec![ks[0].public_key.clone(), ks[1].public_key.clone()]
-    );
+    assert_eq!(exts.len(), 1);
+    assert_eq!(built.pqc_public_keys, vec![ks[1].public_key.clone()]);
     let expected = hybrid_sign_bytes(
         SignBytesVersion::V2,
         CHAIN_ID,
@@ -163,21 +202,22 @@ fn two_signers_two_keys() {
         &built.auth_info_bytes,
     );
     assert_eq!(built.pqc_signed_message, expected);
-    for (ext, kp) in exts.iter().zip(&ks[..2]) {
-        assert!(ext.pqc_public_key.is_empty());
-        assert!(pqc_verify(&kp.public_key, &expected, &ext.pqc_signature));
-    }
+    assert!(pqc_verify(
+        &ks[1].public_key,
+        &expected,
+        &exts[0].pqc_signature
+    ));
     let auth = AuthInfo::decode(built.auth_info_bytes.as_slice()).unwrap();
     assert_eq!(
         auth.signer_infos
             .iter()
             .map(|s| s.sequence)
             .collect::<Vec<_>>(),
-        vec![0, 1]
+        vec![0, 1, 2]
     );
     let raw = TxRaw::decode(built.tx_raw_bytes.as_slice()).unwrap();
-    assert_eq!(raw.signatures.len(), 2);
-    for (i, a) in accs[..2].iter().enumerate() {
+    assert_eq!(raw.signatures.len(), 3);
+    for (i, a) in accs.iter().enumerate() {
         let doc = SignDoc {
             body_bytes: built.body_bytes.clone(),
             auth_info_bytes: built.auth_info_bytes.clone(),
@@ -190,45 +230,6 @@ fn two_signers_two_keys() {
             .verify(&doc.encode_to_vec(), &sig)
             .expect("classical signature must verify");
     }
-}
-
-#[test]
-fn shared_key_takes_one_extension_in_first_seen_order() {
-    let (accs, ks) = (accounts(), keys());
-    // A(k1) B(k0) C(k1): two extensions, k1 then k0.
-    let built = build(
-        &accs,
-        &[
-            Some(ks[1].clone()),
-            Some(ks[0].clone()),
-            Some(ks[1].clone()),
-        ],
-        false,
-    )
-    .unwrap();
-    let exts = extensions(&built.body_bytes);
-    assert_eq!(exts.len(), 2);
-    assert_eq!(
-        built.pqc_public_keys,
-        vec![ks[1].public_key.clone(), ks[0].public_key.clone()]
-    );
-    assert!(pqc_verify(
-        &ks[1].public_key,
-        &built.pqc_signed_message,
-        &exts[0].pqc_signature
-    ));
-    assert!(pqc_verify(
-        &ks[0].public_key,
-        &built.pqc_signed_message,
-        &exts[1].pqc_signature
-    ));
-    assert_eq!(
-        TxRaw::decode(built.tx_raw_bytes.as_slice())
-            .unwrap()
-            .signatures
-            .len(),
-        3
-    );
 }
 
 #[test]
@@ -272,7 +273,7 @@ fn keypair_mismatch_refused() {
         public_key: ks[0].public_key.clone(),
         secret_key: ks[1].secret_key.clone(),
     };
-    let err = build(&accs[..2], &[Some(bad), Some(ks[1].clone())], false).unwrap_err();
+    let err = build(&accs[..1], &[Some(bad)], false).unwrap_err();
     assert!(err.to_string().contains("does not verify"), "{err}");
 }
 
@@ -288,15 +289,12 @@ fn distributed_flow_matches_one_shot() {
     let (accs, ks) = (accounts(), keys());
     let pubs = [
         Some(ks[0].public_key.clone()),
-        Some(ks[1].public_key.clone()),
+        Some(ks[0].public_key.clone()),
         Some(ks[0].public_key.clone()),
     ];
     let req = request(&accs, &pubs).unwrap();
-    assert_eq!(req.signer_key_index, vec![Some(0), Some(1), Some(0)]);
-    let sigs: Vec<Vec<u8>> = ks[..2]
-        .iter()
-        .map(|k| pqc_sign(&k.secret_key, &req.sign_bytes).unwrap())
-        .collect();
+    assert_eq!(req.signer_key_index, vec![Some(0), Some(0), Some(0)]);
+    let sigs = vec![pqc_sign(&ks[0].secret_key, &req.sign_bytes).unwrap()];
     let body = attach_multi_signer_hybrid_signatures(&req, &sigs).unwrap();
     let classical: Vec<Vec<u8>> = accs
         .iter()
@@ -316,7 +314,7 @@ fn distributed_flow_matches_one_shot() {
         &accs,
         &[
             Some(ks[0].clone()),
-            Some(ks[1].clone()),
+            Some(ks[0].clone()),
             Some(ks[0].clone()),
         ],
         false,
@@ -343,35 +341,45 @@ fn distributed_flow_matches_one_shot() {
 }
 
 #[test]
-fn attach_refuses_wrong_signatures() {
+fn distributed_flow_refuses_two_distinct_keys() {
     let (accs, ks) = (accounts(), keys());
-    let req = request(
+    let err = request(
         &accs[..2],
         &[
             Some(ks[0].public_key.clone()),
             Some(ks[1].public_key.clone()),
         ],
     )
-    .unwrap();
+    .unwrap_err();
+    assert_single_extension_refusal(err);
+    // A request assembled by hand with two keys is refused at attach time too.
+    let mut req = request(&accs[..1], &[Some(ks[0].public_key.clone())]).unwrap();
+    req.pqc_public_keys.push(ks[1].public_key.clone());
+    let sigs: Vec<Vec<u8>> = ks[..2]
+        .iter()
+        .map(|k| pqc_sign(&k.secret_key, &req.sign_bytes).unwrap())
+        .collect();
+    assert_single_extension_refusal(attach_multi_signer_hybrid_signatures(&req, &sigs).unwrap_err());
+}
+
+#[test]
+fn attach_refuses_wrong_signatures() {
+    let (accs, ks) = (accounts(), keys());
+    let req = request(&accs[..2], &[Some(ks[0].public_key.clone()), None]);
+    assert!(req.is_err(), "keyless refused without allow");
+    let req = request(&accs[..1], &[Some(ks[0].public_key.clone())]).unwrap();
     let s: Vec<Vec<u8>> = ks
         .iter()
         .map(|k| pqc_sign(&k.secret_key, &req.sign_bytes).unwrap())
         .collect();
-    let other: Vec<Vec<u8>> = ks[..2]
-        .iter()
-        .map(|k| {
-            let mut m = req.sign_bytes.clone();
-            m.push(b'x');
-            pqc_sign(&k.secret_key, &m).unwrap()
-        })
-        .collect();
+    let mut m = req.sign_bytes.clone();
+    m.push(b'x');
+    let other = pqc_sign(&ks[0].secret_key, &m).unwrap();
     for (name, sigs) in [
-        ("missing", vec![s[0].clone()]),
-        ("extra", vec![s[0].clone(), s[1].clone(), s[1].clone()]),
-        ("duplicate", vec![s[0].clone(), s[0].clone()]),
-        ("swapped", vec![s[1].clone(), s[0].clone()]),
-        ("foreign", vec![s[0].clone(), s[2].clone()]),
-        ("other bytes", other),
+        ("missing", vec![]),
+        ("extra", vec![s[0].clone(), s[0].clone()]),
+        ("foreign", vec![s[2].clone()]),
+        ("other bytes", vec![other]),
     ] {
         assert!(
             attach_multi_signer_hybrid_signatures(&req, &sigs).is_err(),
@@ -385,12 +393,33 @@ fn weak_or_malformed_key_refused() {
     let (accs, ks) = (accounts(), keys());
     let mut weak = ks[1].public_key.clone();
     weak[32..].iter_mut().for_each(|b| *b = 0);
-    let err = request(&accs[..2], &[Some(ks[0].public_key.clone()), Some(weak)]).unwrap_err();
+    let err = request(&accs[..1], &[Some(weak)]).unwrap_err();
     assert!(err.to_string().contains("all zero"), "{err}");
-    let err = request(
-        &accs[..2],
-        &[Some(ks[0].public_key.clone()), Some(vec![1; 10])],
-    )
-    .unwrap_err();
+    let err = request(&accs[..1], &[Some(vec![1; 10])]).unwrap_err();
     assert!(err.to_string().contains("2592"), "{err}");
+}
+
+#[test]
+fn chain_refusal_decodes_to_the_same_kind() {
+    let log = "malformed PQC extension payload: 2 PQC hybrid signature extensions; a transaction \
+               carries at most one";
+    let e = qorechain::tx::decode_tx_error(24, "pqc", log).expect("refusal");
+    assert_eq!(e.reason, PQC_SINGLE_HYBRID_EXTENSION_REASON);
+    assert_eq!(e.kind(), Some(KIND_PQC_SINGLE_HYBRID_EXTENSION));
+    assert!(e.to_string().contains(log), "{e}");
+    let wrapped = qorechain::Error::Tx(e);
+    assert_eq!(wrapped.kind(), Some(KIND_PQC_SINGLE_HYBRID_EXTENSION));
+    // A text-only refusal (a failed simulation) is named too.
+    let e = qorechain::tx::decode_refusal_text(&format!("rpc error: code = Unknown desc = {log}"))
+        .expect("named");
+    assert_eq!((e.codespace.as_str(), e.code), ("pqc", 24));
+    assert_eq!(e.kind(), Some(KIND_PQC_SINGLE_HYBRID_EXTENSION));
+    // The PQC multisig variant is a different refusal.
+    let e = qorechain::tx::decode_tx_error(
+        322,
+        "pqc",
+        "a transaction carries at most one PQC multisig extension",
+    )
+    .unwrap();
+    assert_ne!(e.kind(), Some(KIND_PQC_SINGLE_HYBRID_EXTENSION));
 }

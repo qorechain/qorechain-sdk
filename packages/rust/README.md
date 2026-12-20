@@ -345,17 +345,30 @@ let _ = SignBytesVersion::V1;
 Transaction proto encoding/signing is delegated to the `cosmrs` crate; no
 proto/crypto primitives are reimplemented here.
 
-### Several signers with different post-quantum keys
+### One post-quantum signature per transaction (chain v3.3.0)
 
-A transaction whose signers hold different registered post-quantum keys
-carries one hybrid signature per distinct key, in the order each key first
-appears among the signers. Every key signs the same hybrid sign-bytes, no
-extension carries a public key, and each signer still adds its own classical
-signature. The network must have the multi-signer support switched on
-(protocol feature `pqc-hybrid-multi-signer`); with a single distinct key the
-result is exactly the transaction `build_hybrid_tx` builds. A signer without a
-post-quantum key is refused unless `allow_keyless_signers` is set for a
-network in the optional hybrid mode.
+From chain v3.3.0 a transaction carries at most one post-quantum hybrid
+signature. A transaction whose signers include two different accounts that each
+sign with their own post-quantum key cannot execute, so the multi-signer
+builders refuse it before signing with `Error::Kind` of kind
+`pqc_single_hybrid_extension` ("a transaction carries at most one post-quantum
+signature; send one transaction per post-quantum signer or use a post-quantum
+multisig account"). The chain's own refusal decodes to the same kind
+(`err.kind()`). Signers that share one post-quantum key still sign together
+with one extension; with a single key the result is exactly the transaction
+`build_hybrid_tx` builds. A signer without a post-quantum key is refused unless
+`allow_keyless_signers` is set for a network in the optional hybrid mode.
+
+```rust,ignore
+use qorechain::KIND_PQC_SINGLE_HYBRID_EXTENSION;
+
+match build_multi_signer_hybrid_tx(params) {
+    Err(e) if e.kind() == Some(KIND_PQC_SINGLE_HYBRID_EXTENSION) => {
+        // Send one transaction per post-quantum signer instead.
+    }
+    other => { let _built = other?; }
+}
+```
 
 ```rust
 use qorechain::tx::{
@@ -367,9 +380,10 @@ let built = build_multi_signer_hybrid_tx(BuildMultiSignerHybridTxParams {
     // In the transaction's signer order.
     signers: vec![
         HybridSigner { private_key: alice.private_key.clone(), public_key: alice.public_key.clone(),
-                       account_number: 12, sequence: 4, pqc_keypair: Some(alice_pqc) },
+                       account_number: 12, sequence: 4, pqc_keypair: Some(shared_pqc.clone()) },
+        // A second signer may join only with the SAME post-quantum key.
         HybridSigner { private_key: bob.private_key.clone(), public_key: bob.public_key.clone(),
-                       account_number: 31, sequence: 0, pqc_keypair: Some(bob_pqc) },
+                       account_number: 31, sequence: 0, pqc_keypair: Some(shared_pqc) },
     ],
     messages: vec![msg_from_alice, msg_from_bob],
     fee,

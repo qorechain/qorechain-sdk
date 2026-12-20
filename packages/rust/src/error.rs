@@ -131,10 +131,82 @@ pub enum Error {
     #[error("execution failed: {0}")]
     ExecutionFailed(String),
 
+    /// A refusal or outcome with a stable kind string shared with the other
+    /// SDKs (for example [`KIND_TX_INCLUSION_TIMEOUT`] or
+    /// [`KIND_SEARCH_TOO_MANY_MATCHES`]). Branch on [`Error::kind`].
+    #[error(transparent)]
+    Kind(#[from] KindError),
+
     /// An API was removed because it was unsafe. The message names the
     /// replacement and, where funds may be at risk, what the caller must do.
     #[error("{0}")]
     Removed(String),
+}
+
+/// The cross-VM bridge was asked for a callback through bit 0x80 of the old
+/// `executeCrossVMCall` target VM; from chain v3.3.0 the network refuses that.
+pub const KIND_CROSSVM_CALLBACK_BIT: &str = "crossvm_callback_bit";
+/// `executeCrossVMCallWithCallback` takes target VM 1 (CosmWasm) or 2 (SVM) only.
+pub const KIND_CROSSVM_CALLBACK_TARGET_VM: &str = "crossvm_callback_target_vm";
+/// A transaction would carry more than one post-quantum hybrid signature.
+pub const KIND_PQC_SINGLE_HYBRID_EXTENSION: &str = "pqc_single_hybrid_extension";
+/// A tx or block search matched more results than the node serves.
+pub const KIND_SEARCH_TOO_MANY_MATCHES: &str = "search_too_many_matches";
+/// A transaction was not seen in a block before the deadline.
+pub const KIND_TX_INCLUSION_TIMEOUT: &str = "tx_inclusion_timeout";
+/// `eth_estimateGas` answered "gas required exceeds allowance".
+pub const KIND_EVM_GAS_CAP_EXCEEDED: &str = "evm_gas_cap_exceeded";
+
+/// An error with a stable kind string (the same kinds the other SDKs use).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KindError {
+    /// The stable kind, one of the `KIND_*` constants.
+    pub kind: &'static str,
+    /// A readable message that says what to do.
+    pub message: String,
+    /// The transaction hash, when the error concerns one transaction.
+    pub tx_hash: Option<String>,
+}
+
+impl KindError {
+    /// A kind error without a transaction hash.
+    pub fn new(kind: &'static str, message: impl Into<String>) -> Self {
+        Self {
+            kind,
+            message: message.into(),
+            tx_hash: None,
+        }
+    }
+}
+
+impl std::fmt::Display for KindError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for KindError {}
+
+impl Error {
+    /// The stable kind of this error, when it has one: a [`KindError`]'s kind,
+    /// or the kind of a decoded transaction refusal
+    /// ([`crate::tx::QoreTxError::kind`]).
+    pub fn kind(&self) -> Option<&'static str> {
+        match self {
+            Error::Kind(k) => Some(k.kind),
+            Error::Tx(t) => t.kind(),
+            _ => None,
+        }
+    }
+
+    /// The transaction hash this error concerns, when known.
+    pub fn tx_hash(&self) -> Option<&str> {
+        match self {
+            Error::Kind(k) => k.tx_hash.as_deref(),
+            Error::Tx(t) if !t.tx_hash.is_empty() => Some(&t.tx_hash),
+            _ => None,
+        }
+    }
 }
 
 /// Convenience result type used throughout the crate.

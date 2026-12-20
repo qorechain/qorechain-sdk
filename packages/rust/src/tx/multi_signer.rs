@@ -1,4 +1,14 @@
-//! Several hybrid signers with different post-quantum keys in one transaction.
+//! Several hybrid signers in one transaction.
+//!
+//! **From chain v3.3.0 a transaction carries at most one post-quantum hybrid
+//! signature.** Signers holding two or more DIFFERENT post-quantum keys can no
+//! longer sign one transaction together, so the builders here refuse it before
+//! signing with [`crate::Error::Kind`] of kind
+//! [`crate::error::KIND_PQC_SINGLE_HYBRID_EXTENSION`]: send one transaction per
+//! post-quantum signer, or use a post-quantum multisig account for joint
+//! control. Signers that share one key still sign together (one extension).
+//!
+//! The rest of this page describes the format the builders produce.
 //!
 //! A network with the multi-signer support switched on (protocol feature
 //! [`PQC_HYBRID_MULTI_SIGNER_FEATURE`]) accepts a transaction whose signers
@@ -133,6 +143,18 @@ fn refuse(msg: impl Into<String>) -> Error {
     Error::InvalidInput(msg.into())
 }
 
+/// From chain v3.3.0 a transaction carries at most one hybrid signature
+/// extension: refuse two or more distinct post-quantum keys before signing.
+fn refuse_several_hybrid_keys(distinct_keys: usize) -> Result<()> {
+    if distinct_keys > 1 {
+        return Err(Error::Kind(crate::error::KindError::new(
+            crate::error::KIND_PQC_SINGLE_HYBRID_EXTENSION,
+            super::errors::PQC_SINGLE_HYBRID_EXTENSION_REASON,
+        )));
+    }
+    Ok(())
+}
+
 /// The `AuthInfo` bytes for several `SIGN_MODE_DIRECT` signers, given
 /// `(compressed secp256k1 public key, sequence)` per signer in signer order.
 pub fn build_multi_signer_auth_info(signers: &[(Vec<u8>, u64)], fee: &Fee) -> Result<Vec<u8>> {
@@ -234,6 +256,7 @@ pub fn multi_signer_hybrid_sign_bytes(
             "no signer holds a post-quantum key; build a classical transaction instead",
         ));
     }
+    refuse_several_hybrid_keys(keys.len())?;
     let b0 = strip_hybrid_extensions(body_bytes)?.encode_to_vec();
     Ok(MultiSignerHybridSignRequest {
         sign_bytes: hybrid_sign_bytes(version, chain_id, &b0, auth_info_bytes),
@@ -255,6 +278,7 @@ pub fn attach_multi_signer_hybrid_signatures(
     signatures: &[Vec<u8>],
 ) -> Result<Vec<u8>> {
     let keys = &request.pqc_public_keys;
+    refuse_several_hybrid_keys(keys.len())?;
     if signatures.len() != keys.len() {
         return Err(refuse(format!(
             "expected {} post-quantum signature(s), one per distinct key in first-seen signer \
@@ -400,8 +424,9 @@ pub fn sign_direct_signature(
 ///
 /// `signers` must be in the transaction's signer order. With one distinct
 /// post-quantum key the result is byte for byte what
-/// [`super::build_hybrid_tx`] builds. Two or more distinct keys need a network
-/// with [`PQC_HYBRID_MULTI_SIGNER_FEATURE`] switched on.
+/// [`super::build_hybrid_tx`] builds. Two or more distinct keys are refused
+/// (kind [`crate::error::KIND_PQC_SINGLE_HYBRID_EXTENSION`]): from chain v3.3.0
+/// a transaction carries at most one post-quantum signature.
 pub fn build_multi_signer_hybrid_tx(
     params: BuildMultiSignerHybridTxParams,
 ) -> Result<MultiSignerBuiltTx> {

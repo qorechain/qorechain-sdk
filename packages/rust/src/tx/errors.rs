@@ -42,6 +42,36 @@ impl fmt::Display for QoreTxError {
 
 impl std::error::Error for QoreTxError {}
 
+impl QoreTxError {
+    /// The stable kind string the other SDKs give this refusal, for the
+    /// refusals this crate names (`None` for the rest; branch on `codespace`
+    /// and `code` there).
+    pub fn kind(&self) -> Option<&'static str> {
+        if self.reason == PQC_SINGLE_HYBRID_EXTENSION_REASON {
+            return Some(PQC_SINGLE_HYBRID_EXTENSION_KIND);
+        }
+        if self.reason == PQC_KEY_ALREADY_REGISTERED_REASON {
+            return Some(PQC_KEY_ALREADY_REGISTERED_KIND);
+        }
+        None
+    }
+}
+
+/// The `reason` (and client-side refusal message) when a transaction would
+/// carry more than one post-quantum hybrid signature. From chain v3.3.0 a
+/// transaction carries at most one.
+pub const PQC_SINGLE_HYBRID_EXTENSION_REASON: &str = "a transaction carries at most one post-quantum signature; send one transaction per post-quantum signer or use a post-quantum multisig account";
+/// The kind string of [`PQC_SINGLE_HYBRID_EXTENSION_REASON`].
+pub const PQC_SINGLE_HYBRID_EXTENSION_KIND: &str = crate::error::KIND_PQC_SINGLE_HYBRID_EXTENSION;
+
+/// Whether a chain log is the refusal of a second hybrid signature extension
+/// ("... a transaction carries at most one"), not the PQC multisig variant.
+fn is_single_hybrid_extension_log(raw_log: &str) -> bool {
+    let lower = raw_log.to_ascii_lowercase();
+    lower.contains("a transaction carries at most one")
+        && !lower.contains("at most one pqc multisig extension")
+}
+
 /// The `reason` of a refusal from the per-sender transaction rate limit. Wait
 /// and retry.
 pub const RATE_LIMITED_REASON: &str = "rate limited";
@@ -206,7 +236,9 @@ pub fn decode_tx_error(code: u32, codespace: &str, raw_log: &str) -> Option<Qore
         // (a failed simulation) is named with `decode_refusal_text` instead.
         return None;
     }
-    let reason = if let Some(r) = pqc_key_requirement(codespace, code, raw_log) {
+    let reason = if is_single_hybrid_extension_log(raw_log) {
+        PQC_SINGLE_HYBRID_EXTENSION_REASON.to_string()
+    } else if let Some(r) = pqc_key_requirement(codespace, code, raw_log) {
         r.to_string()
     } else if is_rate_limit_log(codespace, code, raw_log) {
         RATE_LIMITED_REASON.to_string()
@@ -427,6 +459,11 @@ fn reason_for(code: u32, codespace: &str) -> String {
 /// [`REGISTERED_ERRORS`] (longest match wins) and decodes that codespace and
 /// code. `None` when the text names no registered error.
 pub fn decode_refusal_text(text: &str) -> Option<QoreTxError> {
+    if is_single_hybrid_extension_log(text) {
+        // The chain's text: "malformed PQC extension payload: 2 PQC hybrid
+        // signature extensions; a transaction carries at most one" (pqc 24).
+        return decode_tx_error(24, "pqc", text);
+    }
     let (cs, code) = error_from_text(text)?;
     decode_tx_error(code, cs, text)
 }
