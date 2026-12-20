@@ -5,6 +5,38 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.2] - unreleased
+
+Client support for chain v3.3.0 (mainnet plan "v3.3.0", already on the testnet).
+
+### Behaviour changes
+
+Read this before upgrading from 0.16.1.
+
+- **One post-quantum signature per transaction.** From chain v3.3.0 a transaction carries at most one post-quantum hybrid signature extension. The multi-signer hybrid builders of all five SDKs (TypeScript `buildMultiSignerHybridTx`, `multiSignerHybridSignBytes`, `attachMultiSignerHybridSignatures` and their Go, Python, Rust and Java counterparts) now refuse signers that carry two or more different post-quantum keys, with kind `pqc_single_hybrid_extension`, before anything is signed. Signers that share one key still sign together. Send one transaction per post-quantum signer, or use a post-quantum multisig account.
+- **Broadcast once, then wait by hash.** The broadcast-and-wait paths compute the transaction hash locally, send the transaction once and never again, and keep looking it up through connection errors, timeouts, HTTP 5xx, 408 and 429 until the deadline (as during the short pause of a network upgrade). "Already in the mempool" (sdk 19) counts as sent. The deadline now raises a typed timeout (kind `tx_inclusion_timeout`) that carries the hash: look the transaction up later and do not send it again. TypeScript: `waitForTx` and `broadcastAndWait` no longer fail on the first 5xx; `TxClient` in `commit` mode with a cosmjs client (and `signAndBroadcastHybrid`, the eth-native signer) uses `sign` + `broadcastTxSync` + `getTx` instead of cosmjs's own polling. Java: the broadcast request is no longer retried by the HTTP layer.
+- **Refusals before a block are typed.** A refused simulation (the automatic fee path) now raises the decoded transaction error (`QoreTxError` and its equivalents) with kind, codespace and code in every SDK, including the "Query failed with (6): ..." text. A CheckTx refusal does the same in TypeScript (`TxClient`, `signAndBroadcastHybrid`, the eth-native signer; cosmjs `BroadcastTxError` is no longer passed through), Go, Java, the Python `CrossVmClient` and the Rust cross-VM client. The low-level Python `broadcast()` / `hybrid_sign_and_broadcast()` and Rust `broadcast` still return a CheckTx refusal as an answer: pass `raise_on_refusal=True` (Python) or call `check_broadcast_response` / `broadcast_checked` (Rust). Code that matched on cosmjs's error class or on "Query failed with" text should match on the kind.
+- **Tx search refuses a query matching too many results.** `searchTxs` and its equivalents raise a typed error (kind `search_too_many_matches`) when a node refuses a query matching more than 100,000 transactions; pass a height range.
+- **Cross-VM targetVM bit 0x80 refused.** The `executeCrossVMCall` encoders refuse a targetVM with bit 0x80 set (0x81, 0x82), which the network refuses from v3.3.0; use `executeCrossVMCallWithCallback`. targetVM 1 and 2 encode as before.
+- **"Already proven" has its own kind.** A proof of possession for a key already proven decodes to `pqc_possession_already_proven` (nothing to send) instead of the generic pqc 231 hint; the ensure helpers treat it as done.
+- **Proof of possession needs the chain id.** Building a registration with a proof of possession but no chain id now throws (TypeScript `buildRegisterPqcKeyMsg`, Python `build_register_pqc_key`, Java and Rust `PqcDx`; Go already refused it). TypeScript `buildRegisterPqcKeyMsg` given `chainId` alone signs the proof itself.
+- **TypeScript `directSignerFromPrivateKey`** defaults to the `qor` prefix (it was cosmjs's `cosmos` when the prefix was left out).
+- **Rust:** `Error` has a new variant, `Error::Kind`, carrying the stable kinds above; an exhaustive `match` on `Error` needs a new arm.
+
+### Added
+
+- **Plan constant** for chain v3.3.0 in all five SDKs (TypeScript `CHAIN_UPGRADE_V3_3_0`, Go `ChainUpgradeV3_3_0`, Python and Rust `CHAIN_UPGRADE_V3_3_0`, Java `ChainUpgrades.V3_3_0`).
+- **Cross-VM callback method** `executeCrossVMCallWithCallback(uint8 targetVM, string targetContract, bytes payload)` (selector `0xe152b7a0`, targetVM 1 CosmWasm or 2 SVM) next to `executeCrossVMCall` in the EVM helpers of every SDK, with checked encoders for both methods and a callback option on the SVM bridge helpers. The bridge precompile 0x0901 answers only once governance opens it; on mainnet it is closed at the upgrade.
+- **Height-range tx search** and a window walker that halves a window the node refuses (TypeScript `searchTxsByHeightRange`, `heightRangeQuery`, `iterateTxsByHeightWindows`, `SearchTooManyMatchesError`; equivalents in Go, Python, Rust and Java).
+- **Upgrade pause helpers:** `txHashOf`, `broadcastTxBytesAndWait`, `commitTxBytes`, `TxInclusionTimeoutError`, `isTransientNetworkError` (TypeScript) and equivalents in the other SDKs.
+- **EVM gas cap error:** an `eth_estimateGas` answer of "gas required exceeds allowance" becomes a typed error (kind `evm_gas_cap_exceeded`) naming the 16,777,216 gas cap. TypeScript: `estimateEvmGas`, `EvmGasCapExceededError`; `@qorechain/evm`: `decodeEvmError` kind `gas_cap_exceeded`, `EvmGasCapExceededError` from `simulateWithRiskScore`.
+- **EIP-712 linked-key authorizations:** the readable authorization as `eth_signTypedData_v4` typed data and its hash, checked against the chain's vectors (TypeScript `authorizationTypedData`, `authorizationTypedDataHash`, MetaMask builders with `typedData: true`; Go, Python, Rust and Java helpers).
+- **Decoded refusals:** pqc 24 with "a transaction carries at most one" (kind `pqc_single_hybrid_extension`), pqc 3 "invalid PQC key length" (kind `pqc_key_invalid_length`), and TypeScript `toQoreTxError` to convert a thrown refusal yourself.
+
+### Changed
+
+- READMEs of every SDK describe the chain v3.3.0 items.
+
 ## [0.16.1] - 2026-12-17
 
 ### Behaviour changes
