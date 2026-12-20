@@ -134,6 +134,8 @@ public final class EvmPrecompiles {
      * @throws IllegalArgumentException when the estimate is above the chain's EVM gas
      *     cap ({@link io.github.qorechain.tx.GasLimits#DEFAULT_EVM_TX_MAX_GAS}); the
      *     chain would refuse the transaction.
+     * @throws EvmGasCapExceededException (an {@link IllegalArgumentException}) when the node
+     *     answers the estimate with "gas required exceeds allowance".
      */
     public static Preflight simulateWithRiskScore(JsonRpcClient client, PreflightTx tx) {
         BigInteger value = tx.value == null ? BigInteger.ZERO : tx.value;

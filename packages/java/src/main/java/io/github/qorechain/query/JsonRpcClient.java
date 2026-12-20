@@ -103,6 +103,9 @@ public class JsonRpcClient {
      * {@code value} (0x-hex wei). Null fields are omitted.
      *
      * @return the {@code 0x}-prefixed hex gas result node.
+     * @throws io.github.qorechain.evm.EvmGasCapExceededException when the node answers "gas
+     *     required exceeds allowance": more gas than the EVM transaction cap of 16,777,216
+     *     (or than the sender's balance can pay for).
      */
     public JsonNode ethEstimateGas(String to, String data, String from, String value) {
         Map<String, Object> callObj = new LinkedHashMap<>();
@@ -118,7 +121,16 @@ public class JsonRpcClient {
         if (value != null) {
             callObj.put("value", value);
         }
-        return call("eth_estimateGas", List.of(callObj));
+        try {
+            return call("eth_estimateGas", List.of(callObj));
+        } catch (JsonRpcException e) {
+            io.github.qorechain.evm.EvmGasCapExceededException cap =
+                    io.github.qorechain.evm.EvmGasCapExceededException.from(e);
+            if (cap != null) {
+                throw cap;
+            }
+            throw e;
+        }
     }
 
     public JsonNode ethEstimateGas(String to, String data) {
