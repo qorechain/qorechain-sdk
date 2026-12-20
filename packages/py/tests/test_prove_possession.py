@@ -123,8 +123,11 @@ def test_builder_refuses_a_degenerate_key():
 
 
 def test_231_hint_names_the_possession_helper():
-    err = tx_error_from(231, codespace="pqc", raw_log="the key of qor1x is already proven")
+    err = tx_error_from(231, codespace="pqc", raw_log="PQC proof of possession does not verify")
     assert "ensure_pqc_possession_proven" in str(err)
+    # "already proven" has its own kind and hint (chain v3.3.0 text).
+    proven = tx_error_from(231, codespace="pqc", raw_log="the key of qor1x is already proven")
+    assert proven.kind == "pqc_possession_already_proven"
 
 
 # --- ensure_pqc_possession_proven ---------------------------------------------
@@ -320,7 +323,7 @@ def test_check_tx_refusal_raises():
                 "tx_response": {
                     "code": 231,
                     "codespace": "pqc",
-                    "raw_log": "the key is already proven",
+                    "raw_log": "PQC proof of possession does not verify",
                     "txhash": "AA",
                 }
             },
