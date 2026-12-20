@@ -370,3 +370,48 @@ async fn estimate_gas_above_the_cap_is_typed() {
         qorechain::Error::JsonRpc { .. }
     ));
 }
+
+// ------------------------------------------------------ simulate refusals
+
+#[tokio::test]
+async fn simulate_refusals_come_back_typed() {
+    for (body, cs, code) in [
+        (
+            r#"{"code":2,"message":"failed to execute message; message index: 0: proof rejected: codespace: pqc code: 231","details":[]}"#,
+            "pqc",
+            231u32,
+        ),
+        (
+            r#"{"code":2,"message":"Query failed with (6): rpc error: code = Unknown desc = PQC account already registered","details":[]}"#,
+            "pqc",
+            7,
+        ),
+        (
+            r#"{"code":2,"message":"rpc error: code = Unknown desc = PQC proof of possession does not verify: the key of qor1a is already proven: invalid request","details":[]}"#,
+            "pqc",
+            231,
+        ),
+    ] {
+        let m = Mock::start(Arc::new(move |_, _| (500, body.to_string()))).await;
+        let err = qorechain::tx::estimate_gas(&m.url, b"tx")
+            .await
+            .unwrap_err();
+        match &err {
+            qorechain::Error::Tx(e) => {
+                assert_eq!((e.codespace.as_str(), e.code), (cs, code), "{body}")
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+    let m = Mock::start(Arc::new(|_, _| {
+        (
+            500,
+            r#"{"code":2,"message":"rpc error: code = Unknown desc = the key of qor1a is already proven"}"#.into(),
+        )
+    }))
+    .await;
+    let err = qorechain::tx::estimate_gas(&m.url, b"tx")
+        .await
+        .unwrap_err();
+    assert_eq!(err.kind(), Some("pqc_possession_already_proven"), "{err}");
+}

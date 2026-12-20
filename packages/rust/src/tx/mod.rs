@@ -68,6 +68,7 @@ pub mod track;
 
 pub use errors::{
     decode_refusal_text, decode_tx_error, error_from_text, QoreTxError,
+    PQC_POSSESSION_ALREADY_PROVEN_KIND, PQC_POSSESSION_ALREADY_PROVEN_REASON,
     PQC_SINGLE_HYBRID_EXTENSION_KIND, PQC_SINGLE_HYBRID_EXTENSION_REASON, REGISTERED_ERRORS,
 };
 pub use gas::{
@@ -96,8 +97,8 @@ pub use search::{
     DEFAULT_SEARCH_WINDOW_BLOCKS, MAX_SEARCH_MATCHES, SEARCH_TOO_MANY_MATCHES_TEXT,
 };
 pub use track::{
-    broadcast_and_wait, is_transient_error, tx_hash_of, wait_for_tx, with_retry, TxResult,
-    WaitOptions,
+    broadcast_and_wait, broadcast_checked, check_broadcast_response, is_transient_error,
+    tx_hash_of, wait_for_tx, with_retry, TxResult, WaitOptions,
 };
 
 use crate::error::{Error, Result};

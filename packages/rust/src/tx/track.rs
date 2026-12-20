@@ -235,6 +235,40 @@ pub(crate) async fn broadcast_for_wait(
     }
 }
 
+/// Reads a REST broadcast answer: `Ok(())` when its CheckTx code is zero (or
+/// absent), otherwise [`Error::Tx`] with the decoded refusal (codespace, code,
+/// reason and kind from the decoder) and the transaction hash. [`broadcast`]
+/// returns the answer as is; call this on it to get the typed refusal.
+pub fn check_broadcast_response(resp: &Value) -> Result<()> {
+    let tr = resp.get("tx_response").unwrap_or(resp);
+    let code = tr.get("code").and_then(Value::as_u64).unwrap_or(0);
+    if code == 0 {
+        return Ok(());
+    }
+    let codespace = tr.get("codespace").and_then(Value::as_str).unwrap_or("");
+    let raw_log = tr.get("raw_log").and_then(Value::as_str).unwrap_or("");
+    let mut err = decode_tx_error(u32::try_from(code).unwrap_or(u32::MAX), codespace, raw_log)
+        .expect("non-zero code yields an error");
+    err.tx_hash = tr
+        .get("txhash")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    Err(Error::Tx(err))
+}
+
+/// [`broadcast`], then [`check_broadcast_response`]: a CheckTx refusal is
+/// [`Error::Tx`] with the decoded refusal instead of an answer to inspect.
+pub async fn broadcast_checked(
+    rest_url: &str,
+    tx_bytes: &[u8],
+    mode: BroadcastMode,
+) -> Result<Value> {
+    let resp = broadcast(rest_url, tx_bytes, mode).await?;
+    check_broadcast_response(&resp)?;
+    Ok(resp)
+}
+
 /// Runs `f` up to `attempts` times, sleeping `delay` between tries, returning the
 /// first success or the last error. `attempts == 0` is treated as 1.
 pub async fn with_retry<T, F, Fut>(attempts: u32, delay: Duration, mut f: F) -> Result<T>

@@ -547,12 +547,14 @@ impl CrossVm {
     /// The decoded vector is empty when the node's answer carried no
     /// `msg_responses` (a [`BroadcastMode::Sync`] broadcast returns before
     /// execution); the raw JSON is always returned so the caller can still read
-    /// the tx hash and poll.
+    /// the tx hash and poll. A CheckTx refusal is [`crate::Error::Tx`] with the
+    /// decoded refusal.
     pub async fn call_with_responses(
         &self,
         opts: &CallOptions,
     ) -> Result<(Value, Vec<CrossVmCallResponse>)> {
         let raw = self.call(opts).await?;
+        crate::tx::check_broadcast_response(&raw)?;
         let decoded = CrossVmCallResponse::list_from_broadcast(&raw)?;
         Ok((raw, decoded))
     }
@@ -564,6 +566,7 @@ impl CrossVm {
         opts: &[CallOptions],
     ) -> Result<(Value, Vec<CrossVmCallResponse>)> {
         let raw = self.call_atomic(opts).await?;
+        crate::tx::check_broadcast_response(&raw)?;
         let decoded = CrossVmCallResponse::list_from_broadcast(&raw)?;
         Ok((raw, decoded))
     }

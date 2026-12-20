@@ -50,6 +50,9 @@ impl QoreTxError {
         if self.reason == PQC_SINGLE_HYBRID_EXTENSION_REASON {
             return Some(PQC_SINGLE_HYBRID_EXTENSION_KIND);
         }
+        if self.reason == PQC_POSSESSION_ALREADY_PROVEN_REASON {
+            return Some(PQC_POSSESSION_ALREADY_PROVEN_KIND);
+        }
         if self.reason == PQC_KEY_ALREADY_REGISTERED_REASON {
             return Some(PQC_KEY_ALREADY_REGISTERED_KIND);
         }
@@ -63,6 +66,23 @@ impl QoreTxError {
 pub const PQC_SINGLE_HYBRID_EXTENSION_REASON: &str = "a transaction carries at most one post-quantum signature; send one transaction per post-quantum signer or use a post-quantum multisig account";
 /// The kind string of [`PQC_SINGLE_HYBRID_EXTENSION_REASON`].
 pub const PQC_SINGLE_HYBRID_EXTENSION_KIND: &str = crate::error::KIND_PQC_SINGLE_HYBRID_EXTENSION;
+
+/// The `reason` when a proof of possession is sent for a key whose possession
+/// is already proven (the chain's text: "the key of <address> is already
+/// proven", pqc 231). Nothing needs to be sent.
+pub const PQC_POSSESSION_ALREADY_PROVEN_REASON: &str =
+    "this key's possession is already proven; nothing to send";
+/// The kind string of [`PQC_POSSESSION_ALREADY_PROVEN_REASON`].
+pub const PQC_POSSESSION_ALREADY_PROVEN_KIND: &str = "pqc_possession_already_proven";
+
+/// Whether a refusal is the "already proven" answer to a possession proof (not
+/// a bridge deposit that is already proven).
+fn is_possession_already_proven(codespace: &str, raw_log: &str) -> bool {
+    let lower = raw_log.to_ascii_lowercase();
+    lower.contains("already proven")
+        && !lower.contains("deposit")
+        && (codespace.is_empty() || codespace == "pqc" || codespace == "sdk")
+}
 
 /// Whether a chain log is the refusal of a second hybrid signature extension
 /// ("... a transaction carries at most one"), not the PQC multisig variant.
@@ -238,6 +258,8 @@ pub fn decode_tx_error(code: u32, codespace: &str, raw_log: &str) -> Option<Qore
     }
     let reason = if is_single_hybrid_extension_log(raw_log) {
         PQC_SINGLE_HYBRID_EXTENSION_REASON.to_string()
+    } else if is_possession_already_proven(codespace, raw_log) {
+        PQC_POSSESSION_ALREADY_PROVEN_REASON.to_string()
     } else if let Some(r) = pqc_key_requirement(codespace, code, raw_log) {
         r.to_string()
     } else if is_rate_limit_log(codespace, code, raw_log) {
@@ -464,6 +486,62 @@ pub fn decode_refusal_text(text: &str) -> Option<QoreTxError> {
         // signature extensions; a transaction carries at most one" (pqc 24).
         return decode_tx_error(24, "pqc", text);
     }
-    let (cs, code) = error_from_text(text)?;
-    decode_tx_error(code, cs, text)
+    // "the key of <address> is already proven" (pqc 231), with or without the
+    // registered description around it.
+    if is_possession_already_proven("pqc", text) && codespace_code_in(text).is_none() {
+        return decode_tx_error(231, "pqc", text);
+    }
+    // An answer that names its codespace and code ("codespace: pqc code: 231").
+    if let Some((cs, code)) = codespace_code_in(text) {
+        return decode_tx_error(code, &cs, text);
+    }
+    if let Some((cs, code)) = error_from_text(text) {
+        return decode_tx_error(code, cs, text);
+    }
+    // "Query failed with (N): ..." names only the code.
+    let code = query_failed_code(text)?;
+    decode_tx_error(code, "sdk", text)
+}
+
+/// The word after `key` and its separators (`:`, `=`, spaces), if it is made
+/// of the characters `ok` accepts.
+fn value_after(text: &str, at: usize, ok: fn(char) -> bool) -> Option<&str> {
+    let rest = text[at..].trim_start_matches([':', '=', ' ']);
+    let end = rest.find(|c: char| !ok(c)).unwrap_or(rest.len());
+    (end > 0).then(|| &rest[..end])
+}
+
+/// `(codespace, code)` when the text names both (`codespace: pqc code: 231`,
+/// `code: 12, codespace: stakingtier`, `=` also accepted).
+fn codespace_code_in(text: &str) -> Option<(String, u32)> {
+    let lower = text.to_ascii_lowercase();
+    let cs_at = lower.find("codespace")?;
+    let codespace = value_after(&lower, cs_at + "codespace".len(), |c| {
+        c.is_ascii_alphanumeric() || c == '_'
+    })?
+    .to_string();
+    let mut from = 0;
+    while let Some(i) = lower[from..].find("code") {
+        let at = from + i;
+        from = at + 4;
+        let before_ok = at == 0 || !lower.as_bytes()[at - 1].is_ascii_alphanumeric();
+        if !before_ok || lower[at..].starts_with("codespace") {
+            continue;
+        }
+        if let Some(n) = value_after(&lower, at + 4, |c| c.is_ascii_digit()) {
+            if let Ok(code) = n.parse::<u32>() {
+                if code > 0 {
+                    return Some((codespace, code));
+                }
+            }
+        }
+    }
+    None
+}
+
+/// The code of a "Query failed with (N): ..." answer.
+fn query_failed_code(text: &str) -> Option<u32> {
+    let at = text.find("Query failed with (")? + "Query failed with (".len();
+    let end = text[at..].find(')')?;
+    text[at..at + end].parse().ok().filter(|c| *c > 0)
 }
