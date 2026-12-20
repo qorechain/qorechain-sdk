@@ -262,7 +262,10 @@ async fn the_plain_builder_skips_the_check() {
     // per transaction from chain v3.3.0).
     let err =
         build_multi_signer_hybrid_tx(params(&accs[..2], &[Some(k(1)), Some(k(2))])).unwrap_err();
-    assert_eq!(err.kind(), Some(qorechain::KIND_PQC_SINGLE_HYBRID_EXTENSION));
+    assert_eq!(
+        err.kind(),
+        Some(qorechain::KIND_PQC_SINGLE_HYBRID_EXTENSION)
+    );
 }
 
 #[tokio::test]

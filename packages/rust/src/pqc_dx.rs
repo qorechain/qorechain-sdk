@@ -288,7 +288,11 @@ impl PqcDx {
             Vec::new()
         };
         let built = self.build_register_with_proof_of_possession(proof)?;
-        let resp = broadcast(&self.rest_url, &built.tx_raw_bytes, self.mode).await?;
+        // A lost answer or "already in the mempool" is polled by hash below,
+        // never sent again (a chain upgrade pauses the node for a while).
+        let resp =
+            crate::tx::track::broadcast_for_wait(&self.rest_url, &built.tx_raw_bytes, self.mode)
+                .await?;
         if is_already_registered(&resp) {
             // The key was registered after all (a race, or a stale answer): fine
             // when it is this signer's key, an error when it is another.
@@ -459,7 +463,7 @@ impl PqcDx {
             &dx.chain_id,
         )?;
         let sent = dx
-            .send_hybrid_detailed(vec![Message {
+            .send_hybrid_for_wait(vec![Message {
                 type_url: msg.type_url,
                 value: msg.value,
             }])
@@ -655,6 +659,27 @@ impl PqcDx {
                     .map(|b| b.tx_raw_bytes)
             },
             |tx| async move { broadcast(rest_url, &tx, mode).await },
+        )
+        .await
+    }
+
+    /// [`PqcDx::send_hybrid_detailed`] for a caller that waits for inclusion
+    /// next: a lost broadcast answer or "already in the mempool" comes back as
+    /// pending under the local hash, so the wait polls it instead of sending
+    /// again.
+    async fn send_hybrid_for_wait(&self, messages: Vec<Message>) -> Result<HybridBroadcast> {
+        let rest_url = self.rest_url.as_str();
+        let mode = self.mode;
+        broadcast_with_sign_bytes_retry(
+            default_sign_bytes_resolver(),
+            self.sign_bytes,
+            &self.chain_id,
+            Some(rest_url),
+            |version| {
+                self.build_hybrid_with_version(messages.clone(), version)
+                    .map(|b| b.tx_raw_bytes)
+            },
+            |tx| async move { crate::tx::track::broadcast_for_wait(rest_url, &tx, mode).await },
         )
         .await
     }

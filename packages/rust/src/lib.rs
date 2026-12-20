@@ -238,11 +238,14 @@ pub use client::{create_client, Client, ClientBuilder, Fees};
 
 pub use tx::{
     bank_send, broadcast, broadcast_and_wait, broadcast_hybrid_tx, build_hybrid_tx, calculate_fee,
-    decode_tx_error, estimate_fee, estimate_gas, estimate_gas_wanted, exact_hybrid_gas,
-    fee_from_estimate, get_block, get_latest_block, get_tx, hybrid_gas_wanted, is_hybrid_tx,
-    search_txs, send_messages, wait_for_tx, with_retry, BankSendParams, BroadcastMode,
+    classify_evm_estimate_error, decode_tx_error, estimate_fee, estimate_gas, estimate_gas_wanted,
+    exact_hybrid_gas, fee_from_estimate, get_block, get_latest_block, get_tx, height_range_query,
+    hybrid_gas_wanted, is_evm_gas_cap_exceeded, is_hybrid_tx, is_search_too_many_matches,
+    is_transient_error, search_txs, search_txs_by_height_range, search_txs_in_height_windows,
+    send_messages, tx_hash_of, wait_for_tx, with_retry, BankSendParams, BroadcastMode,
     BuildHybridTxParams, BuiltTx, Coin, Fee, GasEstimate, GasPrice, Message, QoreTxError,
-    SendMessagesParams, TxResult, TxSearchResult, WaitOptions, MSG_SEND_TYPE_URL,
+    SendMessagesParams, TxResult, TxSearchResult, WaitOptions, MAX_SEARCH_MATCHES,
+    MSG_SEND_TYPE_URL,
 };
 
 pub use subscribe::{Event, SubscribeClient, Subscription};

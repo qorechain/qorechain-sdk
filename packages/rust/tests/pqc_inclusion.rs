@@ -55,6 +55,22 @@ impl MockServer {
     /// `account` answers the account route; `delivered` is the tx result once
     /// included (`None`: never included), after `pending` "not found" answers.
     async fn start(account: String, delivered: Option<&'static str>, pending: usize) -> Self {
+        Self::start_with_broadcast(
+            account,
+            delivered,
+            pending,
+            (200, r#"{"tx_response":{"code":0,"txhash":"C0FFEE"}}"#),
+        )
+        .await
+    }
+
+    /// As [`MockServer::start`], with the broadcast POST answering `broadcast`.
+    async fn start_with_broadcast(
+        account: String,
+        delivered: Option<&'static str>,
+        pending: usize,
+        broadcast: (u16, &'static str),
+    ) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base_url = format!("http://{}", listener.local_addr().unwrap());
         let paths: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
@@ -77,7 +93,7 @@ impl MockServer {
                                     let _ = req.into_body().collect().await;
                                     rec.lock().unwrap().push(path.clone());
                                     let (status, body) = if path == BROADCAST_PATH {
-                                        (200, r#"{"tx_response":{"code":0,"txhash":"C0FFEE"}}"#.to_string())
+                                        (broadcast.0, broadcast.1.to_string())
                                     } else if let Some(hash) = path.strip_prefix("/cosmos/tx/v1beta1/txs/") {
                                         let mut n = tx_reads.lock().unwrap();
                                         *n += 1;
@@ -381,4 +397,50 @@ async fn pop_mismatched_keypair_is_refused_and_nothing_is_sent() {
     );
     assert_eq!(server.count(|p| p == BROADCAST_PATH), 0);
     assert_eq!(server2.count(|p| p == BROADCAST_PATH), 0);
+}
+
+#[tokio::test]
+async fn registration_whose_broadcast_answer_is_lost_is_polled_not_resent() {
+    // A node paused for an upgrade: the broadcast gets a 503, the transaction
+    // is then found by its locally computed hash. Sent exactly once.
+    let kp = keypair();
+    let server = MockServer::start_with_broadcast(
+        unregistered(),
+        Some(r#"{"code":0}"#),
+        2,
+        (503, "upstream unavailable"),
+    )
+    .await;
+    let dx = make_dx(&server.base_url, &kp);
+    let res = dx
+        .ensure_pqc_registered_with_wait(ProofOfPossessionMode::Auto, fast())
+        .await
+        .unwrap();
+    assert!(!res.already_registered);
+    let hash = res.tx_hash.unwrap();
+    assert_eq!(hash.len(), 64);
+    assert_eq!(hash, hash.to_ascii_uppercase());
+    assert_eq!(server.count(|p| p == BROADCAST_PATH), 1);
+}
+
+#[tokio::test]
+async fn possession_proof_already_in_the_mempool_is_polled() {
+    let kp = keypair();
+    let server = MockServer::start_with_broadcast(
+        registered_unproven(&kp),
+        Some(r#"{"code":0}"#),
+        1,
+        (
+            200,
+            r#"{"tx_response":{"code":19,"codespace":"sdk","txhash":"C0FFEE","raw_log":"tx already in mempool"}}"#,
+        ),
+    )
+    .await;
+    let dx = make_dx(&server.base_url, &kp);
+    let res = dx
+        .ensure_pqc_possession_proven_with_wait(fast())
+        .await
+        .unwrap();
+    assert_eq!(res.tx_hash.as_deref(), Some("C0FFEE"));
+    assert_eq!(server.count(|p| p == BROADCAST_PATH), 1);
 }

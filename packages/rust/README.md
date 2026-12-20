@@ -454,6 +454,50 @@ let _ = page.total;
 # }
 ```
 
+### Riding through a chain upgrade
+
+During a chain upgrade the network pauses for a short while: no blocks, and
+the REST, RPC and EVM endpoints stall or answer with errors. `broadcast_and_wait`
+sends a transaction exactly once and then looks it up by its hash
+(`tx_hash_of(&tx_bytes)`, the upper-case hex SHA-256 the node uses), so a lost
+broadcast answer or "tx already in mempool" (code 19) is polled, never sent
+again. While waiting, connection errors, timeouts and HTTP 408 / 429 / 5xx
+answers count as "not known yet". A transaction not seen by the deadline is
+`Error::Kind` of kind `tx_inclusion_timeout` carrying the hash
+(`err.tx_hash()`): look it up later, do not resend. `PqcDx` registration and
+proof helpers wait the same way.
+
+```rust,ignore
+match tx::broadcast_and_wait(rest, &tx_bytes, tx::WaitOptions::default()).await {
+    Ok(r) => println!("included at {}", r.height),
+    Err(e) if e.kind() == Some(qorechain::KIND_TX_INCLUSION_TIMEOUT) => {
+        let hash = e.tx_hash().unwrap(); // check later with tx::get_tx(rest, hash)
+    }
+    Err(e) => return Err(e),
+}
+```
+
+### Searching by height range (chain v3.3.0)
+
+From chain v3.3.0 a node refuses a `tx_search` / `block_search` that matches
+more than 100,000 transactions or blocks; the refusal is `Error::Kind` of kind
+`search_too_many_matches`. Query with a height range, or let the SDK walk a
+long span in windows (10,000 blocks by default, halved when a window is still
+too broad):
+
+```rust,ignore
+let page = tx::search_txs_by_height_range(rest, &["message.sender=qor1..."], 4_000_000, 4_001_000, 1, 100).await?;
+let all = tx::search_txs_in_height_windows(rest, &["message.sender=qor1..."], 4_000_000, 4_881_500, None).await?;
+```
+
+### EVM gas cap (chain v3.3.0)
+
+An EVM transaction may carry at most 16,777,216 gas (`DEFAULT_EVM_TX_MAX_GAS`,
+checked by `validate_evm_gas_limit`). When `eth_estimateGas` answers "gas
+required exceeds allowance", `AiClient::simulate_with_risk_score` returns
+`Error::Kind` of kind `evm_gas_cap_exceeded` naming the cap; map your own
+`eth_estimateGas` errors with `classify_evm_estimate_error`.
+
 ### Typed queries
 
 `TypedQueryClient` runs the modules' gRPC `Query` services over the chain RPC

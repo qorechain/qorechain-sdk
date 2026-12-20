@@ -9,10 +9,10 @@ use cosmrs::proto::traits::Message;
 use k256::ecdsa::signature::Verifier;
 
 use qorechain::accounts::{derive_native_account, Secp256k1Account};
+use qorechain::error::KIND_PQC_SINGLE_HYBRID_EXTENSION;
 use qorechain::pqc::{generate_pqc_keypair, pqc_sign, pqc_verify, PqcKeypair, HYBRID_SIG_TYPE_URL};
 use qorechain::proto::qorechain::pqc::v1::PqcHybridSignature;
 use qorechain::signbytes::{hybrid_sign_bytes, SignBytesVersion};
-use qorechain::error::KIND_PQC_SINGLE_HYBRID_EXTENSION;
 use qorechain::tx::errors::PQC_SINGLE_HYBRID_EXTENSION_REASON;
 use qorechain::tx::{
     attach_multi_signer_hybrid_signatures, build_hybrid_tx, build_multi_signer_auth_info,
@@ -359,7 +359,9 @@ fn distributed_flow_refuses_two_distinct_keys() {
         .iter()
         .map(|k| pqc_sign(&k.secret_key, &req.sign_bytes).unwrap())
         .collect();
-    assert_single_extension_refusal(attach_multi_signer_hybrid_signatures(&req, &sigs).unwrap_err());
+    assert_single_extension_refusal(
+        attach_multi_signer_hybrid_signatures(&req, &sigs).unwrap_err(),
+    );
 }
 
 #[test]

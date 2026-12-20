@@ -498,8 +498,7 @@ pub fn crossvm_call_with_callback_data(
     target_contract: &str,
     payload: &[u8],
 ) -> Result<Vec<u8>> {
-    if target_vm != CROSSVM_BRIDGE_TARGET_VM_COSMWASM && target_vm != CROSSVM_BRIDGE_TARGET_VM_SVM
-    {
+    if target_vm != CROSSVM_BRIDGE_TARGET_VM_COSMWASM && target_vm != CROSSVM_BRIDGE_TARGET_VM_SVM {
         return Err(kind_error(
             crate::error::KIND_CROSSVM_CALLBACK_TARGET_VM,
             format!(

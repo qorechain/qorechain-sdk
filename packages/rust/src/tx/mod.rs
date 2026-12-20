@@ -71,12 +71,13 @@ pub use errors::{
     PQC_SINGLE_HYBRID_EXTENSION_KIND, PQC_SINGLE_HYBRID_EXTENSION_REASON, REGISTERED_ERRORS,
 };
 pub use gas::{
-    calculate_fee, estimate_fee, estimate_gas, estimate_gas_wanted, exact_gas_applies,
-    exact_hybrid_gas, fetch_evm_limits, fetch_min_gas_price_uqor, hybrid_gas_wanted, is_hybrid_tx,
-    min_gas_price_uqor_from_params, needs_simulated_gas, parse_evm_limits,
-    recommended_gas_price_from_min, recommended_gas_price_uqor, refuse_fixed_gas_for,
-    tx_needs_simulated_gas, validate_cosmos_gas_limit, validate_evm_gas_limit, EvmLimits,
-    GasEstimate, GasPrice, DEFAULT_EVM_TX_MAX_GAS, DEFAULT_GAS_MULTIPLIER, DEFAULT_GAS_PRICE,
+    calculate_fee, classify_evm_estimate_error, estimate_fee, estimate_gas, estimate_gas_wanted,
+    exact_gas_applies, exact_hybrid_gas, fetch_evm_limits, fetch_min_gas_price_uqor,
+    hybrid_gas_wanted, is_evm_gas_cap_exceeded, is_hybrid_tx, min_gas_price_uqor_from_params,
+    needs_simulated_gas, parse_evm_limits, recommended_gas_price_from_min,
+    recommended_gas_price_uqor, refuse_fixed_gas_for, tx_needs_simulated_gas,
+    validate_cosmos_gas_limit, validate_evm_gas_limit, EvmLimits, GasEstimate, GasPrice,
+    DEFAULT_EVM_TX_MAX_GAS, DEFAULT_GAS_MULTIPLIER, DEFAULT_GAS_PRICE, EVM_GAS_CAP_EXCEEDED_TEXT,
     EVM_LIMITS_PATH, EXACT_GAS_HEADROOM, EXACT_GAS_MULTIPLIER, FEEMARKET_PARAMS_PATH, GAS_AUTO,
     MAX_COSMOS_TX_GAS, MIN_GAS_PRICE_FLOOR_UQOR, RECOMMENDED_GAS_PRICE_FLOOR_UQOR,
     SIMULATION_REQUIRED_TYPE_URLS, WASM_MIN_GAS_MULTIPLIER,
@@ -89,9 +90,15 @@ pub use multi_signer::{
     MultiSignerRegisteredKey, PQC_HYBRID_MULTI_SIGNER_FEATURE,
 };
 pub use search::{
-    build_event_query, get_block, get_latest_block, get_tx, search_txs, TxSearchResult,
+    build_event_query, get_block, get_latest_block, get_tx, height_range_query,
+    is_search_too_many_matches, search_txs, search_txs_by_height_range,
+    search_txs_in_height_windows, search_txs_with_query, TxSearchResult,
+    DEFAULT_SEARCH_WINDOW_BLOCKS, MAX_SEARCH_MATCHES, SEARCH_TOO_MANY_MATCHES_TEXT,
 };
-pub use track::{broadcast_and_wait, wait_for_tx, with_retry, TxResult, WaitOptions};
+pub use track::{
+    broadcast_and_wait, is_transient_error, tx_hash_of, wait_for_tx, with_retry, TxResult,
+    WaitOptions,
+};
 
 use crate::error::{Error, Result};
 use crate::pqc::{

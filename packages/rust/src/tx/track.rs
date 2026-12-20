@@ -44,13 +44,62 @@ pub struct TxResult {
     pub raw: Value,
 }
 
+/// The hash a node gives a transaction: the upper-case hex SHA-256 of its
+/// `TxRaw` bytes. Known before broadcasting, so a broadcast whose answer was
+/// lost can still be looked up.
+pub fn tx_hash_of(tx_bytes: &[u8]) -> String {
+    hex::encode_upper(crate::utils::sha256(tx_bytes))
+}
+
+/// Whether `err` leaves the outcome unknown rather than refused: a connection
+/// error or timeout, or an HTTP 408 / 429 / 5xx answer (a node that is
+/// stalled, restarting or behind a gateway, as during a chain upgrade).
+pub fn is_transient_error(err: &Error) -> bool {
+    match err {
+        Error::Transport(_) => true,
+        Error::Http { status, .. } => *status >= 500 || *status == 408 || *status == 429,
+        _ => false,
+    }
+}
+
+fn inclusion_timeout(hash: &str, timeout: Duration, broadcast_unconfirmed: bool) -> Error {
+    let sent = if broadcast_unconfirmed {
+        "the broadcast got no answer, so it may or may not have reached the network; "
+    } else {
+        ""
+    };
+    Error::Kind(crate::error::KindError {
+        kind: crate::error::KIND_TX_INCLUSION_TIMEOUT,
+        message: format!(
+            "transaction {hash} was not seen in a block within {timeout:?}; {sent}it may still \
+             be included. Look it up later by its hash (get_tx / wait_for_tx) and do not send \
+             it again"
+        ),
+        tx_hash: Some(hash.to_string()),
+    })
+}
+
 /// Polls the REST tx-by-hash endpoint until the tx is found in a block or the
 /// timeout elapses.
 ///
 /// A "not found yet" (HTTP 404 / a body mentioning "not found") is treated as
-/// pending and retried; a confirmed tx with a non-zero delivery code is returned
-/// as a [`Error::Tx`] carrying the decoded [`crate::tx::QoreTxError`].
+/// pending and retried. A connection error, a timeout or an HTTP 408 / 429 /
+/// 5xx answer ([`is_transient_error`]), as during the short pause of a chain
+/// upgrade, is "unknown" and polled again until the deadline. A confirmed tx
+/// with a non-zero delivery code is returned as a [`Error::Tx`] carrying the
+/// decoded [`crate::tx::QoreTxError`]. Not found by the deadline is
+/// [`Error::Kind`] of kind [`crate::error::KIND_TX_INCLUSION_TIMEOUT`] carrying
+/// the hash ([`Error::tx_hash`]).
 pub async fn wait_for_tx(rest_url: &str, hash: &str, opts: WaitOptions) -> Result<TxResult> {
+    wait_for_tx_inner(rest_url, hash, opts, false).await
+}
+
+async fn wait_for_tx_inner(
+    rest_url: &str,
+    hash: &str,
+    opts: WaitOptions,
+    broadcast_unconfirmed: bool,
+) -> Result<TxResult> {
     let timeout = opts.timeout.unwrap_or(DEFAULT_WAIT_TIMEOUT);
     let poll = opts.poll.unwrap_or(DEFAULT_WAIT_POLL);
     let url = format!(
@@ -60,46 +109,130 @@ pub async fn wait_for_tx(rest_url: &str, hash: &str, opts: WaitOptions) -> Resul
     let deadline = std::time::Instant::now() + timeout;
     let http = crate::query::default_http_client();
     loop {
-        if let Some(result) = fetch_tx_result(&http, &url).await? {
-            if result.code != 0 {
-                let mut err = decode_tx_error(result.code, &result.codespace, &result.raw_log)
-                    .expect("non-zero code yields an error");
-                err.tx_hash = result.tx_hash.clone();
-                return Err(Error::Tx(err));
+        let fetched = tokio::time::timeout(
+            deadline
+                .saturating_duration_since(std::time::Instant::now())
+                .max(Duration::from_millis(1)),
+            fetch_tx_result(&http, &url),
+        )
+        .await
+        .unwrap_or_else(|_| Err(Error::Transport("the tx lookup timed out".into())));
+        match fetched {
+            Ok(Some(result)) => {
+                if result.code != 0 {
+                    let mut err = decode_tx_error(result.code, &result.codespace, &result.raw_log)
+                        .expect("non-zero code yields an error");
+                    err.tx_hash = result.tx_hash.clone();
+                    return Err(Error::Tx(err));
+                }
+                return Ok(result);
             }
-            return Ok(result);
+            Ok(None) => {}
+            // Unknown: the node may be paused (an upgrade) or unreachable.
+            Err(e) if is_transient_error(&e) || matches!(e, Error::InvalidResponse(_)) => {}
+            Err(e) => return Err(e),
         }
         if std::time::Instant::now() >= deadline {
-            return Err(Error::Transport(format!(
-                "timed out after {timeout:?} waiting for tx {hash}"
-            )));
+            return Err(inclusion_timeout(hash, timeout, broadcast_unconfirmed));
         }
-        tokio::time::sleep(poll).await;
+        tokio::time::sleep(poll.min(deadline.saturating_duration_since(std::time::Instant::now())))
+            .await;
     }
 }
 
-/// Broadcasts `tx_bytes` (sync mode), then [`wait_for_tx`] on the returned hash.
+/// What a sync broadcast tells about a transaction.
+enum Submitted {
+    /// Accepted into the mempool (or already there, code 19).
+    Pending(String),
+    /// No answer (connection error, timeout, 5xx): the outcome is unknown.
+    Unknown(String),
+}
+
+/// Sends `tx_bytes` once in sync mode and reads the answer. A CheckTx refusal
+/// is an error; "already in the mempool" (code 19) and a lost answer are
+/// returned for polling, never for a second send.
+async fn submit_once(rest_url: &str, tx_bytes: &[u8]) -> Result<Submitted> {
+    let local = tx_hash_of(tx_bytes);
+    let resp = match broadcast(rest_url, tx_bytes, BroadcastMode::Sync).await {
+        Ok(r) => r,
+        Err(e) if is_transient_error(&e) => return Ok(Submitted::Unknown(local)),
+        Err(e) => return Err(e),
+    };
+    let hash = resp["tx_response"]["txhash"]
+        .as_str()
+        .filter(|h| !h.is_empty())
+        .map(str::to_string)
+        .unwrap_or(local);
+    let code = resp["tx_response"]["code"].as_u64().unwrap_or(0);
+    if code == 0 {
+        return Ok(Submitted::Pending(hash));
+    }
+    let codespace = resp["tx_response"]["codespace"].as_str().unwrap_or("");
+    if code == 19 && (codespace.is_empty() || codespace == "sdk") {
+        return Ok(Submitted::Pending(hash));
+    }
+    let raw_log = resp["tx_response"]["raw_log"].as_str().unwrap_or("");
+    let mut err = decode_tx_error(u32::try_from(code).unwrap_or(u32::MAX), codespace, raw_log)
+        .expect("non-zero code yields an error");
+    err.tx_hash = hash;
+    Err(Error::Tx(err))
+}
+
+/// Broadcasts `tx_bytes` (sync mode) ONCE, then [`wait_for_tx`] on its hash.
+///
+/// Rides through a node pause (a chain upgrade): the hash is computed locally
+/// ([`tx_hash_of`]), so when the broadcast gets no answer (a connection error,
+/// a timeout, an HTTP 5xx) the transaction is looked up by hash instead of
+/// being sent again; "already in the mempool" (code 19) is polled too. A
+/// CheckTx refusal fails fast. Not seen in a block by the deadline is
+/// [`Error::Kind`] of kind [`crate::error::KIND_TX_INCLUSION_TIMEOUT`] with the
+/// hash: look it up later, do not resend.
 pub async fn broadcast_and_wait(
     rest_url: &str,
     tx_bytes: &[u8],
     opts: WaitOptions,
 ) -> Result<TxResult> {
-    let resp = broadcast(rest_url, tx_bytes, BroadcastMode::Sync).await?;
-    let hash = resp["tx_response"]["txhash"]
-        .as_str()
-        .ok_or_else(|| Error::InvalidResponse("broadcast response missing txhash".into()))?;
-    // A non-zero broadcast (CheckTx) code fails fast without polling.
-    if let Some(code) = resp["tx_response"]["code"].as_u64() {
-        if code != 0 {
-            let codespace = resp["tx_response"]["codespace"].as_str().unwrap_or("");
-            let raw_log = resp["tx_response"]["raw_log"].as_str().unwrap_or("");
-            let mut err = decode_tx_error(code as u32, codespace, raw_log)
-                .expect("non-zero code yields an error");
-            err.tx_hash = hash.to_string();
-            return Err(Error::Tx(err));
-        }
+    match submit_once(rest_url, tx_bytes).await? {
+        Submitted::Pending(hash) => wait_for_tx_inner(rest_url, &hash, opts, false).await,
+        Submitted::Unknown(hash) => wait_for_tx_inner(rest_url, &hash, opts, true).await,
     }
-    wait_for_tx(rest_url, hash, opts).await
+}
+
+/// A sync/async broadcast whose answer was lost is reported as pending under
+/// the locally computed hash (with `"unconfirmed": true`), and code 19 ("tx
+/// already in mempool") as pending too, so a caller that then waits for
+/// inclusion polls the hash instead of sending again. Block mode and every
+/// other answer are returned as [`broadcast`] returns them.
+pub(crate) async fn broadcast_for_wait(
+    rest_url: &str,
+    tx_bytes: &[u8],
+    mode: BroadcastMode,
+) -> Result<Value> {
+    if matches!(mode, BroadcastMode::Block) {
+        return broadcast(rest_url, tx_bytes, mode).await;
+    }
+    match broadcast(rest_url, tx_bytes, mode).await {
+        Ok(resp) => {
+            let tr = &resp["tx_response"];
+            let cs = tr["codespace"].as_str().unwrap_or("");
+            if tr["code"].as_u64() == Some(19) && (cs.is_empty() || cs == "sdk") {
+                let hash = tr["txhash"]
+                    .as_str()
+                    .filter(|h| !h.is_empty())
+                    .map(str::to_string)
+                    .unwrap_or_else(|| tx_hash_of(tx_bytes));
+                return Ok(serde_json::json!({
+                    "tx_response": { "txhash": hash, "code": 0, "raw_log": tr["raw_log"] },
+                }));
+            }
+            Ok(resp)
+        }
+        Err(e) if is_transient_error(&e) => Ok(serde_json::json!({
+            "tx_response": { "txhash": tx_hash_of(tx_bytes), "code": 0 },
+            "unconfirmed": true,
+        })),
+        Err(e) => Err(e),
+    }
 }
 
 /// Runs `f` up to `attempts` times, sleeping `delay` between tries, returning the

@@ -25,7 +25,10 @@ fn selectors_are_the_keccak_of_the_signatures() {
         keccak256(b"executeCrossVMCallWithCallback(uint8,string,bytes)")[..4],
         CROSSVM_BRIDGE_CALL_WITH_CALLBACK_SELECTOR
     );
-    assert_eq!(hex::encode(CROSSVM_BRIDGE_CALL_WITH_CALLBACK_SELECTOR), "e152b7a0");
+    assert_eq!(
+        hex::encode(CROSSVM_BRIDGE_CALL_WITH_CALLBACK_SELECTOR),
+        "e152b7a0"
+    );
 }
 
 const CONTRACT: &str = "qor1contract";
