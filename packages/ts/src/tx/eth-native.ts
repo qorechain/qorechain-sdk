@@ -41,14 +41,22 @@ import {
   type SignBytesVersionOption,
 } from "./signbytes";
 import type { FetchLike } from "../query/http";
-import { txErrorFrom } from "../errors";
+import { toQoreTxError, txErrorFrom } from "../errors";
 import { lookupDeliverCodespace } from "./broadcast";
+import { commitTxBytes, type CommitTransport } from "../track";
 
 export { ETHSECP256K1_PUBKEY_TYPE } from "./sign-eth";
 
 /** A minimal transport for broadcasting raw tx bytes. A cosmjs `StargateClient`
  * (or `SigningStargateClient`) satisfies this via `broadcastTx`. */
 export interface EthBroadcaster {
+  /**
+   * With `broadcastTxSync` and `getTx` (cosmjs provides both), the signed
+   * transaction is sent once and looked up by hash through a node pause;
+   * the deadline throws `TxInclusionTimeoutError` with the hash.
+   */
+  broadcastTxSync?: CommitTransport["broadcastTxSync"];
+  getTx?: CommitTransport["getTx"];
   broadcastTx(
     tx: Uint8Array,
     timeoutMs?: number,
@@ -195,7 +203,13 @@ export class EthNativeSigner {
             (await this.resolveSignBytesVersion(params.chainId, forceRefresh)))
           : undefined;
       const { txRawBytes } = this.sign({ ...params, signBytesVersion });
-      const res = await transport.broadcastTx(txRawBytes);
+      const res =
+        transport.broadcastTxSync && transport.getTx
+          ? await commitTxBytes(
+              { broadcastTxSync: (b) => transport.broadcastTxSync!(b), getTx: (h) => transport.getTx!(h) },
+              txRawBytes,
+            )
+          : await transport.broadcastTx(txRawBytes);
       if (res.code !== 0) {
         const codespace =
           (res as { codespace?: string }).codespace ??
@@ -212,12 +226,16 @@ export class EthNativeSigner {
       params.signBytesVersion === undefined &&
       this.signBytesVersion === "auto";
     try {
-      return await once(false);
+      try {
+        return await once(false);
+      } catch (e) {
+        // Wrong form for this network (answer cached across an upgrade): ask
+        // again once and resend once.
+        if (!auto || !isHybridSignBytesRejection(e)) throw e;
+        return await once(true);
+      }
     } catch (e) {
-      // Wrong form for this network (answer cached across an upgrade): ask
-      // again once and resend once.
-      if (!auto || !isHybridSignBytesRejection(e)) throw e;
-      return once(true);
+      throw toQoreTxError(e) ?? e;
     }
   }
 

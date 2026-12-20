@@ -170,6 +170,41 @@ describe("EthNativeSigner", () => {
     expect(body.extensionOptions[0].typeUrl).toBe(HYBRID_SIG_TYPE_URL);
   });
 
+  it("with broadcastTxSync and getTx, sends once and waits by hash through a pause (chain v3.3.0)", async () => {
+    const acct = await katAccount();
+    const signer = new EthNativeSigner(acct, { signBytesVersion: "v2" });
+    const sent: Uint8Array[] = [];
+    const transport = {
+      broadcastTx: vi.fn(),
+      broadcastTxSync: vi.fn(async (tx: Uint8Array) => {
+        sent.push(tx);
+        throw new TypeError("fetch failed");
+      }),
+      getTx: vi
+        .fn()
+        .mockRejectedValueOnce(new Error("Request failed with status code 503"))
+        .mockImplementationOnce(async (h: string) => ({ height: 5, hash: h, code: 0 })),
+    };
+    const { txHashOf } = await import("../../src/track");
+    const p = signer.bankSend(transport as never, acct.cosmos, [{ denom: "uqor", amount: "5" }], {
+      chainId: CHAIN_ID,
+      accountNumber: 7,
+      sequence: 3,
+      fee: FEE,
+    });
+    vi.useFakeTimers();
+    try {
+      await vi.advanceTimersByTimeAsync(10_000);
+    } finally {
+      vi.useRealTimers();
+    }
+    const res = await p;
+    expect(sent).toHaveLength(1);
+    expect(res.transactionHash).toBe(txHashOf(sent[0]));
+    expect(res.height).toBe(5);
+    expect(transport.broadcastTx).not.toHaveBeenCalled();
+  });
+
   it("classical signMode omits the PQC extension", async () => {
     const acct = await katAccount();
     const signer = new EthNativeSigner(acct, { signMode: "classical" });
