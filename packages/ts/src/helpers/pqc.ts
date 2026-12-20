@@ -514,6 +514,15 @@ export interface EnsurePqcRegisteredResult {
  * offline build path. Uses `/qorechain.pqc.v1.MsgRegisterPQCKeyV2` - the
  * chain's current (classical-exempt bootstrap) registration path - with an
  * explicit `algorithmId` (ML-DSA-87 / Dilithium-5).
+ *
+ * The proof of possession names the chain, so it goes with `chainId`:
+ *  - `chainId` and no `proofOfPossession`: the proof is signed here with
+ *    `pqcKeypair` (a v3.3.0 network refuses a first registration without one);
+ *  - `chainId` and a `proofOfPossession`: the proof is checked here the way
+ *    the chain checks it;
+ *  - a `proofOfPossession` without `chainId` throws: it could not be checked,
+ *    and a proof for another chain costs the fee and is refused;
+ *  - neither: no proof (only for a network below v3.2.3).
  */
 export function buildRegisterPqcKeyMsg(
   sender: string,
@@ -524,14 +533,25 @@ export function buildRegisterPqcKeyMsg(
   // Not network-gated: such a registration is wrong on any network.
   validateClassicalKeyForSender(sender, opts.ecdsaPubkey);
   validateRegisteredPqcKey(keyType, opts.pqcKeypair.publicKey);
-  // With the chain id at hand, a proof is checked as the chain will check it.
-  if (opts.chainId && opts.proofOfPossession && opts.proofOfPossession.length > 0) {
+  let proofOfPossession = opts.proofOfPossession;
+  const hasProof = proofOfPossession !== undefined && proofOfPossession.length > 0;
+  if (hasProof && !opts.chainId) {
+    throw new Error(
+      "buildRegisterPqcKeyMsg: a proof of possession needs `chainId`: the proof names the chain and is checked " +
+        "here before it is sent (pass the network's chain id, e.g. qorechain-vladi)",
+    );
+  }
+  if (opts.chainId) {
+    if (!hasProof) {
+      proofOfPossession = signProofOfPossession({ chainId: opts.chainId, account: sender, keypair: opts.pqcKeypair });
+    }
+    // Checked as the chain will check it.
     assertProofOfPossession({
       chainId: opts.chainId,
       account: sender,
       publicKey: opts.pqcKeypair.publicKey,
       algorithmId: AlgorithmDilithium5,
-      proof: opts.proofOfPossession,
+      proof: proofOfPossession!,
     });
   }
   return pqcMsg.registerPqcKeyV2({
@@ -540,7 +560,7 @@ export function buildRegisterPqcKeyMsg(
     algorithmId: AlgorithmDilithium5,
     ecdsaPubkey: opts.ecdsaPubkey ?? new Uint8Array(0),
     keyType,
-    proofOfPossession: opts.proofOfPossession ?? new Uint8Array(0),
+    proofOfPossession: proofOfPossession ?? new Uint8Array(0),
   });
 }
 
@@ -641,6 +661,7 @@ export async function ensurePqcRegistered(
   // A proof the block would refuse still costs the fee: check it here, the way
   // the chain will (this account, this key, the registration bytes), whether
   // the helper signed it or the caller passed it.
+  let proofChainId: string | undefined;
   if (proofOfPossession && proofOfPossession.length > 0) {
     const chainId =
       opts.chainId ??
@@ -659,9 +680,10 @@ export async function ensurePqcRegistered(
       algorithmId: AlgorithmDilithium5,
       proof: proofOfPossession,
     });
+    proofChainId = chainId;
   }
 
-  const message = buildRegisterPqcKeyMsg(sender, { ...opts, proofOfPossession });
+  const message = buildRegisterPqcKeyMsg(sender, { ...opts, proofOfPossession, chainId: proofChainId });
   let result: BroadcastResult;
   try {
     result = await tx.signAndBroadcast([message], opts.fee ?? "auto", opts.memo ?? "", {

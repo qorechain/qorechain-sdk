@@ -82,12 +82,23 @@ describe("proof of possession (chain v3.2.3)", () => {
   it("is carried by MsgRegisterPQCKeyV2 when given, and absent otherwise", () => {
     const proof = signProofOfPossession({ chainId: "qorechain-diana", account: SENDER, keypair: kp });
     const withProof = qorechainRegistry().encodeAsAny(
-      buildRegisterPqcKeyMsg(SENDER, { pqcKeypair: kp, proofOfPossession: proof }),
+      buildRegisterPqcKeyMsg(SENDER, { pqcKeypair: kp, proofOfPossession: proof, chainId: "qorechain-diana" }),
     );
     expect(MsgRegisterPQCKeyV2.decode(withProof.value).proofOfPossession).toEqual(proof);
     const without = qorechainRegistry().encodeAsAny(buildRegisterPqcKeyMsg(SENDER, { pqcKeypair: kp }));
     // Field 6 must stay off the wire for nodes below v3.2.3.
     expect(without.value.length).toBe(withProof.value.length - proof.length - 3);
+  });
+
+  it("needs chainId with a proof, and signs the proof itself when given chainId alone", () => {
+    const proof = signProofOfPossession({ chainId: "qorechain-diana", account: SENDER, keypair: kp });
+    expect(() => buildRegisterPqcKeyMsg(SENDER, { pqcKeypair: kp, proofOfPossession: proof })).toThrow(/needs `chainId`/);
+    // A proof for another chain is caught before it is sent.
+    expect(() =>
+      buildRegisterPqcKeyMsg(SENDER, { pqcKeypair: kp, proofOfPossession: proof, chainId: "qorechain-vladi" }),
+    ).toThrow();
+    const auto = qorechainRegistry().encodeAsAny(buildRegisterPqcKeyMsg(SENDER, { pqcKeypair: kp, chainId: "qorechain-diana" }));
+    expect(MsgRegisterPQCKeyV2.decode(auto.value).proofOfPossession).toEqual(proof);
   });
 });
 
