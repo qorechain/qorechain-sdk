@@ -21,15 +21,16 @@ text (a ``0x`` address is read as its ``qor1`` form), ``phrase`` is the
 canonical BIP-39 spelling (NFKD, single spaces, lower case) and ``n`` is
 written in decimal.
 
-The legacy key, SHAKE-256(phrase as stored, 32), is recognised by the resolver
-but never created.
+Two older keys are recognised by the resolver but never created: the legacy
+key, SHAKE-256(phrase as stored, 32), and the raw-spelling key, rule 1
+generation 0 over the phrase exactly as typed (before canonical form).
 
 Every wallet that holds the phrase accepts both rules: :func:`resolve_pqc_key`
 derives the candidates in the official order (rule 1 generation 0, rule 1
-generations 1..32, rule 2 generations 0..32, the legacy key) and returns the
-first whose public key equals the key registered on chain. If none matches, it
-raises :class:`PqcKeyNotFoundError`: never sign with a key that is not the
-registered one.
+generations 1..32, rule 2 generations 0..32, the legacy key, the raw-spelling
+key) and returns the first whose public key equals the key registered on
+chain. If none matches, it raises :class:`PqcKeyNotFoundError`: never sign
+with a key that is not the registered one.
 """
 
 from __future__ import annotations
@@ -47,12 +48,19 @@ from bip_utils import Bip32Slip10Secp256k1, Bip39SeedGenerator
 from dilithium_py.ml_dsa import ML_DSA_87
 
 from .accounts import _resolve_index, canonical_mnemonic
-from .authenticator import canonical_account, derive_pqc_canonical, derive_pqc_legacy
+from .authenticator import (
+    canonical_account,
+    derive_pqc_canonical,
+    derive_pqc_legacy,
+    derive_pqc_raw_spelling,
+)
 from .pqc import PqcKeypair
 from .rest import AsyncRestClient, RestClient
 
-#: The rule that produced a PQC key: phrase (rule 1), path (rule 2) or the legacy key.
-PqcKeyRule = Literal["phrase", "path", "legacy"]
+#: The rule that produced a PQC key: phrase (rule 1), path (rule 2), or one of
+#: the two older keys that are recognised but never created (legacy,
+#: raw-spelling).
+PqcKeyRule = Literal["phrase", "path", "legacy", "raw-spelling"]
 
 #: Rule 1, the phrase rule (``qorechain:pqc:v1``).
 PQC_RULE_PHRASE: PqcKeyRule = "phrase"
@@ -60,6 +68,9 @@ PQC_RULE_PHRASE: PqcKeyRule = "phrase"
 PQC_RULE_PATH: PqcKeyRule = "path"
 #: The legacy key, SHAKE-256(phrase as stored): recognised, never created.
 PQC_RULE_LEGACY: PqcKeyRule = "legacy"
+#: The raw-spelling key: rule 1 generation 0 over the phrase exactly as typed
+#: (not put in canonical form). Recognised, never created.
+PQC_RULE_RAW_SPELLING: PqcKeyRule = "raw-spelling"
 
 #: The highest generation of either rule (generations are 0..32).
 PQC_MAX_GENERATION = 32
@@ -67,7 +78,8 @@ PQC_MAX_GENERATION = 32
 #: The hardened BIP-32 branch of the path rule: 20561 = 0x5051.
 PQC_PATH_RULE_BRANCH = 20561
 
-_RULES: tuple[str, ...] = (PQC_RULE_PHRASE, PQC_RULE_PATH, PQC_RULE_LEGACY)
+_RULES: tuple[str, ...] = (PQC_RULE_PHRASE, PQC_RULE_PATH, PQC_RULE_LEGACY, PQC_RULE_RAW_SPELLING)
+_GEN0_ONLY: tuple[str, ...] = (PQC_RULE_LEGACY, PQC_RULE_RAW_SPELLING)
 
 
 @dataclass(frozen=True)
@@ -76,7 +88,8 @@ class PqcKeyRuleMatch:
     cache keeps."""
 
     rule: PqcKeyRule
-    #: 0..32 for the phrase and path rules; always 0 for the legacy key.
+    #: 0..32 for the phrase and path rules; always 0 for the legacy and
+    #: raw-spelling keys.
     generation: int
 
 
@@ -115,7 +128,7 @@ class PqcKeyNotFoundError(Exception):
             message = (
                 f"no PQC key derived from this phrase is the key registered for {address} "
                 "(tried the phrase rule, generations 0..32, the path rule, generations "
-                "0..32, and the legacy key). Do not sign with it."
+                "0..32, the legacy key and the raw-spelling key). Do not sign with it."
             )
         super().__init__(message)
         #: The account (lower-case ``qor1`` form).
@@ -123,6 +136,28 @@ class PqcKeyNotFoundError(Exception):
         #: ``"no-match"``: a key is registered but no candidate equals it.
         #: ``"not-registered"``: no key on chain.
         self.reason: Literal["no-match", "not-registered"] = reason
+
+
+class PqcGenerationExhaustedError(Exception):
+    """Raised by :func:`next_pqc_key_rotation` (and
+    :func:`derive_pqc_next_rotation`) for a key at generation 32, the last one
+    of either rule. There is no generation 33 and no wrap-around: move the
+    funds to a new account (a new recovery phrase) instead of rotating again.
+    """
+
+    #: A short stable identifier, like :attr:`qorsdk.errors.QoreTxError.kind`.
+    kind = "pqc_generation_exhausted"
+
+    def __init__(self, rule: PqcKeyRule, generation: int) -> None:
+        super().__init__(
+            f"the {rule} rule key is at generation {generation}, the last one "
+            f"({PQC_MAX_GENERATION}): it cannot be rotated again. Move the funds to a new "
+            "account with a new recovery phrase."
+        )
+        #: The rule of the current key.
+        self.rule: PqcKeyRule = rule
+        #: The current generation (32).
+        self.generation = generation
 
 
 def _check_generation(generation: int) -> int:
@@ -231,8 +266,9 @@ def derive_pqc_key_by_rule(
 ) -> PqcKeypair:
     """The key of one rule and generation.
 
-    For the legacy key the phrase is used as given (it is never put in
-    canonical form) and ``match.generation`` must be 0.
+    For the legacy and raw-spelling keys the phrase is used as given (it is
+    never put in canonical form, though it must be a valid BIP-39 phrase once
+    it is) and ``match.generation`` must be 0.
 
     :raises ValueError: for an unknown rule, a generation out of range, an
         invalid phrase, address or account index.
@@ -249,16 +285,59 @@ def derive_pqc_key_by_rule(
             raise ValueError(f"the legacy key has generation 0 only, got {match.generation!r}")
         canonical_mnemonic(mnemonic)  # refuse anything that is not a BIP-39 phrase
         return derive_pqc_legacy(mnemonic)
-    raise ValueError(f'unknown PQC key rule "{rule}" (use phrase|path|legacy)')
+    if rule == PQC_RULE_RAW_SPELLING:
+        if match.generation != 0 or isinstance(match.generation, bool):
+            raise ValueError(
+                f"the raw-spelling key has generation 0 only, got {match.generation!r}"
+            )
+        return derive_pqc_raw_spelling(account, mnemonic)
+    raise ValueError(f'unknown PQC key rule "{rule}" (use phrase|path|legacy|raw-spelling)')
 
 
 def pqc_key_search_order() -> list[PqcKeyRuleMatch]:
     """The official search order: rule 1 generation 0, rule 1 generations 1..32,
-    rule 2 generations 0..32, the legacy key (67 candidates)."""
+    rule 2 generations 0..32, the legacy key, the raw-spelling key (68
+    candidates)."""
     order = [PqcKeyRuleMatch(PQC_RULE_PHRASE, n) for n in range(PQC_MAX_GENERATION + 1)]
     order += [PqcKeyRuleMatch(PQC_RULE_PATH, n) for n in range(PQC_MAX_GENERATION + 1)]
     order.append(PqcKeyRuleMatch(PQC_RULE_LEGACY, 0))
+    order.append(PqcKeyRuleMatch(PQC_RULE_RAW_SPELLING, 0))
     return order
+
+
+def next_pqc_key_rotation(current: PqcKeyRuleMatch) -> PqcKeyRuleMatch:
+    """The rule and generation the next rotation moves to.
+
+    Rotation continues within the rule of the current key: phrase ``n`` to
+    phrase ``n + 1``, path ``n`` to path ``n + 1``. A legacy or raw-spelling key
+    (neither is ever created) rotates to rule 1 generation 0, the canonical key.
+
+    :raises PqcGenerationExhaustedError: for a phrase or path key at generation
+        32, the last one: move the funds to a new account.
+    :raises ValueError: for an unknown rule or a generation outside 0..32.
+    """
+    rule = current.rule
+    if rule in _GEN0_ONLY:
+        return PqcKeyRuleMatch(PQC_RULE_PHRASE, 0)
+    if rule in (PQC_RULE_PHRASE, PQC_RULE_PATH):
+        _check_generation(current.generation)
+        if current.generation >= PQC_MAX_GENERATION:
+            raise PqcGenerationExhaustedError(rule, current.generation)
+        return PqcKeyRuleMatch(rule, current.generation + 1)
+    raise ValueError(f'unknown PQC key rule "{rule}"')
+
+
+def derive_pqc_next_rotation(
+    account: str, mnemonic: str, current: PqcKeyRuleMatch, *, account_index: int = 0
+) -> ResolvedPqcKey:
+    """The keypair of the next rotation of the key ``current``
+    (:func:`next_pqc_key_rotation`), with its rule and generation.
+
+    :raises PqcGenerationExhaustedError: past generation 32.
+    """
+    nxt = next_pqc_key_rotation(current)
+    keypair = derive_pqc_key_by_rule(account, mnemonic, nxt, account_index=account_index)
+    return ResolvedPqcKey(rule=nxt.rule, generation=nxt.generation, keypair=keypair)
 
 
 def _cached_match(value: Any) -> PqcKeyRuleMatch | None:
@@ -279,7 +358,7 @@ def _cached_match(value: Any) -> PqcKeyRuleMatch | None:
         _check_generation(generation)
     except ValueError:
         return None
-    if rule == PQC_RULE_LEGACY and generation != 0:
+    if rule in _GEN0_ONLY and generation != 0:
         return None
     return PqcKeyRuleMatch(rule, generation)
 
@@ -296,9 +375,10 @@ def resolve_pqc_key_offline(
     without the network.
 
     Search order: the cached match (if any), then rule 1 generation 0, rule 1
-    generations 1..32, rule 2 generations 0..32, the legacy key. A match is
-    stored in ``cache`` (keyed by the lower-case ``qor1`` address); a stale or
-    malformed entry is ignored and replaced after the full search.
+    generations 1..32, rule 2 generations 0..32, the legacy key, the
+    raw-spelling key (rule 1 generation 0 over the phrase exactly as typed). A
+    match is stored in ``cache`` (keyed by the lower-case ``qor1`` address); a
+    stale or malformed entry is ignored and replaced after the full search.
 
     :raises PqcKeyNotFoundError: (``"no-match"``) when nothing matches.
     :raises ValueError: ``"invalid mnemonic"`` for a phrase that is not valid

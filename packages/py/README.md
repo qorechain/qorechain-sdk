@@ -182,8 +182,11 @@ in its canonical BIP-39 spelling first.
   give the node).
 
 `derive_pqc_key_by_rule(address, mnemonic, PqcKeyRuleMatch(rule, generation))`
-derives any one of them. The older legacy key (`derive_pqc_legacy`) is
-recognised but never created.
+derives any one of them. Two older keys are recognised but never created: the
+legacy key (`derive_pqc_legacy`) and the raw-spelling key
+(`derive_pqc_raw_spelling`, rule 1 generation 0 over the phrase exactly as
+typed). Both still need a phrase that is valid BIP-39 once put in canonical
+form.
 
 Before signing, find the key the account actually registered:
 
@@ -200,13 +203,31 @@ except PqcKeyNotFoundError as err:
 
 `resolve_pqc_key` reads the registered key (`GET
 /qorechain/pqc/v1/account/{address}`) and tries, in order, rule 1 generation 0,
-rule 1 generations 1..32, rule 2 generations 0..32 and the legacy key,
+rule 1 generations 1..32, rule 2 generations 0..32, the legacy key and the
+raw-spelling key,
 returning the first whose public key equals the registered one. A cached match
 is tried first; a stale cache entry is replaced after the full search. An
 answer that cannot be read is retried once and then raised (`RuntimeError`); it
 is never read as "not registered". `resolve_pqc_key_async` is the async form,
 and `resolve_pqc_key_offline(address, mnemonic, registered_public_key)` does
 the same search when you already have the registered key.
+
+To rotate, `next_pqc_key_rotation(current)` gives the next rule and generation
+(phrase `n` to phrase `n + 1`, path `n` to path `n + 1`, a legacy or
+raw-spelling key to rule 1 generation 0) and
+`derive_pqc_next_rotation(address, mnemonic, current, account_index=0)` derives
+its keypair. Generation 32 is the last one of either rule: rotating past it
+raises `PqcGenerationExhaustedError` (`kind == "pqc_generation_exhausted"`),
+and the way forward is to move the funds to a new account with a new recovery
+phrase.
+
+> **Eth-native accounts differ between wallets.** The SDK and QoreX derive an
+> eth-native account's classical key at `m/44'/60'/0'/0/i`, while the MetaMask
+> Snap's eth-native kind uses `m/44'/118'/0'/0/i` with an eth-style address. The
+> same phrase therefore gives two different eth-native accounts, and one cannot
+> be opened in the other wallet. Cosmos-kind accounts (`m/44'/118'/0'/0/i`,
+> `qor1` from RIPEMD160(SHA256(pubkey))) are the same in both. The rule 2 node
+> path does not depend on the account kind.
 
 
 Sizes are **strict**: `pqc_verify` returns `False` for any signature that is not

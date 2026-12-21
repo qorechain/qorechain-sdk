@@ -24,15 +24,20 @@ from qorsdk import (
     PQC_RULE_LEGACY,
     PQC_RULE_PATH,
     PQC_RULE_PHRASE,
+    PQC_RULE_RAW_SPELLING,
+    PqcGenerationExhaustedError,
     PqcKeyNotFoundError,
     PqcKeyRuleMatch,
     derive_pqc_canonical,
     derive_pqc_key_by_rule,
     derive_pqc_legacy,
+    derive_pqc_next_rotation,
     derive_pqc_path_rule,
     derive_pqc_path_rule_from_node_key,
     derive_pqc_phrase_rule,
+    derive_pqc_raw_spelling,
     fetch_registered_pqc_public_key,
+    next_pqc_key_rotation,
     pqc_key_search_order,
     pqc_path_rule_hd_path,
     pqc_path_rule_node_key,
@@ -206,12 +211,62 @@ def test_refuses_bad_generation_phrase_and_node_key() -> None:
 
 def test_search_order() -> None:
     order = pqc_key_search_order()
-    assert len(order) == 2 * (PQC_MAX_GENERATION + 1) + 1 == 67
+    assert len(order) == 2 * (PQC_MAX_GENERATION + 1) + 2 == 68
     assert order[0] == PqcKeyRuleMatch(PQC_RULE_PHRASE, 0)
     assert order[32] == PqcKeyRuleMatch(PQC_RULE_PHRASE, 32)
     assert order[33] == PqcKeyRuleMatch(PQC_RULE_PATH, 0)
     assert order[65] == PqcKeyRuleMatch(PQC_RULE_PATH, 32)
     assert order[66] == PqcKeyRuleMatch(PQC_RULE_LEGACY, 0)
+    assert order[67] == PqcKeyRuleMatch(PQC_RULE_RAW_SPELLING, 0)
+    assert order[-1].rule == "raw-spelling"
+
+
+# --------------------------------------------------------------------------- #
+# next rotation
+# --------------------------------------------------------------------------- #
+
+
+def test_next_rotation_continues_within_the_rule() -> None:
+    assert next_pqc_key_rotation(PqcKeyRuleMatch("phrase", 0)) == PqcKeyRuleMatch("phrase", 1)
+    assert next_pqc_key_rotation(PqcKeyRuleMatch("path", 31)) == PqcKeyRuleMatch("path", 32)
+    assert next_pqc_key_rotation(PqcKeyRuleMatch("legacy", 0)) == PqcKeyRuleMatch("phrase", 0)
+    assert next_pqc_key_rotation(PqcKeyRuleMatch("raw-spelling", 0)) == PqcKeyRuleMatch("phrase", 0)
+    nxt = derive_pqc_next_rotation(SPEC["address"], SPEC["phrase"], PqcKeyRuleMatch("path", 1))
+    assert (nxt.rule, nxt.generation) == ("path", 2)
+    assert (
+        nxt.keypair.public_key
+        == derive_pqc_path_rule(SPEC["address"], SPEC["phrase"], generation=2).public_key
+    )
+    nxt = derive_pqc_next_rotation(
+        SPEC["address"], SPEC["phrase"], PqcKeyRuleMatch("raw-spelling", 0)
+    )
+    assert (nxt.rule, nxt.generation) == ("phrase", 0)
+    assert (
+        nxt.keypair.public_key == derive_pqc_canonical(SPEC["address"], SPEC["phrase"]).public_key
+    )
+
+
+@pytest.mark.parametrize("rule", ["phrase", "path"])
+def test_next_rotation_exhausted_past_generation_32(rule: str) -> None:
+    with pytest.raises(PqcGenerationExhaustedError) as exc:
+        derive_pqc_next_rotation(
+            SPEC["address"],
+            SPEC["phrase"],
+            PqcKeyRuleMatch(rule, 32),  # type: ignore[arg-type]
+        )
+    err = exc.value
+    assert err.kind == "pqc_generation_exhausted"
+    assert err.rule == rule
+    assert err.generation == 32
+    assert "move the funds to a new account" in str(err).lower()
+    assert "abandon" not in str(err)
+
+
+def test_next_rotation_refuses_bad_input() -> None:
+    with pytest.raises(ValueError, match="generation"):
+        next_pqc_key_rotation(PqcKeyRuleMatch("phrase", 33))
+    with pytest.raises(ValueError, match="unknown PQC key rule"):
+        next_pqc_key_rotation(PqcKeyRuleMatch("other", 0))  # type: ignore[arg-type]
 
 
 # --------------------------------------------------------------------------- #
@@ -388,6 +443,38 @@ def test_cached_match_is_tried_first() -> None:
         mp.undo()
     assert (got.rule, got.generation) == ("path", 7)
     assert calls == []
+
+
+@respx.mock
+def test_resolve_finds_raw_spelling_from_the_typed_phrase() -> None:
+    c = _case("raw-spelling-24-word")
+    k = next(x for x in c["keys"] if x["rule"] == "raw-spelling")
+    registered = derive_pqc_raw_spelling(c["address"], c["phrase"]).public_key
+    assert _sha(registered) == k["publicKeySha256"]
+    _serve(registered, f"{REST}/qorechain/pqc/v1/account/{c['address']}")
+    got = resolve_pqc_key(c["address"], c["phrase"], REST)
+    assert (got.rule, got.generation) == ("raw-spelling", 0)
+    assert got.keypair.public_key == registered
+    # The canonical spelling cannot reach it: it is recognised from the typed phrase only.
+    with pytest.raises(PqcKeyNotFoundError):
+        resolve_pqc_key_offline(c["address"], SPEC["phrase"], registered)
+    # For a typed phrase, the phrase rule still matches first when it is the registered key.
+    canonical = derive_pqc_canonical(c["address"], c["phrase"]).public_key
+    got = resolve_pqc_key_offline(c["address"], c["phrase"], canonical)
+    assert (got.rule, got.generation) == ("phrase", 0)
+
+
+def test_raw_spelling_needs_generation_0() -> None:
+    with pytest.raises(ValueError, match="raw-spelling key has generation 0 only"):
+        derive_pqc_key_by_rule(SPEC["address"], SPEC["phrase"], PqcKeyRuleMatch("raw-spelling", 1))
+
+
+def test_legacy_and_raw_spelling_need_a_valid_phrase() -> None:
+    junk = "not a valid phrase at all"
+    with pytest.raises(ValueError, match="invalid mnemonic"):
+        resolve_pqc_key_offline(SPEC["address"], junk, derive_pqc_legacy(junk).public_key)
+    with pytest.raises(ValueError, match="invalid mnemonic"):
+        derive_pqc_key_by_rule(SPEC["address"], junk, PqcKeyRuleMatch("raw-spelling", 0))
 
 
 def test_offline_variant() -> None:
