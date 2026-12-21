@@ -139,7 +139,7 @@ async function register(): Promise<void> {
   }
   // Registration is the one message the chain accepts signed classically.
   const proofOfPossession = signProofOfPossession({ chainId: net.chainId, account: acc.cosmos, keypair: acc.pqc });
-  const msg = buildRegisterPqcKeyMsg(acc.cosmos, { pqcKeypair: acc.pqc, proofOfPossession });
+  const msg = buildRegisterPqcKeyMsg(acc.cosmos, { pqcKeypair: acc.pqc, proofOfPossession, chainId: net.chainId });
   console.log(`registered: ${await broadcast(acc, "classical", [msg])}`);
 }
 
