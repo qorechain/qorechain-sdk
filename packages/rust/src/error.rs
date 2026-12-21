@@ -156,6 +156,10 @@ pub const KIND_SEARCH_TOO_MANY_MATCHES: &str = "search_too_many_matches";
 pub const KIND_TX_INCLUSION_TIMEOUT: &str = "tx_inclusion_timeout";
 /// `eth_estimateGas` answered "gas required exceeds allowance".
 pub const KIND_EVM_GAS_CAP_EXCEEDED: &str = "evm_gas_cap_exceeded";
+/// No ML-DSA key derived from the phrase (either official rule, any
+/// generation, or the legacy key) is the key registered for the account, or the
+/// account has no registered key. See [`crate::pqc_rules::PqcKeyNotFoundError`].
+pub const KIND_PQC_KEY_NOT_FOUND: &str = "pqc_key_not_found";
 
 /// An error with a stable kind string (the same kinds the other SDKs use).
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -82,6 +82,7 @@ pub mod msg;
 pub mod networks;
 pub mod pqc;
 pub mod pqc_dx;
+pub mod pqc_rules;
 pub mod proto;
 pub mod protocol_features;
 pub mod qcb;
@@ -99,8 +100,8 @@ pub mod utils;
 
 pub use error::{
     Error, KindError, Result, KIND_CROSSVM_CALLBACK_BIT, KIND_CROSSVM_CALLBACK_TARGET_VM,
-    KIND_EVM_GAS_CAP_EXCEEDED, KIND_PQC_SINGLE_HYBRID_EXTENSION, KIND_SEARCH_TOO_MANY_MATCHES,
-    KIND_TX_INCLUSION_TIMEOUT,
+    KIND_EVM_GAS_CAP_EXCEEDED, KIND_PQC_KEY_NOT_FOUND, KIND_PQC_SINGLE_HYBRID_EXTENSION,
+    KIND_SEARCH_TOO_MANY_MATCHES, KIND_TX_INCLUSION_TIMEOUT,
 };
 
 pub use networks::{
@@ -138,6 +139,15 @@ pub use authenticator::{
     rotate_pqc_key_msg_from_mnemonic, rotation_sign_bytes, try_derive_pqc_canonical, AuthNonce,
     AuthPubkey, PqcDerivationKind, RotateFromMnemonic, RotateFromMnemonicOptions,
     DERIVATION_CANONICAL, DERIVATION_LEGACY, DERIVATION_RAW_SPELLING,
+};
+
+pub use pqc_rules::{
+    derive_pqc_key_by_rule, derive_pqc_path_rule, derive_pqc_path_rule_from_node_key,
+    derive_pqc_phrase_rule, fetch_registered_pqc_public_key, pqc_key_search_order,
+    pqc_path_rule_hd_path, pqc_path_rule_node_key, resolve_pqc_key, resolve_pqc_key_offline,
+    PqcKeyNotFoundError, PqcKeyNotFoundReason, PqcKeyRule, PqcKeyRuleCache, PqcKeyRuleMatch,
+    ResolvePqcKeyOptions, ResolvedPqcKey, PQC_MAX_GENERATION, PQC_PATH_RULE_BRANCH,
+    PQC_RULE_LEGACY, PQC_RULE_PATH, PQC_RULE_PHRASE,
 };
 
 pub use authorization::{

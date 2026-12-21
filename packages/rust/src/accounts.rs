@@ -258,6 +258,22 @@ impl Ed25519Node {
     }
 }
 
+/// The 32-byte private key of the secp256k1 BIP-32 node at `path` (raw child
+/// indices, hardened ones already offset) from the BIP-39 seed of `mnemonic`
+/// (empty passphrase). Used by the path rule ([`crate::pqc_rules`]).
+pub(crate) fn derive_secp256k1_node_key(mnemonic: &str, path: &[u32]) -> Result<[u8; 32]> {
+    let mut seed = seed_from_mnemonic(mnemonic)?;
+    let master = Secp256k1Node::master(&seed);
+    crate::recovery::wipe(&mut seed);
+    let mut master = master?;
+    let node = master.derive_path(path);
+    crate::recovery::wipe(&mut master.key);
+    let mut node = node?;
+    let key = node.key;
+    crate::recovery::wipe(&mut node.key);
+    Ok(key)
+}
+
 /// Derives a native QoreChain account (QoreChain Native secp256k1).
 ///
 /// Path: `m/44'/118'/0'/0/{index}`. The address is the bech32 (`qor`) encoding

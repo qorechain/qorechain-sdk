@@ -202,6 +202,59 @@ let _ = ext;
 > with `SeedPqcOptions::recovery_code`). If you register a random key, back up its secret key, or
 > the account can no longer sign.
 
+#### The two official PQC key rules
+
+An account's ML-DSA-87 key comes from its recovery phrase by one of two
+official rules (module `pqc_rules`). `address` is the lower-case `qor1` address
+(a `0x` or upper-case address is read as that form), the phrase is the canonical
+BIP-39 spelling and `n` is the generation, written in decimal.
+
+- **Rule 1, the phrase rule**, for wallets that hold the phrase words.
+  Generation 0 is `derive_pqc_canonical`; generation `n` (1..32) is
+  `SHAKE-256("qorechain:pqc:rotate:v1|" + address + "|" + n + "|" + phrase, 32)`.
+  Use `derive_pqc_phrase_rule(address, phrase, n)`.
+- **Rule 2, the path rule**, for wallets that get BIP-32 nodes but never the
+  phrase. The node is `m/44'/118'/0'/20561'/i'` (`pqc_path_rule_hd_path(i)`,
+  all hardened) and the seed is
+  `SHAKE-256("qorechain:pqc:path:v1|" + address + "|" + n + "|" || node_private_key, 32)`,
+  generation 0..32. Use `derive_pqc_path_rule(address, phrase, i, n)`, or
+  `pqc_path_rule_node_key(phrase, i)` plus
+  `derive_pqc_path_rule_from_node_key(address, &node_key, n)` when the node key
+  comes from elsewhere.
+
+`derive_pqc_key_by_rule(address, phrase, PqcKeyRuleMatch::new(rule, n), i)`
+derives any one of them, including the legacy key (`SHAKE-256(phrase as
+stored)`, recognised but never created).
+
+To sign, use the key that is registered on chain. `resolve_pqc_key` reads it
+(`GET /qorechain/pqc/v1/account/{address}`) and tries the candidates in the
+official order (`pqc_key_search_order()`: phrase 0, phrase 1..32, path 0..32,
+legacy), returning the rule, generation and keypair of the first match:
+
+```rust,ignore
+use qorechain::pqc_rules::{resolve_pqc_key, PqcKeyNotFoundError, ResolvePqcKeyOptions};
+use qorechain::{RestClient, KIND_PQC_KEY_NOT_FOUND};
+
+let rest = RestClient::new("https://api.qore.host");
+match resolve_pqc_key(&rest, address, phrase, ResolvePqcKeyOptions::default()).await {
+    Ok(found) => println!("{} generation {}", found.rule, found.generation),
+    Err(e) if e.kind() == Some(KIND_PQC_KEY_NOT_FOUND) => {
+        // reason: NoMatch (a key is registered, none of ours) or NotRegistered.
+        let detail = PqcKeyNotFoundError::from_error(&e).unwrap();
+        println!("do not sign: {:?}", detail.reason);
+    }
+    Err(e) => return Err(e), // network trouble: never read as "not registered"
+}
+```
+
+`ResolvePqcKeyOptions` takes the path rule's account index and an optional cache
+of the matched rule and generation per address (a
+`HashMap<String, PqcKeyRuleMatch>` works); a stale entry falls back to the full
+search and is replaced. `resolve_pqc_key_offline` does the same with a public key
+you already have, and `fetch_registered_pqc_public_key` only reads it. An
+unreadable answer is retried once and then returned as an error. Error messages
+never contain the phrase.
+
 
 **Lengths are exact.** Every entry point validates its inputs against the FIPS
 204 sizes - signature 4627, public key 2592, secret key 4896 - before touching
