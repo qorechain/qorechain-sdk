@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **The two official ML-DSA-87 derivation rules, in all five SDKs.** Rule 1, the phrase rule: generation 0 is the existing canonical key (`SHAKE-256("qorechain:pqc:v1|" + address + "|" + phrase, 32)`), generations 1..32 are `SHAKE-256("qorechain:pqc:rotate:v1|" + address + "|" + n + "|" + phrase, 32)`. Rule 2, the path rule, for wallets that get BIP-32 nodes but never the phrase: node `m/44'/118'/0'/20561'/i'`, seed `SHAKE-256("qorechain:pqc:path:v1|" + address + "|" + n + "|" || nodePrivateKey, 32)`, generations 0..32. TypeScript `derivePqcPhraseRule`, `derivePqcPathRule`, `derivePqcPathRuleFromNodeKey`, `pqcPathRuleNodeKey`, `derivePqcKeyByRule`; Go `authenticator.DerivePQCPhraseRule`, `DerivePQCPathRule`, `DerivePQCPathRuleFromNodeKey`, `PQCPathRuleNodeKey`, `DerivePQCKeyByRule`; Python and Rust `derive_pqc_phrase_rule`, `derive_pqc_path_rule`, `derive_pqc_path_rule_from_node_key`, `pqc_path_rule_node_key`, `derive_pqc_key_by_rule`; Java `PqcRules.derivePqcPhraseRule` and the same names.
+- **Key resolver.** `resolvePqcKey(address, phrase, { accountIndex, rest })` (Go `ResolvePQCKey`, Python `resolve_pqc_key` / `resolve_pqc_key_async`, Rust `resolve_pqc_key`, Java `PqcRules.resolvePqcKey`) reads the registered key from `GET /qorechain/pqc/v1/account/{address}` and tries, in order, rule 1 generation 0, rule 1 generations 1..32, rule 2 generations 0..32 and the legacy key `SHAKE-256(phrase as stored, 32)` (recognised, never created). It returns the rule, the generation and the keypair, and throws a typed error with kind `pqc_key_not_found` (reason `no-match` or `not-registered`) when nothing matches: do not sign then. An optional cache remembers the matched rule and generation per address; `resolvePqcKeyOffline` and its equivalents take the registered public key directly.
+- **Shared known-answer vectors** in `test-vectors/pqc-derivation-rules.json`, read by the test suites of all five SDKs, including the published rule 2 vectors.
+
 ## [0.16.2] - 2026-12-22
 
 Client support for chain v3.3.0 (mainnet plan "v3.3.0", already on the testnet).
