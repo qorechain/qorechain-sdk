@@ -181,6 +181,13 @@ func TestPQCRulesSharedVectors(t *testing.T) {
 						}
 					case PQCRuleLegacy:
 						got = shake256([]byte(c.Phrase), 32)
+					case PQCRuleRawSpelling:
+						var cosmos string
+						if cosmos, err = toCosmos(input); err == nil {
+							got = shake256([]byte("qorechain:pqc:v1|"+cosmos+"|"+c.Phrase), 32)
+						}
+					default:
+						t.Fatalf("unknown rule %q in the vector file", k.Rule)
 					}
 					if err != nil {
 						t.Fatalf("%s: %v", input, err)
@@ -245,6 +252,9 @@ func TestPQCRulesRefuseBadInput(t *testing.T) {
 	if _, err := DerivePQCKeyByRule(spec.Address, spec.Phrase, PQCKeyRuleMatch{Rule: PQCRuleLegacy, Generation: 1}, 0); err == nil {
 		t.Fatal("legacy generation 1 accepted")
 	}
+	if _, err := DerivePQCKeyByRule(spec.Address, spec.Phrase, PQCKeyRuleMatch{Rule: PQCRuleRawSpelling, Generation: 1}, 0); err == nil {
+		t.Fatal("raw-spelling generation 1 accepted")
+	}
 	if _, err := DerivePQCKeyByRule(spec.Address, spec.Phrase, PQCKeyRuleMatch{Rule: "bogus"}, 0); err == nil {
 		t.Fatal("unknown rule accepted")
 	}
@@ -261,7 +271,7 @@ func TestPQCRulesRefuseBadInput(t *testing.T) {
 
 func TestPQCKeySearchOrder(t *testing.T) {
 	order := PQCKeySearchOrder()
-	if len(order) != 2*(PQCMaxGeneration+1)+1 {
+	if len(order) != 68 {
 		t.Fatalf("len %d", len(order))
 	}
 	checks := map[int]PQCKeyRuleMatch{
@@ -270,6 +280,7 @@ func TestPQCKeySearchOrder(t *testing.T) {
 		33: {PQCRulePath, 0},
 		65: {PQCRulePath, 32},
 		66: {PQCRuleLegacy, 0},
+		67: {PQCRuleRawSpelling, 0},
 	}
 	for i, want := range checks {
 		if order[i] != want {
@@ -522,5 +533,112 @@ func TestResolvePQCKeyOffline(t *testing.T) {
 	}
 	if _, err := ResolvePQCKeyOffline(spec.Address, "abandon abandon abandon", registered, ResolvePQCKeyOfflineOptions{}); err == nil || errors.Is(err, ErrPQCKeyNotFound) {
 		t.Fatalf("bad phrase: %v", err)
+	}
+}
+
+func TestNextPQCKeyRotation(t *testing.T) {
+	spec := pqcCase(t, "spec-24-word")
+	for in, want := range map[PQCKeyRuleMatch]PQCKeyRuleMatch{
+		{PQCRulePhrase, 0}:      {PQCRulePhrase, 1},
+		{PQCRulePhrase, 31}:     {PQCRulePhrase, 32},
+		{PQCRulePath, 31}:       {PQCRulePath, 32},
+		{PQCRuleLegacy, 0}:      {PQCRulePhrase, 0},
+		{PQCRuleRawSpelling, 0}: {PQCRulePhrase, 0},
+	} {
+		got, err := NextPQCKeyRotation(in)
+		if err != nil || got != want {
+			t.Fatalf("NextPQCKeyRotation(%+v) = %+v, %v; want %+v", in, got, err, want)
+		}
+	}
+	next, err := DerivePQCNextRotation(spec.Address, spec.Phrase, PQCKeyRuleMatch{PQCRulePath, 1}, 0)
+	if err != nil || next.Rule != PQCRulePath || next.Generation != 2 {
+		t.Fatalf("%+v %v", next, err)
+	}
+	if !bytes.Equal(next.Keypair.PublicKey, mustKP(t)(DerivePQCPathRule(spec.Address, spec.Phrase, 0, 2)).PublicKey) {
+		t.Fatal("next rotation keypair is not path generation 2")
+	}
+	if _, err := NextPQCKeyRotation(PQCKeyRuleMatch{PQCRulePhrase, 33}); err == nil || !strings.Contains(err.Error(), "generation") || errors.Is(err, ErrPQCGenerationExhausted) {
+		t.Fatalf("generation 33: %v", err)
+	}
+	if _, err := NextPQCKeyRotation(PQCKeyRuleMatch{Rule: "bogus"}); err == nil {
+		t.Fatal("unknown rule accepted")
+	}
+}
+
+func TestPQCGenerationExhausted(t *testing.T) {
+	spec := pqcCase(t, "spec-24-word")
+	for _, rule := range []PQCKeyRule{PQCRulePhrase, PQCRulePath} {
+		_, err := DerivePQCNextRotation(spec.Address, spec.Phrase, PQCKeyRuleMatch{rule, 32}, 0)
+		var ex *PQCGenerationExhaustedError
+		if !errors.As(err, &ex) || !errors.Is(err, ErrPQCGenerationExhausted) {
+			t.Fatalf("%s 32: %v", rule, err)
+		}
+		if ex.Kind() != "pqc_generation_exhausted" || ex.Rule != rule || ex.Generation != 32 {
+			t.Fatalf("%+v kind %s", ex, ex.Kind())
+		}
+		msg := strings.ToLower(err.Error())
+		if !strings.Contains(msg, "move the funds to a new account") {
+			t.Fatalf("message %q", err.Error())
+		}
+		if strings.Contains(msg, "abandon") {
+			t.Fatal("the message contains the phrase")
+		}
+		if _, err := NextPQCKeyRotation(PQCKeyRuleMatch{rule, 32}); !errors.Is(err, ErrPQCGenerationExhausted) {
+			t.Fatalf("NextPQCKeyRotation %s 32: %v", rule, err)
+		}
+	}
+}
+
+func TestResolvePQCKeyRawSpelling(t *testing.T) {
+	c := pqcCase(t, "raw-spelling-24-word")
+	spec := pqcCase(t, "spec-24-word")
+	var want string
+	for _, k := range c.Keys {
+		if k.Rule == PQCRuleRawSpelling {
+			want = k.PublicKeySha256
+		}
+	}
+	registered := mustKP(t)(DerivePQCRawSpelling(c.Address, c.Phrase)).PublicKey
+	if pkSha(registered) != want {
+		t.Fatal("raw-spelling key differs from the vector")
+	}
+	srv := restServing(t, registered, nil)
+	got, err := ResolvePQCKey(context.Background(), c.Address, c.Phrase, ResolvePQCKeyOptions{REST: srv.URL})
+	if err != nil || got.Rule != PQCRuleRawSpelling || got.Generation != 0 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if !bytes.Equal(got.Keypair.PublicKey, registered) {
+		t.Fatal("returned keypair is not the registered key")
+	}
+	// The canonical spelling cannot reach it: it is recognised from the typed phrase only.
+	_, err = ResolvePQCKeyOffline(c.Address, spec.Phrase, registered, ResolvePQCKeyOfflineOptions{})
+	var nf *PQCKeyNotFoundError
+	if !errors.As(err, &nf) || nf.Reason != PQCKeyNoMatch {
+		t.Fatalf("canonical spelling: %v", err)
+	}
+	if !strings.Contains(err.Error(), "raw-spelling") {
+		t.Fatalf("no-match message does not mention the raw-spelling key: %q", err.Error())
+	}
+	// For a typed phrase, the phrase rule still matches first when it is the registered key.
+	canonical := mustKP(t)(DerivePQCCanonical(c.Address, c.Phrase)).PublicKey
+	got, err = ResolvePQCKeyOffline(c.Address, c.Phrase, canonical, ResolvePQCKeyOfflineOptions{})
+	if err != nil || got.Rule != PQCRulePhrase || got.Generation != 0 {
+		t.Fatalf("canonical key from the typed phrase: %+v %v", got, err)
+	}
+}
+
+func TestResolvePQCKeyLegacyNeedsValidPhrase(t *testing.T) {
+	spec := pqcCase(t, "spec-24-word")
+	junk := "not a valid phrase at all"
+	legacy := mustKP(t)(DerivePQCLegacy(junk)).PublicKey
+	_, err := ResolvePQCKeyOffline(spec.Address, junk, legacy, ResolvePQCKeyOfflineOptions{})
+	if err == nil || !strings.Contains(err.Error(), "invalid mnemonic") {
+		t.Fatalf("junk phrase: %v", err)
+	}
+	if _, err := DerivePQCKeyByRule(spec.Address, junk, PQCKeyRuleMatch{Rule: PQCRuleLegacy}, 0); err == nil {
+		t.Fatal("legacy accepted a junk phrase")
+	}
+	if _, err := DerivePQCKeyByRule(spec.Address, junk, PQCKeyRuleMatch{Rule: PQCRuleRawSpelling}, 0); err == nil {
+		t.Fatal("raw-spelling accepted a junk phrase")
 	}
 }

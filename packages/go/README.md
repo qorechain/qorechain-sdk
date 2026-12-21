@@ -189,8 +189,19 @@ canonical BIP-39 form, and `n` is the generation, 0 to 32.
   index) from the BIP-39 seed (empty passphrase), and the seed is
   `SHAKE-256("qorechain:pqc:path:v1|" + address + "|" + n + "|" || nodePrivateKey, 32)`.
 
-The 32-byte result seeds ML-DSA-87 key generation. The legacy key,
-`SHAKE-256(phrase as stored, 32)`, is recognised but never created.
+The 32-byte result seeds ML-DSA-87 key generation. Two older keys are
+recognised but never created: the legacy key, `SHAKE-256(phrase as stored, 32)`,
+and the raw-spelling key, rule 1 generation 0 over the phrase exactly as typed
+(before canonical form, `DerivePQCRawSpelling`). Both still need a phrase that
+is valid BIP-39 once put in canonical form.
+
+Generation 32 is the last one of either rule. `NextPQCKeyRotation` gives the
+next rule and generation (phrase `n` to phrase `n+1`, path `n` to path `n+1`, a
+legacy or raw-spelling key to phrase 0) and `DerivePQCNextRotation` derives its
+keypair. Past generation 32 both return `*PQCGenerationExhaustedError`
+(`errors.Is(err, authenticator.ErrPQCGenerationExhausted)`, kind
+`pqc_generation_exhausted`): there is no wrap-around, so move the funds to a new
+account with a new recovery phrase.
 
 ```go
 import "github.com/qorechain/qorechain-sdk/packages/go/qorechain/authenticator"
@@ -201,6 +212,11 @@ node, _ := authenticator.PQCPathRuleNodeKey(mnemonic, 0)                 // the 
 kp, _ = authenticator.DerivePQCPathRuleFromNodeKey(address, node, 2)     // rule 2 from the node key alone
 kp, _ = authenticator.DerivePQCKeyByRule(address, mnemonic,
     authenticator.PQCKeyRuleMatch{Rule: authenticator.PQCRulePath, Generation: 2}, 0)
+
+// The next rotation of the current key, or *PQCGenerationExhaustedError after 32.
+next, _ := authenticator.DerivePQCNextRotation(address, mnemonic,
+    authenticator.PQCKeyRuleMatch{Rule: authenticator.PQCRulePhrase, Generation: 1}, 0)
+// next.Rule == "phrase", next.Generation == 2, next.Keypair
 
 // Which rule and generation is the key registered on chain?
 got, err := authenticator.ResolvePQCKey(ctx, address, mnemonic, authenticator.ResolvePQCKeyOptions{
@@ -216,14 +232,23 @@ if errors.As(err, &nf) {
 
 `ResolvePQCKey` reads the key registered at `GET {REST}/qorechain/pqc/v1/account/{address}`
 and tries, in order: the cached match (if a cache is given), the phrase rule
-generations 0 to 32, the path rule generations 0 to 32, then the legacy key
-(`PQCKeySearchOrder`). It returns the first candidate whose public key equals the
+generations 0 to 32, the path rule generations 0 to 32, the legacy key, then the
+raw-spelling key (`PQCKeySearchOrder`, 68 candidates). It returns the first candidate whose public key equals the
 registered one. If none does, or the account has no key, it returns
 `*PQCKeyNotFoundError` (`errors.Is(err, authenticator.ErrPQCKeyNotFound)`, kind
 `pqc_key_not_found`); never sign with a key that is not the registered one. An
 answer that cannot be read is retried once and then returned as an error, never
 as "not registered". `ResolvePQCKeyOffline` does the same search against a public
 key you already have.
+
+> **Eth-native accounts differ between wallets.** The SDK and QoreX derive an
+> eth-native account's classical key at `m/44'/60'/0'/0/i`, while the MetaMask
+> Snap's eth-native kind uses `m/44'/118'/0'/0/i` with an eth-style address. For
+> the same phrase these are two different accounts, and an eth-native account
+> cannot be carried from the Snap to QoreX or the SDK, or the other way round.
+> Cosmos-kind accounts (`m/44'/118'/0'/0/i`, `qor1` address from
+> RIPEMD160(SHA256(public key))) are the same everywhere. The path rule's node
+> (`m/44'/118'/0'/20561'/i'`) is not affected by this.
 
 
 ### Denomination math

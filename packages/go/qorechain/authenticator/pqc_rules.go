@@ -20,8 +20,12 @@ package authenticator
 // 0x address is read as its qor1 form), phrase is the canonical BIP-39
 // spelling (NFKD, single spaces, lower case) and n is written in decimal.
 //
-// The legacy key, SHAKE-256(phrase as stored, 32), is recognised by the
-// resolver but never created.
+// Two older keys are recognised by the resolver but never created: the legacy
+// key, SHAKE-256(phrase as stored, 32), and the raw-spelling key, rule 1
+// generation 0 over the phrase exactly as typed (before canonical form).
+//
+// Generation 32 is the last one of either rule: past it, move the funds to a
+// new account with a new recovery phrase (NextPQCKeyRotation).
 
 import (
 	"bytes"
@@ -43,7 +47,8 @@ import (
 )
 
 // PQCKeyRule names the rule that produced a PQC key: the phrase rule (rule 1),
-// the path rule (rule 2) or the legacy key.
+// the path rule (rule 2), or one of the two older keys that are recognised but
+// never created (legacy, raw-spelling).
 type PQCKeyRule string
 
 const (
@@ -54,6 +59,10 @@ const (
 	// PQCRuleLegacy is the legacy key, SHAKE-256(phrase as stored): recognised,
 	// never created.
 	PQCRuleLegacy PQCKeyRule = "legacy"
+	// PQCRuleRawSpelling is the raw-spelling key: rule 1 generation 0 over the
+	// phrase exactly as typed (not put in canonical form). Recognised, never
+	// created.
+	PQCRuleRawSpelling PQCKeyRule = "raw-spelling"
 )
 
 // PQCMaxGeneration is the highest generation of either rule (generations are
@@ -69,7 +78,7 @@ const PQCPathRuleBranch uint32 = 20561
 type PQCKeyRuleMatch struct {
 	Rule PQCKeyRule `json:"rule"`
 	// Generation is 0..32 for the phrase and path rules, always 0 for the
-	// legacy key.
+	// legacy and raw-spelling keys.
 	Generation int `json:"generation"`
 }
 
@@ -155,12 +164,43 @@ func (e *PQCKeyNotFoundError) Error() string {
 		return e.Address + " has no registered PQC key: there is nothing to match"
 	}
 	return "no PQC key derived from this phrase is the key registered for " + e.Address +
-		" (tried the phrase rule, generations 0..32, the path rule, generations 0..32, and the legacy key). " +
+		" (tried the phrase rule, generations 0..32, the path rule, generations 0..32, the legacy key and the raw-spelling key). " +
 		"Do not sign with it."
 }
 
 // Is reports whether target is ErrPQCKeyNotFound.
 func (e *PQCKeyNotFoundError) Is(target error) bool { return target == ErrPQCKeyNotFound }
+
+// KindPQCGenerationExhausted is PQCGenerationExhaustedError's Kind.
+const KindPQCGenerationExhausted = "pqc_generation_exhausted"
+
+// ErrPQCGenerationExhausted matches every PQCGenerationExhaustedError with
+// errors.Is.
+var ErrPQCGenerationExhausted = errors.New(KindPQCGenerationExhausted)
+
+// PQCGenerationExhaustedError is returned by NextPQCKeyRotation and
+// DerivePQCNextRotation for a key at generation 32, the last one of either
+// rule. There is no generation 33 and no wrap-around: move the funds to a new
+// account with a new recovery phrase instead of rotating again.
+type PQCGenerationExhaustedError struct {
+	// Rule is the rule of the current key.
+	Rule PQCKeyRule
+	// Generation is the current generation (32).
+	Generation int
+}
+
+// Kind is a short stable identifier for the error (KindPQCGenerationExhausted).
+func (e *PQCGenerationExhaustedError) Kind() string { return KindPQCGenerationExhausted }
+
+func (e *PQCGenerationExhaustedError) Error() string {
+	return fmt.Sprintf("the %s rule key is at generation %d, the last one (%d): it cannot be rotated again. "+
+		"Move the funds to a new account with a new recovery phrase.", e.Rule, e.Generation, PQCMaxGeneration)
+}
+
+// Is reports whether target is ErrPQCGenerationExhausted.
+func (e *PQCGenerationExhaustedError) Is(target error) bool {
+	return target == ErrPQCGenerationExhausted
+}
 
 func checkGeneration(generation int) error {
 	if generation < 0 || generation > PQCMaxGeneration {
@@ -283,9 +323,10 @@ func DerivePQCPathRule(account, mnemonic string, accountIndex uint32, generation
 }
 
 // DerivePQCKeyByRule returns the key of one rule and generation. accountIndex
-// is used by the path rule only. For the legacy key the phrase is used as
-// given (it is never put in canonical form, though it must still be a valid
-// BIP-39 phrase once canonicalised) and the generation must be 0.
+// is used by the path rule only. For the legacy and raw-spelling keys the
+// phrase is used as given (it is never put in canonical form, though it must
+// still be a valid BIP-39 phrase once canonicalised) and the generation must
+// be 0.
 func DerivePQCKeyByRule(account, mnemonic string, match PQCKeyRuleMatch, accountIndex uint32) (pqc.Keypair, error) {
 	switch match.Rule {
 	case PQCRulePhrase:
@@ -300,23 +341,71 @@ func DerivePQCKeyByRule(account, mnemonic string, match PQCKeyRuleMatch, account
 			return pqc.Keypair{}, err
 		}
 		return DerivePQCLegacy(mnemonic)
+	case PQCRuleRawSpelling:
+		if match.Generation != 0 {
+			return pqc.Keypair{}, fmt.Errorf("the raw-spelling key has generation 0 only, got %d", match.Generation)
+		}
+		return DerivePQCRawSpelling(account, mnemonic)
 	default:
-		return pqc.Keypair{}, fmt.Errorf("unknown PQC key rule %q (use phrase|path|legacy)", string(match.Rule))
+		return pqc.Keypair{}, fmt.Errorf("unknown PQC key rule %q (use phrase|path|legacy|raw-spelling)", string(match.Rule))
 	}
 }
 
 // PQCKeySearchOrder returns the official search order: rule 1 generation 0,
-// rule 1 generations 1..32, rule 2 generations 0..32, the legacy key (67
-// candidates).
+// rule 1 generations 1..32, rule 2 generations 0..32, the legacy key, the
+// raw-spelling key (68 candidates).
 func PQCKeySearchOrder() []PQCKeyRuleMatch {
-	order := make([]PQCKeyRuleMatch, 0, 2*(PQCMaxGeneration+1)+1)
+	order := make([]PQCKeyRuleMatch, 0, 2*(PQCMaxGeneration+1)+2)
 	for n := 0; n <= PQCMaxGeneration; n++ {
 		order = append(order, PQCKeyRuleMatch{Rule: PQCRulePhrase, Generation: n})
 	}
 	for n := 0; n <= PQCMaxGeneration; n++ {
 		order = append(order, PQCKeyRuleMatch{Rule: PQCRulePath, Generation: n})
 	}
-	return append(order, PQCKeyRuleMatch{Rule: PQCRuleLegacy, Generation: 0})
+	return append(order,
+		PQCKeyRuleMatch{Rule: PQCRuleLegacy, Generation: 0},
+		PQCKeyRuleMatch{Rule: PQCRuleRawSpelling, Generation: 0},
+	)
+}
+
+// NextPQCKeyRotation returns the rule and generation the next rotation moves
+// to. Rotation continues within the rule of the current key: phrase n to
+// phrase n+1, path n to path n+1. A legacy or raw-spelling key (neither is
+// ever created) rotates to rule 1 generation 0, the canonical key.
+//
+// It returns *PQCGenerationExhaustedError for a phrase or path key at
+// generation 32, the last one: move the funds to a new account.
+func NextPQCKeyRotation(current PQCKeyRuleMatch) (PQCKeyRuleMatch, error) {
+	switch current.Rule {
+	case PQCRuleLegacy, PQCRuleRawSpelling:
+		return PQCKeyRuleMatch{Rule: PQCRulePhrase, Generation: 0}, nil
+	case PQCRulePhrase, PQCRulePath:
+		if err := checkGeneration(current.Generation); err != nil {
+			return PQCKeyRuleMatch{}, err
+		}
+		if current.Generation >= PQCMaxGeneration {
+			return PQCKeyRuleMatch{}, &PQCGenerationExhaustedError{Rule: current.Rule, Generation: current.Generation}
+		}
+		return PQCKeyRuleMatch{Rule: current.Rule, Generation: current.Generation + 1}, nil
+	default:
+		return PQCKeyRuleMatch{}, fmt.Errorf("unknown PQC key rule %q", string(current.Rule))
+	}
+}
+
+// DerivePQCNextRotation returns the keypair of the next rotation of the key
+// current (NextPQCKeyRotation), with its rule and generation. accountIndex is
+// used by the path rule only. It returns *PQCGenerationExhaustedError past
+// generation 32.
+func DerivePQCNextRotation(account, mnemonic string, current PQCKeyRuleMatch, accountIndex uint32) (ResolvedPQCKey, error) {
+	next, err := NextPQCKeyRotation(current)
+	if err != nil {
+		return ResolvedPQCKey{}, err
+	}
+	kp, err := DerivePQCKeyByRule(account, mnemonic, next, accountIndex)
+	if err != nil {
+		return ResolvedPQCKey{}, err
+	}
+	return ResolvedPQCKey{Rule: next.Rule, Generation: next.Generation, Keypair: kp}, nil
 }
 
 // ResolvePQCKeyOfflineOptions are the options of ResolvePQCKeyOffline.
@@ -342,7 +431,8 @@ type ResolvePQCKeyOptions struct {
 // ResolvePQCKeyOffline finds which rule and generation of phrase produced
 // registeredPublicKey, without the network. Search order: the cached match
 // (if any), then rule 1 generation 0, rule 1 generations 1..32, rule 2
-// generations 0..32, the legacy key.
+// generations 0..32, the legacy key, the raw-spelling key (rule 1 generation 0
+// over the phrase exactly as typed).
 //
 // It returns *PQCKeyNotFoundError (PQCKeyNoMatch) when nothing matches,
 // "invalid mnemonic" for a phrase that is not valid BIP-39 in canonical form,
