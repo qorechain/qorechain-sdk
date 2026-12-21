@@ -83,6 +83,7 @@ const HARDENED: u32 = 0x8000_0000;
 
 /// The rule that produced a PQC key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum PqcKeyRule {
     /// Rule 1, the phrase rule ([`PQC_RULE_PHRASE`]).
     Phrase,
