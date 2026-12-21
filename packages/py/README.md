@@ -163,6 +163,51 @@ ext = build_hybrid_signature_extension(ALGORITHM_DILITHIUM5, sig, kp.public_key)
 > with `recovery_code`). If you register a random key, back up its secret key, or
 > the account can no longer sign.
 
+### Deriving an account's ML-DSA-87 key: the two rules
+
+There are two official ways to derive an account's ML-DSA-87 key from its
+recovery phrase. In both, the address is the account's `qor1` address in lower
+case (a `0x` or upper-case address is read as that form) and the phrase is put
+in its canonical BIP-39 spelling first.
+
+- **Rule 1, the phrase rule**, for wallets that hold the phrase words.
+  Generation 0 is `derive_pqc_canonical`; generations 1..32 are the rotation
+  keys of the same phrase. `derive_pqc_phrase_rule(address, mnemonic, generation)`.
+- **Rule 2, the path rule**, for wallets that get BIP-32 nodes but never the
+  phrase. The node is `m/44'/118'/0'/20561'/i'` (all hardened, `i` = account
+  index) and its private key, with the address and the generation, gives the
+  seed. `derive_pqc_path_rule(address, mnemonic, account_index=0, generation=0)`,
+  or from the node key alone `derive_pqc_path_rule_from_node_key(address,
+  node_key, generation)` (`pqc_path_rule_node_key` and `pqc_path_rule_hd_path`
+  give the node).
+
+`derive_pqc_key_by_rule(address, mnemonic, PqcKeyRuleMatch(rule, generation))`
+derives any one of them. The older legacy key (`derive_pqc_legacy`) is
+recognised but never created.
+
+Before signing, find the key the account actually registered:
+
+```python
+from qorsdk import PqcKeyNotFoundError, resolve_pqc_key
+
+cache: dict = {}  # optional: remembers the matched rule and generation per address
+try:
+    found = resolve_pqc_key(address, mnemonic, "https://api.qore.host", cache=cache)
+    keypair = found.keypair  # found.rule is "phrase", "path" or "legacy"
+except PqcKeyNotFoundError as err:
+    ...  # err.reason: "no-match" or "not-registered". Do not sign.
+```
+
+`resolve_pqc_key` reads the registered key (`GET
+/qorechain/pqc/v1/account/{address}`) and tries, in order, rule 1 generation 0,
+rule 1 generations 1..32, rule 2 generations 0..32 and the legacy key,
+returning the first whose public key equals the registered one. A cached match
+is tried first; a stale cache entry is replaced after the full search. An
+answer that cannot be read is retried once and then raised (`RuntimeError`); it
+is never read as "not registered". `resolve_pqc_key_async` is the async form,
+and `resolve_pqc_key_offline(address, mnemonic, registered_public_key)` does
+the same search when you already have the registered key.
+
 
 Sizes are **strict**: `pqc_verify` returns `False` for any signature that is not
 exactly 4627 bytes or any public key that is not exactly 2592 bytes (a truncated
