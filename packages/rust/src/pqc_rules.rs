@@ -25,12 +25,19 @@
 //! in decimal. The 32-byte seed feeds the deterministic ML-DSA-87 keygen
 //! ([`pqc_keypair_from_seed`]).
 //!
-//! The legacy key, SHAKE-256(phrase as stored, 32), is recognised by the
-//! resolver but never created.
+//! Two older keys are recognised by the resolver but never created: the legacy
+//! key, SHAKE-256(phrase as stored, 32), and the raw-spelling key, rule 1
+//! generation 0 over the phrase exactly as typed (before canonical form, see
+//! [`derive_pqc_raw_spelling`]).
+//!
+//! Generation 32 is the last one of either rule: [`next_pqc_key_rotation`]
+//! refuses to go past it (kind [`KIND_PQC_GENERATION_EXHAUSTED`]); move the funds
+//! to a new account with a new recovery phrase instead.
 //!
 //! Every wallet that holds the phrase accepts both rules: [`resolve_pqc_key`]
 //! derives the candidates in the official order (rule 1 generation 0, rule 1
-//! generations 1..32, rule 2 generations 0..32, the legacy key) and returns the
+//! generations 1..32, rule 2 generations 0..32, the legacy key, the raw-spelling
+//! key) and returns the
 //! first whose public key equals the key registered on chain. If none matches it
 //! returns an [`Error::Kind`] with kind [`KIND_PQC_KEY_NOT_FOUND`] (read the
 //! details with [`PqcKeyNotFoundError::from_error`]): never sign with a key that
@@ -46,9 +53,12 @@ use sha3::digest::{ExtendableOutput, Update, XofReader};
 use sha3::Shake256;
 
 use crate::authenticator::{
-    canonical_account, canonical_mnemonic, derive_pqc_legacy, try_derive_pqc_canonical,
+    canonical_account, canonical_mnemonic, derive_pqc_legacy, derive_pqc_raw_spelling,
+    try_derive_pqc_canonical,
 };
-use crate::error::{Error, KindError, Result, KIND_PQC_KEY_NOT_FOUND};
+use crate::error::{
+    Error, KindError, Result, KIND_PQC_GENERATION_EXHAUSTED, KIND_PQC_KEY_NOT_FOUND,
+};
 use crate::pqc::{pqc_keypair_from_seed, PqcKeypair};
 use crate::query::RestClient;
 use crate::recovery::{wipe, wipe_string};
@@ -59,6 +69,9 @@ pub const PQC_RULE_PHRASE: &str = "phrase";
 pub const PQC_RULE_PATH: &str = "path";
 /// The legacy key, SHAKE-256(phrase as stored): recognised, never created.
 pub const PQC_RULE_LEGACY: &str = "legacy";
+/// The raw-spelling key: rule 1 generation 0 over the phrase exactly as typed
+/// (not put in canonical form). Recognised, never created.
+pub const PQC_RULE_RAW_SPELLING: &str = "raw-spelling";
 
 /// The highest generation of either rule (generations are 0..32).
 pub const PQC_MAX_GENERATION: u32 = 32;
@@ -77,15 +90,19 @@ pub enum PqcKeyRule {
     Path,
     /// The legacy key ([`PQC_RULE_LEGACY`]).
     Legacy,
+    /// The raw-spelling key ([`PQC_RULE_RAW_SPELLING`]).
+    RawSpelling,
 }
 
 impl PqcKeyRule {
-    /// `"phrase"`, `"path"` or `"legacy"` (the names every SDK uses).
+    /// `"phrase"`, `"path"`, `"legacy"` or `"raw-spelling"` (the names every
+    /// SDK uses).
     pub fn as_str(&self) -> &'static str {
         match self {
             PqcKeyRule::Phrase => PQC_RULE_PHRASE,
             PqcKeyRule::Path => PQC_RULE_PATH,
             PqcKeyRule::Legacy => PQC_RULE_LEGACY,
+            PqcKeyRule::RawSpelling => PQC_RULE_RAW_SPELLING,
         }
     }
 }
@@ -103,8 +120,9 @@ impl FromStr for PqcKeyRule {
             PQC_RULE_PHRASE => Ok(PqcKeyRule::Phrase),
             PQC_RULE_PATH => Ok(PqcKeyRule::Path),
             PQC_RULE_LEGACY => Ok(PqcKeyRule::Legacy),
+            PQC_RULE_RAW_SPELLING => Ok(PqcKeyRule::RawSpelling),
             other => Err(Error::InvalidInput(format!(
-                "unknown PQC key rule \"{other}\" (use phrase|path|legacy)"
+                "unknown PQC key rule \"{other}\" (use phrase|path|legacy|raw-spelling)"
             ))),
         }
     }
@@ -116,7 +134,8 @@ impl FromStr for PqcKeyRule {
 pub struct PqcKeyRuleMatch {
     /// The rule.
     pub rule: PqcKeyRule,
-    /// 0..32 for the phrase and path rules; always 0 for the legacy key.
+    /// 0..32 for the phrase and path rules; always 0 for the legacy and
+    /// raw-spelling keys.
     pub generation: u32,
 }
 
@@ -132,7 +151,7 @@ impl PqcKeyRuleMatch {
 pub struct ResolvedPqcKey {
     /// The rule that produced the registered key.
     pub rule: PqcKeyRule,
-    /// The generation (always 0 for the legacy key).
+    /// The generation (always 0 for the legacy and raw-spelling keys).
     pub generation: u32,
     /// The keypair whose public key is the registered key.
     pub keypair: PqcKeypair,
@@ -150,7 +169,8 @@ impl ResolvedPqcKey {
 /// holds the rule and generation, never key material; a cached entry is tried
 /// first and, if it no longer matches (the key was rotated), the full search
 /// runs and the entry is replaced. An entry that cannot be derived (a
-/// generation above 32, a legacy entry with a generation other than 0) is
+/// generation above 32, a legacy or raw-spelling entry with a generation other
+/// than 0) is
 /// ignored.
 pub trait PqcKeyRuleCache {
     /// The cached match for `address`, if any.
@@ -187,7 +207,7 @@ impl PqcKeyNotFoundReason {
     }
 }
 
-/// No candidate of either rule (nor the legacy key) is the registered key, or
+/// No candidate of either rule (nor the legacy or raw-spelling key) is the registered key, or
 /// the account has no registered key. Do not sign: the network refuses a hybrid
 /// signature from any other key.
 ///
@@ -206,7 +226,7 @@ pub struct PqcKeyNotFoundError {
 const NOT_REGISTERED_TAIL: &str = " has no registered PQC key: there is nothing to match";
 const NO_MATCH_HEAD: &str = "no PQC key derived from this phrase is the key registered for ";
 const NO_MATCH_TAIL: &str = " (tried the phrase rule, generations 0..32, the path rule, \
-                             generations 0..32, and the legacy key). Do not sign with it.";
+                             generations 0..32, the legacy key and the raw-spelling key). Do not sign with it.";
 
 impl PqcKeyNotFoundError {
     /// A not-found error for `address` (already in lower-case `qor1` form).
@@ -259,6 +279,73 @@ impl std::error::Error for PqcKeyNotFoundError {}
 impl From<PqcKeyNotFoundError> for Error {
     fn from(e: PqcKeyNotFoundError) -> Self {
         Error::Kind(KindError::new(KIND_PQC_KEY_NOT_FOUND, e.to_string()))
+    }
+}
+
+/// A phrase or path key at generation 32, the last one of either rule, cannot
+/// be rotated again: there is no generation 33 and no wrap-around. Move the
+/// funds to a new account with a new recovery phrase.
+///
+/// [`next_pqc_key_rotation`] and [`derive_pqc_next_rotation`] return it as
+/// [`Error::Kind`] with kind [`KIND_PQC_GENERATION_EXHAUSTED`]; read the rule
+/// and generation back with [`PqcGenerationExhaustedError::from_error`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PqcGenerationExhaustedError {
+    /// The rule of the current key.
+    pub rule: PqcKeyRule,
+    /// The current generation (32).
+    pub generation: u32,
+}
+
+const EXHAUSTED_HEAD: &str = "the ";
+const EXHAUSTED_MID: &str = " rule key is at generation ";
+const EXHAUSTED_TAIL: &str = ": it cannot be rotated again. \
+                              Move the funds to a new account with a new recovery phrase.";
+
+impl PqcGenerationExhaustedError {
+    /// An exhausted-generation error for `rule` at `generation`.
+    pub fn new(rule: PqcKeyRule, generation: u32) -> Self {
+        Self { rule, generation }
+    }
+
+    /// The stable kind, [`KIND_PQC_GENERATION_EXHAUSTED`].
+    pub fn kind(&self) -> &'static str {
+        KIND_PQC_GENERATION_EXHAUSTED
+    }
+
+    /// The rule and generation of an [`Error`] returned by
+    /// [`next_pqc_key_rotation`] or [`derive_pqc_next_rotation`] past the last
+    /// generation; `None` for any other error.
+    pub fn from_error(err: &Error) -> Option<Self> {
+        let Error::Kind(k) = err else { return None };
+        if k.kind != KIND_PQC_GENERATION_EXHAUSTED {
+            return None;
+        }
+        let rest = k
+            .message
+            .strip_prefix(EXHAUSTED_HEAD)?
+            .strip_suffix(EXHAUSTED_TAIL)?;
+        let (rule, rest) = rest.split_once(EXHAUSTED_MID)?;
+        let (generation, _) = rest.split_once(", the last one")?;
+        Some(Self::new(rule.parse().ok()?, generation.parse().ok()?))
+    }
+}
+
+impl fmt::Display for PqcGenerationExhaustedError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{EXHAUSTED_HEAD}{}{EXHAUSTED_MID}{}, the last one ({PQC_MAX_GENERATION}){EXHAUSTED_TAIL}",
+            self.rule, self.generation
+        )
+    }
+}
+
+impl std::error::Error for PqcGenerationExhaustedError {}
+
+impl From<PqcGenerationExhaustedError> for Error {
+    fn from(e: PqcGenerationExhaustedError) -> Self {
+        Error::Kind(KindError::new(KIND_PQC_GENERATION_EXHAUSTED, e.to_string()))
     }
 }
 
@@ -412,14 +499,15 @@ pub fn derive_pqc_path_rule(
 }
 
 /// The key of one rule and generation. `account_index` is used by the path rule
-/// only. For the legacy key the phrase is used as given (it is never put in
-/// canonical form, but it must be a valid phrase once it is) and the generation
-/// must be 0.
+/// only. For the legacy and raw-spelling keys the phrase is used as given (it
+/// is never put in canonical form, but it must be a valid phrase once it is) and
+/// the generation must be 0.
 ///
 /// # Errors
 ///
 /// As [`derive_pqc_phrase_rule`] / [`derive_pqc_path_rule`];
-/// [`Error::InvalidInput`] for a legacy match with a generation other than 0.
+/// [`Error::InvalidInput`] for a legacy or raw-spelling match with a generation
+/// other than 0.
 pub fn derive_pqc_key_by_rule(
     account: &str,
     mnemonic: &str,
@@ -440,11 +528,21 @@ pub fn derive_pqc_key_by_rule(
             wipe_string(&mut phrase);
             Ok(derive_pqc_legacy(mnemonic))
         }
+        PqcKeyRule::RawSpelling => {
+            if m.generation != 0 {
+                return Err(Error::InvalidInput(format!(
+                    "the raw-spelling key has generation 0 only, got {}",
+                    m.generation
+                )));
+            }
+            derive_pqc_raw_spelling(account, mnemonic)
+        }
     }
 }
 
 /// The official search order: rule 1 generation 0, rule 1 generations 1..32,
-/// rule 2 generations 0..32, the legacy key (67 candidates).
+/// rule 2 generations 0..32, the legacy key, the raw-spelling key (68
+/// candidates).
 pub fn pqc_key_search_order() -> Vec<PqcKeyRuleMatch> {
     let mut order = Vec::with_capacity(2 * (PQC_MAX_GENERATION as usize + 1) + 1);
     for n in 0..=PQC_MAX_GENERATION {
@@ -454,7 +552,59 @@ pub fn pqc_key_search_order() -> Vec<PqcKeyRuleMatch> {
         order.push(PqcKeyRuleMatch::new(PqcKeyRule::Path, n));
     }
     order.push(PqcKeyRuleMatch::new(PqcKeyRule::Legacy, 0));
+    order.push(PqcKeyRuleMatch::new(PqcKeyRule::RawSpelling, 0));
     order
+}
+
+/// The rule and generation the next rotation moves to. Rotation continues
+/// within the rule of the current key: phrase `n` to phrase `n + 1`, path `n` to
+/// path `n + 1`. A legacy or raw-spelling key (neither is ever created) rotates
+/// to rule 1 generation 0, the canonical key. There is no wrap-around.
+///
+/// # Errors
+///
+/// [`Error::Kind`] with kind [`KIND_PQC_GENERATION_EXHAUSTED`] for a phrase or
+/// path key at generation 32, the last one (read it back with
+/// [`PqcGenerationExhaustedError::from_error`]): move the funds to a new
+/// account. [`Error::InvalidInput`] for a generation above 32.
+pub fn next_pqc_key_rotation(current: PqcKeyRuleMatch) -> Result<PqcKeyRuleMatch> {
+    match current.rule {
+        PqcKeyRule::Legacy | PqcKeyRule::RawSpelling => {
+            Ok(PqcKeyRuleMatch::new(PqcKeyRule::Phrase, 0))
+        }
+        PqcKeyRule::Phrase | PqcKeyRule::Path => {
+            check_generation(current.generation)?;
+            if current.generation >= PQC_MAX_GENERATION {
+                return Err(
+                    PqcGenerationExhaustedError::new(current.rule, current.generation).into(),
+                );
+            }
+            Ok(PqcKeyRuleMatch::new(current.rule, current.generation + 1))
+        }
+    }
+}
+
+/// The keypair of the next rotation of the key `current`
+/// ([`next_pqc_key_rotation`]), with its rule and generation. `account_index`
+/// is used by the path rule only.
+///
+/// # Errors
+///
+/// As [`next_pqc_key_rotation`] (kind [`KIND_PQC_GENERATION_EXHAUSTED`] past
+/// generation 32) and [`derive_pqc_key_by_rule`].
+pub fn derive_pqc_next_rotation(
+    account: &str,
+    mnemonic: &str,
+    current: PqcKeyRuleMatch,
+    account_index: u32,
+) -> Result<ResolvedPqcKey> {
+    let next = next_pqc_key_rotation(current)?;
+    let keypair = derive_pqc_key_by_rule(account, mnemonic, next, account_index)?;
+    Ok(ResolvedPqcKey {
+        rule: next.rule,
+        generation: next.generation,
+        keypair,
+    })
 }
 
 /// Options for [`resolve_pqc_key`] and [`resolve_pqc_key_offline`].
@@ -482,9 +632,10 @@ fn same_key(a: &[u8], b: &[u8]) -> bool {
 /// Finds which rule and generation produced `registered_public_key`, without
 /// the network. Search order: the cached match (if any), then rule 1
 /// generation 0, rule 1 generations 1..32, rule 2 generations 0..32, the legacy
-/// key. The match is stored in the cache, if one is given.
+/// key, the raw-spelling key (rule 1 generation 0 over the phrase exactly as
+/// typed). The match is stored in the cache, if one is given.
 ///
-/// This derives up to 67 ML-DSA-87 keys; in async code consider running it on
+/// This derives up to 68 ML-DSA-87 keys; in async code consider running it on
 /// a blocking thread.
 ///
 /// # Errors

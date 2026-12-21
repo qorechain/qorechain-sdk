@@ -223,13 +223,23 @@ BIP-39 spelling and `n` is the generation, written in decimal.
   comes from elsewhere.
 
 `derive_pqc_key_by_rule(address, phrase, PqcKeyRuleMatch::new(rule, n), i)`
-derives any one of them, including the legacy key (`SHAKE-256(phrase as
-stored)`, recognised but never created).
+derives any one of them, including two older keys that are recognised but never
+created: the legacy key (`SHAKE-256(phrase as stored)`) and the raw-spelling key
+(rule 1 generation 0 over the phrase exactly as typed, before canonical form).
+Both still need a phrase that is valid BIP-39 once put in canonical form.
+
+Generation 32 is the last one of either rule. `next_pqc_key_rotation(current)`
+gives the next rule and generation (phrase `n` to phrase `n + 1`, path `n` to
+path `n + 1`, a legacy or raw-spelling key to phrase 0), and
+`derive_pqc_next_rotation(address, phrase, current, i)` derives that key. Past
+generation 32 both return an error of kind `pqc_generation_exhausted`
+(`PqcGenerationExhaustedError::from_error` gives the rule and generation): there
+is no wrap-around, so move the funds to a new account with a new recovery phrase.
 
 To sign, use the key that is registered on chain. `resolve_pqc_key` reads it
 (`GET /qorechain/pqc/v1/account/{address}`) and tries the candidates in the
 official order (`pqc_key_search_order()`: phrase 0, phrase 1..32, path 0..32,
-legacy), returning the rule, generation and keypair of the first match:
+legacy, raw-spelling), returning the rule, generation and keypair of the first match:
 
 ```rust,ignore
 use qorechain::pqc_rules::{resolve_pqc_key, PqcKeyNotFoundError, ResolvePqcKeyOptions};
@@ -254,6 +264,15 @@ search and is replaced. `resolve_pqc_key_offline` does the same with a public ke
 you already have, and `fetch_registered_pqc_public_key` only reads it. An
 unreadable answer is retried once and then returned as an error. Error messages
 never contain the phrase.
+
+A note on eth-native accounts and portability: this SDK and QoreX derive the
+classical key of an eth-native account at `m/44'/60'/0'/0/i`, while the
+MetaMask Snap's eth-native kind derives it at `m/44'/118'/0'/0/i` and shows an
+eth-style address. The same phrase therefore gives two different eth-native
+accounts in the Snap and in QoreX or this SDK, and they cannot be moved from one
+to the other. Cosmos-kind accounts (`m/44'/118'/0'/0/i`, `qor1` address from
+RIPEMD160(SHA256(pubkey))) are the same everywhere. The path rule's node
+(`m/44'/118'/0'/20561'/i'`) does not depend on any of this.
 
 
 **Lengths are exact.** Every entry point validates its inputs against the FIPS

@@ -160,6 +160,10 @@ pub const KIND_EVM_GAS_CAP_EXCEEDED: &str = "evm_gas_cap_exceeded";
 /// generation, or the legacy key) is the key registered for the account, or the
 /// account has no registered key. See [`crate::pqc_rules::PqcKeyNotFoundError`].
 pub const KIND_PQC_KEY_NOT_FOUND: &str = "pqc_key_not_found";
+/// A phrase or path PQC key is at generation 32, the last one: it cannot be
+/// rotated again; move the funds to a new account with a new recovery phrase.
+/// See [`crate::pqc_rules::PqcGenerationExhaustedError`].
+pub const KIND_PQC_GENERATION_EXHAUSTED: &str = "pqc_generation_exhausted";
 
 /// An error with a stable kind string (the same kinds the other SDKs use).
 #[derive(Debug, Clone, PartialEq, Eq)]
