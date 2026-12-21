@@ -173,6 +173,58 @@ ext, _ := pqc.EncodeHybridSignatureExtension(pqc.AlgorithmDilithium5, sig, kp.Pu
 > with `RecoveryCode`). If you register a random key, back up its secret key, or
 > the account can no longer sign.
 
+### The two official ML-DSA-87 derivation rules
+
+Every account's ML-DSA-87 key comes from its recovery phrase by one of two
+official rules. `address` is the account's `qor1` address in lower case (a `0x`
+or upper-case address is read as its `qor1` form), the phrase is put in its
+canonical BIP-39 form, and `n` is the generation, 0 to 32.
+
+- **Rule 1, the phrase rule**, for wallets that hold the phrase words.
+  Generation 0 is `SHAKE-256("qorechain:pqc:v1|" + address + "|" + phrase, 32)`
+  (the same key as `DerivePQCCanonical`); generation `n` (1 to 32) is
+  `SHAKE-256("qorechain:pqc:rotate:v1|" + address + "|" + n + "|" + phrase, 32)`.
+- **Rule 2, the path rule**, for wallets that get BIP-32 nodes but never the
+  phrase. The node is `m/44'/118'/0'/20561'/i'` (all hardened, `i` = account
+  index) from the BIP-39 seed (empty passphrase), and the seed is
+  `SHAKE-256("qorechain:pqc:path:v1|" + address + "|" + n + "|" || nodePrivateKey, 32)`.
+
+The 32-byte result seeds ML-DSA-87 key generation. The legacy key,
+`SHAKE-256(phrase as stored, 32)`, is recognised but never created.
+
+```go
+import "github.com/qorechain/qorechain-sdk/packages/go/qorechain/authenticator"
+
+kp, _ := authenticator.DerivePQCPhraseRule(address, mnemonic, 1)        // rule 1, generation 1
+kp, _ = authenticator.DerivePQCPathRule(address, mnemonic, 0, 0)        // rule 2, account index 0, generation 0
+node, _ := authenticator.PQCPathRuleNodeKey(mnemonic, 0)                 // the node key m/44'/118'/0'/20561'/0'
+kp, _ = authenticator.DerivePQCPathRuleFromNodeKey(address, node, 2)     // rule 2 from the node key alone
+kp, _ = authenticator.DerivePQCKeyByRule(address, mnemonic,
+    authenticator.PQCKeyRuleMatch{Rule: authenticator.PQCRulePath, Generation: 2}, 0)
+
+// Which rule and generation is the key registered on chain?
+got, err := authenticator.ResolvePQCKey(ctx, address, mnemonic, authenticator.ResolvePQCKeyOptions{
+    REST:  "https://api.qore.host",
+    Cache: authenticator.NewPQCKeyRuleMemoryCache(), // optional: remembers the rule and generation, never keys
+})
+var nf *authenticator.PQCKeyNotFoundError
+if errors.As(err, &nf) {
+    // nf.Reason is "no-match" or "not-registered": do not sign.
+}
+// got.Rule, got.Generation, got.Keypair
+```
+
+`ResolvePQCKey` reads the key registered at `GET {REST}/qorechain/pqc/v1/account/{address}`
+and tries, in order: the cached match (if a cache is given), the phrase rule
+generations 0 to 32, the path rule generations 0 to 32, then the legacy key
+(`PQCKeySearchOrder`). It returns the first candidate whose public key equals the
+registered one. If none does, or the account has no key, it returns
+`*PQCKeyNotFoundError` (`errors.Is(err, authenticator.ErrPQCKeyNotFound)`, kind
+`pqc_key_not_found`); never sign with a key that is not the registered one. An
+answer that cannot be read is retried once and then returned as an error, never
+as "not registered". `ResolvePQCKeyOffline` does the same search against a public
+key you already have.
+
 
 ### Denomination math
 

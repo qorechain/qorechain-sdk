@@ -1,0 +1,548 @@
+package authenticator
+
+// The two official rules that derive an account's ML-DSA-87 key from a
+// recovery phrase, and the resolver that finds which one an account uses.
+//
+// Rule 1, the phrase rule (qorechain:pqc:v1), for wallets that hold the
+// phrase words:
+//
+//	generation 0:      seed = SHAKE-256("qorechain:pqc:v1|" + address + "|" + phrase, 32)
+//	generation 1..32:  seed = SHAKE-256("qorechain:pqc:rotate:v1|" + address + "|" + n + "|" + phrase, 32)
+//
+// Rule 2, the path rule (qorechain:pqc:path:v1), for wallets that get BIP-32
+// nodes but never the phrase:
+//
+//	node = BIP-32 (secp256k1) from the BIP-39 seed (empty passphrase), path m/44'/118'/0'/20561'/i'
+//	seed = SHAKE-256(UTF-8("qorechain:pqc:path:v1|" + address + "|" + n + "|") || privkey(node), 32)
+//	       generation 0..32
+//
+// In both, address is the account's qor1 address as lower-case bech32 text (a
+// 0x address is read as its qor1 form), phrase is the canonical BIP-39
+// spelling (NFKD, single spaces, lower case) and n is written in decimal.
+//
+// The legacy key, SHAKE-256(phrase as stored, 32), is recognised by the
+// resolver but never created.
+
+import (
+	"bytes"
+	"context"
+	"crypto/subtle"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"sync"
+
+	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/accounts"
+	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/pqc"
+)
+
+// PQCKeyRule names the rule that produced a PQC key: the phrase rule (rule 1),
+// the path rule (rule 2) or the legacy key.
+type PQCKeyRule string
+
+const (
+	// PQCRulePhrase is rule 1, the phrase rule (qorechain:pqc:v1).
+	PQCRulePhrase PQCKeyRule = "phrase"
+	// PQCRulePath is rule 2, the path rule (qorechain:pqc:path:v1).
+	PQCRulePath PQCKeyRule = "path"
+	// PQCRuleLegacy is the legacy key, SHAKE-256(phrase as stored): recognised,
+	// never created.
+	PQCRuleLegacy PQCKeyRule = "legacy"
+)
+
+// PQCMaxGeneration is the highest generation of either rule (generations are
+// 0..32).
+const PQCMaxGeneration = 32
+
+// PQCPathRuleBranch is the hardened BIP-32 branch of the path rule: 20561 =
+// 0x5051.
+const PQCPathRuleBranch uint32 = 20561
+
+// PQCKeyRuleMatch is a rule and generation: what ResolvePQCKey matched, and
+// what a PQCKeyRuleCache keeps.
+type PQCKeyRuleMatch struct {
+	Rule PQCKeyRule `json:"rule"`
+	// Generation is 0..32 for the phrase and path rules, always 0 for the
+	// legacy key.
+	Generation int `json:"generation"`
+}
+
+// ResolvedPQCKey is the key ResolvePQCKey found: the rule, the generation and
+// the keypair.
+type ResolvedPQCKey struct {
+	Rule       PQCKeyRule
+	Generation int
+	Keypair    pqc.Keypair
+}
+
+// PQCKeyRuleCache keeps the matched rule and generation per address (the
+// lower-case qor1 form). It only holds the rule and generation, never key
+// material. A cached entry is tried first and, if it no longer matches (the
+// key was rotated), the full search runs and the entry is replaced. A
+// malformed entry is ignored.
+type PQCKeyRuleCache interface {
+	Get(address string) (PQCKeyRuleMatch, bool)
+	Set(address string, match PQCKeyRuleMatch)
+}
+
+// PQCKeyRuleMemoryCache is an in-memory PQCKeyRuleCache, safe for concurrent
+// use. The zero value is ready to use.
+type PQCKeyRuleMemoryCache struct {
+	mu sync.Mutex
+	m  map[string]PQCKeyRuleMatch
+}
+
+// NewPQCKeyRuleMemoryCache returns an empty in-memory PQCKeyRuleCache.
+func NewPQCKeyRuleMemoryCache() *PQCKeyRuleMemoryCache { return &PQCKeyRuleMemoryCache{} }
+
+// Get returns the cached match for address.
+func (c *PQCKeyRuleMemoryCache) Get(address string) (PQCKeyRuleMatch, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	m, ok := c.m[address]
+	return m, ok
+}
+
+// Set stores the match for address.
+func (c *PQCKeyRuleMemoryCache) Set(address string, match PQCKeyRuleMatch) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.m == nil {
+		c.m = make(map[string]PQCKeyRuleMatch)
+	}
+	c.m[address] = match
+}
+
+// KindPQCKeyNotFound is PQCKeyNotFoundError's Kind.
+const KindPQCKeyNotFound = "pqc_key_not_found"
+
+// PQCKeyNotFoundReason tells why PQCKeyNotFoundError was returned.
+type PQCKeyNotFoundReason string
+
+const (
+	// PQCKeyNoMatch: a key is registered but no candidate equals it.
+	PQCKeyNoMatch PQCKeyNotFoundReason = "no-match"
+	// PQCKeyNotRegistered: the account has no key on chain.
+	PQCKeyNotRegistered PQCKeyNotFoundReason = "not-registered"
+)
+
+// ErrPQCKeyNotFound matches every PQCKeyNotFoundError with errors.Is.
+var ErrPQCKeyNotFound = errors.New(KindPQCKeyNotFound)
+
+// PQCKeyNotFoundError is returned by ResolvePQCKey and ResolvePQCKeyOffline
+// when no candidate of either rule (nor the legacy key) is the registered key,
+// or when the account has no registered key. Do not sign: the network refuses
+// a hybrid signature from any other key. The message never contains the
+// phrase.
+type PQCKeyNotFoundError struct {
+	// Address is the account (lower-case qor1 form).
+	Address string
+	// Reason is PQCKeyNoMatch or PQCKeyNotRegistered.
+	Reason PQCKeyNotFoundReason
+}
+
+// Kind is a short stable identifier for the error (KindPQCKeyNotFound).
+func (e *PQCKeyNotFoundError) Kind() string { return KindPQCKeyNotFound }
+
+func (e *PQCKeyNotFoundError) Error() string {
+	if e.Reason == PQCKeyNotRegistered {
+		return e.Address + " has no registered PQC key: there is nothing to match"
+	}
+	return "no PQC key derived from this phrase is the key registered for " + e.Address +
+		" (tried the phrase rule, generations 0..32, the path rule, generations 0..32, and the legacy key). " +
+		"Do not sign with it."
+}
+
+// Is reports whether target is ErrPQCKeyNotFound.
+func (e *PQCKeyNotFoundError) Is(target error) bool { return target == ErrPQCKeyNotFound }
+
+func checkGeneration(generation int) error {
+	if generation < 0 || generation > PQCMaxGeneration {
+		return fmt.Errorf("generation must be an integer in 0..%d, got %d", PQCMaxGeneration, generation)
+	}
+	return nil
+}
+
+// PQCPathRuleHDPath returns the BIP-32 path of the path rule's node:
+// m/44'/118'/0'/20561'/i'. It refuses an account index above
+// accounts.MaxAccountIndex.
+func PQCPathRuleHDPath(accountIndex uint32) (string, error) {
+	if err := accounts.CheckAccountIndex(accountIndex); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("m/44'/118'/0'/%d'/%d'", PQCPathRuleBranch, accountIndex), nil
+}
+
+// DerivePQCPhraseRule is rule 1, the phrase rule, at any generation.
+// Generation 0 is DerivePQCCanonical; generation n (1..32) seeds ML-DSA-87
+// keygen from SHAKE-256("qorechain:pqc:rotate:v1|" + address + "|" + n + "|" +
+// phrase, 32). It returns "invalid mnemonic" if the phrase is not a valid
+// BIP-39 phrase once put in canonical form, and an error for an invalid
+// account or a generation outside 0..32.
+func DerivePQCPhraseRule(account, mnemonic string, generation int) (pqc.Keypair, error) {
+	seed, err := phraseRuleSeed(account, mnemonic, generation)
+	if err != nil {
+		return pqc.Keypair{}, err
+	}
+	return pqcFromSeed(seed)
+}
+
+func phraseRuleSeed(account, mnemonic string, generation int) ([]byte, error) {
+	if err := checkGeneration(generation); err != nil {
+		return nil, err
+	}
+	address, err := toCosmos(account)
+	if err != nil {
+		return nil, err
+	}
+	phrase, err := CanonicalMnemonic(mnemonic)
+	if err != nil {
+		return nil, err
+	}
+	if generation == 0 {
+		return shake256([]byte("qorechain:pqc:v1|"+address+"|"+phrase), 32), nil
+	}
+	return shake256([]byte("qorechain:pqc:rotate:v1|"+address+"|"+strconv.Itoa(generation)+"|"+phrase), 32), nil
+}
+
+// PQCPathRuleNodeKey returns the 32-byte private key of the path rule's node,
+// m/44'/118'/0'/20561'/i', from the BIP-39 seed of the canonical phrase (empty
+// passphrase). A wallet that gets BIP-32 nodes but never the phrase asks its
+// host for this node and passes the key to DerivePQCPathRuleFromNodeKey.
+func PQCPathRuleNodeKey(mnemonic string, accountIndex uint32) ([]byte, error) {
+	if err := accounts.CheckAccountIndex(accountIndex); err != nil {
+		return nil, err
+	}
+	phrase, err := CanonicalMnemonic(mnemonic)
+	if err != nil {
+		return nil, err
+	}
+	h := accounts.HardenedOffset
+	key, err := accounts.Secp256k1PrivateKeyAtPath(phrase, []uint32{
+		44 + h, 118 + h, 0 + h, PQCPathRuleBranch + h, accountIndex + h,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to derive the path rule node: %w", err)
+	}
+	return key, nil
+}
+
+// DerivePQCPathRuleFromNodeKey is rule 2, the path rule, from the node's
+// private key: ML-DSA-87 keygen seeded with
+// SHAKE-256(UTF-8("qorechain:pqc:path:v1|" + address + "|" + n + "|") || nodeKey, 32).
+// It returns an error if nodeKey is not 32 bytes, account is not a valid
+// account address, or generation is outside 0..32.
+func DerivePQCPathRuleFromNodeKey(account string, nodeKey []byte, generation int) (pqc.Keypair, error) {
+	seed, err := pathRuleSeed(account, nodeKey, generation)
+	if err != nil {
+		return pqc.Keypair{}, err
+	}
+	return pqcFromSeed(seed)
+}
+
+func pathRuleSeed(account string, nodeKey []byte, generation int) ([]byte, error) {
+	if err := checkGeneration(generation); err != nil {
+		return nil, err
+	}
+	if len(nodeKey) != 32 {
+		return nil, fmt.Errorf("the path rule node key must be 32 bytes, got %d", len(nodeKey))
+	}
+	address, err := toCosmos(account)
+	if err != nil {
+		return nil, err
+	}
+	prefix := []byte("qorechain:pqc:path:v1|" + address + "|" + strconv.Itoa(generation) + "|")
+	input := make([]byte, 0, len(prefix)+len(nodeKey))
+	input = append(input, prefix...)
+	input = append(input, nodeKey...)
+	return shake256(input, 32), nil
+}
+
+// DerivePQCPathRule is rule 2, the path rule, from the phrase: the node
+// m/44'/118'/0'/20561'/i' (PQCPathRuleNodeKey) fed to
+// DerivePQCPathRuleFromNodeKey. It returns "invalid mnemonic" if the phrase
+// is not a valid BIP-39 phrase once put in canonical form, and an error for
+// an invalid account, an account index above 2^31 - 1, or a generation
+// outside 0..32.
+func DerivePQCPathRule(account, mnemonic string, accountIndex uint32, generation int) (pqc.Keypair, error) {
+	if err := checkGeneration(generation); err != nil {
+		return pqc.Keypair{}, err
+	}
+	nodeKey, err := PQCPathRuleNodeKey(mnemonic, accountIndex)
+	if err != nil {
+		return pqc.Keypair{}, err
+	}
+	defer zero(nodeKey)
+	return DerivePQCPathRuleFromNodeKey(account, nodeKey, generation)
+}
+
+// DerivePQCKeyByRule returns the key of one rule and generation. accountIndex
+// is used by the path rule only. For the legacy key the phrase is used as
+// given (it is never put in canonical form, though it must still be a valid
+// BIP-39 phrase once canonicalised) and the generation must be 0.
+func DerivePQCKeyByRule(account, mnemonic string, match PQCKeyRuleMatch, accountIndex uint32) (pqc.Keypair, error) {
+	switch match.Rule {
+	case PQCRulePhrase:
+		return DerivePQCPhraseRule(account, mnemonic, match.Generation)
+	case PQCRulePath:
+		return DerivePQCPathRule(account, mnemonic, accountIndex, match.Generation)
+	case PQCRuleLegacy:
+		if match.Generation != 0 {
+			return pqc.Keypair{}, fmt.Errorf("the legacy key has generation 0 only, got %d", match.Generation)
+		}
+		if _, err := CanonicalMnemonic(mnemonic); err != nil {
+			return pqc.Keypair{}, err
+		}
+		return DerivePQCLegacy(mnemonic)
+	default:
+		return pqc.Keypair{}, fmt.Errorf("unknown PQC key rule %q (use phrase|path|legacy)", string(match.Rule))
+	}
+}
+
+// PQCKeySearchOrder returns the official search order: rule 1 generation 0,
+// rule 1 generations 1..32, rule 2 generations 0..32, the legacy key (67
+// candidates).
+func PQCKeySearchOrder() []PQCKeyRuleMatch {
+	order := make([]PQCKeyRuleMatch, 0, 2*(PQCMaxGeneration+1)+1)
+	for n := 0; n <= PQCMaxGeneration; n++ {
+		order = append(order, PQCKeyRuleMatch{Rule: PQCRulePhrase, Generation: n})
+	}
+	for n := 0; n <= PQCMaxGeneration; n++ {
+		order = append(order, PQCKeyRuleMatch{Rule: PQCRulePath, Generation: n})
+	}
+	return append(order, PQCKeyRuleMatch{Rule: PQCRuleLegacy, Generation: 0})
+}
+
+// ResolvePQCKeyOfflineOptions are the options of ResolvePQCKeyOffline.
+type ResolvePQCKeyOfflineOptions struct {
+	// AccountIndex is the account index i of the path rule's node (default 0).
+	AccountIndex uint32
+	// Cache, if set, keeps the matched rule and generation per address.
+	Cache PQCKeyRuleCache
+}
+
+// ResolvePQCKeyOptions are the options of ResolvePQCKey.
+type ResolvePQCKeyOptions struct {
+	// REST is the network's REST (LCD) base URL. Required.
+	REST string
+	// HTTPClient is the client for the REST call (default http.DefaultClient).
+	HTTPClient *http.Client
+	// AccountIndex is the account index i of the path rule's node (default 0).
+	AccountIndex uint32
+	// Cache, if set, keeps the matched rule and generation per address.
+	Cache PQCKeyRuleCache
+}
+
+// ResolvePQCKeyOffline finds which rule and generation of phrase produced
+// registeredPublicKey, without the network. Search order: the cached match
+// (if any), then rule 1 generation 0, rule 1 generations 1..32, rule 2
+// generations 0..32, the legacy key.
+//
+// It returns *PQCKeyNotFoundError (PQCKeyNoMatch) when nothing matches,
+// "invalid mnemonic" for a phrase that is not valid BIP-39 in canonical form,
+// and an error for an invalid address or account index.
+func ResolvePQCKeyOffline(address, phrase string, registeredPublicKey []byte, opts ResolvePQCKeyOfflineOptions) (ResolvedPQCKey, error) {
+	account, err := toCosmos(address)
+	if err != nil {
+		return ResolvedPQCKey{}, err
+	}
+	if _, err := CanonicalMnemonic(phrase); err != nil {
+		return ResolvedPQCKey{}, err
+	}
+	if err := accounts.CheckAccountIndex(opts.AccountIndex); err != nil {
+		return ResolvedPQCKey{}, err
+	}
+
+	var nodeKey []byte
+	defer func() { zero(nodeKey) }()
+	candidate := func(m PQCKeyRuleMatch) (pqc.Keypair, error) {
+		if m.Rule != PQCRulePath {
+			return DerivePQCKeyByRule(account, phrase, m, opts.AccountIndex)
+		}
+		if err := checkGeneration(m.Generation); err != nil {
+			return pqc.Keypair{}, err
+		}
+		if nodeKey == nil {
+			k, err := PQCPathRuleNodeKey(phrase, opts.AccountIndex)
+			if err != nil {
+				return pqc.Keypair{}, err
+			}
+			nodeKey = k
+		}
+		return DerivePQCPathRuleFromNodeKey(account, nodeKey, m.Generation)
+	}
+	found := func(m PQCKeyRuleMatch, kp pqc.Keypair) ResolvedPQCKey {
+		if opts.Cache != nil {
+			opts.Cache.Set(account, PQCKeyRuleMatch{Rule: m.Rule, Generation: m.Generation})
+		}
+		return ResolvedPQCKey{Rule: m.Rule, Generation: m.Generation, Keypair: kp}
+	}
+
+	if opts.Cache != nil {
+		if cached, ok := opts.Cache.Get(account); ok {
+			// A malformed cache entry fails to derive and is ignored.
+			if kp, err := candidate(cached); err == nil && sameKey(kp.PublicKey, registeredPublicKey) {
+				return found(cached, kp), nil
+			}
+		}
+	}
+
+	for _, m := range PQCKeySearchOrder() {
+		kp, err := candidate(m)
+		if err != nil {
+			return ResolvedPQCKey{}, err
+		}
+		if sameKey(kp.PublicKey, registeredPublicKey) {
+			return found(m, kp), nil
+		}
+	}
+	return ResolvedPQCKey{}, &PQCKeyNotFoundError{Address: account, Reason: PQCKeyNoMatch}
+}
+
+// ResolvePQCKey reads the key registered for address
+// (GET {REST}/qorechain/pqc/v1/account/{address}) and finds which rule and
+// generation of phrase produced it (ResolvePQCKeyOffline).
+//
+// The REST answer is {"found": false} for an account without a key, which
+// returns *PQCKeyNotFoundError (PQCKeyNotRegistered). Anything else that is not
+// readable (an HTTP error, no "found", no key) is retried once, then returned
+// as an error: it is never read as "not registered".
+func ResolvePQCKey(ctx context.Context, address, phrase string, opts ResolvePQCKeyOptions) (ResolvedPQCKey, error) {
+	account, err := toCosmos(address)
+	if err != nil {
+		return ResolvedPQCKey{}, err
+	}
+	if _, err := CanonicalMnemonic(phrase); err != nil {
+		return ResolvedPQCKey{}, err
+	}
+	registered, err := FetchRegisteredPQCPublicKey(ctx, opts.REST, account, opts.HTTPClient)
+	if err != nil {
+		return ResolvedPQCKey{}, err
+	}
+	if registered == nil {
+		return ResolvedPQCKey{}, &PQCKeyNotFoundError{Address: account, Reason: PQCKeyNotRegistered}
+	}
+	return ResolvePQCKeyOffline(account, phrase, registered, ResolvePQCKeyOfflineOptions{
+		AccountIndex: opts.AccountIndex,
+		Cache:        opts.Cache,
+	})
+}
+
+// FetchRegisteredPQCPublicKey returns the ML-DSA public key registered for
+// address (GET {rest}/qorechain/pqc/v1/account/{address}), or nil with no
+// error when the account has none ({"found": false}). A 0x address is read as
+// its qor1 form. Unreadable answers are retried once, then returned as an
+// error. httpClient may be nil (http.DefaultClient).
+func FetchRegisteredPQCPublicKey(ctx context.Context, rest, address string, httpClient *http.Client) ([]byte, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	account, err := toCosmos(address)
+	if err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(rest) == "" {
+		return nil, errors.New("a REST base URL is required to read the registered PQC key")
+	}
+	if httpClient == nil {
+		httpClient = http.DefaultClient
+	}
+	u := strings.TrimRight(rest, "/") + "/qorechain/pqc/v1/account/" + url.PathEscape(account)
+	var lastErr error
+	for attempt := 0; attempt < 2; attempt++ {
+		if ctx.Err() != nil {
+			if lastErr == nil {
+				lastErr = ctx.Err()
+			}
+			break
+		}
+		pk, registered, err := fetchRegisteredOnce(ctx, httpClient, u)
+		if err == nil {
+			if !registered {
+				return nil, nil
+			}
+			return pk, nil
+		}
+		lastErr = err
+	}
+	return nil, fmt.Errorf("cannot read the registered PQC key of %s: %w", account, lastErr)
+}
+
+func fetchRegisteredOnce(ctx context.Context, client *http.Client, u string) ([]byte, bool, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return nil, false, err
+	}
+	req.Header.Set("Accept", "application/json")
+	res, err := client.Do(req)
+	if err != nil {
+		return nil, false, err
+	}
+	defer res.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
+	if err != nil {
+		return nil, false, err
+	}
+	if res.StatusCode < 200 || res.StatusCode > 299 {
+		return nil, false, fmt.Errorf("HTTP %d from %s", res.StatusCode, u)
+	}
+	var obj map[string]json.RawMessage
+	if err := json.Unmarshal(body, &obj); err != nil || obj == nil {
+		return nil, false, fmt.Errorf(`no "found" field in the answer from %s`, u)
+	}
+	var found bool
+	if raw, ok := obj["found"]; !ok || json.Unmarshal(raw, &found) != nil || bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+		return nil, false, fmt.Errorf(`no "found" field in the answer from %s`, u)
+	}
+	if !found {
+		return nil, false, nil
+	}
+	var acct struct {
+		PublicKey      *string `json:"public_key"`
+		PublicKeyCamel *string `json:"publicKey"`
+	}
+	if raw, ok := obj["account"]; ok {
+		_ = json.Unmarshal(raw, &acct)
+	}
+	pkText := ""
+	switch {
+	case acct.PublicKey != nil:
+		pkText = *acct.PublicKey
+	case acct.PublicKeyCamel != nil:
+		pkText = *acct.PublicKeyCamel
+	}
+	if pkText == "" {
+		return nil, false, fmt.Errorf("the answer from %s carries no public key", u)
+	}
+	pk, err := decodeBase64Any(pkText)
+	if err != nil {
+		return nil, false, fmt.Errorf("the public key in the answer from %s is not base64", u)
+	}
+	return pk, true, nil
+}
+
+// decodeBase64Any decodes standard or URL-safe base64, padded or not.
+func decodeBase64Any(s string) ([]byte, error) {
+	std := strings.TrimRight(strings.NewReplacer("-", "+", "_", "/").Replace(s), "=")
+	b, err := base64.RawStdEncoding.DecodeString(std)
+	if err != nil || len(b) == 0 {
+		return nil, errors.New("not base64")
+	}
+	return b, nil
+}
+
+func sameKey(a, b []byte) bool {
+	return len(a) == len(b) && subtle.ConstantTimeCompare(a, b) == 1
+}
+
+func zero(b []byte) {
+	for i := range b {
+		b[i] = 0
+	}
+}
