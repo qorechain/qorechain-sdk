@@ -19,12 +19,14 @@
  * (a `0x` address is read as its `qor1` form), `phrase` is the canonical BIP-39
  * spelling (NFKD, single spaces, lower case) and `n` is written in decimal.
  *
- * The legacy key, SHAKE-256(phrase as stored, 32), is recognised by the
- * resolver but never created.
+ * Two older keys are recognised by the resolver but never created: the legacy
+ * key, SHAKE-256(phrase as stored, 32), and the raw-spelling key, rule 1
+ * generation 0 over the phrase exactly as typed (before canonical form).
  *
  * Every wallet that holds the phrase accepts both rules: {@link resolvePqcKey}
  * derives the candidates in the official order (rule 1 generation 0, rule 1
- * generations 1..32, rule 2 generations 0..32, the legacy key) and returns the
+ * generations 1..32, rule 2 generations 0..32, the legacy key, the raw-spelling
+ * key) and returns the
  * first whose public key equals the key registered on chain. If none matches,
  * it throws {@link PqcKeyNotFoundError}: never sign with a key that is not the
  * registered one.
@@ -36,12 +38,15 @@ import { shake256 } from "@qorechain/pqc";
 import { generatePqcKeypair, type PqcKeypair } from "../accounts/pqc";
 import { canonicalMnemonic, checkAccountIndex } from "../accounts/wallet";
 import type { FetchLike } from "../query/http";
-import { canonicalAccount, derivePqcCanonical, derivePqcLegacy } from "./authenticator";
+import { canonicalAccount, derivePqcCanonical, derivePqcLegacy, derivePqcRawSpelling } from "./authenticator";
 
 const enc = new TextEncoder();
 
-/** The rule that produced a PQC key: phrase (rule 1), path (rule 2) or the legacy key. */
-export type PqcKeyRule = "phrase" | "path" | "legacy";
+/**
+ * The rule that produced a PQC key: phrase (rule 1), path (rule 2), or one of the
+ * two older keys that are recognised but never created (legacy, raw-spelling).
+ */
+export type PqcKeyRule = "phrase" | "path" | "legacy" | "raw-spelling";
 
 /** Rule 1, the phrase rule (`qorechain:pqc:v1`). */
 export const PQC_RULE_PHRASE: PqcKeyRule = "phrase";
@@ -49,6 +54,11 @@ export const PQC_RULE_PHRASE: PqcKeyRule = "phrase";
 export const PQC_RULE_PATH: PqcKeyRule = "path";
 /** The legacy key, SHAKE-256(phrase as stored): recognised, never created. */
 export const PQC_RULE_LEGACY: PqcKeyRule = "legacy";
+/**
+ * The raw-spelling key: rule 1 generation 0 over the phrase exactly as typed
+ * (not put in canonical form). Recognised, never created.
+ */
+export const PQC_RULE_RAW_SPELLING: PqcKeyRule = "raw-spelling";
 
 /** The highest generation of either rule (generations are 0..32). */
 export const PQC_MAX_GENERATION = 32;
@@ -59,7 +69,7 @@ export const PQC_PATH_RULE_BRANCH = 20561;
 /** A rule and generation: what {@link resolvePqcKey} matched, and what a cache keeps. */
 export interface PqcKeyRuleMatch {
   rule: PqcKeyRule;
-  /** 0..32 for the phrase and path rules; always 0 for the legacy key. */
+  /** 0..32 for the phrase and path rules; always 0 for the legacy and raw-spelling keys. */
   generation: number;
 }
 
@@ -99,11 +109,34 @@ export class PqcKeyNotFoundError extends Error {
       reason === "not-registered"
         ? `${address} has no registered PQC key: there is nothing to match`
         : `no PQC key derived from this phrase is the key registered for ${address} ` +
-            "(tried the phrase rule, generations 0..32, the path rule, generations 0..32, and the legacy key). " +
+            "(tried the phrase rule, generations 0..32, the path rule, generations 0..32, the legacy key and the raw-spelling key). " +
             "Do not sign with it.",
     );
     this.name = "PqcKeyNotFoundError";
     Object.setPrototypeOf(this, PqcKeyNotFoundError.prototype);
+  }
+}
+
+/**
+ * Thrown by {@link nextPqcKeyRotation} for a key at generation 32, the last one
+ * of either rule. There is no generation 33 and no wrap-around: move the funds
+ * to a new account (a new phrase) instead of rotating again.
+ */
+export class PqcGenerationExhaustedError extends Error {
+  /** A short stable identifier, like `QoreTxError.kind`. */
+  readonly kind = "pqc_generation_exhausted";
+  constructor(
+    /** The rule of the current key. */
+    readonly rule: PqcKeyRule,
+    /** The current generation (32). */
+    readonly generation: number,
+  ) {
+    super(
+      `the ${rule} rule key is at generation ${generation}, the last one (${PQC_MAX_GENERATION}): it cannot be rotated again. ` +
+        "Move the funds to a new account with a new recovery phrase.",
+    );
+    this.name = "PqcGenerationExhaustedError";
+    Object.setPrototypeOf(this, PqcGenerationExhaustedError.prototype);
   }
 }
 
@@ -201,8 +234,9 @@ export function derivePqcPathRule(
 }
 
 /**
- * The key of one rule and generation. For the legacy key the phrase is used as
- * given (it is never put in canonical form) and `generation` must be 0.
+ * The key of one rule and generation. For the legacy and raw-spelling keys the
+ * phrase is used as given (it is never put in canonical form, though it must be
+ * a valid BIP-39 phrase once it is) and `generation` must be 0.
  */
 export function derivePqcKeyByRule(
   account: string,
@@ -219,8 +253,13 @@ export function derivePqcKeyByRule(
       if (match.generation !== 0) throw new Error(`the legacy key has generation 0 only, got ${match.generation}`);
       canonicalMnemonic(mnemonic);
       return derivePqcLegacy(mnemonic);
+    case "raw-spelling":
+      if (match.generation !== 0) throw new Error(`the raw-spelling key has generation 0 only, got ${match.generation}`);
+      return derivePqcRawSpelling(account, mnemonic);
     default:
-      throw new Error(`unknown PQC key rule "${String((match as PqcKeyRuleMatch).rule)}" (use phrase|path|legacy)`);
+      throw new Error(
+        `unknown PQC key rule "${String((match as PqcKeyRuleMatch).rule)}" (use phrase|path|legacy|raw-spelling)`,
+      );
   }
 }
 
@@ -250,7 +289,8 @@ function sameKey(a: Uint8Array, b: Uint8Array): boolean {
 /**
  * Find which rule and generation produced `registeredPublicKey`, without the
  * network. Search order: the cached match (if any), then rule 1 generation 0,
- * rule 1 generations 1..32, rule 2 generations 0..32, the legacy key.
+ * rule 1 generations 1..32, rule 2 generations 0..32, the legacy key, the
+ * raw-spelling key (rule 1 generation 0 over the phrase exactly as typed).
  *
  * @throws {@link PqcKeyNotFoundError} (`"no-match"`) when nothing matches;
  *   "invalid mnemonic" for a phrase that is not valid BIP-39 in canonical form;
@@ -299,14 +339,57 @@ export function resolvePqcKeyOffline(
 
 /**
  * The official search order: rule 1 generation 0, rule 1 generations 1..32,
- * rule 2 generations 0..32, the legacy key (67 candidates).
+ * rule 2 generations 0..32, the legacy key, the raw-spelling key (68 candidates).
  */
 export function pqcKeySearchOrder(): PqcKeyRuleMatch[] {
   const order: PqcKeyRuleMatch[] = [];
   for (let n = 0; n <= PQC_MAX_GENERATION; n++) order.push({ rule: "phrase", generation: n });
   for (let n = 0; n <= PQC_MAX_GENERATION; n++) order.push({ rule: "path", generation: n });
   order.push({ rule: "legacy", generation: 0 });
+  order.push({ rule: "raw-spelling", generation: 0 });
   return order;
+}
+
+/**
+ * The rule and generation the next rotation moves to. Rotation continues within
+ * the rule of the current key: phrase `n` to phrase `n + 1`, path `n` to path
+ * `n + 1`. A legacy or raw-spelling key (neither is ever created) rotates to
+ * rule 1 generation 0, the canonical key.
+ *
+ * @throws {@link PqcGenerationExhaustedError} for a phrase or path key at
+ *   generation 32, the last one: move the funds to a new account.
+ */
+export function nextPqcKeyRotation(current: PqcKeyRuleMatch): PqcKeyRuleMatch {
+  switch (current.rule) {
+    case "legacy":
+    case "raw-spelling":
+      return { rule: "phrase", generation: 0 };
+    case "phrase":
+    case "path":
+      checkGeneration(current.generation);
+      if (current.generation >= PQC_MAX_GENERATION) {
+        throw new PqcGenerationExhaustedError(current.rule, current.generation);
+      }
+      return { rule: current.rule, generation: current.generation + 1 };
+    default:
+      throw new Error(`unknown PQC key rule "${String((current as PqcKeyRuleMatch).rule)}"`);
+  }
+}
+
+/**
+ * The keypair of the next rotation of the key `current` ({@link nextPqcKeyRotation}),
+ * with its rule and generation.
+ *
+ * @throws {@link PqcGenerationExhaustedError} past generation 32.
+ */
+export function derivePqcNextRotation(
+  account: string,
+  mnemonic: string,
+  current: PqcKeyRuleMatch,
+  opts: { accountIndex?: number } = {},
+): ResolvedPqcKey {
+  const next = nextPqcKeyRotation(current);
+  return { ...next, keypair: derivePqcKeyByRule(account, mnemonic, next, opts) };
 }
 
 /**

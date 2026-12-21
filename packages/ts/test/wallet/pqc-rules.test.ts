@@ -3,11 +3,14 @@ import { readFileSync } from "node:fs";
 import { sha256 } from "@noble/hashes/sha256";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils";
 import { generatePqcKeypair } from "../../src/accounts/pqc";
-import { derivePqcCanonical, derivePqcLegacy } from "../../src/wallet/authenticator";
+import { derivePqcCanonical, derivePqcLegacy, derivePqcRawSpelling } from "../../src/wallet/authenticator";
 import {
   PQC_MAX_GENERATION,
+  PqcGenerationExhaustedError,
   PqcKeyNotFoundError,
   derivePqcKeyByRule,
+  derivePqcNextRotation,
+  nextPqcKeyRotation,
   derivePqcPathRule,
   derivePqcPathRuleFromNodeKey,
   derivePqcPhraseRule,
@@ -133,14 +136,47 @@ describe("shared vector file", () => {
 });
 
 describe("search order", () => {
-  it("is phrase 0..32, path 0..32, legacy", () => {
+  it("is phrase 0..32, path 0..32, legacy, raw-spelling", () => {
     const order = pqcKeySearchOrder();
-    expect(order).toHaveLength(2 * (PQC_MAX_GENERATION + 1) + 1);
+    expect(order).toHaveLength(2 * (PQC_MAX_GENERATION + 1) + 2);
     expect(order[0]).toEqual({ rule: "phrase", generation: 0 });
     expect(order[32]).toEqual({ rule: "phrase", generation: 32 });
     expect(order[33]).toEqual({ rule: "path", generation: 0 });
     expect(order[65]).toEqual({ rule: "path", generation: 32 });
     expect(order[66]).toEqual({ rule: "legacy", generation: 0 });
+    expect(order[67]).toEqual({ rule: "raw-spelling", generation: 0 });
+  });
+});
+
+describe("next rotation", () => {
+  it("continues within the rule of the current key", () => {
+    expect(nextPqcKeyRotation({ rule: "phrase", generation: 0 })).toEqual({ rule: "phrase", generation: 1 });
+    expect(nextPqcKeyRotation({ rule: "path", generation: 31 })).toEqual({ rule: "path", generation: 32 });
+    expect(nextPqcKeyRotation({ rule: "legacy", generation: 0 })).toEqual({ rule: "phrase", generation: 0 });
+    expect(nextPqcKeyRotation({ rule: "raw-spelling", generation: 0 })).toEqual({ rule: "phrase", generation: 0 });
+    const next = derivePqcNextRotation(SPEC.address, SPEC.phrase, { rule: "path", generation: 1 });
+    expect(next.rule).toBe("path");
+    expect(next.generation).toBe(2);
+    expect(next.keypair.publicKey).toEqual(derivePqcPathRule(SPEC.address, SPEC.phrase, { generation: 2 }).publicKey);
+  });
+
+  it("throws PqcGenerationExhaustedError past generation 32, no wrap-around", () => {
+    for (const rule of ["phrase", "path"] as const) {
+      const err = (() => {
+        try {
+          derivePqcNextRotation(SPEC.address, SPEC.phrase, { rule, generation: 32 });
+        } catch (e) {
+          return e;
+        }
+      })();
+      expect(err).toBeInstanceOf(PqcGenerationExhaustedError);
+      expect((err as PqcGenerationExhaustedError).kind).toBe("pqc_generation_exhausted");
+      expect((err as PqcGenerationExhaustedError).rule).toBe(rule);
+      expect((err as PqcGenerationExhaustedError).generation).toBe(32);
+      expect((err as Error).message).toMatch(/move the funds to a new account/i);
+      expect((err as Error).message).not.toContain("abandon");
+    }
+    expect(() => nextPqcKeyRotation({ rule: "phrase", generation: 33 })).toThrow(/generation/);
   });
 });
 
@@ -240,6 +276,26 @@ describe("resolvePqcKey (mocked REST)", () => {
       rule: "phrase",
       generation: 1,
     });
+  });
+
+  it("finds the raw-spelling key last, from the phrase exactly as typed", async () => {
+    const c = VECTORS.cases.find((x) => x.name === "raw-spelling-24-word")!;
+    const k = c.keys.find((x) => x.rule === "raw-spelling")!;
+    const registered = derivePqcRawSpelling(c.address, c.phrase).publicKey;
+    expect(bytesToHex(sha256(registered))).toBe(k.publicKeySha256);
+    const got = await resolvePqcKey(c.address, c.phrase, { rest: REST, fetch: restServing(registered) });
+    expect(got).toMatchObject({ rule: "raw-spelling", generation: 0 });
+    expect(got.keypair.publicKey).toEqual(registered);
+    // The canonical spelling cannot reach it: it is recognised from the typed phrase only.
+    expect(() => resolvePqcKeyOffline(c.address, SPEC.phrase, registered)).toThrow(PqcKeyNotFoundError);
+    // For a typed phrase, the phrase rule still matches first when it is the registered key.
+    const canonical = derivePqcCanonical(c.address, c.phrase).publicKey;
+    expect(resolvePqcKeyOffline(c.address, c.phrase, canonical)).toMatchObject({ rule: "phrase", generation: 0 });
+  });
+
+  it("requires a valid BIP-39 phrase for the legacy and raw-spelling keys", () => {
+    const junk = "not a valid phrase at all";
+    expect(() => resolvePqcKeyOffline(SPEC.address, junk, derivePqcLegacy(junk).publicKey)).toThrow(/invalid mnemonic/);
   });
 
   it("resolvePqcKeyOffline takes the registered key directly", () => {

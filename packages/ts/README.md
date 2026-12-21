@@ -167,7 +167,18 @@ in decimal.
   the seed is `SHAKE-256("qorechain:pqc:path:v1|" + address + "|" + n + "|" || nodePrivateKey, 32)`,
   generation `n` = 0..32.
 
-The older key `SHAKE-256(phrase as stored, 32)` is still recognised, never created.
+Two older keys are still recognised, never created: the legacy key
+`SHAKE-256(phrase as stored, 32)`, and the raw-spelling key, rule 1 generation 0
+over the phrase exactly as it was typed (before canonical form). Both need a
+valid BIP-39 phrase.
+
+Classical keys of eth-native accounts: the SDK and QoreX create them at
+`m/44'/60'/0'/0/i`, while the MetaMask Snap's eth-native kind uses
+`m/44'/118'/0'/0/i` with an eth-style address. For the same phrase these are two
+different accounts and are not portable between the Snap and QoreX or the SDK.
+Cosmos-kind accounts (`m/44'/118'/0'/0/i`, `qor1` address from
+RIPEMD160(SHA256(pubkey))) are the same everywhere. The path rule's node does not
+depend on this.
 
 ```ts
 import {
@@ -199,11 +210,19 @@ try {
 
 `resolvePqcKey` reads `GET /qorechain/pqc/v1/account/{address}` and tries, in
 order, rule 1 generation 0, rule 1 generations 1..32, rule 2 generations 0..32,
-then the older key, and returns the first that equals the registered key. When
+then the legacy key and the raw-spelling key, and returns the first that equals
+the registered key. When
 none does it throws `PqcKeyNotFoundError`: do not sign. `resolvePqcKeyOffline`
 does the same with a registered public key you already have. The shared
 known-answer vectors are in `test-vectors/pqc-derivation-rules.json` at the
 repository root.
+
+To rotate, `nextPqcKeyRotation({ rule, generation })` gives the next rule and
+generation (rotation stays within the rule of the current key; a legacy or
+raw-spelling key moves to rule 1 generation 0) and `derivePqcNextRotation`
+derives its keypair. Generation 32 is the last one: past it both throw
+`PqcGenerationExhaustedError` (kind `pqc_generation_exhausted`). There is no
+wrap-around; move the funds to a new account with a new recovery phrase.
 
 
 #### Hybrid sign-bytes: v1 / v2 per network (v0.8.0)

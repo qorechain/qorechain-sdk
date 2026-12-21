@@ -1,8 +1,8 @@
 {
-  "description": "Known-answer vectors for the two official ML-DSA-87 derivation rules (phrase rule qorechain:pqc:v1 / qorechain:pqc:rotate:v1, path rule qorechain:pqc:path:v1) and the legacy key. Shared by the TypeScript, Go, Python, Rust and Java SDK test suites. seed = the 32-byte ML-DSA-87 KeyGen seed (hex); publicKeyPrefix = first 16 bytes of the 2592-byte public key; publicKeySha256 = SHA-256 of the full public key. The rule 2 generation 0 and 1 entries of case spec-24-word are the published spec vectors; the rule 1 generation 0 entry of case sdk-12-word is the SDK's existing derivePqcCanonical vector.",
+  "description": "Known-answer vectors for the two official ML-DSA-87 derivation rules (phrase rule qorechain:pqc:v1 / qorechain:pqc:rotate:v1, path rule qorechain:pqc:path:v1) and the legacy key. Shared by the TypeScript, Go, Python, Rust and Java SDK test suites. seed = the 32-byte ML-DSA-87 KeyGen seed (hex); publicKeyPrefix = first 16 bytes of the 2592-byte public key; publicKeySha256 = SHA-256 of the full public key. The rule 2 generation 0 and 1 entries of case spec-24-word are the published spec vectors; the rule 1 generation 0 entry of case sdk-12-word is the SDK's existing derivePqcCanonical vector. Case raw-spelling-24-word uses the phrase as typed (upper case, extra spaces, a tab): its raw-spelling and legacy keys hash the phrase exactly as given, its phrase rule key hashes the canonical phrase.",
   "pathRuleHdPath": "m/44'/118'/0'/20561'/{accountIndex}'",
   "maxGeneration": 32,
-  "searchOrder": "phrase 0, phrase 1..32, path 0..32, legacy",
+  "searchOrder": "phrase 0, phrase 1..32, path 0..32, legacy, raw-spelling",
   "cases": [
     {
       "name": "spec-24-word",
@@ -177,6 +177,39 @@
           "seed": "1dc7092479f7201267da93886e9ff63e533890a916c2d60e5a7c2b9c86be11d2",
           "publicKeyPrefix": "127ff94927a49cd1cc2e49a37e677339",
           "publicKeySha256": "013c3c97d664c28668fb9e297f19a7155ab2b7d690714dd9e7e9975d9917609a"
+        }
+      ]
+    },
+    {
+      "name": "raw-spelling-24-word",
+      "phrase": "  ABANDON  abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon\tArt ",
+      "accountIndex": 0,
+      "address": "qor1r5v5srda7xfth3hn2s26txvrcrntldju0qscza",
+      "addressInputs": [
+        "qor1r5v5srda7xfth3hn2s26txvrcrntldju0qscza",
+        "0x1D19480dbDf192BbC6f35415A59983C0e6bfB65c"
+      ],
+      "keys": [
+        {
+          "rule": "raw-spelling",
+          "generation": 0,
+          "seed": "1cd987d68ef6b65a9aab01c4400f4cf201ff460ff7b2f59ae0fdc35cd57ecc71",
+          "publicKeyPrefix": "6e55e02a36df29cec8d231f7f1a03b75",
+          "publicKeySha256": "a8b4ea4717619a6a7e52c11d93a6dd5715892a39c21066727785a715d6c04e7c"
+        },
+        {
+          "rule": "phrase",
+          "generation": 0,
+          "seed": "bb0f3bbdc08cf0a2effc61276cdab0f38b0f7d40fa479b5405daecfcf4e342cd",
+          "publicKeyPrefix": "4f6a2f2813f642da8067bd4f6af22152",
+          "publicKeySha256": "4b493f0dd480183bb45f2018b395489698293c212a3822a78f8085394fcf6fa0"
+        },
+        {
+          "rule": "legacy",
+          "generation": 0,
+          "seed": "e3fb013da5558347887e18b014e2e383fdab39b886ce98ca4e428c6b449238e3",
+          "publicKeyPrefix": "d36da9bc55dc2d4df3c340a489ed19a4",
+          "publicKeySha256": "f67c98c89a0bda7359dcd2ed1b8dec498854d90ac42e165fb78ed8b9a1ee80c1"
         }
       ]
     }
