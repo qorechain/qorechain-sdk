@@ -1,0 +1,184 @@
+{
+  "description": "Known-answer vectors for the two official ML-DSA-87 derivation rules (phrase rule qorechain:pqc:v1 / qorechain:pqc:rotate:v1, path rule qorechain:pqc:path:v1) and the legacy key. Shared by the TypeScript, Go, Python, Rust and Java SDK test suites. seed = the 32-byte ML-DSA-87 KeyGen seed (hex); publicKeyPrefix = first 16 bytes of the 2592-byte public key; publicKeySha256 = SHA-256 of the full public key. The rule 2 generation 0 and 1 entries of case spec-24-word are the published spec vectors; the rule 1 generation 0 entry of case sdk-12-word is the SDK's existing derivePqcCanonical vector.",
+  "pathRuleHdPath": "m/44'/118'/0'/20561'/{accountIndex}'",
+  "maxGeneration": 32,
+  "searchOrder": "phrase 0, phrase 1..32, path 0..32, legacy",
+  "cases": [
+    {
+      "name": "spec-24-word",
+      "phrase": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art",
+      "accountIndex": 0,
+      "address": "qor1r5v5srda7xfth3hn2s26txvrcrntldju0qscza",
+      "addressInputs": [
+        "qor1r5v5srda7xfth3hn2s26txvrcrntldju0qscza",
+        "QOR1R5V5SRDA7XFTH3HN2S26TXVRCRNTLDJU0QSCZA",
+        "0x1D19480dbDf192BbC6f35415A59983C0e6bfB65c"
+      ],
+      "keys": [
+        {
+          "rule": "phrase",
+          "generation": 0,
+          "seed": "bb0f3bbdc08cf0a2effc61276cdab0f38b0f7d40fa479b5405daecfcf4e342cd",
+          "publicKeyPrefix": "4f6a2f2813f642da8067bd4f6af22152",
+          "publicKeySha256": "4b493f0dd480183bb45f2018b395489698293c212a3822a78f8085394fcf6fa0"
+        },
+        {
+          "rule": "phrase",
+          "generation": 1,
+          "seed": "1b344f69225c1f1d127e1139425b559d51cb0b718743d2b82a2effb25c4a401e",
+          "publicKeyPrefix": "6a6bb20fc5d9f161840eb6cfdd295ed4",
+          "publicKeySha256": "01c732be4008b71e6cf51cca98233690263f6ddf1160b38f5528ea7f5cda4e5a"
+        },
+        {
+          "rule": "phrase",
+          "generation": 2,
+          "seed": "e65708e48d644a742805016c4541c5ff3e0d4aaef2e3995e353fc4e3e10c73c6",
+          "publicKeyPrefix": "5f6c2269cec0ef668a10f4cb3112ea0b",
+          "publicKeySha256": "4d3845aee62eaac90d215382b82394c5cb2887039b7b9884efe7f6e561d8feae"
+        },
+        {
+          "rule": "phrase",
+          "generation": 32,
+          "seed": "7fb56452c86a803656595a5621f46aef226db318f44bdf5a74788ccd1c4046d8",
+          "publicKeyPrefix": "ad04877656af42ee5314b10543137661",
+          "publicKeySha256": "1d8709d2c4b446500416b22d2270b8bcf7feaa8d05f2e1f6427e8fb167804a6c"
+        },
+        {
+          "rule": "path",
+          "generation": 0,
+          "seed": "f2d8ef6d4440d2378614b4b75a392d5c8ce978336ccc0ad27d71f8ca88f9df8b",
+          "publicKeyPrefix": "cca02668df442156df6aefdc861adec2",
+          "publicKeySha256": "6e3abda4323844c217a63c7a3893aa8e9ab3227b7c4bd32ef208cdd08599c722"
+        },
+        {
+          "rule": "path",
+          "generation": 1,
+          "seed": "f406c8302b769a026436cbd6797f0c83eafa6969ddb33283cc39dac8bbecf58c",
+          "publicKeyPrefix": "7966f79915e00c211cab80039c4b622c",
+          "publicKeySha256": "0d68838756ea98e46a8f770d36b7a052836846325de131c2b12a5cee2896e102"
+        },
+        {
+          "rule": "path",
+          "generation": 2,
+          "seed": "ffe7fa8e4359c1bb405b20a59dea9863bb27cf7c7af680c0ae5f70f911178203",
+          "publicKeyPrefix": "ec7325f7060b727b8866145dfeee4de9",
+          "publicKeySha256": "fd8ec1c1b5b2f1de0172cd12c1f21ff57a3caf74de4466af674675dc80fe43a0"
+        },
+        {
+          "rule": "path",
+          "generation": 32,
+          "seed": "956685c026801d990bdef67a648584b0db63634c17b07b05b2783d9a7603af89",
+          "publicKeyPrefix": "6fb7617ee157bfdc5657c4e881404acc",
+          "publicKeySha256": "ed82ef980b7a159efa2f93c49542be2855db6e0d21775115af172c76ad798149"
+        },
+        {
+          "rule": "legacy",
+          "generation": 0,
+          "seed": "e1ce7a0134a6f65bde5c1690004e43669d324bf9c0dcf615a599a0e43d9b50fe",
+          "publicKeyPrefix": "3a214f2a58aeeaab96a753ba8c938b0d",
+          "publicKeySha256": "4197e8a0caaacca871fb4bb6af63828e24fe3242e37760de519db84dd63ad733"
+        }
+      ]
+    },
+    {
+      "name": "sdk-12-word",
+      "phrase": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "accountIndex": 0,
+      "address": "qor1npvwllfr9dqr8erajqqr6s0vxnk2ak55am9g2c",
+      "addressInputs": [
+        "qor1npvwllfr9dqr8erajqqr6s0vxnk2ak55am9g2c",
+        "0x9858EfFD232B4033E47d90003D41EC34EcaEda94"
+      ],
+      "keys": [
+        {
+          "rule": "phrase",
+          "generation": 0,
+          "seed": "4894419b5de1464024761d3002f5d97881751267339bba663c0dee295014ff12",
+          "publicKeyPrefix": "d5ad18397a0b5e82e00608cf02bddb6f",
+          "publicKeySha256": "3d7bd2b98be09288b43a2fa18049789782d35c408f93099724417249707d1585"
+        },
+        {
+          "rule": "phrase",
+          "generation": 1,
+          "seed": "2a0b118a90ab9f93af0b9b8bae5ed0fb0010dad77fc699f8cf36142afbefe36e",
+          "publicKeyPrefix": "e48bfc994a46c2563bb594c096c06781",
+          "publicKeySha256": "ffb50aff64efb2d5026944d08326dae512e5e5e998fc34bd6200a9a3a3927231"
+        },
+        {
+          "rule": "phrase",
+          "generation": 32,
+          "seed": "9d4f340fa7d0766ba4d1492ac8a3133cba256b08b5c431ee44d4c4f3fbc7af1b",
+          "publicKeyPrefix": "7ace0f452b60507e5c348daa42d0c563",
+          "publicKeySha256": "df1e29183903471d3cf6319fa45d89be8f8ab7ebc2288786fa90446ad5dfbddb"
+        },
+        {
+          "rule": "path",
+          "generation": 0,
+          "seed": "56edb35f0614370d80412641c301e2a5d3b46b551c3079f282b5f324ea4a20f2",
+          "publicKeyPrefix": "171628da5d1c80f9dcb86e0aebfcdc10",
+          "publicKeySha256": "d07ccd0ac34ecf354fc280fb17a16e4f65bc5a7e943062474d0ebb69c908db6b"
+        },
+        {
+          "rule": "path",
+          "generation": 1,
+          "seed": "19e582e2d1e00ff0f8d90d56075f5fb316f0eb17b11318f6f98a20ffffc7b762",
+          "publicKeyPrefix": "dcbacc6dc07d2a86dd7c4fa29f167f56",
+          "publicKeySha256": "b7899368918d27b158417a5ece587c17c2092999a10a508219a28d37e0858562"
+        },
+        {
+          "rule": "path",
+          "generation": 32,
+          "seed": "28f71cbd544211f3fd092c5f8c96420ce4bb6c2891a4cbbd87a27f498ed386b3",
+          "publicKeyPrefix": "e1a9b81577e40f8311ac7ab9652a12ff",
+          "publicKeySha256": "a19bfb41333076c6f4e70eeb2276d7da19ffcafacfbc5bbfdcdea1c215a143d8"
+        },
+        {
+          "rule": "legacy",
+          "generation": 0,
+          "seed": "8122f9d8f41299ac330babc05e7de31d59e367fd5b231e5e473361a98e39b038",
+          "publicKeyPrefix": "dfd766b6881346fc66f19203bd0853c4",
+          "publicKeySha256": "53a881733b8554aed6b372cc2c2a3926516934c6c240cb45c313ccbce45dcfbf"
+        }
+      ]
+    },
+    {
+      "name": "spec-24-word-index-1",
+      "phrase": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art",
+      "accountIndex": 1,
+      "address": "qor1vtad8680vhdfqvxx0f2yaxa6agdylelmv9tna5",
+      "addressInputs": [
+        "qor1vtad8680vhdfqvxx0f2yaxa6agdylelmv9tna5"
+      ],
+      "keys": [
+        {
+          "rule": "phrase",
+          "generation": 0,
+          "seed": "a87c538e76d48940f9b7da7ebeb04289f7d86c4bc5725dc2b9f3700c20079fe9",
+          "publicKeyPrefix": "24e3ea2437493475f66dcedd17745033",
+          "publicKeySha256": "fc0d2ff8e23d38e2525211b2bdff4db7fbd669fed84210e26c823037ec37c492"
+        },
+        {
+          "rule": "phrase",
+          "generation": 3,
+          "seed": "d7cec5b4f0ad04ee5a1d19e0890becfb2e57f8b4e1bc546aff2da97ccc400a4c",
+          "publicKeyPrefix": "9a36ec025ada13b9476ee42933429d44",
+          "publicKeySha256": "ed9f6cea437e558ff08b63ab9596a5ff4cd009dbc952804db8aebf2da52c110b"
+        },
+        {
+          "rule": "path",
+          "generation": 0,
+          "seed": "f7e43c29037665939ce6ec66c2ffb82c471539ba45694b2370ac9745cebee220",
+          "publicKeyPrefix": "d6d4dda8ff4ba91453f8cce120ab90f5",
+          "publicKeySha256": "8525b5e3cfe5dadb218772e2981dce56ac7e47bf34de3986ced6a29a5cc8d06e"
+        },
+        {
+          "rule": "path",
+          "generation": 5,
+          "seed": "1dc7092479f7201267da93886e9ff63e533890a916c2d60e5a7c2b9c86be11d2",
+          "publicKeyPrefix": "127ff94927a49cd1cc2e49a37e677339",
+          "publicKeySha256": "013c3c97d664c28668fb9e297f19a7155ab2b7d690714dd9e7e9975d9917609a"
+        }
+      ]
+    }
+  ]
+}

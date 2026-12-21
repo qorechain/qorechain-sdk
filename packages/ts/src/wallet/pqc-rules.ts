@@ -1,0 +1,373 @@
+/**
+ * The two official rules that derive an account's ML-DSA-87 key from a
+ * recovery phrase, and the resolver that finds which one an account uses.
+ *
+ * Rule 1, the phrase rule (`qorechain:pqc:v1`), for wallets that hold the
+ * phrase words:
+ *
+ *     generation 0:      seed = SHAKE-256("qorechain:pqc:v1|" + address + "|" + phrase, 32)
+ *     generation 1..32:  seed = SHAKE-256("qorechain:pqc:rotate:v1|" + address + "|" + n + "|" + phrase, 32)
+ *
+ * Rule 2, the path rule (`qorechain:pqc:path:v1`), for wallets that get BIP-32
+ * nodes but never the phrase:
+ *
+ *     node = BIP-32 (secp256k1) from the BIP-39 seed (empty passphrase), path m/44'/118'/0'/20561'/i'
+ *     seed = SHAKE-256(UTF-8("qorechain:pqc:path:v1|" + address + "|" + n + "|") || privkey(node), 32)
+ *            generation 0..32
+ *
+ * In both, `address` is the account's `qor1` address as lower-case bech32 text
+ * (a `0x` address is read as its `qor1` form), `phrase` is the canonical BIP-39
+ * spelling (NFKD, single spaces, lower case) and `n` is written in decimal.
+ *
+ * The legacy key, SHAKE-256(phrase as stored, 32), is recognised by the
+ * resolver but never created.
+ *
+ * Every wallet that holds the phrase accepts both rules: {@link resolvePqcKey}
+ * derives the candidates in the official order (rule 1 generation 0, rule 1
+ * generations 1..32, rule 2 generations 0..32, the legacy key) and returns the
+ * first whose public key equals the key registered on chain. If none matches,
+ * it throws {@link PqcKeyNotFoundError}: never sign with a key that is not the
+ * registered one.
+ */
+
+import { mnemonicToSeedSync } from "@scure/bip39";
+import { HDKey } from "@scure/bip32";
+import { shake256 } from "@qorechain/pqc";
+import { generatePqcKeypair, type PqcKeypair } from "../accounts/pqc";
+import { canonicalMnemonic, checkAccountIndex } from "../accounts/wallet";
+import type { FetchLike } from "../query/http";
+import { canonicalAccount, derivePqcCanonical, derivePqcLegacy } from "./authenticator";
+
+const enc = new TextEncoder();
+
+/** The rule that produced a PQC key: phrase (rule 1), path (rule 2) or the legacy key. */
+export type PqcKeyRule = "phrase" | "path" | "legacy";
+
+/** Rule 1, the phrase rule (`qorechain:pqc:v1`). */
+export const PQC_RULE_PHRASE: PqcKeyRule = "phrase";
+/** Rule 2, the path rule (`qorechain:pqc:path:v1`). */
+export const PQC_RULE_PATH: PqcKeyRule = "path";
+/** The legacy key, SHAKE-256(phrase as stored): recognised, never created. */
+export const PQC_RULE_LEGACY: PqcKeyRule = "legacy";
+
+/** The highest generation of either rule (generations are 0..32). */
+export const PQC_MAX_GENERATION = 32;
+
+/** The hardened BIP-32 branch of the path rule: 20561 = 0x5051. */
+export const PQC_PATH_RULE_BRANCH = 20561;
+
+/** A rule and generation: what {@link resolvePqcKey} matched, and what a cache keeps. */
+export interface PqcKeyRuleMatch {
+  rule: PqcKeyRule;
+  /** 0..32 for the phrase and path rules; always 0 for the legacy key. */
+  generation: number;
+}
+
+/** The key {@link resolvePqcKey} found: the rule, the generation and the keypair. */
+export interface ResolvedPqcKey extends PqcKeyRuleMatch {
+  keypair: PqcKeypair;
+}
+
+/**
+ * A cache of the matched rule and generation per address (the lower-case
+ * `qor1` form). A `Map<string, PqcKeyRuleMatch>` fits. It only holds the rule
+ * and generation, never key material; a cached entry is tried first and, if it
+ * no longer matches (the key was rotated), the full search runs and the entry
+ * is replaced.
+ */
+export interface PqcKeyRuleCache {
+  get(address: string): PqcKeyRuleMatch | undefined;
+  set(address: string, match: PqcKeyRuleMatch): unknown;
+}
+
+/**
+ * Thrown by {@link resolvePqcKey} and {@link resolvePqcKeyOffline} when no
+ * candidate of either rule (nor the legacy key) is the registered key, or when
+ * the account has no registered key. Do not sign: the network refuses a hybrid
+ * signature from any other key.
+ */
+export class PqcKeyNotFoundError extends Error {
+  /** A short stable identifier, like `QoreTxError.kind`. */
+  readonly kind = "pqc_key_not_found";
+  constructor(
+    /** The account (lower-case `qor1` form). */
+    readonly address: string,
+    /** `"no-match"`: a key is registered but no candidate equals it. `"not-registered"`: no key on chain. */
+    readonly reason: "no-match" | "not-registered",
+  ) {
+    super(
+      reason === "not-registered"
+        ? `${address} has no registered PQC key: there is nothing to match`
+        : `no PQC key derived from this phrase is the key registered for ${address} ` +
+            "(tried the phrase rule, generations 0..32, the path rule, generations 0..32, and the legacy key). " +
+            "Do not sign with it.",
+    );
+    this.name = "PqcKeyNotFoundError";
+    Object.setPrototypeOf(this, PqcKeyNotFoundError.prototype);
+  }
+}
+
+function checkGeneration(generation: number): number {
+  if (!Number.isInteger(generation) || generation < 0 || generation > PQC_MAX_GENERATION) {
+    throw new Error(`generation must be an integer in 0..${PQC_MAX_GENERATION}, got ${generation}`);
+  }
+  return generation;
+}
+
+/** The BIP-32 path of the path rule's node: `m/44'/118'/0'/20561'/i'`. */
+export function pqcPathRuleHdPath(accountIndex = 0): string {
+  checkAccountIndex(accountIndex);
+  return `m/44'/118'/0'/${PQC_PATH_RULE_BRANCH}'/${accountIndex}'`;
+}
+
+/**
+ * Rule 1, the phrase rule, at any generation. Generation 0 is
+ * {@link derivePqcCanonical}; generation `n` (1..32) is
+ * `SHAKE-256("qorechain:pqc:rotate:v1|" + address + "|" + n + "|" + phrase, 32)`.
+ *
+ * @throws "invalid mnemonic" if the phrase is not a valid BIP-39 phrase once put
+ *   in canonical form, if `account` is not a valid account address, or if
+ *   `generation` is outside 0..32.
+ */
+export function derivePqcPhraseRule(account: string, mnemonic: string, generation = 0): PqcKeypair {
+  checkGeneration(generation);
+  if (generation === 0) return derivePqcCanonical(account, mnemonic);
+  const address = canonicalAccount(account);
+  const phrase = canonicalMnemonic(mnemonic);
+  return generatePqcKeypair(
+    shake256(enc.encode(`qorechain:pqc:rotate:v1|${address}|${generation}|${phrase}`), 32),
+  );
+}
+
+/**
+ * The 32-byte private key of the path rule's node, `m/44'/118'/0'/20561'/i'`,
+ * from the BIP-39 seed of the canonical phrase (empty passphrase). A wallet that
+ * gets BIP-32 nodes but never the phrase asks its host for this node and passes
+ * the key to {@link derivePqcPathRuleFromNodeKey}.
+ */
+export function pqcPathRuleNodeKey(mnemonic: string, accountIndex = 0): Uint8Array {
+  const phrase = canonicalMnemonic(mnemonic);
+  const node = HDKey.fromMasterSeed(mnemonicToSeedSync(phrase)).derive(pqcPathRuleHdPath(accountIndex));
+  if (!node.privateKey) throw new Error("failed to derive the path rule node");
+  return node.privateKey;
+}
+
+/**
+ * Rule 2, the path rule, from the node's private key:
+ * `SHAKE-256(UTF-8("qorechain:pqc:path:v1|" + address + "|" + n + "|") || nodeKey, 32)`.
+ *
+ * @throws if `nodeKey` is not 32 bytes, `account` is not a valid account
+ *   address, or `generation` is outside 0..32.
+ */
+export function derivePqcPathRuleFromNodeKey(
+  account: string,
+  nodeKey: Uint8Array,
+  generation = 0,
+): PqcKeypair {
+  checkGeneration(generation);
+  if (nodeKey.length !== 32) throw new Error(`the path rule node key must be 32 bytes, got ${nodeKey.length}`);
+  const address = canonicalAccount(account);
+  const prefix = enc.encode(`qorechain:pqc:path:v1|${address}|${generation}|`);
+  const input = new Uint8Array(prefix.length + nodeKey.length);
+  input.set(prefix);
+  input.set(nodeKey, prefix.length);
+  return generatePqcKeypair(shake256(input, 32));
+}
+
+/** Options for {@link derivePqcPathRule}. */
+export interface DerivePqcPathRuleOptions {
+  /** The account index `i` of the node path. Defaults to 0. */
+  accountIndex?: number;
+  /** The generation, 0..32. Defaults to 0. */
+  generation?: number;
+}
+
+/**
+ * Rule 2, the path rule, from the phrase: the node `m/44'/118'/0'/20561'/i'`
+ * ({@link pqcPathRuleNodeKey}) fed to {@link derivePqcPathRuleFromNodeKey}.
+ *
+ * @throws "invalid mnemonic" if the phrase is not a valid BIP-39 phrase once put
+ *   in canonical form, if `account` is not a valid account address, if the
+ *   account index is not in [0, 2^31 - 1], or if the generation is outside 0..32.
+ */
+export function derivePqcPathRule(
+  account: string,
+  mnemonic: string,
+  opts: DerivePqcPathRuleOptions = {},
+): PqcKeypair {
+  const generation = checkGeneration(opts.generation ?? 0);
+  const nodeKey = pqcPathRuleNodeKey(mnemonic, opts.accountIndex ?? 0);
+  return derivePqcPathRuleFromNodeKey(account, nodeKey, generation);
+}
+
+/**
+ * The key of one rule and generation. For the legacy key the phrase is used as
+ * given (it is never put in canonical form) and `generation` must be 0.
+ */
+export function derivePqcKeyByRule(
+  account: string,
+  mnemonic: string,
+  match: PqcKeyRuleMatch,
+  opts: { accountIndex?: number } = {},
+): PqcKeypair {
+  switch (match.rule) {
+    case "phrase":
+      return derivePqcPhraseRule(account, mnemonic, match.generation);
+    case "path":
+      return derivePqcPathRule(account, mnemonic, { accountIndex: opts.accountIndex, generation: match.generation });
+    case "legacy":
+      if (match.generation !== 0) throw new Error(`the legacy key has generation 0 only, got ${match.generation}`);
+      canonicalMnemonic(mnemonic);
+      return derivePqcLegacy(mnemonic);
+    default:
+      throw new Error(`unknown PQC key rule "${String((match as PqcKeyRuleMatch).rule)}" (use phrase|path|legacy)`);
+  }
+}
+
+/** Options shared by {@link resolvePqcKey} and {@link resolvePqcKeyOffline}. */
+export interface ResolvePqcKeyOfflineOptions {
+  /** The account index `i` of the path rule's node. Defaults to 0. */
+  accountIndex?: number;
+  /** Optional cache of the matched rule and generation per address. */
+  cache?: PqcKeyRuleCache;
+}
+
+/** Options for {@link resolvePqcKey}. */
+export interface ResolvePqcKeyOptions extends ResolvePqcKeyOfflineOptions {
+  /** The network's REST (LCD) base URL. */
+  rest: string;
+  /** Injectable `fetch`. Defaults to `globalThis.fetch`. */
+  fetch?: FetchLike;
+}
+
+function sameKey(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
+/**
+ * Find which rule and generation produced `registeredPublicKey`, without the
+ * network. Search order: the cached match (if any), then rule 1 generation 0,
+ * rule 1 generations 1..32, rule 2 generations 0..32, the legacy key.
+ *
+ * @throws {@link PqcKeyNotFoundError} (`"no-match"`) when nothing matches;
+ *   "invalid mnemonic" for a phrase that is not valid BIP-39 in canonical form;
+ *   an error for an invalid address or account index.
+ */
+export function resolvePqcKeyOffline(
+  address: string,
+  phrase: string,
+  registeredPublicKey: Uint8Array,
+  opts: ResolvePqcKeyOfflineOptions = {},
+): ResolvedPqcKey {
+  const account = canonicalAccount(address);
+  canonicalMnemonic(phrase);
+  const accountIndex = checkAccountIndex(opts.accountIndex ?? 0);
+  const cache = opts.cache;
+
+  let nodeKey: Uint8Array | undefined;
+  const pathKey = (n: number) => {
+    nodeKey ??= pqcPathRuleNodeKey(phrase, accountIndex);
+    return derivePqcPathRuleFromNodeKey(account, nodeKey, n);
+  };
+  const candidate = (m: PqcKeyRuleMatch): PqcKeypair =>
+    m.rule === "path" ? pathKey(m.generation) : derivePqcKeyByRule(account, phrase, m, { accountIndex });
+  const found = (m: PqcKeyRuleMatch, keypair: PqcKeypair): ResolvedPqcKey => {
+    cache?.set(account, { rule: m.rule, generation: m.generation });
+    return { rule: m.rule, generation: m.generation, keypair };
+  };
+
+  const cached = cache?.get(account);
+  if (cached) {
+    let kp: PqcKeypair | undefined;
+    try {
+      kp = candidate(cached);
+    } catch {
+      kp = undefined; // a malformed cache entry is ignored
+    }
+    if (kp && sameKey(kp.publicKey, registeredPublicKey)) return found(cached, kp);
+  }
+
+  for (const m of pqcKeySearchOrder()) {
+    const kp = candidate(m);
+    if (sameKey(kp.publicKey, registeredPublicKey)) return found(m, kp);
+  }
+  throw new PqcKeyNotFoundError(account, "no-match");
+}
+
+/**
+ * The official search order: rule 1 generation 0, rule 1 generations 1..32,
+ * rule 2 generations 0..32, the legacy key (67 candidates).
+ */
+export function pqcKeySearchOrder(): PqcKeyRuleMatch[] {
+  const order: PqcKeyRuleMatch[] = [];
+  for (let n = 0; n <= PQC_MAX_GENERATION; n++) order.push({ rule: "phrase", generation: n });
+  for (let n = 0; n <= PQC_MAX_GENERATION; n++) order.push({ rule: "path", generation: n });
+  order.push({ rule: "legacy", generation: 0 });
+  return order;
+}
+
+/**
+ * Read the key registered for `address` (`GET {rest}/qorechain/pqc/v1/account/{address}`)
+ * and find which rule and generation of `phrase` produced it
+ * ({@link resolvePqcKeyOffline}).
+ *
+ * The REST answer is `{ found: false }` for an account without a key, which
+ * throws {@link PqcKeyNotFoundError} (`"not-registered"`). Anything else that is
+ * not readable (an HTTP error, no `found`, no key) is retried once, then thrown:
+ * it is never read as "not registered".
+ *
+ * @throws {@link PqcKeyNotFoundError} when nothing matches or no key is registered.
+ */
+export async function resolvePqcKey(
+  address: string,
+  phrase: string,
+  opts: ResolvePqcKeyOptions,
+): Promise<ResolvedPqcKey> {
+  const account = canonicalAccount(address);
+  canonicalMnemonic(phrase);
+  const registered = await fetchRegisteredPqcPublicKey(opts.rest, account, opts.fetch);
+  if (!registered) throw new PqcKeyNotFoundError(account, "not-registered");
+  return resolvePqcKeyOffline(account, phrase, registered, opts);
+}
+
+/**
+ * The ML-DSA public key registered for `address`, or `null` when the account has
+ * none (`{ found: false }`). Unreadable answers are retried once, then thrown.
+ */
+export async function fetchRegisteredPqcPublicKey(
+  rest: string,
+  address: string,
+  fetchImpl?: FetchLike,
+): Promise<Uint8Array | null> {
+  const base = rest.replace(/\/+$/, "");
+  const account = canonicalAccount(address);
+  const f = fetchImpl ?? (globalThis.fetch as FetchLike);
+  const url = `${base}/qorechain/pqc/v1/account/${encodeURIComponent(account)}`;
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await f(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`);
+      const body = (await res.json()) as Record<string, unknown> | null;
+      if (body == null || typeof body.found !== "boolean") throw new Error(`no "found" field in the answer from ${url}`);
+      if (!body.found) return null;
+      const acct = (body.account ?? {}) as Record<string, unknown>;
+      const pk = acct.public_key ?? acct.publicKey;
+      if (typeof pk !== "string" || pk === "") throw new Error(`the answer from ${url} carries no public key`);
+      return base64ToBytes(pk);
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  throw new Error(
+    `cannot read the registered PQC key of ${account}: ${lastError instanceof Error ? lastError.message : String(lastError)}`,
+  );
+}
+
+function base64ToBytes(s: string): Uint8Array {
+  const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+}

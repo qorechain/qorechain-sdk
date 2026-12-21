@@ -151,6 +151,60 @@ const ok = pqcVerify(keypair.publicKey, message, signature);
 > with `recoveryCode`). If you register a random key, back up its secret key, or
 > the account can no longer sign.
 
+#### The two official ML-DSA-87 derivation rules
+
+An account's ML-DSA-87 key comes from its recovery phrase by one of two rules.
+`address` is the account's `qor1` address in lower case (a `0x` address is read
+as its `qor1` form), `phrase` the canonical BIP-39 spelling, `n` the generation
+in decimal.
+
+- **Rule 1, phrase rule**, for wallets that hold the phrase words.
+  Generation 0 is `SHAKE-256("qorechain:pqc:v1|" + address + "|" + phrase, 32)`
+  (`derivePqcCanonical`); generation `n` = 1..32 is
+  `SHAKE-256("qorechain:pqc:rotate:v1|" + address + "|" + n + "|" + phrase, 32)`.
+- **Rule 2, path rule**, for wallets that get BIP-32 nodes but never the phrase.
+  The node is `m/44'/118'/0'/20561'/i'` (all hardened, `i` = account index) and
+  the seed is `SHAKE-256("qorechain:pqc:path:v1|" + address + "|" + n + "|" || nodePrivateKey, 32)`,
+  generation `n` = 0..32.
+
+The older key `SHAKE-256(phrase as stored, 32)` is still recognised, never created.
+
+```ts
+import {
+  derivePqcPhraseRule,
+  derivePqcPathRule,
+  derivePqcPathRuleFromNodeKey,
+  resolvePqcKey,
+  PqcKeyNotFoundError,
+} from "@qorechain/sdk";
+
+const r1 = derivePqcPhraseRule(address, mnemonic, 1); // rule 1, generation 1
+const r2 = derivePqcPathRule(address, mnemonic, { accountIndex: 0, generation: 0 });
+const fromNode = derivePqcPathRuleFromNodeKey(address, nodePrivateKey, 0); // node from the host wallet
+
+// Before signing: find which rule and generation produced the registered key.
+const cache = new Map(); // optional: remembers the matched rule and generation per address
+try {
+  const { rule, generation, keypair } = await resolvePqcKey(address, mnemonic, {
+    rest: "https://api.qore.host",
+    accountIndex: 0,
+    cache,
+  });
+} catch (e) {
+  if (e instanceof PqcKeyNotFoundError) {
+    // e.reason: "no-match" (a key is registered, none of ours is it) or "not-registered"
+  }
+}
+```
+
+`resolvePqcKey` reads `GET /qorechain/pqc/v1/account/{address}` and tries, in
+order, rule 1 generation 0, rule 1 generations 1..32, rule 2 generations 0..32,
+then the older key, and returns the first that equals the registered key. When
+none does it throws `PqcKeyNotFoundError`: do not sign. `resolvePqcKeyOffline`
+does the same with a registered public key you already have. The shared
+known-answer vectors are in `test-vectors/pqc-derivation-rules.json` at the
+repository root.
+
 
 #### Hybrid sign-bytes: v1 / v2 per network (v0.8.0)
 

@@ -878,6 +878,36 @@ export type {
   PqcDerivationKind,
 } from "./wallet/authenticator";
 
+// The two official ML-DSA-87 derivation rules (phrase rule, path rule) and the
+// resolver that finds which rule and generation produced the registered key.
+export {
+  derivePqcPhraseRule,
+  derivePqcPathRule,
+  derivePqcPathRuleFromNodeKey,
+  derivePqcKeyByRule,
+  pqcPathRuleNodeKey,
+  pqcPathRuleHdPath,
+  pqcKeySearchOrder,
+  resolvePqcKey,
+  resolvePqcKeyOffline,
+  fetchRegisteredPqcPublicKey,
+  PqcKeyNotFoundError,
+  PQC_RULE_PHRASE,
+  PQC_RULE_PATH,
+  PQC_RULE_LEGACY,
+  PQC_MAX_GENERATION,
+  PQC_PATH_RULE_BRANCH,
+} from "./wallet/pqc-rules";
+export type {
+  PqcKeyRule,
+  PqcKeyRuleMatch,
+  PqcKeyRuleCache,
+  ResolvedPqcKey,
+  DerivePqcPathRuleOptions,
+  ResolvePqcKeyOptions,
+  ResolvePqcKeyOfflineOptions,
+} from "./wallet/pqc-rules";
+
 // Browser wallets: Keplr/Leap connection + chain-suggestion helper. The
 // returned signer plugs straight into `TxClient.connect` and can carry standard
 // and custom messages via DIRECT signing.
