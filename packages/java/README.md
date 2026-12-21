@@ -1107,6 +1107,60 @@ if (d == Authenticator.PqcDerivation.RAW_SPELLING) {
 }
 ```
 
+### The two PQC derivation rules and the key resolver
+
+An account's ML-DSA-87 key comes from its recovery phrase by one of two official
+rules (`io.github.qorechain.tx.PqcRules`). In both, the address is the account's
+lower-case `qor1` address (an upper-case or `0x` form is read as its `qor1` form),
+the phrase is the canonical BIP-39 spelling and the generation `n` is written in
+decimal.
+
+- **Rule 1, the phrase rule** (`PqcRules.derivePqcPhraseRule(account, phrase, n)`):
+  generation 0 is `SHAKE-256("qorechain:pqc:v1|" + address + "|" + phrase, 32)`, the
+  same key as `Authenticator.derivePqcCanonical`; generations 1 to 32 are
+  `SHAKE-256("qorechain:pqc:rotate:v1|" + address + "|" + n + "|" + phrase, 32)`.
+- **Rule 2, the path rule** (`PqcRules.derivePqcPathRule(account, phrase, accountIndex, n)`):
+  the BIP-32 secp256k1 node `m/44'/118'/0'/20561'/i'` (all hardened, empty BIP-39
+  passphrase, `PqcRules.pqcPathRuleHdPath(i)`) gives a 32-byte private key `k`
+  (`PqcRules.pqcPathRuleNodeKey`), and the seed is
+  `SHAKE-256(UTF-8("qorechain:pqc:path:v1|" + address + "|" + n + "|") || k, 32)`
+  for generations 0 to 32. A wallet that holds only the node key uses
+  `PqcRules.derivePqcPathRuleFromNodeKey(account, k, n)`.
+- The legacy key, `SHAKE-256(phrase as stored, 32)`, is recognised but never created.
+
+`PqcRules.derivePqcKeyByRule(account, phrase, match, accountIndex)` derives the key
+of one `PqcKeyRuleMatch(rule, generation)`. `PqcRules.pqcKeySearchOrder()` lists
+the official order: phrase rule 0, phrase rule 1 to 32, path rule 0 to 32, legacy.
+
+To sign for an account, find which candidate is the registered key.
+`PqcRules.resolvePqcKey(rest, address, phrase)` reads
+`GET {rest}/qorechain/pqc/v1/account/{address}`, tries the candidates in that order
+and returns the `rule`, `generation` and `keypair` of the first match. It throws
+`PqcKeyNotFoundException` (kind `pqc_key_not_found`) with reason `no-match` when no
+candidate matches and `not-registered` when the account has no key; do not sign in
+either case. An unreadable answer is retried once, then thrown as an
+`IllegalStateException`, never read as "not registered". The message never contains
+the phrase. `PqcRules.resolvePqcKeyOffline(address, phrase, registeredPublicKey)`
+does the same search with a key you already hold.
+
+```java
+import io.github.qorechain.pqc.PqcKeypair;
+import io.github.qorechain.tx.PqcRules;
+import java.util.concurrent.ConcurrentHashMap;
+
+var cache = new ConcurrentHashMap<String, PqcRules.PqcKeyRuleMatch>();
+PqcRules.ResolvedPqcKey key = PqcRules.resolvePqcKey(
+        "https://api.qore.host", "qor1…", phrase,
+        new PqcRules.ResolveOptions().accountIndex(0).cache(cache));
+// key.rule() is PHRASE, PATH or LEGACY; key.generation() is 0..32
+PqcKeypair signer = key.keypair();
+```
+
+The optional cache keeps only the matched rule and generation per `qor1` address,
+never key material. A cached entry is tried first; if it no longer matches (the
+key was rotated) the full search runs and the entry is replaced, and a malformed
+entry is ignored.
+
 See the [authenticators](https://docs.qorechain.io/sdk/guides/authenticators) guide.
 
 ## Regenerating the protobuf classes
