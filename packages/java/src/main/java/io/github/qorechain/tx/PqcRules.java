@@ -44,13 +44,14 @@ import java.util.Objects;
  * phrase} is the canonical BIP-39 spelling (NFKD, single spaces, lower case) and
  * {@code n} is written in decimal.
  *
- * <p>The legacy key, SHAKE-256(phrase as stored, 32), is recognised by the resolver
- * but never created.
+ * <p>Two older keys are recognised by the resolver but never created: the legacy
+ * key, SHAKE-256(phrase as stored, 32), and the raw-spelling key, rule 1 generation 0
+ * over the phrase exactly as typed (before canonical form).
  *
  * <p>Every wallet that holds the phrase accepts both rules: {@link #resolvePqcKey}
  * derives the candidates in the official order (rule 1 generation 0, rule 1
- * generations 1..32, rule 2 generations 0..32, the legacy key) and returns the
- * first whose public key equals the key registered on chain. If none matches, it
+ * generations 1..32, rule 2 generations 0..32, the legacy key, the raw-spelling
+ * key) and returns the first whose public key equals the key registered on chain. If none matches, it
  * throws {@link PqcKeyNotFoundException}: never sign with a key that is not the
  * registered one.
  */
@@ -58,14 +59,22 @@ public final class PqcRules {
 
     private PqcRules() {}
 
-    /** The rule that produced a PQC key: phrase (rule 1), path (rule 2) or the legacy key. */
+    /**
+     * The rule that produced a PQC key: phrase (rule 1), path (rule 2), or one of the
+     * two older keys that are recognised but never created (legacy, raw-spelling).
+     */
     public enum PqcKeyRule {
         /** Rule 1, the phrase rule ({@code qorechain:pqc:v1}). */
         PHRASE("phrase"),
         /** Rule 2, the path rule ({@code qorechain:pqc:path:v1}). */
         PATH("path"),
         /** The legacy key, SHAKE-256(phrase as stored): recognised, never created. */
-        LEGACY("legacy");
+        LEGACY("legacy"),
+        /**
+         * The raw-spelling key: rule 1 generation 0 over the phrase exactly as typed (not
+         * put in canonical form). Recognised, never created.
+         */
+        RAW_SPELLING("raw-spelling");
 
         private final String id;
 
@@ -73,13 +82,13 @@ public final class PqcRules {
             this.id = id;
         }
 
-        /** The stable identifier: "phrase", "path" or "legacy". */
+        /** The stable identifier: "phrase", "path", "legacy" or "raw-spelling". */
         public String id() {
             return id;
         }
 
         /**
-         * The rule with identifier {@code id} ("phrase", "path" or "legacy").
+         * The rule with identifier {@code id} ("phrase", "path", "legacy" or "raw-spelling").
          *
          * @throws IllegalArgumentException for any other value.
          */
@@ -90,7 +99,7 @@ public final class PqcRules {
                 }
             }
             throw new IllegalArgumentException(
-                    "unknown PQC key rule \"" + id + "\" (use phrase|path|legacy)");
+                    "unknown PQC key rule \"" + id + "\" (use phrase|path|legacy|raw-spelling)");
         }
 
         @Override
@@ -105,8 +114,16 @@ public final class PqcRules {
     public static final PqcKeyRule PQC_RULE_PATH = PqcKeyRule.PATH;
     /** The legacy key, SHAKE-256(phrase as stored): recognised, never created. */
     public static final PqcKeyRule PQC_RULE_LEGACY = PqcKeyRule.LEGACY;
+    /**
+     * The raw-spelling key: rule 1 generation 0 over the phrase exactly as typed (not put
+     * in canonical form). Recognised, never created.
+     */
+    public static final PqcKeyRule PQC_RULE_RAW_SPELLING = PqcKeyRule.RAW_SPELLING;
 
-    /** The highest generation of either rule (generations are 0..32). */
+    /**
+     * The highest generation of either rule (generations are 0..32). Generation 32 is
+     * the last one: a key there cannot be rotated again ({@link PqcGenerationExhaustedException}).
+     */
     public static final int PQC_MAX_GENERATION = 32;
 
     /** The hardened BIP-32 branch of the path rule: 20561 = 0x5051. */
@@ -115,7 +132,7 @@ public final class PqcRules {
     /**
      * A rule and generation: what {@link #resolvePqcKey} matched, and what a cache
      * keeps. {@code generation} is 0..32 for the phrase and path rules and always 0
-     * for the legacy key. The values are checked when a key is derived, not here, so
+     * for the legacy and raw-spelling keys. The values are checked when a key is derived, not here, so
      * a cache can hold (and the resolver skip) a malformed entry.
      */
     public record PqcKeyRuleMatch(PqcKeyRule rule, int generation) {}
@@ -169,7 +186,7 @@ public final class PqcRules {
 
     /**
      * Thrown by {@link #resolvePqcKey} and {@link #resolvePqcKeyOffline} when no
-     * candidate of either rule (nor the legacy key) is the registered key, or when the
+     * candidate of either rule (nor the legacy or raw-spelling key) is the registered key, or when the
      * account has no registered key. Do not sign: the network refuses a hybrid
      * signature from any other key. The message never contains the phrase.
      */
@@ -187,12 +204,40 @@ public final class PqcRules {
                             ? address + " has no registered PQC key: there is nothing to match"
                             : "no PQC key derived from this phrase is the key registered for " + address
                                     + " (tried the phrase rule, generations 0..32, the path rule,"
-                                    + " generations 0..32, and the legacy key). Do not sign with it.");
+                                    + " generations 0..32, the legacy key and the raw-spelling key)."
+                                    + " Do not sign with it.");
             if (!REASON_NO_MATCH.equals(reason) && !REASON_NOT_REGISTERED.equals(reason)) {
                 throw new IllegalArgumentException("reason must be no-match or not-registered");
             }
             this.address = address;
             this.reason = reason;
+        }
+    }
+
+    /** The {@link PqcGenerationExhaustedException#kind}. */
+    public static final String PQC_GENERATION_EXHAUSTED = "pqc_generation_exhausted";
+
+    /**
+     * Thrown by {@link #nextPqcKeyRotation} and {@link #derivePqcNextRotation} for a key
+     * at generation 32, the last one of either rule. There is no generation 33 and no
+     * wrap-around: move the funds to a new account (a new recovery phrase) instead of
+     * rotating again.
+     */
+    public static final class PqcGenerationExhaustedException extends RuntimeException {
+        /** A short stable identifier, like {@link TxError.QoreTxException#kind}: {@code "pqc_generation_exhausted"}. */
+        public final String kind = PQC_GENERATION_EXHAUSTED;
+        /** The rule of the current key. */
+        public final PqcKeyRule rule;
+        /** The current generation (32). */
+        public final int generation;
+
+        public PqcGenerationExhaustedException(PqcKeyRule rule, int generation) {
+            super(
+                    "the " + rule + " rule key is at generation " + generation + ", the last one ("
+                            + PQC_MAX_GENERATION + "): it cannot be rotated again. Move the funds to a"
+                            + " new account with a new recovery phrase.");
+            this.rule = rule;
+            this.generation = generation;
         }
     }
 
@@ -342,15 +387,15 @@ public final class PqcRules {
     }
 
     /**
-     * The key of one rule and generation. For the legacy key the phrase is used as
-     * given (it is never put in canonical form, though it must be valid once it is)
-     * and the generation must be 0. {@code accountIndex} is used by the path rule only.
+     * The key of one rule and generation. For the legacy and raw-spelling keys the
+     * phrase is used as given (it is never put in canonical form, though it must be a
+     * valid BIP-39 phrase once it is) and the generation must be 0. {@code accountIndex} is used by the path rule only.
      */
     public static PqcKeypair derivePqcKeyByRule(
             String account, String mnemonic, PqcKeyRuleMatch match, int accountIndex) {
         Objects.requireNonNull(match, "match");
         if (match.rule() == null) {
-            throw new IllegalArgumentException("unknown PQC key rule \"null\" (use phrase|path|legacy)");
+            throw new IllegalArgumentException("unknown PQC key rule \"null\" (use phrase|path|legacy|raw-spelling)");
         }
         switch (match.rule()) {
             case PHRASE:
@@ -364,9 +409,15 @@ public final class PqcRules {
                 }
                 Authenticator.canonicalMnemonic(mnemonic);
                 return Authenticator.derivePqcLegacy(mnemonic);
+            case RAW_SPELLING:
+                if (match.generation() != 0) {
+                    throw new IllegalArgumentException(
+                            "the raw-spelling key has generation 0 only, got " + match.generation());
+                }
+                return Authenticator.derivePqcRawSpelling(account, mnemonic);
             default:
                 throw new IllegalArgumentException(
-                        "unknown PQC key rule \"" + match.rule() + "\" (use phrase|path|legacy)");
+                        "unknown PQC key rule \"" + match.rule() + "\" (use phrase|path|legacy|raw-spelling)");
         }
     }
 
@@ -377,10 +428,11 @@ public final class PqcRules {
 
     /**
      * The official search order: rule 1 generation 0, rule 1 generations 1..32, rule
-     * 2 generations 0..32, the legacy key (67 candidates). The list is unmodifiable.
+     * 2 generations 0..32, the legacy key, the raw-spelling key (68 candidates). The
+     * list is unmodifiable.
      */
     public static List<PqcKeyRuleMatch> pqcKeySearchOrder() {
-        List<PqcKeyRuleMatch> order = new ArrayList<>(2 * (PQC_MAX_GENERATION + 1) + 1);
+        List<PqcKeyRuleMatch> order = new ArrayList<>(2 * (PQC_MAX_GENERATION + 1) + 2);
         for (int n = 0; n <= PQC_MAX_GENERATION; n++) {
             order.add(new PqcKeyRuleMatch(PqcKeyRule.PHRASE, n));
         }
@@ -388,7 +440,59 @@ public final class PqcRules {
             order.add(new PqcKeyRuleMatch(PqcKeyRule.PATH, n));
         }
         order.add(new PqcKeyRuleMatch(PqcKeyRule.LEGACY, 0));
+        order.add(new PqcKeyRuleMatch(PqcKeyRule.RAW_SPELLING, 0));
         return Collections.unmodifiableList(order);
+    }
+
+    /**
+     * The rule and generation the next rotation moves to. Rotation continues within the
+     * rule of the current key: phrase {@code n} to phrase {@code n + 1}, path {@code n}
+     * to path {@code n + 1}. A legacy or raw-spelling key (neither is ever created)
+     * rotates to rule 1 generation 0, the canonical key.
+     *
+     * @throws PqcGenerationExhaustedException for a phrase or path key at generation 32,
+     *     the last one: move the funds to a new account.
+     * @throws IllegalArgumentException for a generation outside 0..32 or a null rule.
+     */
+    public static PqcKeyRuleMatch nextPqcKeyRotation(PqcKeyRuleMatch current) {
+        Objects.requireNonNull(current, "current");
+        if (current.rule() == null) {
+            throw new IllegalArgumentException("unknown PQC key rule \"null\"");
+        }
+        switch (current.rule()) {
+            case LEGACY:
+            case RAW_SPELLING:
+                return new PqcKeyRuleMatch(PqcKeyRule.PHRASE, 0);
+            case PHRASE:
+            case PATH:
+                checkGeneration(current.generation());
+                if (current.generation() >= PQC_MAX_GENERATION) {
+                    throw new PqcGenerationExhaustedException(current.rule(), current.generation());
+                }
+                return new PqcKeyRuleMatch(current.rule(), current.generation() + 1);
+            default:
+                throw new IllegalArgumentException("unknown PQC key rule \"" + current.rule() + "\"");
+        }
+    }
+
+    /**
+     * The keypair of the next rotation of the key {@code current} ({@link
+     * #nextPqcKeyRotation}), with its rule and generation. {@code accountIndex} is used
+     * by the path rule only.
+     *
+     * @throws PqcGenerationExhaustedException past generation 32.
+     */
+    public static ResolvedPqcKey derivePqcNextRotation(
+            String account, String mnemonic, PqcKeyRuleMatch current, int accountIndex) {
+        PqcKeyRuleMatch next = nextPqcKeyRotation(current);
+        return new ResolvedPqcKey(
+                next.rule(), next.generation(), derivePqcKeyByRule(account, mnemonic, next, accountIndex));
+    }
+
+    /** {@link #derivePqcNextRotation(String, String, PqcKeyRuleMatch, int)} at account index 0. */
+    public static ResolvedPqcKey derivePqcNextRotation(
+            String account, String mnemonic, PqcKeyRuleMatch current) {
+        return derivePqcNextRotation(account, mnemonic, current, 0);
     }
 
     /** Options for {@link #resolvePqcKey} and {@link #resolvePqcKeyOffline}. */
@@ -425,7 +529,8 @@ public final class PqcRules {
     /**
      * Find which rule and generation produced {@code registeredPublicKey}, without the
      * network. Search order: the cached match (if any), then rule 1 generation 0, rule
-     * 1 generations 1..32, rule 2 generations 0..32, the legacy key. A cached entry
+     * 1 generations 1..32, rule 2 generations 0..32, the legacy key, the raw-spelling
+     * key (rule 1 generation 0 over the phrase exactly as typed). A cached entry
      * that no longer matches, or cannot be derived, is passed over and replaced by the
      * match the full search finds.
      *

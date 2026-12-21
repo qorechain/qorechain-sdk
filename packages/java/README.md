@@ -1126,11 +1126,24 @@ decimal.
   `SHAKE-256(UTF-8("qorechain:pqc:path:v1|" + address + "|" + n + "|") || k, 32)`
   for generations 0 to 32. A wallet that holds only the node key uses
   `PqcRules.derivePqcPathRuleFromNodeKey(account, k, n)`.
-- The legacy key, `SHAKE-256(phrase as stored, 32)`, is recognised but never created.
+- Two older keys are recognised but never created: the legacy key,
+  `SHAKE-256(phrase as stored, 32)`, and the raw-spelling key, rule 1 generation 0
+  over the phrase exactly as typed (`Authenticator.derivePqcRawSpelling`). Both still
+  need a phrase that is valid BIP-39 once put in canonical form.
 
 `PqcRules.derivePqcKeyByRule(account, phrase, match, accountIndex)` derives the key
 of one `PqcKeyRuleMatch(rule, generation)`. `PqcRules.pqcKeySearchOrder()` lists
-the official order: phrase rule 0, phrase rule 1 to 32, path rule 0 to 32, legacy.
+the official order: phrase rule 0, phrase rule 1 to 32, path rule 0 to 32, legacy,
+raw-spelling (68 candidates).
+
+Rotation continues within the rule of the current key:
+`PqcRules.nextPqcKeyRotation(current)` moves phrase `n` to phrase `n + 1` and path
+`n` to path `n + 1`, and a legacy or raw-spelling key to phrase rule generation 0.
+`PqcRules.derivePqcNextRotation(account, phrase, current, accountIndex)` returns the
+next rule, generation and keypair. Generation 32 is the last one: past it both throw
+`PqcGenerationExhaustedException` (kind `pqc_generation_exhausted`, with `rule` and
+`generation`), and there is no wrap-around. Move the funds to a new account with a
+new recovery phrase instead.
 
 To sign for an account, find which candidate is the registered key.
 `PqcRules.resolvePqcKey(rest, address, phrase)` reads
@@ -1160,6 +1173,14 @@ The optional cache keeps only the matched rule and generation per `qor1` address
 never key material. A cached entry is tried first; if it no longer matches (the
 key was rotated) the full search runs and the entry is replaced, and a malformed
 entry is ignored.
+
+**Eth-native accounts are not the same everywhere.** The SDK and QoreX create an
+eth-native account from the classical key at `m/44'/60'/0'/0/i`. The MetaMask Snap's
+eth-native kind uses `m/44'/118'/0'/0/i` with an eth-style address instead. For the
+same phrase these are two different accounts, and neither can be opened in the other
+wallet. Cosmos-kind accounts (`m/44'/118'/0'/0/i`, `qor1` address from
+RIPEMD160(SHA256(pubkey))) are the same in all of them. The path rule's node
+`m/44'/118'/0'/20561'/i'` does not depend on which kind the account is.
 
 See the [authenticators](https://docs.qorechain.io/sdk/guides/authenticators) guide.
 

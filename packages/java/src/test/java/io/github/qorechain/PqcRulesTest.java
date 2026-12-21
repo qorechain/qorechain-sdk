@@ -143,6 +143,8 @@ class PqcRulesTest {
         assertEquals("phrase", PqcRules.PQC_RULE_PHRASE.id());
         assertEquals("path", PqcRules.PQC_RULE_PATH.id());
         assertEquals("legacy", PqcRules.PQC_RULE_LEGACY.id());
+        assertEquals("raw-spelling", PqcRules.PQC_RULE_RAW_SPELLING.id());
+        assertEquals(PqcKeyRule.RAW_SPELLING, PqcKeyRule.fromId("raw-spelling"));
         assertEquals(PqcKeyRule.PATH, PqcKeyRule.fromId("path"));
         assertThrows(IllegalArgumentException.class, () -> PqcKeyRule.fromId("other"));
     }
@@ -173,7 +175,7 @@ class PqcRulesTest {
                 }
             }
         }
-        assertEquals(9 * 3 + 7 * 2 + 4, checked);
+        assertEquals(9 * 3 + 7 * 2 + 4 + 3 * 2, checked);
     }
 
     @Test
@@ -238,12 +240,56 @@ class PqcRulesTest {
     @Test
     void searchOrderIsPhraseThenPathThenLegacy() {
         List<PqcKeyRuleMatch> order = PqcRules.pqcKeySearchOrder();
-        assertEquals(2 * (PqcRules.PQC_MAX_GENERATION + 1) + 1, order.size());
+        assertEquals(2 * (PqcRules.PQC_MAX_GENERATION + 1) + 2, order.size());
+        assertEquals(68, order.size());
         assertEquals(m(PqcKeyRule.PHRASE, 0), order.get(0));
         assertEquals(m(PqcKeyRule.PHRASE, 32), order.get(32));
         assertEquals(m(PqcKeyRule.PATH, 0), order.get(33));
         assertEquals(m(PqcKeyRule.PATH, 32), order.get(65));
         assertEquals(m(PqcKeyRule.LEGACY, 0), order.get(66));
+        assertEquals(m(PqcKeyRule.RAW_SPELLING, 0), order.get(67));
+    }
+
+    // ---- next rotation ----
+
+    @Test
+    void nextRotationContinuesWithinTheRuleOfTheCurrentKey() {
+        assertEquals(m(PqcKeyRule.PHRASE, 1), PqcRules.nextPqcKeyRotation(m(PqcKeyRule.PHRASE, 0)));
+        assertEquals(m(PqcKeyRule.PATH, 32), PqcRules.nextPqcKeyRotation(m(PqcKeyRule.PATH, 31)));
+        assertEquals(m(PqcKeyRule.PHRASE, 0), PqcRules.nextPqcKeyRotation(m(PqcKeyRule.LEGACY, 0)));
+        assertEquals(m(PqcKeyRule.PHRASE, 0), PqcRules.nextPqcKeyRotation(m(PqcKeyRule.RAW_SPELLING, 0)));
+        ResolvedPqcKey next = PqcRules.derivePqcNextRotation(specAddr(), specPhrase(), m(PqcKeyRule.PATH, 1));
+        assertEquals(PqcKeyRule.PATH, next.rule());
+        assertEquals(2, next.generation());
+        assertArrayEquals(
+                PqcRules.derivePqcPathRule(specAddr(), specPhrase(), 0, 2).publicKey, next.keypair().publicKey);
+        ResolvedPqcKey fromLegacy =
+                PqcRules.derivePqcNextRotation(specAddr(), specPhrase(), m(PqcKeyRule.LEGACY, 0), 0);
+        assertArrayEquals(
+                Authenticator.derivePqcCanonical(specAddr(), specPhrase()).publicKey,
+                fromLegacy.keypair().publicKey);
+    }
+
+    @Test
+    void nextRotationPastGeneration32ThrowsExhaustedNoWrapAround() {
+        for (PqcKeyRule rule : List.of(PqcKeyRule.PHRASE, PqcKeyRule.PATH)) {
+            PqcRules.PqcGenerationExhaustedException e =
+                    assertThrows(
+                            PqcRules.PqcGenerationExhaustedException.class,
+                            () -> PqcRules.derivePqcNextRotation(specAddr(), specPhrase(), m(rule, 32)));
+            assertEquals("pqc_generation_exhausted", e.kind);
+            assertEquals(PqcRules.PQC_GENERATION_EXHAUSTED, e.kind);
+            assertEquals(rule, e.rule);
+            assertEquals(32, e.generation);
+            assertTrue(
+                    e.getMessage().toLowerCase().contains("move the funds to a new account"), e.getMessage());
+            assertFalse(e.getMessage().contains("abandon"));
+        }
+        IllegalArgumentException e =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> PqcRules.nextPqcKeyRotation(m(PqcKeyRule.PHRASE, 33)));
+        assertTrue(e.getMessage().contains("generation"));
     }
 
     // ---- resolver against a mocked REST route ----
@@ -468,6 +514,56 @@ class PqcRulesTest {
                 rotated,
                 new ResolveOptions().cache(cache));
         assertEquals(List.of(specAddr()), new ArrayList<>(cache.keySet()));
+    }
+
+    @Test
+    void findsTheRawSpellingKeyLastFromThePhraseExactlyAsTyped() {
+        JsonNode c = caseNamed("raw-spelling-24-word");
+        String addr = c.get("address").asText();
+        String typed = c.get("phrase").asText();
+        String want = null;
+        for (JsonNode k : c.get("keys")) {
+            if (k.get("rule").asText().equals("raw-spelling")) {
+                want = k.get("publicKeySha256").asText();
+            }
+        }
+        assertNotNull(want);
+        registered = Authenticator.derivePqcRawSpelling(addr, typed).publicKey;
+        assertEquals(want, sha(registered));
+        ResolvedPqcKey got = PqcRules.resolvePqcKey(rest, addr, typed);
+        assertEquals(m(PqcKeyRule.RAW_SPELLING, 0), got.match());
+        assertArrayEquals(registered, got.keypair().publicKey);
+        // The canonical spelling cannot reach it: it is recognised from the typed phrase only.
+        byte[] raw = registered;
+        PqcKeyNotFoundException e =
+                assertThrows(
+                        PqcKeyNotFoundException.class,
+                        () -> PqcRules.resolvePqcKeyOffline(addr, specPhrase(), raw));
+        assertEquals("no-match", e.reason);
+        assertTrue(e.getMessage().contains("raw-spelling"));
+        // For a typed phrase, the phrase rule still matches first when it is the registered key.
+        byte[] canonical = Authenticator.derivePqcCanonical(addr, typed).publicKey;
+        assertEquals(
+                m(PqcKeyRule.PHRASE, 0), PqcRules.resolvePqcKeyOffline(addr, typed, canonical).match());
+    }
+
+    @Test
+    void requiresAValidPhraseForTheLegacyAndRawSpellingKeys() {
+        String junk = "not a valid phrase at all";
+        byte[] legacy = Authenticator.derivePqcLegacy(junk).publicKey;
+        IllegalArgumentException e =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> PqcRules.resolvePqcKeyOffline(specAddr(), junk, legacy));
+        assertTrue(e.getMessage().contains("invalid mnemonic"));
+        e =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> PqcRules.derivePqcKeyByRule(specAddr(), junk, m(PqcKeyRule.RAW_SPELLING, 0)));
+        assertTrue(e.getMessage().contains("invalid mnemonic"));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> PqcRules.derivePqcKeyByRule(specAddr(), specPhrase(), m(PqcKeyRule.RAW_SPELLING, 1)));
     }
 
     @Test
