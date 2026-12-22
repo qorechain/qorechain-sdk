@@ -5,15 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.17.0] - unreleased
+
+The two official ways to derive an account's ML-DSA-87 key, a resolver that finds which one an account uses, and a fix to the standalone key structure probe.
+
+### Behaviour changes
+
+Read this before upgrading from 0.16.2.
+
+- **TypeScript `structureProbeVerifiesMlDsa87` answers `true` for the all-zero key again.** It now verifies with `@noble/post-quantum` directly (a new dependency of `@qorechain/sdk`) instead of `@qorechain/pqc`. From `@qorechain/pqc` 0.2.6 the latter refuses keys whose public vector is all zero before it verifies, so with that version installed the function answered `false` for them, unlike the chain and the other four SDKs. `hasWeakKeyStructureV2` and every registration, rotation and verification check are unchanged: they refused those keys before and still do. Go, Python, Rust and Java already used a plain verifier and do not change.
 
 ### Added
 
 - **The two official ML-DSA-87 derivation rules, in all five SDKs.** Rule 1, the phrase rule: generation 0 is the existing canonical key (`SHAKE-256("qorechain:pqc:v1|" + address + "|" + phrase, 32)`), generations 1..32 are `SHAKE-256("qorechain:pqc:rotate:v1|" + address + "|" + n + "|" + phrase, 32)`. Rule 2, the path rule, for wallets that get BIP-32 nodes but never the phrase: node `m/44'/118'/0'/20561'/i'`, seed `SHAKE-256("qorechain:pqc:path:v1|" + address + "|" + n + "|" || nodePrivateKey, 32)`, generations 0..32. TypeScript `derivePqcPhraseRule`, `derivePqcPathRule`, `derivePqcPathRuleFromNodeKey`, `pqcPathRuleNodeKey`, `derivePqcKeyByRule`; Go `authenticator.DerivePQCPhraseRule`, `DerivePQCPathRule`, `DerivePQCPathRuleFromNodeKey`, `PQCPathRuleNodeKey`, `DerivePQCKeyByRule`; Python and Rust `derive_pqc_phrase_rule`, `derive_pqc_path_rule`, `derive_pqc_path_rule_from_node_key`, `pqc_path_rule_node_key`, `derive_pqc_key_by_rule`; Java `PqcRules.derivePqcPhraseRule` and the same names.
-- **Key resolver.** `resolvePqcKey(address, phrase, { accountIndex, rest })` (Go `ResolvePQCKey`, Python `resolve_pqc_key` / `resolve_pqc_key_async`, Rust `resolve_pqc_key`, Java `PqcRules.resolvePqcKey`) reads the registered key from `GET /qorechain/pqc/v1/account/{address}` and tries, in order, rule 1 generation 0, rule 1 generations 1..32, rule 2 generations 0..32 the legacy key `SHAKE-256(phrase as stored, 32)` and the raw-spelling key (rule 1 generation 0 over the phrase exactly as typed); the last two are recognised, never created, and need a valid BIP-39 phrase. It returns the rule, the generation and the keypair, and throws a typed error with kind `pqc_key_not_found` (reason `no-match` or `not-registered`) when nothing matches: do not sign then. An optional cache remembers the matched rule and generation per address; `resolvePqcKeyOffline` and its equivalents take the registered public key directly.
+- **Key resolver.** `resolvePqcKey(address, phrase, { accountIndex, rest })` (Go `ResolvePQCKey`, Python `resolve_pqc_key` / `resolve_pqc_key_async`, Rust `resolve_pqc_key`, Java `PqcRules.resolvePqcKey`) reads the registered key from `GET /qorechain/pqc/v1/account/{address}` and tries, in order, rule 1 generation 0, rule 1 generations 1..32, rule 2 generations 0..32, the legacy key `SHAKE-256(phrase as stored, 32)` and the raw-spelling key (rule 1 generation 0 over the phrase exactly as typed); the last two are recognised, never created, and need a valid BIP-39 phrase. It returns the rule, the generation and the keypair, and throws a typed error with kind `pqc_key_not_found` (reason `no-match` or `not-registered`) when nothing matches: do not sign then. An optional cache remembers the matched rule and generation per address (never key material); `resolvePqcKeyOffline` and its equivalents take the registered public key directly.
+- **The cache follows the key on chain.** When the key registered for an address is not the key of the cached rule and generation (it was rotated or replaced), the resolver removes the entry before the full search and stores the new match. It also removes the entry when nothing matches or the account no longer has a registered key, so a stale entry never outlives a change on chain. A custom cache implements get, set and remove (TypeScript `delete`, a `Map` fits; Go `Delete`, `PQCKeyRuleMemoryCache` has it; Python any mutable mapping; Rust `remove`, `HashMap` has it; Java `remove`, `PqcKeyRuleCache.of(map)` has it).
 - **Next rotation.** `nextPqcKeyRotation` and `derivePqcNextRotation` (and their equivalents) give the next rule and generation, within the rule of the current key (a legacy or raw-spelling key moves to rule 1 generation 0). Generation 32 is the last one: past it they throw a typed error with kind `pqc_generation_exhausted`. There is no wrap-around; move the funds to a new account.
-- **Eth-native accounts are not portable between the MetaMask Snap and QoreX or the SDK.** The SDK and QoreX derive the eth-native classical key at `m/44'/60'/0'/0/i`; the Snap's eth-native kind uses `m/44'/118'/0'/0/i` with an eth-style address, so the same phrase gives two different accounts. Cosmos-kind accounts are portable. Documented in every README.
+- **Eth-native accounts can differ between wallets.** The SDK and QoreX derive the eth-native classical key at `m/44'/60'/0'/0/i`. A path-based signer, such as a hardware wallet, that derives eth-native accounts at `m/44'/118'/0'/0/i` with an eth-style address gives a different account for the same phrase. Cosmos-kind accounts are the same everywhere. Documented in every README.
 - **Shared known-answer vectors** in `test-vectors/pqc-derivation-rules.json`, read by the test suites of all five SDKs, including the published rule 2 vectors.
+- **Second names for the key structure probe**, matching `qoresign` and the `pqc` bindings, so code moves between the packages without renaming. They are aliases: the same functions, the same results. TypeScript and Java `keyStructureProbeSignature`, `keyStructureProbeVerifies`, `keyStructureProbeMlDsa87`, `keyStructureProbeVerifiesMlDsa87`; Go `pqc.KeyStructureProbeSignature`, `KeyStructureProbeVerifies`, `KeyStructureProbeMLDSA87`, `KeyStructureProbeVerifiesMLDSA87`; Python and Rust `key_structure_probe_signature`, `key_structure_probe_verifies`, `key_structure_probe_mldsa87`, `key_structure_probe_verifies_mldsa87`. The `structureProbe...` names stay the main ones.
+
+### Fixed
+
+- **The standalone structure probe matches the shared vectors in every SDK**, for all 31 vectors, with any version of `@qorechain/pqc` installed (see Behaviour changes). Each SDK now has a test that runs the standalone function, and its aliases, on all 31.
+
+### Changed
+
+- **Version 0.17.0** in every package manifest, the CLI and the app templates.
 
 ## [0.16.2] - 2026-12-22
 
