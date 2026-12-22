@@ -200,7 +200,11 @@ pub fn structure_probe_signature_ml_dsa_87(public_key: &[u8], message: &[u8]) ->
 }
 
 /// Whether the structure probe verifies against `public_key` for
-/// [`KEY_STRUCTURE_PROBE_MESSAGE`]. `false` for a key of another size.
+/// [`KEY_STRUCTURE_PROBE_MESSAGE`], with a plain FIPS 204 verifier (the
+/// `fips204` crate, pure ML-DSA, empty context) that judges every key of the
+/// right size, the all-zero key included. It does not go through
+/// [`crate::pqc::pqc_verify`], which refuses such keys before verifying.
+/// `false` for a key of another size.
 pub fn structure_probe_verifies_ml_dsa_87(public_key: &[u8]) -> bool {
     let Ok(pk_bytes) = <[u8; ml_dsa_87::PK_LEN]>::try_from(public_key) else {
         return false;
@@ -213,6 +217,30 @@ pub fn structure_probe_verifies_ml_dsa_87(public_key: &[u8]) -> bool {
         return false;
     };
     pk.verify(KEY_STRUCTURE_PROBE_MESSAGE, &sig, &[])
+}
+
+/// Alias of [`structure_probe_signature_ml_dsa_87`], under the name `qoresign`
+/// uses. Same function, same result.
+pub fn key_structure_probe_signature(public_key: &[u8], message: &[u8]) -> Vec<u8> {
+    structure_probe_signature_ml_dsa_87(public_key, message)
+}
+
+/// Alias of [`structure_probe_verifies_ml_dsa_87`], under the name `qoresign`
+/// uses. Same function, same result.
+pub fn key_structure_probe_verifies(public_key: &[u8]) -> bool {
+    structure_probe_verifies_ml_dsa_87(public_key)
+}
+
+/// Alias of [`structure_probe_signature_ml_dsa_87`], under the name the pqc
+/// bindings use. Same function, same result.
+pub fn key_structure_probe_mldsa87(public_key: &[u8], message: &[u8]) -> Vec<u8> {
+    structure_probe_signature_ml_dsa_87(public_key, message)
+}
+
+/// Alias of [`structure_probe_verifies_ml_dsa_87`], under the name the pqc
+/// bindings use. Same function, same result.
+pub fn key_structure_probe_verifies_mldsa87(public_key: &[u8]) -> bool {
+    structure_probe_verifies_ml_dsa_87(public_key)
 }
 
 /// Whether `public_key` of `algorithm_id` fails the key structure rule

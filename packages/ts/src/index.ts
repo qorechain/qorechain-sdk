@@ -528,6 +528,11 @@ export {
   hasWeakKeyStructureV2,
   structureProbeSignatureMlDsa87,
   structureProbeVerifiesMlDsa87,
+  // Aliases (same functions) under the names @qorechain/qoresign and @qorechain/pqc use.
+  keyStructureProbeSignature,
+  keyStructureProbeVerifies,
+  keyStructureProbeMlDsa87,
+  keyStructureProbeVerifiesMlDsa87,
 } from "./pqc/key-structure";
 
 // PQC registration integrity and proof of possession (chain v3.2.3).

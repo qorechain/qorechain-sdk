@@ -239,8 +239,10 @@ pub use key_integrity::{
     PQC_POSSESSION_FLAG_FEATURE, PROOF_OF_POSSESSION_CACHE_TTL,
 };
 pub use key_structure::{
-    has_weak_key_structure, structure_probe_signature_ml_dsa_87,
-    structure_probe_verifies_ml_dsa_87, KEY_STRUCTURE_PROBE_MESSAGE, WEAK_KEY_STRUCTURE_MESSAGE,
+    has_weak_key_structure, key_structure_probe_mldsa87, key_structure_probe_signature,
+    key_structure_probe_verifies, key_structure_probe_verifies_mldsa87,
+    structure_probe_signature_ml_dsa_87, structure_probe_verifies_ml_dsa_87,
+    KEY_STRUCTURE_PROBE_MESSAGE, WEAK_KEY_STRUCTURE_MESSAGE,
 };
 
 pub use stakingtier::{

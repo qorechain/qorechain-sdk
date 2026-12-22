@@ -84,6 +84,40 @@ func TestKeyStructureSharedVectors(t *testing.T) {
 	}
 }
 
+// The standalone probe function, and its aliases, on every shared vector: the
+// keys of another algorithm or size never verify.
+func TestStructureProbeStandaloneAllVectors(t *testing.T) {
+	_, vectors := loadKeyStructureVectors(t)
+	if len(vectors) != 31 {
+		t.Fatalf("%d vectors, want 31", len(vectors))
+	}
+	for _, v := range vectors {
+		pub := ksHex(t, v.PublicKey)
+		for name, f := range map[string]func([]byte) bool{
+			"StructureProbeVerifiesMLDSA87":    StructureProbeVerifiesMLDSA87,
+			"KeyStructureProbeVerifies":        KeyStructureProbeVerifies,
+			"KeyStructureProbeVerifiesMLDSA87": KeyStructureProbeVerifiesMLDSA87,
+		} {
+			if got := f(pub); got != v.ProbeVerifies {
+				t.Errorf("%s %s: got %v, want %v", name, v.Name, got, v.ProbeVerifies)
+			}
+		}
+		sig := StructureProbeSignatureMLDSA87(pub, KeyStructureProbeMessage)
+		if string(KeyStructureProbeSignature(pub, KeyStructureProbeMessage)) != string(sig) ||
+			string(KeyStructureProbeMLDSA87(pub, KeyStructureProbeMessage)) != string(sig) {
+			t.Errorf("%s: alias signature differs", v.Name)
+		}
+	}
+	// The all-zero key: the probe verifies, though PQCVerify refuses the key.
+	zero := make([]byte, MLDSA87PublicKeyLength)
+	if !StructureProbeVerifiesMLDSA87(zero) {
+		t.Fatal("probe must verify for the all-zero key")
+	}
+	if PQCVerify(zero, KeyStructureProbeMessage, StructureProbeSignatureMLDSA87(zero, KeyStructureProbeMessage)) {
+		t.Fatal("PQCVerify must refuse the all-zero key")
+	}
+}
+
 func TestKeyStructureScope(t *testing.T) {
 	_, vectors := loadKeyStructureVectors(t)
 	var near512 []byte

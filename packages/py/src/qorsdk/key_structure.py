@@ -150,7 +150,11 @@ def structure_probe_signature_ml_dsa_87(public_key: bytes, message: bytes) -> by
 
 def structure_probe_verifies_ml_dsa_87(public_key: bytes) -> bool:
     """Whether the structure probe verifies against ``public_key`` for
-    :data:`KEY_STRUCTURE_PROBE_MESSAGE`. False for a key of another size."""
+    :data:`KEY_STRUCTURE_PROBE_MESSAGE`, with a plain FIPS 204 verifier
+    (``dilithium_py``, pure ML-DSA, empty context) that judges every key of the
+    right size, the all-zero key included. It does not go through
+    :func:`qorsdk.pqc_verify`, which refuses such keys before verifying. False
+    for a key of another size."""
     if len(public_key) != _MLDSA87_PK:
         return False
     sig = structure_probe_signature_ml_dsa_87(public_key, KEY_STRUCTURE_PROBE_MESSAGE)
@@ -158,6 +162,23 @@ def structure_probe_verifies_ml_dsa_87(public_key: bytes) -> bool:
         return bool(ML_DSA_87.verify(bytes(public_key), KEY_STRUCTURE_PROBE_MESSAGE, sig))
     except Exception:  # noqa: BLE001 - an undecodable key does not verify
         return False
+
+
+#: Alias of :func:`structure_probe_signature_ml_dsa_87`, under the name
+#: ``qoresign`` uses. Same function, same result.
+key_structure_probe_signature = structure_probe_signature_ml_dsa_87
+
+#: Alias of :func:`structure_probe_verifies_ml_dsa_87`, under the name
+#: ``qoresign`` uses. Same function, same result.
+key_structure_probe_verifies = structure_probe_verifies_ml_dsa_87
+
+#: Alias of :func:`structure_probe_signature_ml_dsa_87`, under the name the
+#: ``qorpqc`` bindings use. Same function, same result.
+key_structure_probe_mldsa87 = structure_probe_signature_ml_dsa_87
+
+#: Alias of :func:`structure_probe_verifies_ml_dsa_87`, under the name the
+#: ``qorpqc`` bindings use. Same function, same result.
+key_structure_probe_verifies_mldsa87 = structure_probe_verifies_ml_dsa_87
 
 
 def has_weak_key_structure(algorithm_id: int, public_key: bytes) -> bool:

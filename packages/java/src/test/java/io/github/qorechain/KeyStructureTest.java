@@ -64,6 +64,28 @@ class KeyStructureTest {
     }
 
     @Test
+    void all31VectorsForTheStandaloneProbeAndItsAliases() throws Exception {
+        JsonNode vectors = fixture().get("vectors");
+        assertEquals(31, vectors.size());
+        byte[] probe = KeyStructure.KEY_STRUCTURE_PROBE_MESSAGE.getBytes(StandardCharsets.US_ASCII);
+        for (JsonNode v : vectors) {
+            String name = v.get("Name").asText();
+            byte[] pk = HexFormat.of().parseHex(v.get("PublicKey").asText());
+            boolean want = v.has("ProbeVerifies") && v.get("ProbeVerifies").asBoolean();
+            assertEquals(want, KeyStructure.structureProbeVerifiesMlDsa87(pk), name);
+            assertEquals(want, KeyStructure.keyStructureProbeVerifies(pk), name);
+            assertEquals(want, KeyStructure.keyStructureProbeVerifiesMlDsa87(pk), name);
+            byte[] sig = KeyStructure.structureProbeSignatureMlDsa87(pk, probe);
+            assertTrue(MessageDigest.isEqual(sig, KeyStructure.keyStructureProbeSignature(pk, probe)), name);
+            assertTrue(MessageDigest.isEqual(sig, KeyStructure.keyStructureProbeMlDsa87(pk, probe)), name);
+        }
+        // The all-zero key: the probe verifies, though pqcVerify refuses the key.
+        byte[] zero = new byte[2592];
+        assertTrue(KeyStructure.structureProbeVerifiesMlDsa87(zero));
+        assertFalse(Pqc.pqcVerify(zero, probe, KeyStructure.structureProbeSignatureMlDsa87(zero, probe)));
+    }
+
+    @Test
     void otherSizesAndAlgorithmsAreNotJudged() {
         assertFalse(KeyStructure.hasWeakKeyStructure(1, new byte[100]));
         assertFalse(KeyStructure.hasWeakKeyStructure(9, new byte[2592]));

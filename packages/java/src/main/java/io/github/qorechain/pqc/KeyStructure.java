@@ -245,7 +245,10 @@ public final class KeyStructure {
 
     /**
      * Whether the structure probe verifies against {@code publicKey} for {@link
-     * #KEY_STRUCTURE_PROBE_MESSAGE}. {@code false} for a key of another size.
+     * #KEY_STRUCTURE_PROBE_MESSAGE}, with a plain FIPS 204 verifier (Bouncy Castle's
+     * {@code MLDSASigner}, pure ML-DSA, empty context) that judges every key of the right
+     * size, the all-zero key included. It does not go through {@link Pqc#pqcVerify},
+     * which refuses such keys before verifying. {@code false} for a key of another size.
      */
     public static boolean structureProbeVerifiesMlDsa87(byte[] publicKey) {
         if (publicKey == null || publicKey.length != MLDSA87_PK) {
@@ -260,5 +263,37 @@ public final class KeyStructure {
         } catch (RuntimeException e) {
             return false;
         }
+    }
+
+    /**
+     * Alias of {@link #structureProbeSignatureMlDsa87}, under the name qoresign uses. Same
+     * function, same result.
+     */
+    public static byte[] keyStructureProbeSignature(byte[] publicKey, byte[] message) {
+        return structureProbeSignatureMlDsa87(publicKey, message);
+    }
+
+    /**
+     * Alias of {@link #structureProbeVerifiesMlDsa87}, under the name qoresign uses. Same
+     * function, same result.
+     */
+    public static boolean keyStructureProbeVerifies(byte[] publicKey) {
+        return structureProbeVerifiesMlDsa87(publicKey);
+    }
+
+    /**
+     * Alias of {@link #structureProbeSignatureMlDsa87}, under the name the pqc bindings
+     * use. Same function, same result.
+     */
+    public static byte[] keyStructureProbeMlDsa87(byte[] publicKey, byte[] message) {
+        return structureProbeSignatureMlDsa87(publicKey, message);
+    }
+
+    /**
+     * Alias of {@link #structureProbeVerifiesMlDsa87}, under the name the pqc bindings
+     * use. Same function, same result.
+     */
+    public static boolean keyStructureProbeVerifiesMlDsa87(byte[] publicKey) {
+        return structureProbeVerifiesMlDsa87(publicKey);
     }
 }

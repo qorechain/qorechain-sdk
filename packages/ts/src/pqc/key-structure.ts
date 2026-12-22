@@ -30,7 +30,10 @@
  */
 
 import { shake256 } from "@noble/hashes/sha3";
-import { mldsa87 } from "@qorechain/pqc";
+// The plain FIPS 204 verifier. The probe must not go through a wrapper that
+// refuses some keys before verifying (as `@qorechain/pqc` 0.2.6 does for keys
+// whose public vector is all zero): the probe is judged on exactly those keys.
+import { ml_dsa87 } from "@noble/post-quantum/ml-dsa.js";
 
 /** The refusal text of the rule, as the chain words it. */
 export const WEAK_KEY_STRUCTURE_MESSAGE =
@@ -211,7 +214,7 @@ function shake(n: number, ...parts: Uint8Array[]): Uint8Array {
 }
 
 /**
- * the structure probe signature for an ML-DSA-87 public key over `msg`
+ * The structure probe signature for an ML-DSA-87 public key over `msg`
  * (pure ML-DSA, empty context): `c~ = SHAKE256(mu || w1Encode(0))`, `z = 0`,
  * `h = 0`, 4627 bytes. It never verifies for an honestly generated key.
  */
@@ -231,17 +234,45 @@ export function structureProbeSignatureMlDsa87(publicKey: Uint8Array, msg: Uint8
 
 /**
  * True when the structure probe verifies against an ML-DSA-87 public key
- * for {@link KEY_STRUCTURE_PROBE_MESSAGE}, with the library's normal verifier.
+ * for {@link KEY_STRUCTURE_PROBE_MESSAGE}, with a plain FIPS 204 verifier
+ * (`@noble/post-quantum`, pure ML-DSA, empty context) that judges every key of
+ * the right size, the all-zero key included. `false` for a key of another size.
  */
 export function structureProbeVerifiesMlDsa87(publicKey: Uint8Array): boolean {
   if (publicKey.length !== MLDSA87_PUBLIC) return false;
   try {
-    return mldsa87.verify(
-      publicKey,
-      KEY_STRUCTURE_PROBE_MESSAGE,
-      structureProbeSignatureMlDsa87(publicKey, KEY_STRUCTURE_PROBE_MESSAGE),
+    return (
+      ml_dsa87.verify(
+        structureProbeSignatureMlDsa87(publicKey, KEY_STRUCTURE_PROBE_MESSAGE),
+        KEY_STRUCTURE_PROBE_MESSAGE,
+        publicKey,
+      ) === true
     );
   } catch {
     return false;
   }
 }
+
+/**
+ * Alias of {@link structureProbeSignatureMlDsa87}, under the name
+ * `@qorechain/qoresign` uses. Same function, same result.
+ */
+export const keyStructureProbeSignature = structureProbeSignatureMlDsa87;
+
+/**
+ * Alias of {@link structureProbeVerifiesMlDsa87}, under the name
+ * `@qorechain/qoresign` uses. Same function, same result.
+ */
+export const keyStructureProbeVerifies = structureProbeVerifiesMlDsa87;
+
+/**
+ * Alias of {@link structureProbeVerifiesMlDsa87}, under the name
+ * `@qorechain/pqc` uses. Same function, same result.
+ */
+export const keyStructureProbeVerifiesMlDsa87 = structureProbeVerifiesMlDsa87;
+
+/**
+ * Alias of {@link structureProbeSignatureMlDsa87}, under the name
+ * `@qorechain/pqc` uses. Same function, same result.
+ */
+export const keyStructureProbeMlDsa87 = structureProbeSignatureMlDsa87;

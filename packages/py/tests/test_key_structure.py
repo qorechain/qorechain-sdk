@@ -78,3 +78,31 @@ def test_kem_registration_refuses_a_weak_shape() -> None:
     with pytest.raises(ValueError, match=WEAK_KEY_STRUCTURE_MESSAGE):
         validate_kem_public_key(_by_name("mlkem1024 monomials X^5 X^77 X^130 X^200"))
     validate_kem_public_key(_by_name("mlkem1024 honest 0"))
+
+
+def test_all_31_vectors_for_the_standalone_probe_and_its_aliases() -> None:
+    from qorsdk import (
+        key_structure_probe_mldsa87,
+        key_structure_probe_signature,
+        key_structure_probe_verifies,
+        key_structure_probe_verifies_mldsa87,
+    )
+
+    assert len(VECTORS) == 31
+    for vec in VECTORS:
+        pk = bytes.fromhex(vec["PublicKey"])
+        want = vec.get("ProbeVerifies", False)
+        assert structure_probe_verifies_ml_dsa_87(pk) is want, vec["Name"]
+        assert key_structure_probe_verifies(pk) is want, vec["Name"]
+        assert key_structure_probe_verifies_mldsa87(pk) is want, vec["Name"]
+        sig = structure_probe_signature_ml_dsa_87(pk, KEY_STRUCTURE_PROBE_MESSAGE)
+        assert key_structure_probe_signature(pk, KEY_STRUCTURE_PROBE_MESSAGE) == sig
+        assert key_structure_probe_mldsa87(pk, KEY_STRUCTURE_PROBE_MESSAGE) == sig
+    assert key_structure_probe_verifies is structure_probe_verifies_ml_dsa_87
+
+
+def test_probe_verifies_for_the_all_zero_key_though_pqc_verify_refuses_it() -> None:
+    zero = bytes(2592)
+    assert structure_probe_verifies_ml_dsa_87(zero) is True
+    sig = structure_probe_signature_ml_dsa_87(zero, KEY_STRUCTURE_PROBE_MESSAGE)
+    assert pqc_verify(zero, KEY_STRUCTURE_PROBE_MESSAGE, sig) is False

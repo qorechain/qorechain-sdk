@@ -258,7 +258,10 @@ func StructureProbeSignatureMLDSA87(publicKey, msg []byte) []byte {
 
 // StructureProbeVerifiesMLDSA87 reports whether the structure probe
 // verifies against an ML-DSA-87 public key for KeyStructureProbeMessage, with
-// the library's normal verifier.
+// a plain FIPS 204 verifier (circl, pure ML-DSA, empty context) that judges
+// every key of the right size, the all-zero key included. It does not go
+// through PQCVerify, which refuses such keys before verifying. False for a key
+// of another size.
 func StructureProbeVerifiesMLDSA87(publicKey []byte) bool {
 	if len(publicKey) != MLDSA87PublicKeyLength {
 		return false
@@ -268,4 +271,29 @@ func StructureProbeVerifiesMLDSA87(publicKey []byte) bool {
 		return false
 	}
 	return mldsa87.Verify(&pk, KeyStructureProbeMessage, nil, StructureProbeSignatureMLDSA87(publicKey, KeyStructureProbeMessage))
+}
+
+// KeyStructureProbeSignature is an alias of StructureProbeSignatureMLDSA87,
+// under the name qoresign uses. Same function, same result.
+func KeyStructureProbeSignature(publicKey, msg []byte) []byte {
+	return StructureProbeSignatureMLDSA87(publicKey, msg)
+}
+
+// KeyStructureProbeVerifies is an alias of StructureProbeVerifiesMLDSA87,
+// under the name qoresign uses. Same function, same result.
+func KeyStructureProbeVerifies(publicKey []byte) bool {
+	return StructureProbeVerifiesMLDSA87(publicKey)
+}
+
+// KeyStructureProbeMLDSA87 is an alias of StructureProbeSignatureMLDSA87,
+// under the name the pqc bindings use. Same function, same result.
+func KeyStructureProbeMLDSA87(publicKey, msg []byte) []byte {
+	return StructureProbeSignatureMLDSA87(publicKey, msg)
+}
+
+// KeyStructureProbeVerifiesMLDSA87 is an alias of
+// StructureProbeVerifiesMLDSA87, under the name the pqc bindings use. Same
+// function, same result.
+func KeyStructureProbeVerifiesMLDSA87(publicKey []byte) bool {
+	return StructureProbeVerifiesMLDSA87(publicKey)
 }

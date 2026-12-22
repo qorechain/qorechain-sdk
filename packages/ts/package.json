@@ -57,6 +57,7 @@
     "@cosmjs/tendermint-rpc": "^0.39.0",
     "@noble/curves": "^1.9.0",
     "@noble/hashes": "^1.8.0",
+    "@noble/post-quantum": "^0.6.1",
     "@qorechain/pqc": "^0.2.1",
     "@scure/base": "^1.2.0",
     "@scure/bip32": "^1.7.0",
