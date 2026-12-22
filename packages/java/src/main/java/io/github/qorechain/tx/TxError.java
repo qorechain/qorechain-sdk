@@ -250,6 +250,15 @@ public final class TxError {
                     "kem_needs_signature_key",
                     "publishing a KEM key needs a registered post-quantum signature key"
                 });
+        // A post-quantum key binds to one account. Refused before any fee.
+        pqc.put(
+                417,
+                new String[] {
+                    "pqc_key_in_use",
+                    "this post-quantum key is already used by another account; generate a new key"
+                        + " - derive this account's own key with Authenticator.derivePqcCanonical"
+                        + " (bound to the account address)"
+                });
         MODULE_CODES.put("pqc", pqc);
 
         // ---- stakingtier (chain v3.2.4) ----
@@ -354,6 +363,7 @@ public final class TxError {
             new RegisteredError("pqc", 252, "no KEM key published for this account"),
             new RegisteredError("pqc", 253, "this KEM key is already published for this account"),
             new RegisteredError("pqc", 254, "publishing a KEM key needs a registered post-quantum signature key"),
+            new RegisteredError("pqc", 417, "post-quantum public key already registered for another account"),
             new RegisteredError("abstractaccount", 2, "abstract account not found"),
             new RegisteredError("abstractaccount", 5, "spending limit exceeded"),
             new RegisteredError("abstractaccount", 6, "session key expired"),

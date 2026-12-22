@@ -375,6 +375,7 @@ fn decode_tx_error_on_a_failed_simulation_text_only() {
     assert!(decode_refusal_text("something else").is_none());
     assert!(decode_tx_error(0, "", sim).is_none());
     // 36 through v3.2.4, plus pqc 250-254 and abstractaccount 9 from v3.2.5,
-    // plus pqc 3 (invalid PQC key length).
-    assert_eq!(REGISTERED_ERRORS.len(), 43);
+    // plus pqc 3 (invalid PQC key length) and pqc 417 (a key already bound to
+    // another account).
+    assert_eq!(REGISTERED_ERRORS.len(), 44);
 }

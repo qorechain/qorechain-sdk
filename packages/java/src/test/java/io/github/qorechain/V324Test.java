@@ -289,6 +289,7 @@ class V324Test {
         // Text that names nothing stays generic.
         assertNull(TxError.errorFromText("something else"));
         assertEquals("sdk_0", TxError.decode(0, null, "something else", null).kind);
-        assertEquals(43, TxError.REGISTERED_ERRORS.size());
+        // Includes pqc 3 (invalid key length) and pqc 417 (a key already bound to another account).
+        assertEquals(44, TxError.REGISTERED_ERRORS.size());
     }
 }

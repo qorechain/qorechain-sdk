@@ -152,6 +152,11 @@ const PQC_CODES: Record<number, { kind: string; message: string }> = {
     kind: "pqc_key_reused",
     message: "this account used that PQC key before - rotate or migrate to a key it has never had",
   },
+  417: {
+    kind: "pqc_key_in_use",
+    message:
+      "this post-quantum key is already used by another account; generate a new key - derive this account's own key with derivePqcCanonical (bound to the account address)",
+  },
   233: {
     kind: "pqc_last_signature_algorithm",
     message: "no active PQC signature algorithm would remain",
@@ -297,6 +302,7 @@ const REGISTERED_ERRORS: ReadonlyArray<readonly [codespace: string, code: number
   ["pqc", 60, "no post-quantum consent for this EIP-7702 delegation"],
   ["pqc", 61, "invalid EIP-7702 delegation request"],
   ["pqc", 231, "PQC proof of possession does not verify"],
+  ["pqc", 417, "post-quantum public key already registered for another account"],
   ["pqc", 250, "the KEM key registry is not enabled on this chain yet"],
   ["pqc", 251, "invalid KEM public key"],
   ["pqc", 252, "no KEM key published for this account"],

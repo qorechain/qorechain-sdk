@@ -122,6 +122,14 @@ pub const PQC_KEY_INVALID_LENGTH_KIND: &str = "pqc_key_invalid_length";
 /// The kind string the other SDKs give pqc 7.
 pub const PQC_KEY_ALREADY_REGISTERED_KIND: &str = "pqc_key_already_registered";
 
+/// The `reason` of pqc 417: the post-quantum public key is already registered
+/// for another account (a key binds to one account only). Derive this
+/// account's own key; an account registering its own key again gets pqc 7
+/// instead.
+pub const PQC_KEY_IN_USE_REASON: &str = "this post-quantum key is already used by another account; generate a new key - derive this account's own key with authenticator::derive_pqc_canonical (bound to the account address)";
+/// The kind string the other SDKs give pqc 417.
+pub const PQC_KEY_IN_USE_KIND: &str = "pqc_key_in_use";
+
 /// Tells pqc 8 / pqc 20 apart. pqc 8 is always an account without a PQC key
 /// (classical fallback disabled). pqc 20 is either a keyless account or a keyed
 /// account that sent no hybrid extension; only the text tells them apart.
@@ -205,6 +213,11 @@ pub const REGISTERED_ERRORS: &[(&str, u32, &str)] = &[
         "pqc",
         254,
         "publishing a KEM key needs a registered post-quantum signature key",
+    ),
+    (
+        "pqc",
+        417,
+        "post-quantum public key already registered for another account",
     ),
     ("abstractaccount", 2, "abstract account not found"),
     ("abstractaccount", 5, "spending limit exceeded"),
@@ -421,6 +434,8 @@ fn module_reason(codespace: &str, code: u32) -> Option<&'static str> {
             "publishing a KEM key needs a registered post-quantum signature key; register \
              the account's ML-DSA-87 key first"
         }
+        // A post-quantum key binds to one account. Refused before any fee.
+        ("pqc", 417) => PQC_KEY_IN_USE_REASON,
         // v3.2.4 staking tiers (crate::stakingtier; the kinds are in
         // crate::stakingtier::stakingtier_error_kind).
         ("stakingtier", 2) => "invalid staking-tier parameters",

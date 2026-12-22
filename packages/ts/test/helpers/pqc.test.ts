@@ -272,6 +272,27 @@ describe("ensurePqcRegistered", () => {
     expect(res.alreadyRegistered).toBe(true);
   });
 
+  it("does not take a key another account holds (pqc 417) for this account's registration", async () => {
+    const { QoreTxError, decodeTxError } = await import("../../src/errors");
+    const refusal = new QoreTxError(
+      decodeTxError({
+        code: 417,
+        codespace: "pqc",
+        rawLog: "post-quantum public key already registered for another account",
+      }),
+    );
+    const tx = {
+      senderAddress: ADDR,
+      getChainId: async () => "qorechain-diana",
+      signAndBroadcast: vi.fn(async () => {
+        throw refusal;
+      }),
+    } as unknown as TxClient;
+    await expect(ensurePqcRegistered(tx, { pqcKeypair: generatePqcKeypair(), force: true })).rejects.toMatchObject({
+      kind: "pqc_key_in_use",
+    });
+  });
+
   it("honors a pre-read status to avoid a redundant round-trip", async () => {
     const { tx, signAndBroadcast } = fakeTx();
     const kp = generatePqcKeypair();

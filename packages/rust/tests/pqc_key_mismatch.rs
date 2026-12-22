@@ -386,3 +386,24 @@ async fn check_tx_code_zero_returns_the_hash() {
     assert_eq!(res.key_verified, None);
     assert_eq!(res.tx_hash.as_deref(), Some("SENT"));
 }
+
+// A key another account holds is refused (pqc 417): the decoded refusal, never
+// "already registered".
+
+const REFUSED_IN_USE: &str = r#"{"tx_response":{"code":417,"codespace":"pqc","raw_log":"post-quantum public key already registered for another account","txhash":"USE417"}}"#;
+
+#[tokio::test]
+async fn key_in_use_refusal_is_a_tx_error() {
+    let mine = mine();
+    let server = MockServer::start(vec![None], REFUSED_IN_USE).await;
+    let dx = make_dx(&server.base_url, &mine);
+    match dx.ensure_pqc_registered().await.unwrap_err() {
+        Error::Tx(e) => {
+            assert_eq!((e.codespace.as_str(), e.code), ("pqc", 417));
+            assert_eq!(e.reason, qorechain::tx::errors::PQC_KEY_IN_USE_REASON);
+            assert_eq!(e.tx_hash, "USE417");
+        }
+        other => panic!("expected a tx error, got {other}"),
+    }
+    assert_eq!(server.broadcasts(), 1);
+}

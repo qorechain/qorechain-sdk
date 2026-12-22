@@ -150,6 +150,8 @@ var moduleCodespaceReasons = map[string]map[uint32]string{
 		252: "no KEM key published for this account",
 		253: "this KEM key is already published for this account",
 		254: "publishing a KEM key needs a registered post-quantum signature key",
+		// 417: the key is bound to another account. Refused before any fee.
+		417: PQCKeyInUseReason,
 	},
 	"amm":        {},
 	"bridge":     {},
@@ -229,6 +231,7 @@ var RegisteredErrors = []RegisteredError{
 	{"pqc", 252, "no KEM key published for this account"},
 	{"pqc", 253, "this KEM key is already published for this account"},
 	{"pqc", 254, "publishing a KEM key needs a registered post-quantum signature key"},
+	{"pqc", 417, "post-quantum public key already registered for another account"},
 	{"abstractaccount", 2, "abstract account not found"},
 	{"abstractaccount", 5, "spending limit exceeded"},
 	{"abstractaccount", 6, "session key expired"},
@@ -373,6 +376,15 @@ func isSingleHybridExtensionLog(rawLog string) bool {
 	return strings.Contains(lower, "a transaction carries at most one") &&
 		!strings.Contains(lower, "at most one pqc multisig")
 }
+
+// PQCKeyInUseReason is the Reason of pqc 417: the post-quantum public key is
+// already registered for another account (a key binds to one account only).
+// Derive this account's own key; an account registering its own key again
+// gets pqc 7 instead.
+const PQCKeyInUseReason = "this post-quantum key is already used by another account; generate a new key - derive this account's own key with authenticator DerivePQCCanonical (bound to the account address)"
+
+// KindPQCKeyInUse is the kind string the other SDKs give pqc 417.
+const KindPQCKeyInUse = "pqc_key_in_use"
 
 // Reasons for pqc 8 / pqc 20, which cover two different remedies.
 const (

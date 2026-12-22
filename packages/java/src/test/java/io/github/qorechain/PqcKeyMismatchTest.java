@@ -299,6 +299,24 @@ class PqcKeyMismatchTest {
     }
 
     @Test
+    void aKeyAnotherAccountHoldsIsTheDecodedRefusalNotARegistration() {
+        broadcastResult =
+                "{\"code\":417,\"codespace\":\"pqc\",\"hash\":\"USE417\","
+                        + "\"log\":\"post-quantum public key already registered for another account\"}";
+        restKeys = Arrays.asList((byte[]) null);
+        TxError.QoreTxException e =
+                assertThrows(
+                        TxError.QoreTxException.class,
+                        () -> PqcDx.ensurePqcRegistered(signer(true), bc(), null, null));
+        assertEquals(417, e.code);
+        assertEquals("pqc", e.codespace);
+        assertEquals("pqc_key_in_use", e.kind);
+        assertTrue(e.getMessage().startsWith(
+                "this post-quantum key is already used by another account; generate a new key"));
+        assertEquals(1, broadcasts.size());
+    }
+
+    @Test
     void checkTxCodeZeroReturnsTheHash() {
         restKeys = Arrays.asList((byte[]) null);
         PqcDx.EnsureResult r = PqcDx.ensurePqcRegistered(signer(true), bc(), null, null);

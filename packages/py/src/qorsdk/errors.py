@@ -196,6 +196,13 @@ MODULE_CODES: dict[str, dict[int, tuple[str, str]]] = {
             "invalid EIP-7702 delegation request - check the delegate address and "
             "the blocks bound, and that the account has a registered PQC key",
         ),
+        # A post-quantum key binds to one account. Refused before any fee.
+        417: (
+            "pqc_key_in_use",
+            "this post-quantum key is already used by another account; generate a new key "
+            "- derive this account's own key with derive_pqc_canonical (bound to the "
+            "account address)",
+        ),
     },
     # v3.2.4 staking tiers (qorsdk.stakingtier).
     "stakingtier": {
@@ -314,6 +321,7 @@ REGISTERED_ERRORS: tuple[tuple[str, int, str], ...] = (
     ("pqc", 252, "no KEM key published for this account"),
     ("pqc", 253, "this KEM key is already published for this account"),
     ("pqc", 254, "publishing a KEM key needs a registered post-quantum signature key"),
+    ("pqc", 417, "post-quantum public key already registered for another account"),
     ("abstractaccount", 2, "abstract account not found"),
     ("abstractaccount", 5, "spending limit exceeded"),
     ("abstractaccount", 6, "session key expired"),
