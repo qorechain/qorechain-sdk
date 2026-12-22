@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/cloudflare/circl/kem/mlkem/mlkem1024"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	abstractaccountv1 "github.com/qorechain/qorechain-sdk/packages/go/qorechain/proto/qorechain/abstractaccount/v1"
@@ -25,22 +26,47 @@ func mlkemKey(coeff func(i int) uint16) []byte {
 	return pub
 }
 
+// honestMLKEMKey is an ML-KEM-1024 encapsulation key from a real key
+// generation (fixed seed), the shape the chain's key structure rule accepts.
+func honestMLKEMKey(t *testing.T) []byte {
+	t.Helper()
+	seed := make([]byte, mlkem1024.KeySeedSize)
+	for i := range seed {
+		seed[i] = byte(i + 1)
+	}
+	pk, _ := mlkem1024.NewKeyFromSeed(seed)
+	pub, err := pk.MarshalBinary()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return pub
+}
+
+// setMLKEMCoeff overwrites coefficient i of t_hat in a packed key copy.
+func setMLKEMCoeff(pub []byte, i int, v uint16) []byte {
+	out := append([]byte{}, pub...)
+	j := 3 * (i / 2)
+	if i%2 == 0 {
+		out[j] = byte(v)
+		out[j+1] = out[j+1]&0xf0 | byte(v>>8)&0x0f
+	} else {
+		out[j+1] = out[j+1]&0x0f | byte(v<<4)
+		out[j+2] = byte(v >> 4)
+	}
+	return out
+}
+
 func TestValidateKEMPublicKey(t *testing.T) {
-	good := mlkemKey(func(i int) uint16 { return uint16((i*7 + 1) % 3329) })
+	good := honestMLKEMKey(t)
 	if err := ValidateKEMPublicKey(KEMAlgorithmMLKEM1024, good); err != nil {
 		t.Fatalf("good key refused: %v", err)
 	}
 	// Highest reduced coefficient passes; q itself fails.
-	edge := mlkemKey(func(i int) uint16 { return 3328 })
+	edge := setMLKEMCoeff(setMLKEMCoeff(good, 0, 3328), 101, 3328)
 	if err := ValidateKEMPublicKey(KEMAlgorithmMLKEM1024, edge); err != nil {
 		t.Fatalf("coefficients of 3328 refused: %v", err)
 	}
-	bad := mlkemKey(func(i int) uint16 {
-		if i == 101 {
-			return 3329
-		}
-		return 5
-	})
+	bad := setMLKEMCoeff(good, 101, 3329)
 	if err := ValidateKEMPublicKey(KEMAlgorithmMLKEM1024, bad); err == nil || !strings.Contains(err.Error(), "not reduced") {
 		t.Fatalf("unreduced coefficient: err = %v", err)
 	}
@@ -54,6 +80,11 @@ func TestValidateKEMPublicKey(t *testing.T) {
 	zero := mlkemKey(func(int) uint16 { return 0 })
 	if err := ValidateKEMPublicKey(KEMAlgorithmMLKEM1024, zero); err == nil || !strings.Contains(err.Error(), "all zero") {
 		t.Fatalf("all-zero t_hat: err = %v", err)
+	}
+	// Reduced but not the shape of an honest key: the key structure rule.
+	ramp := mlkemKey(func(i int) uint16 { return uint16(i % 3329) })
+	if err := ValidateKEMPublicKey(KEMAlgorithmMLKEM1024, ramp); err == nil || !strings.Contains(err.Error(), "honest key generation") {
+		t.Fatalf("structured t_hat: err = %v", err)
 	}
 	if err := ValidateKEMPublicKey(KEMAlgorithmMLKEM1024, good[:1567]); err == nil || !strings.Contains(err.Error(), "1568") {
 		t.Fatalf("short key: err = %v", err)
@@ -71,7 +102,7 @@ func TestValidateKEMPublicKey(t *testing.T) {
 }
 
 func TestKEMComposers(t *testing.T) {
-	good := mlkemKey(func(i int) uint16 { return uint16(i % 3329) })
+	good := honestMLKEMKey(t)
 	msg, err := NewRegisterKEMKey("qor1sender", good)
 	if err != nil {
 		t.Fatal(err)

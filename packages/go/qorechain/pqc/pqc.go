@@ -147,12 +147,13 @@ func IsDegeneratePQCPublicKey(publicKey []byte) bool {
 // produces is always exactly MLDSA87SignatureLength bytes.
 //
 // A degenerate key (see IsDegeneratePQCPublicKey) returns false: signatures for
-// it can be made without any secret, and the chain refuses such keys.
+// it can be made without any secret, and the chain refuses such keys. So does a
+// key that fails the chain's key structure rule (HasWeakKeyStructureV2).
 func PQCVerify(publicKey, message, signature []byte) bool {
 	if len(publicKey) != MLDSA87PublicKeyLength || len(signature) != MLDSA87SignatureLength {
 		return false
 	}
-	if IsDegeneratePQCPublicKey(publicKey) {
+	if IsDegeneratePQCPublicKey(publicKey) || HasWeakKeyStructureV2(AlgorithmDilithium5, publicKey) {
 		return false
 	}
 	var pub mldsa87.PublicKey
@@ -175,7 +176,9 @@ func PQCVerify(publicKey, message, signature []byte) bool {
 //
 // Validation mirrors the core PQCHybridSignature.Validate(): the algorithm must
 // be a signature scheme, the signature must be non-empty, and for Dilithium-5
-// the signature/public-key lengths are enforced. The public key is omitted from
+// the signature/public-key lengths are enforced. An embedded public key that
+// fails the chain's key structure rule is refused, as the chain does. The
+// public key is omitted from
 // the message (proto field left empty) when publicKey is nil.
 func EncodeHybridSignatureExtension(algorithmID int, signature, publicKey []byte) ([]byte, error) {
 	if !IsSignatureAlgorithm(algorithmID) {
@@ -190,6 +193,9 @@ func EncodeHybridSignatureExtension(algorithmID int, signature, publicKey []byte
 		}
 		if publicKey != nil && len(publicKey) != MLDSA87PublicKeyLength {
 			return nil, fmt.Errorf("dilithium5 public key must be %d bytes, got %d", MLDSA87PublicKeyLength, len(publicKey))
+		}
+		if publicKey != nil && HasWeakKeyStructureV2(algorithmID, publicKey) {
+			return nil, fmt.Errorf("the hybrid signature's embedded public key: %s", ErrWeakKeyStructureMsg)
 		}
 	}
 	msg := &pqcv1.PQCHybridSignature{

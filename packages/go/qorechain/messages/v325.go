@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/qorechain/qorechain-sdk/packages/go/qorechain/pqc"
 	abstractaccountv1 "github.com/qorechain/qorechain-sdk/packages/go/qorechain/proto/qorechain/abstractaccount/v1"
 	pqcv1 "github.com/qorechain/qorechain-sdk/packages/go/qorechain/proto/qorechain/pqc/v1"
 )
@@ -37,7 +38,8 @@ const (
 // ValidateKEMPublicKey mirrors the chain's stateless check for an ML-KEM-1024
 // key: exactly MLKEM1024PublicKeySize bytes, every 12-bit coefficient of t_hat
 // below q = 3329 (the FIPS 203 modulus check), and t_hat not all zero (a key
-// anyone could read). Algorithm 0 is refused and algorithm 1 (ML-DSA-87, a
+// anyone could read), and the chain's key structure rule
+// (pqc.HasWeakKeyStructureV2). Algorithm 0 is refused and algorithm 1 (ML-DSA-87, a
 // signature algorithm) too; other ids pass through for the chain's registry to
 // decide.
 func ValidateKEMPublicKey(algorithmID pqcv1.AlgorithmID, publicKey []byte) error {
@@ -69,6 +71,9 @@ func ValidateKEMPublicKey(algorithmID pqcv1.AlgorithmID, publicKey []byte) error
 	}
 	if zero {
 		return fmt.Errorf("kem key: the key's t_hat part is all zero, so anything encrypted to it is readable by anyone")
+	}
+	if pqc.HasWeakKeyStructureV2(pqc.AlgorithmMLKEM1024, publicKey) {
+		return fmt.Errorf("kem key: %s", pqc.ErrWeakKeyStructureMsg)
 	}
 	return nil
 }

@@ -27,6 +27,7 @@
  */
 
 import { mldsa } from "@qorechain/pqc";
+import { WEAK_KEY_STRUCTURE_MESSAGE, hasWeakKeyStructureV2 } from "./key-structure";
 
 /** Size of an ML-DSA-87 public key. */
 export const ML_DSA_87_PUBLIC_KEY_LENGTH = 2592;
@@ -60,8 +61,10 @@ export function isDegeneratePqcPublicKey(publicKey: Uint8Array): boolean {
 }
 
 /**
- * Refuse a registration the chain refuses from v3.2.3. Not network-gated: such
- * a registration protects nothing, or locks the account, on any network.
+ * Refuse a registration the chain refuses from v3.2.3, and a key that fails
+ * the chain's key structure rule ({@link ./key-structure.hasWeakKeyStructureV2}).
+ * Not network-gated: such a registration protects nothing, or locks the
+ * account, on any network.
  *
  * @throws naming the reason.
  */
@@ -76,6 +79,9 @@ export function validateRegisteredPqcKey(keyType: string | undefined, publicKey:
   }
   if (isDegeneratePqcPublicKey(publicKey)) {
     throw new Error("the key's t1 part is all zero, so anyone can forge its signatures");
+  }
+  if (hasWeakKeyStructureV2(1, publicKey)) {
+    throw new Error(WEAK_KEY_STRUCTURE_MESSAGE);
   }
 }
 
@@ -124,6 +130,7 @@ export function verifyProofOfPossession(input: ProofOfPossessionInput & { proof:
   if (!(input.publicKey instanceof Uint8Array)) return false;
   if (input.publicKey.length !== ML_DSA_87_PUBLIC_KEY_LENGTH) return false;
   if (isDegeneratePqcPublicKey(input.publicKey)) return false;
+  if (hasWeakKeyStructureV2(1, input.publicKey)) return false;
   try {
     return mldsa.verify(input.publicKey, proofOfPossessionSignBytes(input), input.proof);
   } catch {

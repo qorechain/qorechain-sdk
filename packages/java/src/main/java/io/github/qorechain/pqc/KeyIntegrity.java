@@ -15,6 +15,8 @@ import java.nio.charset.StandardCharsets;
  *   <li>an empty public key;
  *   <li>a degenerate ML-DSA-87 key, whose {@code t1} part (every byte after the
  *       32-byte {@code rho}) is zero: anyone can forge signatures for it;
+ *   <li>a key whose public vector is not the shape an honest key generation produces
+ *       ({@link KeyStructure}, version 2 of the rule);
  *   <li>{@code proof_of_possession} (optional now, to become mandatory): the
  *       key's own ML-DSA signature over
  *       {@code "qorechain-pqc-pop-v1|<chain-id>|<algorithm>|<account>|<hex(public key)>"},
@@ -88,6 +90,9 @@ public final class KeyIntegrity {
         if (isDegeneratePublicKey(publicKey)) {
             throw new IllegalArgumentException(
                     "the key's t1 part is all zero, so anyone can forge its signatures");
+        }
+        if (KeyStructure.hasWeakKeyStructure(KeyStructure.ALGORITHM_ML_DSA_87, publicKey)) {
+            throw new IllegalArgumentException(KeyStructure.WEAK_KEY_STRUCTURE_MESSAGE);
         }
     }
 

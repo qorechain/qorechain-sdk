@@ -6,6 +6,9 @@ asserted purely on its local encoding and on the byte-for-byte hybrid contract.
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 from cosmpy.protos.cosmos.base.v1beta1.coin_pb2 import Coin
 from cosmpy.protos.cosmos.tx.v1beta1.tx_pb2 import TxBody, TxRaw
@@ -84,7 +87,16 @@ CHAIN_ID = "qorechain-diana"
 FEE = {"amount": [{"denom": "uqor", "amount": "5000"}], "gas": "200000"}
 
 # A valid-shaped ML-KEM-1024 key: every 12-bit coefficient 1 (< 3329), then rho.
-V325_KEM_KEY = bytes([0x01, 0x10, 0x00]) * 512 + bytes(32)
+# An honestly generated ML-KEM-1024 key (the shared key structure vectors).
+V325_KEM_KEY = bytes.fromhex(
+    next(
+        v["PublicKey"]
+        for v in json.loads(
+            (Path(__file__).parent / "fixtures" / "key-structure-v2-vectors.json").read_text()
+        )["vectors"]
+        if v["Name"] == "mlkem1024 honest 0"
+    )
+)
 
 # The EVM window and delegation composers check the sender is a qor account.
 EVM_SENDER = "qor1qypqxpq9qcrsszg2pvxq6rs0zqg3yyc5tfman7"

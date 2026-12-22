@@ -50,7 +50,8 @@ func IsDegeneratePQCPublicKey(publicKey []byte) bool {
 }
 
 // ValidateRegisteredPQCKey refuses a registration the chain refuses from
-// v3.2.3. Not network-gated: such a registration protects nothing, or locks the
+// v3.2.3, and a key that fails the chain's key structure rule
+// (pqc.HasWeakKeyStructureV2). Not network-gated: such a registration protects nothing, or locks the
 // account, on any network.
 func ValidateRegisteredPQCKey(keyType string, publicKey []byte) error {
 	if keyType == KeyTypeClassicalOnly {
@@ -61,6 +62,9 @@ func ValidateRegisteredPQCKey(keyType string, publicKey []byte) error {
 	}
 	if IsDegeneratePQCPublicKey(publicKey) {
 		return fmt.Errorf("the key's t1 part is all zero, so anyone can forge its signatures")
+	}
+	if pqc.HasWeakKeyStructureV2(pqc.AlgorithmDilithium5, publicKey) {
+		return fmt.Errorf("%s", pqc.ErrWeakKeyStructureMsg)
 	}
 	return nil
 }

@@ -47,8 +47,10 @@ public final class KemRegistry {
     /**
      * Check a public key the way the chain does for {@code algorithmId}. For
      * ML-KEM-1024 (id 2): exactly 1568 bytes, every 12-bit coefficient of the
-     * first 1536 bytes below 3329 (the FIPS 203 modulus check), and those bytes
-     * not all zero. Other algorithm ids are left to the chain.
+     * first 1536 bytes below 3329 (the FIPS 203 modulus check), those bytes not
+     * all zero, and a public vector of the shape an honest key generation produces
+     * ({@link KeyStructure#hasWeakKeyStructure}). Other algorithm ids are left to
+     * the chain.
      *
      * @throws IllegalArgumentException naming the problem.
      */
@@ -82,6 +84,9 @@ public final class KemRegistry {
         }
         if (allZero) {
             throw new IllegalArgumentException("ML-KEM-1024 public key is all zero");
+        }
+        if (KeyStructure.hasWeakKeyStructure(KeyStructure.ALGORITHM_ML_KEM_1024, publicKey)) {
+            throw new IllegalArgumentException(KeyStructure.WEAK_KEY_STRUCTURE_MESSAGE);
         }
     }
 

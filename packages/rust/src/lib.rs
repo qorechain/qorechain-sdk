@@ -77,6 +77,7 @@ pub mod evm_delegation;
 pub mod evm_window;
 pub mod kem;
 pub mod key_integrity;
+pub mod key_structure;
 pub mod msg;
 pub mod networks;
 pub mod pqc;
@@ -225,6 +226,10 @@ pub use key_integrity::{
     build_prove_pqc_key_possession_msg, clear_proof_of_possession_cache,
     proof_of_possession_accepted, resolve_proof_of_possession, ProofOfPossessionMode,
     PQC_POSSESSION_FLAG_FEATURE, PROOF_OF_POSSESSION_CACHE_TTL,
+};
+pub use key_structure::{
+    has_weak_key_structure, structure_probe_signature_ml_dsa_87,
+    structure_probe_verifies_ml_dsa_87, KEY_STRUCTURE_PROBE_MESSAGE, WEAK_KEY_STRUCTURE_MESSAGE,
 };
 
 pub use stakingtier::{

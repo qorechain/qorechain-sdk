@@ -30,6 +30,11 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 from urllib.parse import quote
 
+from .key_structure import (
+    ALGORITHM_ML_KEM_1024,
+    WEAK_KEY_STRUCTURE_MESSAGE,
+    has_weak_key_structure,
+)
 from .pqc import ALGORITHM_MLKEM1024
 
 #: Algorithm id of ML-KEM-1024 in the chain's algorithm registry
@@ -57,8 +62,9 @@ def validate_kem_public_key(
     For ML-KEM-1024: exactly :data:`ML_KEM_1024_PUBLIC_KEY_SIZE` bytes, every
     12-bit coefficient of ``t_hat`` below 3329 (the FIPS 203 modulus check), and
     ``t_hat`` not all zero (anything encrypted to such a key is readable by
-    anyone). Keys of another algorithm id are passed through; the chain checks
-    them against its registry.
+    anyone), and a public vector of the shape an honest key generation produces
+    (:func:`qorsdk.key_structure.has_weak_key_structure`). Keys of another
+    algorithm id are passed through; the chain checks them against its registry.
 
     :raises ValueError: Naming the problem.
     """
@@ -92,6 +98,8 @@ def validate_kem_public_key(
             "register_kem_key: the key's t_hat part is all zero, so anything encrypted "
             "to it would be readable by anyone"
         )
+    if has_weak_key_structure(ALGORITHM_ML_KEM_1024, bytes(public_key)):
+        raise ValueError(f"register_kem_key: {WEAK_KEY_STRUCTURE_MESSAGE}")
 
 
 # --------------------------------------------------------------------------- #

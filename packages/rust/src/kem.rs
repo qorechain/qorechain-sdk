@@ -54,8 +54,9 @@ pub fn kem_error_name(code: u32) -> Option<&'static str> {
 
 /// Checks a KEM public key before it is sent. For ML-KEM-1024 (id 2): exactly
 /// [`ML_KEM_1024_PUBLIC_KEY_LEN`] bytes, every 12-bit coefficient of `t_hat`
-/// (the first 1,536 bytes) below [`ML_KEM_Q`], and `t_hat` not all zero, as the
-/// chain checks. Any other algorithm id is left to the chain, which accepts
+/// (the first 1,536 bytes) below [`ML_KEM_Q`], `t_hat` not all zero, and a
+/// public vector of the shape an honest key generation produces
+/// ([`crate::key_structure::has_weak_key_structure`]), as the chain checks. Any other algorithm id is left to the chain, which accepts
 /// only the algorithms governance registered.
 ///
 /// # Errors
@@ -86,6 +87,14 @@ pub fn validate_kem_public_key(algorithm_id: u32, public_key: &[u8]) -> Result<(
     if t_hat.iter().all(|&b| b == 0) {
         return Err(Error::Pqc(
             "the ML-KEM-1024 public key is degenerate (all-zero t_hat)".into(),
+        ));
+    }
+    if crate::key_structure::has_weak_key_structure(
+        crate::key_structure::ALGORITHM_ML_KEM_1024,
+        public_key,
+    ) {
+        return Err(Error::Pqc(
+            crate::key_structure::WEAK_KEY_STRUCTURE_MESSAGE.into(),
         ));
     }
     Ok(())

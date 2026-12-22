@@ -26,6 +26,7 @@ from typing import TypedDict
 
 from dilithium_py.ml_dsa import ML_DSA_87
 
+from .key_structure import ALGORITHM_ML_DSA_87, has_weak_key_structure
 from .proto.qorechain.pqc.v1.hybrid_pb2 import PQCHybridSignature
 
 #: ML-DSA-87 public-key length, in bytes (FIPS 204 / core: 2592).
@@ -130,9 +131,10 @@ def pqc_verify(public_key: bytes, message: bytes, signature: bytes) -> bool:
     refuses is a consensus hazard and a malleability surface (the same signature
     re-encoded N ways), so every binding pins the exact FIPS 204 sizes.
 
-    A degenerate key (see :func:`is_degenerate_pqc_public_key`) returns
-    ``False``: signatures for it can be made without any secret, and the chain
-    refuses such keys.
+    A degenerate key (see :func:`is_degenerate_pqc_public_key`), or one whose
+    public vector is not the shape an honest key generation produces
+    (:func:`qorsdk.key_structure.has_weak_key_structure`), returns ``False``:
+    the chain refuses such keys.
 
     :returns: ``True`` only for an exactly-sized, valid signature.
     """
@@ -141,6 +143,8 @@ def pqc_verify(public_key: bytes, message: bytes, signature: bytes) -> bool:
     if len(signature) != ML_DSA_87_SIGNATURE_LENGTH:
         return False
     if is_degenerate_pqc_public_key(public_key):
+        return False
+    if has_weak_key_structure(ALGORITHM_ML_DSA_87, public_key):
         return False
     return bool(ML_DSA_87.verify(public_key, message, signature))
 

@@ -228,18 +228,20 @@ class V325Test {
 
     // ---- KEM registry ----
 
-    /** A key whose coefficients are all 1 (bytes 01 10 00 repeated), then a 32-byte seed. */
+    /** An honestly generated ML-KEM-1024 key (the shared key structure vectors). */
     private static byte[] validKemKey() {
-        byte[] k = new byte[KemRegistry.ML_KEM_1024_PUBLIC_KEY_SIZE];
-        for (int i = 0; i < 1536; i += 3) {
-            k[i] = 0x01;
-            k[i + 1] = 0x10;
-            k[i + 2] = 0x00;
+        try (java.io.InputStream in = V325Test.class.getResourceAsStream("/key-structure-v2-vectors.json")) {
+            for (com.fasterxml.jackson.databind.JsonNode v : new ObjectMapper().readTree(in).get("vectors")) {
+                if (v.get("Name").asText().equals("mlkem1024 honest 0")) {
+                    byte[] k = java.util.HexFormat.of().parseHex(v.get("PublicKey").asText());
+                    assertEquals(KemRegistry.ML_KEM_1024_PUBLIC_KEY_SIZE, k.length);
+                    return k;
+                }
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
         }
-        for (int i = 1536; i < k.length; i++) {
-            k[i] = (byte) i;
-        }
-        return k;
+        throw new IllegalStateException("vector not found");
     }
 
     @Test

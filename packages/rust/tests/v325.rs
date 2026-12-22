@@ -252,17 +252,24 @@ async fn failed_plan_lookup_keeps_the_old_path() {
 // KEM registry
 // --------------------------------------------------------------------------- //
 
-/// A well-formed ML-KEM-1024 encapsulation key: coefficients below 3329.
+/// An honestly generated ML-KEM-1024 encapsulation key (the shared key
+/// structure vectors).
 fn good_kem_key() -> Vec<u8> {
-    let mut k = Vec::with_capacity(ML_KEM_1024_PUBLIC_KEY_LEN);
-    for i in 0..512u32 {
-        // Pack c0 = i % 3329, c1 = (i * 7) % 3329.
-        let (c0, c1) = ((i % 3329) as u16, ((i * 7) % 3329) as u16);
-        k.push((c0 & 0xff) as u8);
-        k.push(((c0 >> 8) as u8) | (((c1 & 0x0f) as u8) << 4));
-        k.push((c1 >> 4) as u8);
-    }
-    k.extend_from_slice(&[0xab; 32]); // rho
+    let raw = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/key-structure-v2-vectors.json"
+    ))
+    .expect("read vectors");
+    let f: serde_json::Value = serde_json::from_str(&raw).expect("parse vectors");
+    let v = f["vectors"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|v| v["Name"] == "mlkem1024 honest 0")
+        .expect("vector")
+        .clone();
+    let k = hex::decode(v["PublicKey"].as_str().unwrap()).unwrap();
+    assert_eq!(k.len(), ML_KEM_1024_PUBLIC_KEY_LEN);
     k
 }
 

@@ -36,6 +36,7 @@ import {
 } from "./pqc-algorithm";
 import type { Signer, SignOutput, PqcSignaturePart } from "./signer";
 import { isDegeneratePqcPublicKey } from "../pqc/key-integrity";
+import { WEAK_KEY_STRUCTURE_MESSAGE, hasWeakKeyStructureV2 } from "../pqc/key-structure";
 
 export {
   AlgorithmUnspecified,
@@ -144,7 +145,9 @@ export function pqcSign(
  *
  * DEGENERATE KEYS. A key whose `t1` part is all zero (see
  * {@link isDegeneratePqcPublicKey}) verifies signatures anyone can make
- * without a secret, so it returns `false` here as the chain refuses it.
+ * without a secret, so it returns `false` here as the chain refuses it. So does
+ * a key that fails the chain's key structure rule
+ * ({@link ../pqc/key-structure.hasWeakKeyStructureV2}).
  *
  * @returns `false` for a malformed input, exactly as for a bad signature.
  */
@@ -156,6 +159,7 @@ export function pqcVerify(
   if (publicKey.length !== ML_DSA_87_PUBLIC_KEY_LENGTH) return false;
   if (signature.length !== ML_DSA_87_SIGNATURE_LENGTH) return false;
   if (isDegeneratePqcPublicKey(publicKey)) return false;
+  if (hasWeakKeyStructureV2(AlgorithmDilithium5, publicKey)) return false;
   return mldsa87.verify(publicKey, message, signature);
 }
 
@@ -189,7 +193,8 @@ export interface PQCHybridSignature {
  *
  * Validation mirrors the core `PQCHybridSignature.Validate()`: the algorithm
  * must be a signature scheme, the signature must be non-empty, and for
- * Dilithium-5 the signature/public-key lengths are enforced.
+ * Dilithium-5 the signature/public-key lengths are enforced. An embedded public
+ * key that fails the chain's key structure rule is refused, as the chain does.
  *
  * `pqc_public_key` is omitted entirely when no public key is supplied, matching
  * the `omitempty` JSON tag on the core struct.
@@ -219,6 +224,9 @@ export function buildHybridSignatureExtension(args: {
       throw new Error(
         `dilithium5 public key must be ${ML_DSA_87_PUBLIC_KEY_LENGTH} bytes, got ${publicKey.length}`,
       );
+    }
+    if (publicKey !== undefined && hasWeakKeyStructureV2(algorithmId, publicKey)) {
+      throw new Error(`the hybrid signature's embedded public key: ${WEAK_KEY_STRUCTURE_MESSAGE}`);
     }
   }
 

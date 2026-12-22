@@ -24,6 +24,7 @@
 
 import type { FetchLike } from "../query/http";
 import { AlgorithmMLKEM1024 } from "../accounts/pqc-algorithm";
+import { WEAK_KEY_STRUCTURE_MESSAGE, hasWeakKeyStructureV2 } from "./key-structure";
 
 /** Algorithm id of ML-KEM-1024 in the chain's algorithm registry. */
 export const KEM_ALGORITHM_ML_KEM_1024 = AlgorithmMLKEM1024;
@@ -45,7 +46,8 @@ const T_HAT_BYTES = 4 * 384;
  * The chain's stateless check on a KEM public key, run by
  * `msg.pqc.registerKemKey` before encoding. For ML-KEM-1024: exactly
  * {@link ML_KEM_1024_PUBLIC_KEY_SIZE} bytes, every 12-bit coefficient of
- * `t_hat` below 3329 (the FIPS 203 modulus check), and `t_hat` not all zero.
+ * `t_hat` below 3329 (the FIPS 203 modulus check), `t_hat` not all zero, and
+ * the chain's key structure rule ({@link ./key-structure.hasWeakKeyStructureV2}).
  * Keys of another algorithm id pass through; the chain checks them against its
  * registry. Throws an `Error` naming the problem.
  */
@@ -81,6 +83,9 @@ export function validateKemPublicKey(
   }
   if (zero) {
     throw new Error("registerKemKey: the public key's t_hat is all zero, so anything encrypted to it is readable by anyone");
+  }
+  if (hasWeakKeyStructureV2(KEM_ALGORITHM_ML_KEM_1024, publicKey)) {
+    throw new Error(`registerKemKey: ${WEAK_KEY_STRUCTURE_MESSAGE}`);
   }
 }
 

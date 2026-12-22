@@ -195,14 +195,17 @@ pub fn is_degenerate_pqc_public_key(public_key: &[u8]) -> bool {
 /// check happens here, before the underlying library is consulted, so the rule
 /// does not depend on that library's own tolerance.
 ///
-/// A degenerate key (see [`is_degenerate_pqc_public_key`]) returns `false`:
-/// signatures for it can be made without any secret, and the chain refuses
-/// such keys.
+/// A degenerate key (see [`is_degenerate_pqc_public_key`]), or one whose
+/// public vector is not the shape an honest key generation produces
+/// ([`crate::key_structure::has_weak_key_structure`]), returns `false`: the
+/// chain refuses such keys.
 pub fn pqc_verify(public_key: &[u8], message: &[u8], signature: &[u8]) -> bool {
     if !is_valid_pqc_public_key_len(public_key) || !is_valid_pqc_signature_len(signature) {
         return false;
     }
-    if is_degenerate_pqc_public_key(public_key) {
+    if is_degenerate_pqc_public_key(public_key)
+        || crate::key_structure::has_weak_key_structure(ALGORITHM_DILITHIUM5, public_key)
+    {
         return false;
     }
     let pk_bytes: [u8; MLDSA87_PUBLIC_KEY_LEN] = match public_key.try_into() {

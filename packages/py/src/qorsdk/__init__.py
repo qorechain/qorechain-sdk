@@ -341,6 +341,13 @@ from .key_integrity import (
     validate_registered_pqc_key,
     verify_proof_of_possession,
 )
+from .key_structure import (
+    KEY_STRUCTURE_PROBE_MESSAGE,
+    WEAK_KEY_STRUCTURE_MESSAGE,
+    has_weak_key_structure,
+    structure_probe_signature_ml_dsa_87,
+    structure_probe_verifies_ml_dsa_87,
+)
 from .messages import (
     COSMOS_REGISTRY_TYPES,
     MAX_ALLOWED_EVM_CALLS,
@@ -1018,6 +1025,11 @@ __all__ = [
     "KEY_TYPE_CLASSICAL_ONLY",
     "PROOF_OF_POSSESSION_DOMAIN",
     "is_degenerate_pqc_public_key",
+    "has_weak_key_structure",
+    "structure_probe_signature_ml_dsa_87",
+    "structure_probe_verifies_ml_dsa_87",
+    "KEY_STRUCTURE_PROBE_MESSAGE",
+    "WEAK_KEY_STRUCTURE_MESSAGE",
     "proof_of_possession_sign_bytes",
     "sign_proof_of_possession",
     "validate_registered_pqc_key",

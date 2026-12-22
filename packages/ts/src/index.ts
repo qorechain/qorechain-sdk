@@ -519,6 +519,17 @@ export type {
   EvmDelegationRejection,
 } from "./pqc/evm-delegation";
 
+// The chain's key structure rule (versions 1 and 2): applied by registration,
+// rotation, hybrid signature embedding, verification and KEM key checks.
+export {
+  WEAK_KEY_STRUCTURE_MESSAGE,
+  KEY_STRUCTURE_PROBE_MESSAGE,
+  hasWeakKeyStructure,
+  hasWeakKeyStructureV2,
+  structureProbeSignatureMlDsa87,
+  structureProbeVerifiesMlDsa87,
+} from "./pqc/key-structure";
+
 // PQC registration integrity and proof of possession (chain v3.2.3).
 export {
   KEY_TYPE_CLASSICAL_ONLY,

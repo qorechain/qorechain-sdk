@@ -8,6 +8,8 @@ proof that the registrant holds the key's secret:
 - an empty public key;
 - a degenerate ML-DSA-87 key, whose ``t1`` part (every byte after the 32-byte
   ``rho``) is zero: anyone can forge signatures for it;
+- a key whose public vector is not the shape an honest key generation
+  produces (:mod:`qorsdk.key_structure`, version 2 of the rule);
 - ``proof_of_possession`` (optional now, to become mandatory): the key's own
   ML-DSA signature over
   ``"qorechain-pqc-pop-v1|<chain-id>|<algorithm>|<account>|<hex(public key)>"``,
@@ -42,6 +44,11 @@ from collections.abc import Callable
 
 import httpx
 
+from .key_structure import (
+    ALGORITHM_ML_DSA_87,
+    WEAK_KEY_STRUCTURE_MESSAGE,
+    has_weak_key_structure,
+)
 from .pqc import PqcKeypair, pqc_sign, pqc_verify
 from .pqc import is_degenerate_pqc_public_key as is_degenerate_pqc_public_key
 from .protocol_features import (
@@ -83,6 +90,8 @@ def validate_registered_pqc_key(key_type: str | None, public_key: bytes) -> None
         raise ValueError("a post-quantum public key is required")
     if is_degenerate_pqc_public_key(public_key):
         raise ValueError("the key's t1 part is all zero, so anyone can forge its signatures")
+    if has_weak_key_structure(ALGORITHM_ML_DSA_87, public_key):
+        raise ValueError(WEAK_KEY_STRUCTURE_MESSAGE)
 
 
 def proof_of_possession_sign_bytes(

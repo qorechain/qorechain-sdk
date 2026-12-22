@@ -8,6 +8,8 @@
 //! - an empty public key;
 //! - a degenerate ML-DSA-87 key, whose `t1` part (every byte after the 32-byte
 //!   `rho`) is zero: anyone can forge signatures for it;
+//! - a key whose public vector is not the shape an honest key generation
+//!   produces ([`crate::key_structure`], version 2 of the rule);
 //! - `proof_of_possession` (optional now, to become mandatory): the key's own
 //!   ML-DSA signature over
 //!   `"qorechain-pqc-pop-v1|<chain-id>|<algorithm>|<account>|<hex(public key)>"`,
@@ -174,6 +176,11 @@ pub fn validate_registered_pqc_key(key_type: &str, public_key: &[u8]) -> Result<
     if is_degenerate_pqc_public_key(public_key) {
         return Err(Error::Pqc(
             "the key's t1 part is all zero, so anyone can forge its signatures".into(),
+        ));
+    }
+    if crate::key_structure::has_weak_key_structure(ALGORITHM_DILITHIUM5, public_key) {
+        return Err(Error::Pqc(
+            crate::key_structure::WEAK_KEY_STRUCTURE_MESSAGE.into(),
         ));
     }
     Ok(())

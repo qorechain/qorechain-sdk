@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import json
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -44,7 +46,16 @@ PLAN_URL = f"{REST}/cosmos/upgrade/v1beta1/applied_plan/{CHAIN_UPGRADE_V3_2_5}"
 SIM_URL = f"{REST}/cosmos/tx/v1beta1/simulate"
 
 # Every 12-bit coefficient is 1 (< 3329), then a 32-byte rho.
-GOOD_KEM_KEY = bytes([0x01, 0x10, 0x00]) * 512 + bytes(range(32))
+# An honestly generated ML-KEM-1024 key (the shared key structure vectors).
+GOOD_KEM_KEY = bytes.fromhex(
+    next(
+        v["PublicKey"]
+        for v in json.loads(
+            (Path(__file__).parent / "fixtures" / "key-structure-v2-vectors.json").read_text()
+        )["vectors"]
+        if v["Name"] == "mlkem1024 honest 0"
+    )
+)
 
 
 @pytest.fixture(autouse=True)
