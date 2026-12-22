@@ -223,14 +223,16 @@ BIP-39 spelling and `n` is the generation, written in decimal.
   comes from elsewhere.
 
 `derive_pqc_key_by_rule(address, phrase, PqcKeyRuleMatch::new(rule, n), i)`
-derives any one of them, including two older keys that are recognised but never
-created: the legacy key (`SHAKE-256(phrase as stored)`) and the raw-spelling key
-(rule 1 generation 0 over the phrase exactly as typed, before canonical form).
-Both still need a phrase that is valid BIP-39 once put in canonical form.
+derives any one of them, including two older kinds of key that are recognised
+but never created: the legacy key (`SHAKE-256(phrase as stored)`) and the
+raw-spelling keys (rule 1 generations 0..32 over the phrase exactly as stored,
+before canonical form). Both still need a phrase that is valid BIP-39 once put in
+canonical form. Rule 2 is defined only for the address of the classical key
+`m/44'/118'/0'/0/i`, in Cosmos form or eth-style form.
 
 Generation 32 is the last one of either rule. `next_pqc_key_rotation(current)`
 gives the next rule and generation (phrase `n` to phrase `n + 1`, path `n` to
-path `n + 1`, a legacy or raw-spelling key to phrase 0), and
+path `n + 1`, a legacy key to phrase 0, a raw-spelling key `n` to phrase `n`), and
 `derive_pqc_next_rotation(address, phrase, current, i)` derives that key. Past
 generation 32 both return an error of kind `pqc_generation_exhausted`
 (`PqcGenerationExhaustedError::from_error` gives the rule and generation): there
@@ -239,7 +241,10 @@ is no wrap-around, so move the funds to a new account with a new recovery phrase
 To sign, use the key that is registered on chain. `resolve_pqc_key` reads it
 (`GET /qorechain/pqc/v1/account/{address}`) and tries the candidates in the
 official order (`pqc_key_search_order()`: phrase 0, phrase 1..32, path 0..32,
-legacy, raw-spelling), returning the rule, generation and keypair of the first match:
+legacy, raw-spelling 0..32, 100 candidates at most), returning the rule, generation
+and keypair of the first match. Rule 2 is tried only when the address is the
+`m/44'/118'/0'/0/i` address (Cosmos or eth-style form) at the account index given;
+the raw-spelling keys only when the phrase as given is not already in canonical form:
 
 ```rust,ignore
 use qorechain::pqc_rules::{resolve_pqc_key, PqcKeyNotFoundError, ResolvePqcKeyOptions};
@@ -266,6 +271,17 @@ custom `PqcKeyRuleCache` implements `get`, `set` and `remove`. `resolve_pqc_key_
 you already have, and `fetch_registered_pqc_public_key` only reads it. An
 unreadable answer is retried once and then returned as an error. Error messages
 never contain the phrase.
+
+**Account index.** `resolve_pqc_key` and `resolve_pqc_key_offline` use the
+`account_index` you pass (default 0) and do not search other indexes: pass the
+index the address was derived at. When nothing matches and the address is not
+derived from the phrase at that index (neither the `m/44'/118'/0'/0/i` address in
+Cosmos or eth-style form nor the eth-native `m/44'/60'/0'/0/i` address), they
+return an error of kind `pqc_account_index_mismatch`
+(`PqcAccountIndexMismatchError::from_error` gives the address and index;
+`PqcKeyNotFoundError::from_error` reads it as a no-match). A wallet that does not
+know the index may try a range of indexes itself (for example 0..99); the SDK
+does not.
 
 A note on eth-native accounts and portability: this SDK and QoreX derive the
 classical key of an eth-native account at `m/44'/60'/0'/0/i`. A path-based

@@ -900,6 +900,7 @@ export {
   fetchRegisteredPqcPublicKey,
   PqcKeyNotFoundError,
   PqcGenerationExhaustedError,
+  PqcAccountIndexMismatchError,
   PQC_RULE_PHRASE,
   PQC_RULE_PATH,
   PQC_RULE_LEGACY,

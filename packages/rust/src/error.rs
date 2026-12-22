@@ -160,6 +160,10 @@ pub const KIND_EVM_GAS_CAP_EXCEEDED: &str = "evm_gas_cap_exceeded";
 /// generation, or the legacy key) is the key registered for the account, or the
 /// account has no registered key. See [`crate::pqc_rules::PqcKeyNotFoundError`].
 pub const KIND_PQC_KEY_NOT_FOUND: &str = "pqc_key_not_found";
+/// No ML-DSA key derived from the phrase is the key registered for the account,
+/// and the address is not derived from the phrase at the account index given.
+/// See [`crate::pqc_rules::PqcAccountIndexMismatchError`].
+pub const KIND_PQC_ACCOUNT_INDEX_MISMATCH: &str = "pqc_account_index_mismatch";
 /// A phrase or path PQC key is at generation 32, the last one: it cannot be
 /// rotated again; move the funds to a new account with a new recovery phrase.
 /// See [`crate::pqc_rules::PqcGenerationExhaustedError`].

@@ -19,25 +19,33 @@
  * (a `0x` address is read as its `qor1` form), `phrase` is the canonical BIP-39
  * spelling (NFKD, single spaces, lower case) and `n` is written in decimal.
  *
- * Two older keys are recognised by the resolver but never created: the legacy
- * key, SHAKE-256(phrase as stored, 32), and the raw-spelling key, rule 1
- * generation 0 over the phrase exactly as typed (before canonical form).
+ * Rule 2 is defined only for the address of the classical key
+ * m/44'/118'/0'/0/i, in Cosmos form (RIPEMD160(SHA256(compressed key))) or
+ * eth-style form (last 20 bytes of Keccak-256 of the uncompressed key).
+ *
+ * Two older kinds of key are recognised by the resolver but never created: the
+ * legacy key, SHAKE-256(phrase as stored, 32), and the raw-spelling keys, rule 1
+ * generations 0..32 over the phrase exactly as stored (before canonical form).
  *
  * Every wallet that holds the phrase accepts both rules: {@link resolvePqcKey}
  * derives the candidates in the official order (rule 1 generation 0, rule 1
  * generations 1..32, rule 2 generations 0..32, the legacy key, the raw-spelling
- * key) and returns the
- * first whose public key equals the key registered on chain. If none matches,
- * it throws {@link PqcKeyNotFoundError}: never sign with a key that is not the
- * registered one.
+ * keys, generations 0..32) and returns the first whose public key equals the key
+ * registered on chain. If none matches, it throws {@link PqcKeyNotFoundError}:
+ * never sign with a key that is not the registered one.
  */
 
 import { mnemonicToSeedSync } from "@scure/bip39";
 import { HDKey } from "@scure/bip32";
+import { secp256k1 } from "@noble/curves/secp256k1";
+import { sha256 } from "@noble/hashes/sha256";
+import { ripemd160 } from "@noble/hashes/ripemd160";
+import { keccak_256 } from "@noble/hashes/sha3";
 import { shake256 } from "@qorechain/pqc";
 import { generatePqcKeypair, type PqcKeypair } from "../accounts/pqc";
 import { canonicalMnemonic, checkAccountIndex } from "../accounts/wallet";
 import type { FetchLike } from "../query/http";
+import { bytesToBech32 } from "../utils/address";
 import { canonicalAccount, derivePqcCanonical, derivePqcLegacy, derivePqcRawSpelling } from "./authenticator";
 
 const enc = new TextEncoder();
@@ -55,12 +63,12 @@ export const PQC_RULE_PATH: PqcKeyRule = "path";
 /** The legacy key, SHAKE-256(phrase as stored): recognised, never created. */
 export const PQC_RULE_LEGACY: PqcKeyRule = "legacy";
 /**
- * The raw-spelling key: rule 1 generation 0 over the phrase exactly as typed
- * (not put in canonical form). Recognised, never created.
+ * The raw-spelling keys: rule 1 generations 0..32 over the phrase exactly as
+ * stored (not put in canonical form). Recognised, never created.
  */
 export const PQC_RULE_RAW_SPELLING: PqcKeyRule = "raw-spelling";
 
-/** The highest generation of either rule (generations are 0..32). */
+/** The highest generation of either rule and of the raw-spelling keys (generations are 0..32). */
 export const PQC_MAX_GENERATION = 32;
 
 /** The hardened BIP-32 branch of the path rule: 20561 = 0x5051. */
@@ -69,7 +77,7 @@ export const PQC_PATH_RULE_BRANCH = 20561;
 /** A rule and generation: what {@link resolvePqcKey} matched, and what a cache keeps. */
 export interface PqcKeyRuleMatch {
   rule: PqcKeyRule;
-  /** 0..32 for the phrase and path rules; always 0 for the legacy and raw-spelling keys. */
+  /** 0..32 for the phrase rule, the path rule and the raw-spelling keys; always 0 for the legacy key. */
   generation: number;
 }
 
@@ -97,13 +105,20 @@ export interface PqcKeyRuleCache {
 
 /**
  * Thrown by {@link resolvePqcKey} and {@link resolvePqcKeyOffline} when no
- * candidate of either rule (nor the legacy key) is the registered key, or when
- * the account has no registered key. Do not sign: the network refuses a hybrid
- * signature from any other key.
+ * candidate of either rule (nor the legacy or raw-spelling keys) is the
+ * registered key, or when the account has no registered key. Do not sign: the
+ * network refuses a hybrid signature from any other key.
+ *
+ * When, in addition, the address is not derived from the phrase at the given
+ * account index, the resolvers throw the subclass
+ * {@link PqcAccountIndexMismatchError} (kind `pqc_account_index_mismatch`).
  */
 export class PqcKeyNotFoundError extends Error {
-  /** A short stable identifier, like `QoreTxError.kind`. */
-  readonly kind = "pqc_key_not_found";
+  /**
+   * A short stable identifier, like `QoreTxError.kind`: `pqc_key_not_found`, or
+   * `pqc_account_index_mismatch` for {@link PqcAccountIndexMismatchError}.
+   */
+  readonly kind: "pqc_key_not_found" | "pqc_account_index_mismatch" = "pqc_key_not_found";
   constructor(
     /** The account (lower-case `qor1` form). */
     readonly address: string,
@@ -114,11 +129,40 @@ export class PqcKeyNotFoundError extends Error {
       reason === "not-registered"
         ? `${address} has no registered PQC key: there is nothing to match`
         : `no PQC key derived from this phrase is the key registered for ${address} ` +
-            "(tried the phrase rule, generations 0..32, the path rule, generations 0..32, the legacy key and the raw-spelling key). " +
+            "(tried the phrase rule, generations 0..32, the path rule, generations 0..32, the legacy key and the raw-spelling keys). " +
             "Do not sign with it.",
     );
     this.name = "PqcKeyNotFoundError";
     Object.setPrototypeOf(this, PqcKeyNotFoundError.prototype);
+  }
+}
+
+/**
+ * Thrown by {@link resolvePqcKey} and {@link resolvePqcKeyOffline} when no
+ * candidate is the registered key and the address is not derived from the
+ * phrase at the account index given (default 0): it is neither the
+ * m/44'/118'/0'/0/i address (Cosmos or eth-style form) nor the eth-native
+ * m/44'/60'/0'/0/i address. Usually the account index is wrong (pass the index
+ * of this address), or the phrase is not the one of this account. Do not sign.
+ *
+ * It is a {@link PqcKeyNotFoundError} with reason `"no-match"`, so code that
+ * catches that class keeps working; its `kind` is `pqc_account_index_mismatch`.
+ */
+export class PqcAccountIndexMismatchError extends PqcKeyNotFoundError {
+  /** The account index that was tried. */
+  readonly accountIndex: number;
+  constructor(address: string, accountIndex: number) {
+    super(address, "no-match");
+    (this as { kind: PqcKeyNotFoundError["kind"] }).kind = "pqc_account_index_mismatch";
+    this.accountIndex = accountIndex;
+    this.message =
+      `no PQC key derived from this phrase is the key registered for ${address}, and ${address} ` +
+      `is not derived from this phrase at account index ${accountIndex} ` +
+      "(m/44'/118'/0'/0/i in Cosmos or eth-style form, or m/44'/60'/0'/0/i): " +
+      "pass the account index of this address, or check that the phrase is the one of this account. " +
+      "Do not sign with it.";
+    this.name = "PqcAccountIndexMismatchError";
+    Object.setPrototypeOf(this, PqcAccountIndexMismatchError.prototype);
   }
 }
 
@@ -239,9 +283,26 @@ export function derivePqcPathRule(
 }
 
 /**
+ * A raw-spelling key: rule 1 at `generation` (0..32) over the phrase exactly as
+ * given, not its canonical form. Generation 0 is {@link derivePqcRawSpelling};
+ * generation `n` is `SHAKE-256("qorechain:pqc:rotate:v1|" + address + "|" + n + "|" + phrase, 32)`.
+ * Recognised, never created.
+ */
+function derivePqcRawSpellingRule(account: string, mnemonic: string, generation: number): PqcKeypair {
+  checkGeneration(generation);
+  if (generation === 0) return derivePqcRawSpelling(account, mnemonic);
+  const address = canonicalAccount(account);
+  canonicalMnemonic(mnemonic);
+  return generatePqcKeypair(
+    shake256(enc.encode(`qorechain:pqc:rotate:v1|${address}|${generation}|${mnemonic}`), 32),
+  );
+}
+
+/**
  * The key of one rule and generation. For the legacy and raw-spelling keys the
  * phrase is used as given (it is never put in canonical form, though it must be
- * a valid BIP-39 phrase once it is) and `generation` must be 0.
+ * a valid BIP-39 phrase once it is). The legacy key has generation 0 only; the
+ * raw-spelling keys have generations 0..32.
  */
 export function derivePqcKeyByRule(
   account: string,
@@ -259,8 +320,7 @@ export function derivePqcKeyByRule(
       canonicalMnemonic(mnemonic);
       return derivePqcLegacy(mnemonic);
     case "raw-spelling":
-      if (match.generation !== 0) throw new Error(`the raw-spelling key has generation 0 only, got ${match.generation}`);
-      return derivePqcRawSpelling(account, mnemonic);
+      return derivePqcRawSpellingRule(account, mnemonic, match.generation);
     default:
       throw new Error(
         `unknown PQC key rule "${String((match as PqcKeyRuleMatch).rule)}" (use phrase|path|legacy|raw-spelling)`,
@@ -270,7 +330,13 @@ export function derivePqcKeyByRule(
 
 /** Options shared by {@link resolvePqcKey} and {@link resolvePqcKeyOffline}. */
 export interface ResolvePqcKeyOfflineOptions {
-  /** The account index `i` of the path rule's node. Defaults to 0. */
+  /**
+   * The account index `i` of the address, 0 by default. It is not searched:
+   * pass the index of the address. The path rule is tried only when the address
+   * is the m/44'/118'/0'/0/i address (Cosmos or eth-style form) at this index;
+   * when nothing matches and the address is not derived from the phrase at this
+   * index, the resolvers throw {@link PqcAccountIndexMismatchError}.
+   */
   accountIndex?: number;
   /** Optional cache of the matched rule and generation per address. */
   cache?: PqcKeyRuleCache;
@@ -295,11 +361,16 @@ function sameKey(a: Uint8Array, b: Uint8Array): boolean {
  * Find which rule and generation produced `registeredPublicKey`, without the
  * network. Search order: the cached match (if any), then rule 1 generation 0,
  * rule 1 generations 1..32, rule 2 generations 0..32, the legacy key, the
- * raw-spelling key (rule 1 generation 0 over the phrase exactly as typed).
- * A cached entry whose key is not `registeredPublicKey` is dropped before the
- * search; the match found is stored.
+ * raw-spelling keys (rule 1 generations 0..32 over the phrase exactly as
+ * stored). Rule 2 is tried only when `address` is the m/44'/118'/0'/0/i
+ * address, in Cosmos or eth-style form, for the account index `i` given; the
+ * raw-spelling keys only when the phrase as given is not already in canonical
+ * form. A cached entry whose key is not `registeredPublicKey` is dropped before
+ * the search; the match found is stored.
  *
- * @throws {@link PqcKeyNotFoundError} (`"no-match"`) when nothing matches;
+ * @throws {@link PqcAccountIndexMismatchError} when nothing matches and the
+ *   address is not derived from the phrase at the account index given;
+ *   {@link PqcKeyNotFoundError} (`"no-match"`) when nothing else matches;
  *   "invalid mnemonic" for a phrase that is not valid BIP-39 in canonical form;
  *   an error for an invalid address or account index.
  */
@@ -310,17 +381,22 @@ export function resolvePqcKeyOffline(
   opts: ResolvePqcKeyOfflineOptions = {},
 ): ResolvedPqcKey {
   const account = canonicalAccount(address);
-  canonicalMnemonic(phrase);
+  const canonical = canonicalMnemonic(phrase);
   const accountIndex = checkAccountIndex(opts.accountIndex ?? 0);
   const cache = opts.cache;
+  const rawDiffers = phrase !== canonical;
 
-  let nodeKey: Uint8Array | undefined;
-  const pathKey = (n: number) => {
-    nodeKey ??= pqcPathRuleNodeKey(phrase, accountIndex);
-    return derivePqcPathRuleFromNodeKey(account, nodeKey, n);
+  let hd: PhraseAddresses | undefined;
+  const addresses = () => (hd ??= phraseAddresses(canonical, accountIndex));
+  const pathApplies = () => addresses().path.includes(account);
+  const candidate = (m: PqcKeyRuleMatch): PqcKeypair | undefined => {
+    if (m.rule === "path") {
+      if (!pathApplies()) return undefined;
+      return derivePqcPathRuleFromNodeKey(account, addresses().nodeKey, m.generation);
+    }
+    if (m.rule === "raw-spelling" && !rawDiffers) return undefined;
+    return derivePqcKeyByRule(account, phrase, m, { accountIndex });
   };
-  const candidate = (m: PqcKeyRuleMatch): PqcKeypair =>
-    m.rule === "path" ? pathKey(m.generation) : derivePqcKeyByRule(account, phrase, m, { accountIndex });
   const found = (m: PqcKeyRuleMatch, keypair: PqcKeypair): ResolvedPqcKey => {
     cache?.set(account, { rule: m.rule, generation: m.generation });
     return { rule: m.rule, generation: m.generation, keypair };
@@ -341,29 +417,61 @@ export function resolvePqcKeyOffline(
 
   for (const m of pqcKeySearchOrder()) {
     const kp = candidate(m);
-    if (sameKey(kp.publicKey, registeredPublicKey)) return found(m, kp);
+    if (kp && sameKey(kp.publicKey, registeredPublicKey)) return found(m, kp);
+  }
+  if (!pathApplies() && addresses().ethNative !== account) {
+    throw new PqcAccountIndexMismatchError(account, accountIndex);
   }
   throw new PqcKeyNotFoundError(account, "no-match");
 }
 
+interface PhraseAddresses {
+  /** The m/44'/118'/0'/0/i address in Cosmos and eth-style form (the path rule's addresses). */
+  path: [string, string];
+  /** The eth-native m/44'/60'/0'/0/i address. */
+  ethNative: string;
+  /** The path rule's node key, m/44'/118'/0'/20561'/i'. */
+  nodeKey: Uint8Array;
+}
+
+/** The addresses of a canonical phrase at account index `i` (empty passphrase), and the path rule's node key. */
+function phraseAddresses(canonical: string, accountIndex: number): PhraseAddresses {
+  const root = HDKey.fromMasterSeed(mnemonicToSeedSync(canonical));
+  const ethAddress = (pub: Uint8Array) =>
+    bytesToBech32(keccak_256(secp256k1.ProjectivePoint.fromHex(pub).toRawBytes(false).slice(1)).slice(-20), "qor");
+  const pub118 = root.derive(`m/44'/118'/0'/0/${accountIndex}`).publicKey;
+  const pub60 = root.derive(`m/44'/60'/0'/0/${accountIndex}`).publicKey;
+  const node = root.derive(pqcPathRuleHdPath(accountIndex)).privateKey;
+  if (!pub118 || !pub60 || !node) throw new Error("failed to derive the account keys");
+  return {
+    path: [bytesToBech32(ripemd160(sha256(pub118)), "qor"), ethAddress(pub118)],
+    ethNative: ethAddress(pub60),
+    nodeKey: node,
+  };
+}
+
 /**
  * The official search order: rule 1 generation 0, rule 1 generations 1..32,
- * rule 2 generations 0..32, the legacy key, the raw-spelling key (68 candidates).
+ * rule 2 generations 0..32, the legacy key, the raw-spelling keys, generations
+ * 0..32 (100 candidates). The resolvers skip the rule 2 entries when the address
+ * is not the m/44'/118'/0'/0/i address, and the raw-spelling entries when the
+ * phrase is already in canonical form.
  */
 export function pqcKeySearchOrder(): PqcKeyRuleMatch[] {
   const order: PqcKeyRuleMatch[] = [];
   for (let n = 0; n <= PQC_MAX_GENERATION; n++) order.push({ rule: "phrase", generation: n });
   for (let n = 0; n <= PQC_MAX_GENERATION; n++) order.push({ rule: "path", generation: n });
   order.push({ rule: "legacy", generation: 0 });
-  order.push({ rule: "raw-spelling", generation: 0 });
+  for (let n = 0; n <= PQC_MAX_GENERATION; n++) order.push({ rule: "raw-spelling", generation: n });
   return order;
 }
 
 /**
  * The rule and generation the next rotation moves to. Rotation continues within
  * the rule of the current key: phrase `n` to phrase `n + 1`, path `n` to path
- * `n + 1`. A legacy or raw-spelling key (neither is ever created) rotates to
- * rule 1 generation 0, the canonical key.
+ * `n + 1`. A legacy or raw-spelling key (neither is ever created) rotates to the
+ * canonical rule 1 key of the same generation: legacy to phrase 0, raw-spelling
+ * `n` to phrase `n`.
  *
  * @throws {@link PqcGenerationExhaustedError} for a phrase or path key at
  *   generation 32, the last one: move the funds to a new account.
@@ -371,8 +479,9 @@ export function pqcKeySearchOrder(): PqcKeyRuleMatch[] {
 export function nextPqcKeyRotation(current: PqcKeyRuleMatch): PqcKeyRuleMatch {
   switch (current.rule) {
     case "legacy":
-    case "raw-spelling":
       return { rule: "phrase", generation: 0 };
+    case "raw-spelling":
+      return { rule: "phrase", generation: checkGeneration(current.generation) };
     case "phrase":
     case "path":
       checkGeneration(current.generation);

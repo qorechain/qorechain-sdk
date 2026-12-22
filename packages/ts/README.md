@@ -167,10 +167,13 @@ in decimal.
   the seed is `SHAKE-256("qorechain:pqc:path:v1|" + address + "|" + n + "|" || nodePrivateKey, 32)`,
   generation `n` = 0..32.
 
-Two older keys are still recognised, never created: the legacy key
-`SHAKE-256(phrase as stored, 32)`, and the raw-spelling key, rule 1 generation 0
-over the phrase exactly as it was typed (before canonical form). Both need a
-valid BIP-39 phrase.
+Rule 2 is defined only for the address of the classical key `m/44'/118'/0'/0/i`,
+in Cosmos form or eth-style form.
+
+Two older kinds of key are still recognised, never created: the legacy key
+`SHAKE-256(phrase as stored, 32)`, and the raw-spelling keys, rule 1 generations
+0..32 over the phrase exactly as it was stored (before canonical form). Both need
+a valid BIP-39 phrase.
 
 Classical keys of eth-native accounts: the SDK and QoreX create them at
 `m/44'/60'/0'/0/i`. A path-based signer, such as a hardware wallet, that derives
@@ -205,15 +208,28 @@ try {
 } catch (e) {
   if (e instanceof PqcKeyNotFoundError) {
     // e.reason: "no-match" (a key is registered, none of ours is it) or "not-registered"
+    // e.kind: "pqc_key_not_found", or "pqc_account_index_mismatch" (PqcAccountIndexMismatchError)
   }
 }
 ```
 
 `resolvePqcKey` reads `GET /qorechain/pqc/v1/account/{address}` and tries, in
 order, rule 1 generation 0, rule 1 generations 1..32, rule 2 generations 0..32,
-then the legacy key and the raw-spelling key, and returns the first that equals
-the registered key. When
-none does it throws `PqcKeyNotFoundError`: do not sign. A cached match is tried
+then the legacy key and the raw-spelling keys, generations 0..32 (100 candidates
+at most), and returns the first that equals the registered key. Rule 2 is tried
+only when the address is the `m/44'/118'/0'/0/i` address (Cosmos or eth-style
+form) at the account index given; the raw-spelling keys only when the phrase as
+given is not already in canonical form. When none matches it throws
+`PqcKeyNotFoundError`: do not sign.
+
+**Account index.** `resolvePqcKey` and `resolvePqcKeyOffline` use the
+`accountIndex` you pass (default 0) and do not search other indexes: pass the
+index the address was derived at. When nothing matches and the address is not
+derived from the phrase at that index (neither the `m/44'/118'/0'/0/i` address
+in Cosmos or eth-style form nor the eth-native `m/44'/60'/0'/0/i` address), they
+throw `PqcAccountIndexMismatchError` (kind `pqc_account_index_mismatch`, a
+subclass of `PqcKeyNotFoundError`). A wallet that does not know the index may try
+a range of indexes itself (for example 0..99); the SDK does not. A cached match is tried
 first; when the registered key differs from the cached one, the cache entry is
 deleted before the full search and the new match is stored. The entry is also
 deleted when nothing matches or the account has no key (a custom cache needs
@@ -223,8 +239,9 @@ known-answer vectors are in `test-vectors/pqc-derivation-rules.json` at the
 repository root.
 
 To rotate, `nextPqcKeyRotation({ rule, generation })` gives the next rule and
-generation (rotation stays within the rule of the current key; a legacy or
-raw-spelling key moves to rule 1 generation 0) and `derivePqcNextRotation`
+generation (rotation stays within the rule of the current key; a legacy key moves
+to rule 1 generation 0, a raw-spelling key at generation `n` to rule 1 generation
+`n`) and `derivePqcNextRotation`
 derives its keypair. Generation 32 is the last one: past it both throw
 `PqcGenerationExhaustedError` (kind `pqc_generation_exhausted`). There is no
 wrap-around; move the funds to a new account with a new recovery phrase.

@@ -1,11 +1,12 @@
 {
-  "description": "Known-answer vectors for the two official ML-DSA-87 derivation rules (phrase rule qorechain:pqc:v1 / qorechain:pqc:rotate:v1, path rule qorechain:pqc:path:v1) and the legacy key. Shared by the TypeScript, Go, Python, Rust and Java SDK test suites. seed = the 32-byte ML-DSA-87 KeyGen seed (hex); publicKeyPrefix = first 16 bytes of the 2592-byte public key; publicKeySha256 = SHA-256 of the full public key. The rule 2 generation 0 and 1 entries of case spec-24-word are the published spec vectors; the rule 1 generation 0 entry of case sdk-12-word is the SDK's existing derivePqcCanonical vector. Case raw-spelling-24-word uses the phrase as typed (upper case, extra spaces, a tab): its raw-spelling and legacy keys hash the phrase exactly as given, its phrase rule key hashes the canonical phrase.",
+  "description": "Known-answer vectors for the two official ML-DSA-87 derivation rules (phrase rule qorechain:pqc:v1 / qorechain:pqc:rotate:v1, path rule qorechain:pqc:path:v1), the legacy key and the raw-spelling keys. Shared by the TypeScript, Go, Python, Rust and Java SDK test suites. seed = the 32-byte ML-DSA-87 KeyGen seed (hex); publicKeyPrefix = first 16 bytes of the 2592-byte public key; publicKeySha256 = SHA-256 of the full public key. addressKind tells which key gives the address: cosmos and eth-style are the classical key m/44'/118'/0'/0/{accountIndex} (RIPEMD160(SHA256(compressed key)), or the last 20 bytes of Keccak-256 of the uncompressed key); eth-native is m/44'/60'/0'/0/{accountIndex}. The path rule is defined only for the cosmos and eth-style kinds, so path keys appear only in those cases. Every key of every case is found by a resolver given the case's address, phrase and accountIndex. The rule 2 generation 0 and 1 entries of case spec-24-word are the published spec vectors; the rule 1 generation 0 entry of case sdk-12-word is the SDK's existing derivePqcCanonical vector. Case raw-spelling-24-word uses the phrase as stored (upper case, extra spaces, a tab): its raw-spelling keys (generation 0 with qorechain:pqc:v1, generations 1..32 with qorechain:pqc:rotate:v1) and its legacy key hash the phrase exactly as given, its phrase rule key hashes the canonical phrase.",
   "pathRuleHdPath": "m/44'/118'/0'/20561'/{accountIndex}'",
   "maxGeneration": 32,
-  "searchOrder": "phrase 0, phrase 1..32, path 0..32, legacy, raw-spelling",
+  "searchOrder": "phrase 0, phrase 1..32, path 0..32, legacy, raw-spelling 0..32",
   "cases": [
     {
       "name": "spec-24-word",
+      "addressKind": "cosmos",
       "phrase": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art",
       "accountIndex": 0,
       "address": "qor1r5v5srda7xfth3hn2s26txvrcrntldju0qscza",
@@ -82,6 +83,7 @@
     },
     {
       "name": "sdk-12-word",
+      "addressKind": "eth-native",
       "phrase": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
       "accountIndex": 0,
       "address": "qor1npvwllfr9dqr8erajqqr6s0vxnk2ak55am9g2c",
@@ -112,27 +114,6 @@
           "publicKeySha256": "df1e29183903471d3cf6319fa45d89be8f8ab7ebc2288786fa90446ad5dfbddb"
         },
         {
-          "rule": "path",
-          "generation": 0,
-          "seed": "56edb35f0614370d80412641c301e2a5d3b46b551c3079f282b5f324ea4a20f2",
-          "publicKeyPrefix": "171628da5d1c80f9dcb86e0aebfcdc10",
-          "publicKeySha256": "d07ccd0ac34ecf354fc280fb17a16e4f65bc5a7e943062474d0ebb69c908db6b"
-        },
-        {
-          "rule": "path",
-          "generation": 1,
-          "seed": "19e582e2d1e00ff0f8d90d56075f5fb316f0eb17b11318f6f98a20ffffc7b762",
-          "publicKeyPrefix": "dcbacc6dc07d2a86dd7c4fa29f167f56",
-          "publicKeySha256": "b7899368918d27b158417a5ece587c17c2092999a10a508219a28d37e0858562"
-        },
-        {
-          "rule": "path",
-          "generation": 32,
-          "seed": "28f71cbd544211f3fd092c5f8c96420ce4bb6c2891a4cbbd87a27f498ed386b3",
-          "publicKeyPrefix": "e1a9b81577e40f8311ac7ab9652a12ff",
-          "publicKeySha256": "a19bfb41333076c6f4e70eeb2276d7da19ffcafacfbc5bbfdcdea1c215a143d8"
-        },
-        {
           "rule": "legacy",
           "generation": 0,
           "seed": "8122f9d8f41299ac330babc05e7de31d59e367fd5b231e5e473361a98e39b038",
@@ -142,7 +123,90 @@
       ]
     },
     {
+      "name": "sdk-12-word-cosmos",
+      "addressKind": "cosmos",
+      "phrase": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "accountIndex": 0,
+      "address": "qor19rl4cm2hmr8afy4kldpxz3fka4jguq0agt672h",
+      "addressInputs": [
+        "qor19rl4cm2hmr8afy4kldpxz3fka4jguq0agt672h",
+        "0x28ff5c6d57d8cfd492b6fb42614536ed648e01fd"
+      ],
+      "keys": [
+        {
+          "rule": "phrase",
+          "generation": 0,
+          "seed": "0259b09f9adae053033a95eac902f36f98d51ca15c980acfe990e2f542d14250",
+          "publicKeyPrefix": "747951c21b272716048334acbe440308",
+          "publicKeySha256": "651276bc01bf952b1dff549842bbf177c14fdf3b4b1071e0f7bf5e816c10ce93"
+        },
+        {
+          "rule": "path",
+          "generation": 0,
+          "seed": "d991bfb6c52d2effe0c36c4b28c83dee786ef8ce8fa55a2267d5c113cae43548",
+          "publicKeyPrefix": "9ebd68f0301bf6cd3ab63082448e5e21",
+          "publicKeySha256": "e26ad6fb46eb46090daec9e6ddf3fe389f3169fd137b22b2f6df7eb32d76b1ae"
+        },
+        {
+          "rule": "path",
+          "generation": 1,
+          "seed": "648796ed528c6e8efb2d815d6a05c63d69014e72aa3d9bc5eff752ac68d26f81",
+          "publicKeyPrefix": "f015ce14e30ef70567ddea4faeb16c54",
+          "publicKeySha256": "213d7736d248ff3303b1efe6ebc73e2ee828e5edefbdef78a4897dedccbd2624"
+        },
+        {
+          "rule": "path",
+          "generation": 32,
+          "seed": "1cc2be5d7744f56dc73fce7dbd7750225faa3d9a7c4e8b7c36190512f593e3f8",
+          "publicKeyPrefix": "eb9d4bd070b9e320ba4011130445f2fd",
+          "publicKeySha256": "82f51f3bb8de344ac192ce1078cbb5c4bcfc2a898eea7889561b138783d9c688"
+        }
+      ]
+    },
+    {
+      "name": "sdk-12-word-eth-style",
+      "addressKind": "eth-style",
+      "phrase": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "accountIndex": 0,
+      "address": "qor10sds9dt423w57fpy8s3fhjd9autynv6x7atfa5",
+      "addressInputs": [
+        "qor10sds9dt423w57fpy8s3fhjd9autynv6x7atfa5",
+        "0x7c1b02b575545d4f24243c229bc9a5ef1649b346"
+      ],
+      "keys": [
+        {
+          "rule": "phrase",
+          "generation": 0,
+          "seed": "d3469224c1cd4b600a3959c635c3e73c1455529ec04b0f252358bb1595036782",
+          "publicKeyPrefix": "4128bc9c5ab7c9c83ca3dcb7ba75f26a",
+          "publicKeySha256": "29e5469d59dc46d130d465de656bd117a835e0ff1c5cb7c369acc2ce555c2674"
+        },
+        {
+          "rule": "path",
+          "generation": 0,
+          "seed": "63d499acff84a92fc2a46f3cb8da3a0194de499f6f69041b4c31c22a4f06fae0",
+          "publicKeyPrefix": "42b5c0acf4e44cbce31f08690cc30784",
+          "publicKeySha256": "215f505b8d69c90802a97aa20baedbc9319155d28ef202906f9b784148d92756"
+        },
+        {
+          "rule": "path",
+          "generation": 1,
+          "seed": "7f9c2d84ae87b1560c610713bf4aa7a91185d66b6648a1765414fce5282cd7c8",
+          "publicKeyPrefix": "7203a0dba54ca4bd571e11ac57ae01c5",
+          "publicKeySha256": "03d201bed36a6835f4dedbb0bb5299cb4fdac02a2ec1b250a5986ecf35a209dc"
+        },
+        {
+          "rule": "path",
+          "generation": 32,
+          "seed": "e9a3e56e57c8610dc594df7f93a1581290dd55db8cf9ad618b4e849c1e5dba92",
+          "publicKeyPrefix": "731b9a7c37ec32d3956f804375cbe750",
+          "publicKeySha256": "2f14913ed6d0606b3a5b87298bb830f95231c0130a2955fd6ddc3446e49b089c"
+        }
+      ]
+    },
+    {
       "name": "spec-24-word-index-1",
+      "addressKind": "cosmos",
       "phrase": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art",
       "accountIndex": 1,
       "address": "qor1vtad8680vhdfqvxx0f2yaxa6agdylelmv9tna5",
@@ -182,6 +246,7 @@
     },
     {
       "name": "raw-spelling-24-word",
+      "addressKind": "cosmos",
       "phrase": "  ABANDON  abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon\tArt ",
       "accountIndex": 0,
       "address": "qor1r5v5srda7xfth3hn2s26txvrcrntldju0qscza",
@@ -196,6 +261,27 @@
           "seed": "1cd987d68ef6b65a9aab01c4400f4cf201ff460ff7b2f59ae0fdc35cd57ecc71",
           "publicKeyPrefix": "6e55e02a36df29cec8d231f7f1a03b75",
           "publicKeySha256": "a8b4ea4717619a6a7e52c11d93a6dd5715892a39c21066727785a715d6c04e7c"
+        },
+        {
+          "rule": "raw-spelling",
+          "generation": 1,
+          "seed": "138a93b5b6c8f0e8259859781610fd752b88e18cfb78f53d784b854f45051627",
+          "publicKeyPrefix": "a14edbe12085cdbe252e379159c9e80d",
+          "publicKeySha256": "abcc39f06416eb6c2dc05763f9ef7485cdd76246d4b10f81fc41d44b2b9e6579"
+        },
+        {
+          "rule": "raw-spelling",
+          "generation": 2,
+          "seed": "60f8298c047c9897801d088f58b6327617e6d5ce8470fc38549e6cce25cba16a",
+          "publicKeyPrefix": "e7d48dcf7350e2ab4e13b384f957910b",
+          "publicKeySha256": "1032c1c67c8fc6779bbf8e76bbfdfe8211c94beb27e82abd2bbcff3e90d261d4"
+        },
+        {
+          "rule": "raw-spelling",
+          "generation": 32,
+          "seed": "df21cca1a3385d26813e8db7e1db0a246b209779099eadc73104a933dc6d2409",
+          "publicKeyPrefix": "84a7b334d755ceb523b41c67a7516d03",
+          "publicKeySha256": "251da867ac0e9c63830c148e540e35a93df75caa2bc870ea20460e3093d94ce8"
         },
         {
           "rule": "phrase",

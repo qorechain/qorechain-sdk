@@ -182,11 +182,12 @@ in its canonical BIP-39 spelling first.
   give the node).
 
 `derive_pqc_key_by_rule(address, mnemonic, PqcKeyRuleMatch(rule, generation))`
-derives any one of them. Two older keys are recognised but never created: the
-legacy key (`derive_pqc_legacy`) and the raw-spelling key
-(`derive_pqc_raw_spelling`, rule 1 generation 0 over the phrase exactly as
-typed). Both still need a phrase that is valid BIP-39 once put in canonical
-form.
+derives any one of them. Rule 2 is defined only for the address of the
+classical key `m/44'/118'/0'/0/i`, in Cosmos form or eth-style form. Two older
+kinds of key are recognised but never created: the legacy key
+(`derive_pqc_legacy`) and the raw-spelling keys, rule 1 generations 0..32 over
+the phrase exactly as stored (generation 0 is `derive_pqc_raw_spelling`). Both
+still need a phrase that is valid BIP-39 once put in canonical form.
 
 Before signing, find the key the account actually registered:
 
@@ -199,13 +200,17 @@ try:
     keypair = found.keypair  # found.rule is "phrase", "path" or "legacy"
 except PqcKeyNotFoundError as err:
     ...  # err.reason: "no-match" or "not-registered". Do not sign.
+    # err.kind is "pqc_account_index_mismatch" for PqcAccountIndexMismatchError.
 ```
 
 `resolve_pqc_key` reads the registered key (`GET
 /qorechain/pqc/v1/account/{address}`) and tries, in order, rule 1 generation 0,
 rule 1 generations 1..32, rule 2 generations 0..32, the legacy key and the
-raw-spelling key,
-returning the first whose public key equals the registered one. A cached match
+raw-spelling keys, generations 0..32 (100 candidates at most), returning the
+first whose public key equals the registered one. Rule 2 is tried only when the
+address is the `m/44'/118'/0'/0/i` address (Cosmos or eth-style form) at the
+account index given; the raw-spelling keys only when the phrase as given is not
+already in canonical form. A cached match
 is tried first; when the registered key differs from the cached one, the entry
 is removed before the full search and the new match is stored. The entry is also
 removed when nothing matches or the account has no key. An
@@ -214,9 +219,18 @@ is never read as "not registered". `resolve_pqc_key_async` is the async form,
 and `resolve_pqc_key_offline(address, mnemonic, registered_public_key)` does
 the same search when you already have the registered key.
 
+**Account index.** `resolve_pqc_key` and `resolve_pqc_key_offline` use the
+`account_index` you pass (default 0) and do not search other indexes: pass the
+index the address was derived at. When nothing matches and the address is not
+derived from the phrase at that index (neither the `m/44'/118'/0'/0/i` address
+in Cosmos or eth-style form nor the eth-native `m/44'/60'/0'/0/i` address), they
+raise `PqcAccountIndexMismatchError` (`kind == "pqc_account_index_mismatch"`, a
+subclass of `PqcKeyNotFoundError`). A wallet that does not know the index may
+try a range of indexes itself (for example 0..99); the SDK does not.
+
 To rotate, `next_pqc_key_rotation(current)` gives the next rule and generation
-(phrase `n` to phrase `n + 1`, path `n` to path `n + 1`, a legacy or
-raw-spelling key to rule 1 generation 0) and
+(phrase `n` to phrase `n + 1`, path `n` to path `n + 1`, a legacy key to rule 1
+generation 0, a raw-spelling key `n` to rule 1 generation `n`) and
 `derive_pqc_next_rotation(address, mnemonic, current, account_index=0)` derives
 its keypair. Generation 32 is the last one of either rule: rotating past it
 raises `PqcGenerationExhaustedError` (`kind == "pqc_generation_exhausted"`),

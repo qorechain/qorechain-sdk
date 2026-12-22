@@ -189,15 +189,18 @@ canonical BIP-39 form, and `n` is the generation, 0 to 32.
   index) from the BIP-39 seed (empty passphrase), and the seed is
   `SHAKE-256("qorechain:pqc:path:v1|" + address + "|" + n + "|" || nodePrivateKey, 32)`.
 
-The 32-byte result seeds ML-DSA-87 key generation. Two older keys are
-recognised but never created: the legacy key, `SHAKE-256(phrase as stored, 32)`,
-and the raw-spelling key, rule 1 generation 0 over the phrase exactly as typed
-(before canonical form, `DerivePQCRawSpelling`). Both still need a phrase that
-is valid BIP-39 once put in canonical form.
+The 32-byte result seeds ML-DSA-87 key generation. Rule 2 is defined only for
+the address of the classical key `m/44'/118'/0'/0/i`, in Cosmos form or
+eth-style form. Two older kinds of key are recognised but never created: the
+legacy key, `SHAKE-256(phrase as stored, 32)`, and the raw-spelling keys, rule 1
+generations 0 to 32 over the phrase exactly as stored (before canonical form;
+generation 0 is `DerivePQCRawSpelling`). Both still need a phrase that is valid
+BIP-39 once put in canonical form.
 
 Generation 32 is the last one of either rule. `NextPQCKeyRotation` gives the
 next rule and generation (phrase `n` to phrase `n+1`, path `n` to path `n+1`, a
-legacy or raw-spelling key to phrase 0) and `DerivePQCNextRotation` derives its
+legacy key to phrase 0, a raw-spelling key `n` to phrase `n`) and
+`DerivePQCNextRotation` derives its
 keypair. Past generation 32 both return `*PQCGenerationExhaustedError`
 (`errors.Is(err, authenticator.ErrPQCGenerationExhausted)`, kind
 `pqc_generation_exhausted`): there is no wrap-around, so move the funds to a new
@@ -226,6 +229,7 @@ got, err := authenticator.ResolvePQCKey(ctx, address, mnemonic, authenticator.Re
 var nf *authenticator.PQCKeyNotFoundError
 if errors.As(err, &nf) {
     // nf.Reason is "no-match" or "not-registered": do not sign.
+    // errors.Is(err, authenticator.ErrPQCAccountIndexMismatch): the address is not at AccountIndex.
 }
 // got.Rule, got.Generation, got.Keypair
 ```
@@ -233,8 +237,11 @@ if errors.As(err, &nf) {
 `ResolvePQCKey` reads the key registered at `GET {REST}/qorechain/pqc/v1/account/{address}`
 and tries, in order: the cached match (if a cache is given), the phrase rule
 generations 0 to 32, the path rule generations 0 to 32, the legacy key, then the
-raw-spelling key (`PQCKeySearchOrder`, 68 candidates). It returns the first candidate whose public key equals the
-registered one. When the registered key differs from the cached one, the cache
+raw-spelling keys generations 0 to 32 (`PQCKeySearchOrder`, 100 candidates). It
+returns the first candidate whose public key equals the registered one. The path
+rule is tried only when the address is the `m/44'/118'/0'/0/i` address (Cosmos
+or eth-style form) at the account index given; the raw-spelling keys only when
+the phrase as given is not already in canonical form. When the registered key differs from the cached one, the cache
 entry is deleted before the full search and the new match is stored; it is also
 deleted when nothing matches or the account has no key (a custom
 `PQCKeyRuleCache` implements `Get`, `Set` and `Delete`). If none does, or the account has no key, it returns
@@ -243,6 +250,16 @@ deleted when nothing matches or the account has no key (a custom
 answer that cannot be read is retried once and then returned as an error, never
 as "not registered". `ResolvePQCKeyOffline` does the same search against a public
 key you already have.
+
+**Account index.** `ResolvePQCKey` and `ResolvePQCKeyOffline` use the
+`AccountIndex` you pass (default 0) and do not search other indexes: pass the
+index the address was derived at. When nothing matches and the address is not
+derived from the phrase at that index (neither the `m/44'/118'/0'/0/i` address in
+Cosmos or eth-style form nor the eth-native `m/44'/60'/0'/0/i` address), they
+return `*PQCAccountIndexMismatchError` (kind `pqc_account_index_mismatch`); it
+also matches `ErrPQCKeyNotFound` with `errors.Is`, and `errors.As` with a
+`*PQCKeyNotFoundError` target. A wallet that does not know the index may try a
+range of indexes itself (for example 0 to 99); the SDK does not.
 
 > **Eth-native accounts differ between wallets.** The SDK and QoreX derive an
 > eth-native account's classical key at `m/44'/60'/0'/0/i`. A path-based signer,

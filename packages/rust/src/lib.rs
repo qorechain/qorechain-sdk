@@ -100,8 +100,9 @@ pub mod utils;
 
 pub use error::{
     Error, KindError, Result, KIND_CROSSVM_CALLBACK_BIT, KIND_CROSSVM_CALLBACK_TARGET_VM,
-    KIND_EVM_GAS_CAP_EXCEEDED, KIND_PQC_GENERATION_EXHAUSTED, KIND_PQC_KEY_NOT_FOUND,
-    KIND_PQC_SINGLE_HYBRID_EXTENSION, KIND_SEARCH_TOO_MANY_MATCHES, KIND_TX_INCLUSION_TIMEOUT,
+    KIND_EVM_GAS_CAP_EXCEEDED, KIND_PQC_ACCOUNT_INDEX_MISMATCH, KIND_PQC_GENERATION_EXHAUSTED,
+    KIND_PQC_KEY_NOT_FOUND, KIND_PQC_SINGLE_HYBRID_EXTENSION, KIND_SEARCH_TOO_MANY_MATCHES,
+    KIND_TX_INCLUSION_TIMEOUT,
 };
 
 pub use networks::{
@@ -145,10 +146,10 @@ pub use pqc_rules::{
     derive_pqc_key_by_rule, derive_pqc_next_rotation, derive_pqc_path_rule,
     derive_pqc_path_rule_from_node_key, derive_pqc_phrase_rule, fetch_registered_pqc_public_key,
     next_pqc_key_rotation, pqc_key_search_order, pqc_path_rule_hd_path, pqc_path_rule_node_key,
-    resolve_pqc_key, resolve_pqc_key_offline, PqcGenerationExhaustedError, PqcKeyNotFoundError,
-    PqcKeyNotFoundReason, PqcKeyRule, PqcKeyRuleCache, PqcKeyRuleMatch, ResolvePqcKeyOptions,
-    ResolvedPqcKey, PQC_MAX_GENERATION, PQC_PATH_RULE_BRANCH, PQC_RULE_LEGACY, PQC_RULE_PATH,
-    PQC_RULE_PHRASE, PQC_RULE_RAW_SPELLING,
+    resolve_pqc_key, resolve_pqc_key_offline, PqcAccountIndexMismatchError,
+    PqcGenerationExhaustedError, PqcKeyNotFoundError, PqcKeyNotFoundReason, PqcKeyRule,
+    PqcKeyRuleCache, PqcKeyRuleMatch, ResolvePqcKeyOptions, ResolvedPqcKey, PQC_MAX_GENERATION,
+    PQC_PATH_RULE_BRANCH, PQC_RULE_LEGACY, PQC_RULE_PATH, PQC_RULE_PHRASE, PQC_RULE_RAW_SPELLING,
 };
 
 pub use authorization::{

@@ -2,6 +2,7 @@ package io.github.qorechain.tx;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import io.github.qorechain.accounts.Bip39;
+import io.github.qorechain.address.Address;
 import io.github.qorechain.accounts.Hd;
 import io.github.qorechain.pqc.Pqc;
 import io.github.qorechain.pqc.PqcKeypair;
@@ -44,14 +45,18 @@ import java.util.Objects;
  * phrase} is the canonical BIP-39 spelling (NFKD, single spaces, lower case) and
  * {@code n} is written in decimal.
  *
- * <p>Two older keys are recognised by the resolver but never created: the legacy
- * key, SHAKE-256(phrase as stored, 32), and the raw-spelling key, rule 1 generation 0
- * over the phrase exactly as typed (before canonical form).
+ * <p>Rule 2 is defined only for the address of the classical key m/44'/118'/0'/0/i,
+ * in Cosmos form (RIPEMD160(SHA256(compressed key))) or eth-style form (last 20 bytes
+ * of Keccak-256 of the uncompressed key).
+ *
+ * <p>Two older kinds of key are recognised by the resolver but never created: the
+ * legacy key, SHAKE-256(phrase as stored, 32), and the raw-spelling keys, rule 1
+ * generations 0..32 over the phrase exactly as stored (before canonical form).
  *
  * <p>Every wallet that holds the phrase accepts both rules: {@link #resolvePqcKey}
  * derives the candidates in the official order (rule 1 generation 0, rule 1
  * generations 1..32, rule 2 generations 0..32, the legacy key, the raw-spelling
- * key) and returns the first whose public key equals the key registered on chain. If none matches, it
+ * keys, generations 0..32) and returns the first whose public key equals the key registered on chain. If none matches, it
  * throws {@link PqcKeyNotFoundException}: never sign with a key that is not the
  * registered one.
  */
@@ -115,13 +120,13 @@ public final class PqcRules {
     /** The legacy key, SHAKE-256(phrase as stored): recognised, never created. */
     public static final PqcKeyRule PQC_RULE_LEGACY = PqcKeyRule.LEGACY;
     /**
-     * The raw-spelling key: rule 1 generation 0 over the phrase exactly as typed (not put
-     * in canonical form). Recognised, never created.
+     * The raw-spelling keys: rule 1 generations 0..32 over the phrase exactly as stored
+     * (not put in canonical form). Recognised, never created.
      */
     public static final PqcKeyRule PQC_RULE_RAW_SPELLING = PqcKeyRule.RAW_SPELLING;
 
     /**
-     * The highest generation of either rule (generations are 0..32). Generation 32 is
+     * The highest generation of either rule and of the raw-spelling keys (generations are 0..32). Generation 32 is
      * the last one: a key there cannot be rotated again ({@link PqcGenerationExhaustedException}).
      */
     public static final int PQC_MAX_GENERATION = 32;
@@ -131,8 +136,8 @@ public final class PqcRules {
 
     /**
      * A rule and generation: what {@link #resolvePqcKey} matched, and what a cache
-     * keeps. {@code generation} is 0..32 for the phrase and path rules and always 0
-     * for the legacy and raw-spelling keys. The values are checked when a key is derived, not here, so
+     * keeps. {@code generation} is 0..32 for the phrase rule, the path rule and the
+     * raw-spelling keys, and always 0 for the legacy key. The values are checked when a key is derived, not here, so
      * a cache can hold (and the resolver skip) a malformed entry.
      */
     public record PqcKeyRuleMatch(PqcKeyRule rule, int generation) {}
@@ -200,31 +205,80 @@ public final class PqcRules {
 
     /**
      * Thrown by {@link #resolvePqcKey} and {@link #resolvePqcKeyOffline} when no
-     * candidate of either rule (nor the legacy or raw-spelling key) is the registered key, or when the
+     * candidate of either rule (nor the legacy or raw-spelling keys) is the registered key, or when the
      * account has no registered key. Do not sign: the network refuses a hybrid
      * signature from any other key. The message never contains the phrase.
+     *
+     * <p>When, in addition, the address is not derived from the phrase at the given
+     * account index, the resolvers throw the subclass {@link
+     * PqcAccountIndexMismatchException} (kind {@code "pqc_account_index_mismatch"}).
      */
-    public static final class PqcKeyNotFoundException extends RuntimeException {
-        /** A short stable identifier, like {@link TxError.QoreTxException#kind}: {@code "pqc_key_not_found"}. */
-        public final String kind = PQC_KEY_NOT_FOUND;
+    public static class PqcKeyNotFoundException extends RuntimeException {
+        /**
+         * A short stable identifier, like {@link TxError.QoreTxException#kind}: {@code
+         * "pqc_key_not_found"}, or {@code "pqc_account_index_mismatch"} for {@link
+         * PqcAccountIndexMismatchException}.
+         */
+        public final String kind;
         /** The account (lower-case {@code qor1} form). */
         public final String address;
         /** {@link #REASON_NO_MATCH} ("no-match") or {@link #REASON_NOT_REGISTERED} ("not-registered"). */
         public final String reason;
 
         public PqcKeyNotFoundException(String address, String reason) {
-            super(
+            this(
+                    PQC_KEY_NOT_FOUND,
+                    address,
+                    reason,
                     REASON_NOT_REGISTERED.equals(reason)
                             ? address + " has no registered PQC key: there is nothing to match"
                             : "no PQC key derived from this phrase is the key registered for " + address
                                     + " (tried the phrase rule, generations 0..32, the path rule,"
-                                    + " generations 0..32, the legacy key and the raw-spelling key)."
+                                    + " generations 0..32, the legacy key and the raw-spelling keys)."
                                     + " Do not sign with it.");
+        }
+
+        PqcKeyNotFoundException(String kind, String address, String reason, String message) {
+            super(message);
             if (!REASON_NO_MATCH.equals(reason) && !REASON_NOT_REGISTERED.equals(reason)) {
                 throw new IllegalArgumentException("reason must be no-match or not-registered");
             }
+            this.kind = kind;
             this.address = address;
             this.reason = reason;
+        }
+    }
+
+    /** The {@link PqcAccountIndexMismatchException} kind. */
+    public static final String PQC_ACCOUNT_INDEX_MISMATCH = "pqc_account_index_mismatch";
+
+    /**
+     * Thrown by {@link #resolvePqcKey} and {@link #resolvePqcKeyOffline} when no candidate
+     * is the registered key and the address is not derived from the phrase at the
+     * account index given (default 0): it is neither the m/44'/118'/0'/0/i address
+     * (Cosmos or eth-style form) nor the eth-native m/44'/60'/0'/0/i address. Usually the
+     * account index is wrong (pass the index of this address), or the phrase is not the
+     * one of this account. Do not sign. The message never contains the phrase.
+     *
+     * <p>It is a {@link PqcKeyNotFoundException} with reason {@code "no-match"}, so code
+     * that catches that class keeps working; its {@code kind} is {@code
+     * "pqc_account_index_mismatch"}.
+     */
+    public static final class PqcAccountIndexMismatchException extends PqcKeyNotFoundException {
+        /** The account index that was tried. */
+        public final int accountIndex;
+
+        public PqcAccountIndexMismatchException(String address, int accountIndex) {
+            super(
+                    PQC_ACCOUNT_INDEX_MISMATCH,
+                    address,
+                    REASON_NO_MATCH,
+                    "no PQC key derived from this phrase is the key registered for " + address + ", and "
+                            + address + " is not derived from this phrase at account index " + accountIndex
+                            + " (m/44'/118'/0'/0/i in Cosmos or eth-style form, or m/44'/60'/0'/0/i):"
+                            + " pass the account index of this address, or check that the phrase is the"
+                            + " one of this account. Do not sign with it.");
+            this.accountIndex = accountIndex;
         }
     }
 
@@ -401,9 +455,32 @@ public final class PqcRules {
     }
 
     /**
+     * A raw-spelling key: rule 1 at {@code generation} (0..32) over the phrase exactly as
+     * given, not its canonical form. Recognised, never created.
+     */
+    private static PqcKeypair derivePqcRawSpellingRule(String account, String mnemonic, int generation) {
+        checkGeneration(generation);
+        if (generation == 0) {
+            return Authenticator.derivePqcRawSpelling(account, mnemonic);
+        }
+        String address = Authenticator.canonicalAccount(account);
+        Authenticator.canonicalMnemonic(mnemonic);
+        byte[] seed = Hashing.shake256(
+                ("qorechain:pqc:rotate:v1|" + address + "|" + generation + "|" + mnemonic)
+                        .getBytes(StandardCharsets.UTF_8),
+                32);
+        try {
+            return Pqc.generatePqcKeypair(seed);
+        } finally {
+            Arrays.fill(seed, (byte) 0);
+        }
+    }
+
+    /**
      * The key of one rule and generation. For the legacy and raw-spelling keys the
      * phrase is used as given (it is never put in canonical form, though it must be a
-     * valid BIP-39 phrase once it is) and the generation must be 0. {@code accountIndex} is used by the path rule only.
+     * valid BIP-39 phrase once it is). The legacy key has generation 0 only; the
+     * raw-spelling keys have generations 0..32. {@code accountIndex} is used by the path rule only.
      */
     public static PqcKeypair derivePqcKeyByRule(
             String account, String mnemonic, PqcKeyRuleMatch match, int accountIndex) {
@@ -424,11 +501,7 @@ public final class PqcRules {
                 Authenticator.canonicalMnemonic(mnemonic);
                 return Authenticator.derivePqcLegacy(mnemonic);
             case RAW_SPELLING:
-                if (match.generation() != 0) {
-                    throw new IllegalArgumentException(
-                            "the raw-spelling key has generation 0 only, got " + match.generation());
-                }
-                return Authenticator.derivePqcRawSpelling(account, mnemonic);
+                return derivePqcRawSpellingRule(account, mnemonic, match.generation());
             default:
                 throw new IllegalArgumentException(
                         "unknown PQC key rule \"" + match.rule() + "\" (use phrase|path|legacy|raw-spelling)");
@@ -442,11 +515,13 @@ public final class PqcRules {
 
     /**
      * The official search order: rule 1 generation 0, rule 1 generations 1..32, rule
-     * 2 generations 0..32, the legacy key, the raw-spelling key (68 candidates). The
-     * list is unmodifiable.
+     * 2 generations 0..32, the legacy key, the raw-spelling keys, generations 0..32 (100
+     * candidates). The resolvers skip the rule 2 entries when the address is not the
+     * m/44'/118'/0'/0/i address, and the raw-spelling entries when the phrase is already
+     * in canonical form. The list is unmodifiable.
      */
     public static List<PqcKeyRuleMatch> pqcKeySearchOrder() {
-        List<PqcKeyRuleMatch> order = new ArrayList<>(2 * (PQC_MAX_GENERATION + 1) + 2);
+        List<PqcKeyRuleMatch> order = new ArrayList<>(3 * (PQC_MAX_GENERATION + 1) + 1);
         for (int n = 0; n <= PQC_MAX_GENERATION; n++) {
             order.add(new PqcKeyRuleMatch(PqcKeyRule.PHRASE, n));
         }
@@ -454,7 +529,9 @@ public final class PqcRules {
             order.add(new PqcKeyRuleMatch(PqcKeyRule.PATH, n));
         }
         order.add(new PqcKeyRuleMatch(PqcKeyRule.LEGACY, 0));
-        order.add(new PqcKeyRuleMatch(PqcKeyRule.RAW_SPELLING, 0));
+        for (int n = 0; n <= PQC_MAX_GENERATION; n++) {
+            order.add(new PqcKeyRuleMatch(PqcKeyRule.RAW_SPELLING, n));
+        }
         return Collections.unmodifiableList(order);
     }
 
@@ -462,7 +539,8 @@ public final class PqcRules {
      * The rule and generation the next rotation moves to. Rotation continues within the
      * rule of the current key: phrase {@code n} to phrase {@code n + 1}, path {@code n}
      * to path {@code n + 1}. A legacy or raw-spelling key (neither is ever created)
-     * rotates to rule 1 generation 0, the canonical key.
+     * rotates to the canonical rule 1 key of the same generation: legacy to phrase 0,
+     * raw-spelling {@code n} to phrase {@code n}.
      *
      * @throws PqcGenerationExhaustedException for a phrase or path key at generation 32,
      *     the last one: move the funds to a new account.
@@ -475,8 +553,9 @@ public final class PqcRules {
         }
         switch (current.rule()) {
             case LEGACY:
-            case RAW_SPELLING:
                 return new PqcKeyRuleMatch(PqcKeyRule.PHRASE, 0);
+            case RAW_SPELLING:
+                return new PqcKeyRuleMatch(PqcKeyRule.PHRASE, checkGeneration(current.generation()));
             case PHRASE:
             case PATH:
                 checkGeneration(current.generation());
@@ -511,7 +590,13 @@ public final class PqcRules {
 
     /** Options for {@link #resolvePqcKey} and {@link #resolvePqcKeyOffline}. */
     public static final class ResolveOptions {
-        /** The account index {@code i} of the path rule's node. Defaults to 0. */
+        /**
+         * The account index {@code i} of the address, 0 by default. It is not searched:
+         * pass the index of the address. The path rule is tried only when the address is
+         * the m/44'/118'/0'/0/i address (Cosmos or eth-style form) at this index; when
+         * nothing matches and the address is not derived from the phrase at this index,
+         * the resolvers throw {@link PqcAccountIndexMismatchException}.
+         */
         public int accountIndex = 0;
         /** Optional cache of the matched rule and generation per address. */
         public PqcKeyRuleCache cache;
@@ -544,11 +629,16 @@ public final class PqcRules {
      * Find which rule and generation produced {@code registeredPublicKey}, without the
      * network. Search order: the cached match (if any), then rule 1 generation 0, rule
      * 1 generations 1..32, rule 2 generations 0..32, the legacy key, the raw-spelling
-     * key (rule 1 generation 0 over the phrase exactly as typed). A cached entry
-     * whose key is not {@code registeredPublicKey}, or that cannot be derived, is
-     * removed before the search; the match found is stored.
+     * keys (rule 1 generations 0..32 over the phrase exactly as stored). Rule 2 is tried
+     * only when {@code address} is the m/44'/118'/0'/0/i address, in Cosmos or eth-style
+     * form, for the account index given; the raw-spelling keys only when the phrase as
+     * given is not already in canonical form. A cached entry whose key is not {@code
+     * registeredPublicKey}, or that cannot be derived, is removed before the search; the
+     * match found is stored.
      *
-     * @throws PqcKeyNotFoundException ({@code "no-match"}) when nothing matches.
+     * @throws PqcAccountIndexMismatchException when nothing matches and the address is
+     *     not derived from the phrase at the account index given.
+     * @throws PqcKeyNotFoundException ({@code "no-match"}) when nothing else matches.
      * @throws IllegalArgumentException "invalid mnemonic" for a phrase that is not valid
      *     BIP-39 in canonical form, or for an invalid address or account index.
      */
@@ -556,18 +646,18 @@ public final class PqcRules {
             String address, String phrase, byte[] registeredPublicKey, ResolveOptions opts) {
         ResolveOptions o = opts == null ? new ResolveOptions() : opts;
         String account = Authenticator.canonicalAccount(address);
-        Authenticator.canonicalMnemonic(phrase);
+        String canonical = Authenticator.canonicalMnemonic(phrase);
         int accountIndex = checkAccountIndex(o.accountIndex);
         PqcKeyRuleCache cache = o.cache;
         byte[] registered = registeredPublicKey == null ? new byte[0] : registeredPublicKey;
 
-        byte[][] nodeKey = new byte[1][];
+        Candidates c = new Candidates(account, phrase, canonical, accountIndex);
         try {
             PqcKeyRuleMatch cached = cache == null ? null : cache.get(account);
             if (cached != null) {
                 PqcKeypair kp;
                 try {
-                    kp = candidate(account, phrase, accountIndex, cached, nodeKey);
+                    kp = c.candidate(cached);
                 } catch (RuntimeException e) {
                     kp = null; // a malformed cache entry is removed below
                 }
@@ -578,16 +668,17 @@ public final class PqcRules {
                 cache.remove(account);
             }
             for (PqcKeyRuleMatch m : pqcKeySearchOrder()) {
-                PqcKeypair kp = candidate(account, phrase, accountIndex, m, nodeKey);
-                if (MessageDigest.isEqual(kp.publicKey, registered)) {
+                PqcKeypair kp = c.candidate(m);
+                if (kp != null && MessageDigest.isEqual(kp.publicKey, registered)) {
                     return found(cache, account, m, kp);
                 }
             }
+            if (!c.pathApplies() && !account.equals(c.addresses()[2])) {
+                throw new PqcAccountIndexMismatchException(account, accountIndex);
+            }
             throw new PqcKeyNotFoundException(account, REASON_NO_MATCH);
         } finally {
-            if (nodeKey[0] != null) {
-                Arrays.fill(nodeKey[0], (byte) 0);
-            }
+            c.wipe();
         }
     }
 
@@ -597,16 +688,80 @@ public final class PqcRules {
         return resolvePqcKeyOffline(address, phrase, registeredPublicKey, null);
     }
 
-    private static PqcKeypair candidate(
-            String account, String phrase, int accountIndex, PqcKeyRuleMatch m, byte[][] nodeKey) {
-        if (m.rule() == PqcKeyRule.PATH) {
-            checkGeneration(m.generation());
-            if (nodeKey[0] == null) {
-                nodeKey[0] = pqcPathRuleNodeKey(phrase, accountIndex);
-            }
-            return derivePqcPathRuleFromNodeKey(account, nodeKey[0], m.generation());
+    /** The resolver's candidates for one address, phrase and account index. */
+    private static final class Candidates {
+        private final String account;
+        private final String phrase;
+        private final String canonical;
+        private final int accountIndex;
+        private final boolean rawDiffers;
+        private String[] addresses;
+        private byte[] nodeKey;
+
+        Candidates(String account, String phrase, String canonical, int accountIndex) {
+            this.account = account;
+            this.phrase = phrase;
+            this.canonical = canonical;
+            this.accountIndex = accountIndex;
+            this.rawDiffers = !phrase.equals(canonical);
         }
-        return derivePqcKeyByRule(account, phrase, m, accountIndex);
+
+        /**
+         * The m/44'/118'/0'/0/i address in Cosmos and eth-style form, then the eth-native
+         * m/44'/60'/0'/0/i address (empty passphrase).
+         */
+        String[] addresses() {
+            if (addresses == null) {
+                byte[] seed = Bip39.toSeed(canonical, "");
+                try {
+                    byte[] pub118 = Hd.deriveSecp256k1(seed, "m/44'/118'/0'/0/" + accountIndex).publicKey;
+                    byte[] pub60 = Hd.deriveSecp256k1(seed, "m/44'/60'/0'/0/" + accountIndex).publicKey;
+                    addresses = new String[] {
+                        Address.bytesToBech32(Hashing.ripemd160(Hashing.sha256(pub118)), "qor"),
+                        ethAddress(pub118),
+                        ethAddress(pub60),
+                    };
+                } finally {
+                    Arrays.fill(seed, (byte) 0);
+                }
+            }
+            return addresses;
+        }
+
+        boolean pathApplies() {
+            String[] a = addresses();
+            return account.equals(a[0]) || account.equals(a[1]);
+        }
+
+        /** The candidate key, or {@code null} for one the spec does not define here. */
+        PqcKeypair candidate(PqcKeyRuleMatch m) {
+            if (m.rule() == PqcKeyRule.PATH) {
+                checkGeneration(m.generation());
+                if (!pathApplies()) {
+                    return null;
+                }
+                if (nodeKey == null) {
+                    nodeKey = pqcPathRuleNodeKey(phrase, accountIndex);
+                }
+                return derivePqcPathRuleFromNodeKey(account, nodeKey, m.generation());
+            }
+            if (m.rule() == PqcKeyRule.RAW_SPELLING && !rawDiffers) {
+                return null;
+            }
+            return derivePqcKeyByRule(account, phrase, m, accountIndex);
+        }
+
+        void wipe() {
+            if (nodeKey != null) {
+                Arrays.fill(nodeKey, (byte) 0);
+            }
+        }
+
+        private static String ethAddress(byte[] compressed) {
+            byte[] uncompressed = Hd.decompressPublicKey(compressed);
+            byte[] hash = Hashing.keccak256(Arrays.copyOfRange(uncompressed, 1, uncompressed.length));
+            return Address.bytesToBech32(Arrays.copyOfRange(hash, hash.length - 20, hash.length), "qor");
+        }
     }
 
     private static ResolvedPqcKey found(

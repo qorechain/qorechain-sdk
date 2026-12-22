@@ -21,15 +21,19 @@ text (a ``0x`` address is read as its ``qor1`` form), ``phrase`` is the
 canonical BIP-39 spelling (NFKD, single spaces, lower case) and ``n`` is
 written in decimal.
 
-Two older keys are recognised by the resolver but never created: the legacy
-key, SHAKE-256(phrase as stored, 32), and the raw-spelling key, rule 1
-generation 0 over the phrase exactly as typed (before canonical form).
+Rule 2 is defined only for the address of the classical key
+m/44'/118'/0'/0/i, in Cosmos form (RIPEMD160(SHA256(compressed key))) or
+eth-style form (last 20 bytes of Keccak-256 of the uncompressed key).
+
+Two older kinds of key are recognised by the resolver but never created: the
+legacy key, SHAKE-256(phrase as stored, 32), and the raw-spelling keys, rule 1
+generations 0..32 over the phrase exactly as stored (before canonical form).
 
 Every wallet that holds the phrase accepts both rules: :func:`resolve_pqc_key`
 derives the candidates in the official order (rule 1 generation 0, rule 1
 generations 1..32, rule 2 generations 0..32, the legacy key, the raw-spelling
-key) and returns the first whose public key equals the key registered on
-chain. If none matches, it raises :class:`PqcKeyNotFoundError`: never sign
+keys, generations 0..32) and returns the first whose public key equals the key
+registered on chain. If none matches, it raises :class:`PqcKeyNotFoundError`: never sign
 with a key that is not the registered one.
 """
 
@@ -44,7 +48,8 @@ from typing import Any, Literal
 from urllib.parse import quote
 
 import httpx
-from bip_utils import Bip32Slip10Secp256k1, Bip39SeedGenerator
+from bip_utils import Bip32Slip10Secp256k1, Bip39SeedGenerator, EthAddrEncoder
+from bip_utils.bech32 import Bech32Encoder
 from dilithium_py.ml_dsa import ML_DSA_87
 
 from .accounts import _resolve_index, canonical_mnemonic
@@ -68,18 +73,19 @@ PQC_RULE_PHRASE: PqcKeyRule = "phrase"
 PQC_RULE_PATH: PqcKeyRule = "path"
 #: The legacy key, SHAKE-256(phrase as stored): recognised, never created.
 PQC_RULE_LEGACY: PqcKeyRule = "legacy"
-#: The raw-spelling key: rule 1 generation 0 over the phrase exactly as typed
-#: (not put in canonical form). Recognised, never created.
+#: The raw-spelling keys: rule 1 generations 0..32 over the phrase exactly as
+#: stored (not put in canonical form). Recognised, never created.
 PQC_RULE_RAW_SPELLING: PqcKeyRule = "raw-spelling"
 
-#: The highest generation of either rule (generations are 0..32).
+#: The highest generation of either rule and of the raw-spelling keys
+#: (generations are 0..32).
 PQC_MAX_GENERATION = 32
 
 #: The hardened BIP-32 branch of the path rule: 20561 = 0x5051.
 PQC_PATH_RULE_BRANCH = 20561
 
 _RULES: tuple[str, ...] = (PQC_RULE_PHRASE, PQC_RULE_PATH, PQC_RULE_LEGACY, PQC_RULE_RAW_SPELLING)
-_GEN0_ONLY: tuple[str, ...] = (PQC_RULE_LEGACY, PQC_RULE_RAW_SPELLING)
+_GEN0_ONLY: tuple[str, ...] = (PQC_RULE_LEGACY,)
 
 
 @dataclass(frozen=True)
@@ -88,8 +94,8 @@ class PqcKeyRuleMatch:
     cache keeps."""
 
     rule: PqcKeyRule
-    #: 0..32 for the phrase and path rules; always 0 for the legacy and
-    #: raw-spelling keys.
+    #: 0..32 for the phrase rule, the path rule and the raw-spelling keys;
+    #: always 0 for the legacy key.
     generation: int
 
 
@@ -116,12 +122,18 @@ PqcKeyRuleCache = MutableMapping[str, PqcKeyRuleMatch]
 
 class PqcKeyNotFoundError(Exception):
     """Raised by :func:`resolve_pqc_key` and :func:`resolve_pqc_key_offline`
-    when no candidate of either rule (nor the legacy key) is the registered
-    key, or when the account has no registered key. Do not sign: the network
-    refuses a hybrid signature from any other key.
+    when no candidate of either rule (nor the legacy or raw-spelling keys) is
+    the registered key, or when the account has no registered key. Do not
+    sign: the network refuses a hybrid signature from any other key.
+
+    When, in addition, the address is not derived from the phrase at the given
+    account index, the resolvers raise the subclass
+    :class:`PqcAccountIndexMismatchError` (kind ``pqc_account_index_mismatch``).
     """
 
-    #: A short stable identifier, like :attr:`qorsdk.errors.QoreTxError.kind`.
+    #: A short stable identifier, like :attr:`qorsdk.errors.QoreTxError.kind`:
+    #: ``pqc_key_not_found``, or ``pqc_account_index_mismatch`` for
+    #: :class:`PqcAccountIndexMismatchError`.
     kind = "pqc_key_not_found"
 
     def __init__(self, address: str, reason: Literal["no-match", "not-registered"]) -> None:
@@ -131,7 +143,7 @@ class PqcKeyNotFoundError(Exception):
             message = (
                 f"no PQC key derived from this phrase is the key registered for {address} "
                 "(tried the phrase rule, generations 0..32, the path rule, generations "
-                "0..32, the legacy key and the raw-spelling key). Do not sign with it."
+                "0..32, the legacy key and the raw-spelling keys). Do not sign with it."
             )
         super().__init__(message)
         #: The account (lower-case ``qor1`` form).
@@ -139,6 +151,36 @@ class PqcKeyNotFoundError(Exception):
         #: ``"no-match"``: a key is registered but no candidate equals it.
         #: ``"not-registered"``: no key on chain.
         self.reason: Literal["no-match", "not-registered"] = reason
+
+
+class PqcAccountIndexMismatchError(PqcKeyNotFoundError):
+    """Raised by :func:`resolve_pqc_key` and :func:`resolve_pqc_key_offline`
+    when no candidate is the registered key and the address is not derived
+    from the phrase at the account index given (default 0): it is neither the
+    m/44'/118'/0'/0/i address (Cosmos or eth-style form) nor the eth-native
+    m/44'/60'/0'/0/i address. Usually the account index is wrong (pass the
+    index of this address), or the phrase is not the one of this account. Do
+    not sign.
+
+    It is a :class:`PqcKeyNotFoundError` with reason ``"no-match"``, so code
+    that catches that class keeps working; its ``kind`` is
+    ``pqc_account_index_mismatch``.
+    """
+
+    kind = "pqc_account_index_mismatch"
+
+    def __init__(self, address: str, account_index: int) -> None:
+        super().__init__(address, "no-match")
+        message = (
+            f"no PQC key derived from this phrase is the key registered for {address}, "
+            f"and {address} is not derived from this phrase at account index {account_index} "
+            "(m/44'/118'/0'/0/i in Cosmos or eth-style form, or m/44'/60'/0'/0/i): pass the "
+            "account index of this address, or check that the phrase is the one of this "
+            "account. Do not sign with it."
+        )
+        self.args = (message,)
+        #: The account index that was tried.
+        self.account_index = account_index
 
 
 class PqcGenerationExhaustedError(Exception):
@@ -264,6 +306,18 @@ def derive_pqc_path_rule(
     return derive_pqc_path_rule_from_node_key(account, node_key, generation)
 
 
+def _derive_pqc_raw_spelling_rule(account: str, mnemonic: str, generation: int) -> PqcKeypair:
+    """A raw-spelling key: rule 1 at ``generation`` (0..32) over the phrase
+    exactly as given, not its canonical form. Recognised, never created."""
+    _check_generation(generation)
+    if generation == 0:
+        return derive_pqc_raw_spelling(account, mnemonic)
+    address = canonical_account(account)
+    canonical_mnemonic(mnemonic)  # refuse anything that is not a BIP-39 phrase
+    material = f"qorechain:pqc:rotate:v1|{address}|{generation}|{mnemonic}".encode()
+    return _keypair(hashlib.shake_256(material).digest(32))
+
+
 def derive_pqc_key_by_rule(
     account: str, mnemonic: str, match: PqcKeyRuleMatch, *, account_index: int = 0
 ) -> PqcKeypair:
@@ -271,7 +325,9 @@ def derive_pqc_key_by_rule(
 
     For the legacy and raw-spelling keys the phrase is used as given (it is
     never put in canonical form, though it must be a valid BIP-39 phrase once
-    it is) and ``match.generation`` must be 0.
+    it is). The legacy key has generation 0 only; the raw-spelling keys have
+    generations 0..32 (generation ``n`` >= 1 is rule 1's rotate seed over the
+    phrase as given).
 
     :raises ValueError: for an unknown rule, a generation out of range, an
         invalid phrase, address or account index.
@@ -289,22 +345,20 @@ def derive_pqc_key_by_rule(
         canonical_mnemonic(mnemonic)  # refuse anything that is not a BIP-39 phrase
         return derive_pqc_legacy(mnemonic)
     if rule == PQC_RULE_RAW_SPELLING:
-        if match.generation != 0 or isinstance(match.generation, bool):
-            raise ValueError(
-                f"the raw-spelling key has generation 0 only, got {match.generation!r}"
-            )
-        return derive_pqc_raw_spelling(account, mnemonic)
+        return _derive_pqc_raw_spelling_rule(account, mnemonic, match.generation)
     raise ValueError(f'unknown PQC key rule "{rule}" (use phrase|path|legacy|raw-spelling)')
 
 
 def pqc_key_search_order() -> list[PqcKeyRuleMatch]:
     """The official search order: rule 1 generation 0, rule 1 generations 1..32,
-    rule 2 generations 0..32, the legacy key, the raw-spelling key (68
-    candidates)."""
+    rule 2 generations 0..32, the legacy key, the raw-spelling keys, generations
+    0..32 (100 candidates). The resolvers skip the rule 2 entries when the
+    address is not the m/44'/118'/0'/0/i address, and the raw-spelling entries
+    when the phrase is already in canonical form."""
     order = [PqcKeyRuleMatch(PQC_RULE_PHRASE, n) for n in range(PQC_MAX_GENERATION + 1)]
     order += [PqcKeyRuleMatch(PQC_RULE_PATH, n) for n in range(PQC_MAX_GENERATION + 1)]
     order.append(PqcKeyRuleMatch(PQC_RULE_LEGACY, 0))
-    order.append(PqcKeyRuleMatch(PQC_RULE_RAW_SPELLING, 0))
+    order += [PqcKeyRuleMatch(PQC_RULE_RAW_SPELLING, n) for n in range(PQC_MAX_GENERATION + 1)]
     return order
 
 
@@ -313,15 +367,18 @@ def next_pqc_key_rotation(current: PqcKeyRuleMatch) -> PqcKeyRuleMatch:
 
     Rotation continues within the rule of the current key: phrase ``n`` to
     phrase ``n + 1``, path ``n`` to path ``n + 1``. A legacy or raw-spelling key
-    (neither is ever created) rotates to rule 1 generation 0, the canonical key.
+    (neither is ever created) rotates to the canonical rule 1 key of the same
+    generation: legacy to phrase 0, raw-spelling ``n`` to phrase ``n``.
 
     :raises PqcGenerationExhaustedError: for a phrase or path key at generation
         32, the last one: move the funds to a new account.
     :raises ValueError: for an unknown rule or a generation outside 0..32.
     """
     rule = current.rule
-    if rule in _GEN0_ONLY:
+    if rule == PQC_RULE_LEGACY:
         return PqcKeyRuleMatch(PQC_RULE_PHRASE, 0)
+    if rule == PQC_RULE_RAW_SPELLING:
+        return PqcKeyRuleMatch(PQC_RULE_PHRASE, _check_generation(current.generation))
     if rule in (PQC_RULE_PHRASE, PQC_RULE_PATH):
         _check_generation(current.generation)
         if current.generation >= PQC_MAX_GENERATION:
@@ -379,28 +436,47 @@ def resolve_pqc_key_offline(
 
     Search order: the cached match (if any), then rule 1 generation 0, rule 1
     generations 1..32, rule 2 generations 0..32, the legacy key, the
-    raw-spelling key (rule 1 generation 0 over the phrase exactly as typed). A
-    match is stored in ``cache`` (keyed by the lower-case ``qor1`` address). A
-    cached entry whose key is not ``registered_public_key``, or a malformed
-    one, is removed before the search.
+    raw-spelling keys (rule 1 generations 0..32 over the phrase exactly as
+    stored). Rule 2 is tried only when ``address`` is the m/44'/118'/0'/0/i
+    address, in Cosmos or eth-style form, for the ``account_index`` given (it
+    is not searched: pass the index of the address); the raw-spelling keys only
+    when the phrase as given is not already in canonical form. A match is
+    stored in ``cache`` (keyed by the lower-case ``qor1`` address). A cached
+    entry whose key is not ``registered_public_key``, or a malformed one, is
+    removed before the search.
 
-    :raises PqcKeyNotFoundError: (``"no-match"``) when nothing matches.
+    :raises PqcAccountIndexMismatchError: when nothing matches and the address
+        is not derived from the phrase at ``account_index``.
+    :raises PqcKeyNotFoundError: (``"no-match"``) when nothing else matches.
     :raises ValueError: ``"invalid mnemonic"`` for a phrase that is not valid
         BIP-39 in canonical form; an invalid address or account index.
     """
     account = canonical_account(address)
-    canonical_mnemonic(phrase)
+    canonical = canonical_mnemonic(phrase)
     index = _resolve_index(account_index)
     registered = bytes(registered_public_key)
+    raw_differs = phrase != canonical
 
-    node_key: bytes | None = None
+    addresses: _PhraseAddresses | None = None
 
-    def candidate(m: PqcKeyRuleMatch) -> PqcKeypair:
-        nonlocal node_key
+    def phrase_addresses() -> _PhraseAddresses:
+        nonlocal addresses
+        if addresses is None:
+            addresses = _phrase_addresses(canonical, index)
+        return addresses
+
+    def path_applies() -> bool:
+        return account in phrase_addresses().path
+
+    def candidate(m: PqcKeyRuleMatch) -> PqcKeypair | None:
         if m.rule == PQC_RULE_PATH:
-            if node_key is None:
-                node_key = pqc_path_rule_node_key(phrase, index)
-            return derive_pqc_path_rule_from_node_key(account, node_key, m.generation)
+            if not path_applies():
+                return None
+            return derive_pqc_path_rule_from_node_key(
+                account, phrase_addresses().node_key, m.generation
+            )
+        if m.rule == PQC_RULE_RAW_SPELLING and not raw_differs:
+            return None
         return derive_pqc_key_by_rule(account, phrase, m, account_index=index)
 
     def found(m: PqcKeyRuleMatch, keypair: PqcKeypair) -> ResolvedPqcKey:
@@ -412,7 +488,7 @@ def resolve_pqc_key_offline(
         cached = _cached_match(cache.get(account))
         if cached is not None:
             kp = candidate(cached)
-            if hmac.compare_digest(kp.public_key, registered):
+            if kp is not None and hmac.compare_digest(kp.public_key, registered):
                 return found(cached, kp)
         # The registered key is not the cached one (or the entry is
         # malformed): remove the entry, then search.
@@ -420,9 +496,41 @@ def resolve_pqc_key_offline(
 
     for m in pqc_key_search_order():
         kp = candidate(m)
-        if hmac.compare_digest(kp.public_key, registered):
+        if kp is not None and hmac.compare_digest(kp.public_key, registered):
             return found(m, kp)
+    if not path_applies() and account != phrase_addresses().eth_native:
+        raise PqcAccountIndexMismatchError(account, index)
     raise PqcKeyNotFoundError(account, "no-match")
+
+
+@dataclass(frozen=True)
+class _PhraseAddresses:
+    #: The m/44'/118'/0'/0/i address in Cosmos and eth-style form (the path
+    #: rule's addresses).
+    path: tuple[str, str]
+    #: The eth-native m/44'/60'/0'/0/i address.
+    eth_native: str
+    #: The path rule's node key, m/44'/118'/0'/20561'/i'.
+    node_key: bytes
+
+
+def _phrase_addresses(canonical: str, index: int) -> _PhraseAddresses:
+    """The ``qor1`` addresses of a canonical phrase at ``index`` (empty
+    passphrase), and the path rule's node key."""
+    root = Bip32Slip10Secp256k1.FromSeed(bytes(Bip39SeedGenerator(canonical).Generate()))
+    pub118 = root.DerivePath(f"m/44'/118'/0'/0/{index}").PublicKey()
+    pub60 = root.DerivePath(f"m/44'/60'/0'/0/{index}").PublicKey()
+    node = root.DerivePath(pqc_path_rule_hd_path(index))
+    compressed = bytes(pub118.RawCompressed().ToBytes())
+    digest = hashlib.new("ripemd160", hashlib.sha256(compressed).digest()).digest()
+    cosmos = str(Bech32Encoder.Encode("qor", digest))
+    eth_style = canonical_account(str(EthAddrEncoder.EncodeKey(pub118.KeyObject())))
+    eth_native = canonical_account(str(EthAddrEncoder.EncodeKey(pub60.KeyObject())))
+    return _PhraseAddresses(
+        path=(cosmos, eth_style),
+        eth_native=eth_native,
+        node_key=bytes(node.PrivateKey().Raw().ToBytes()),
+    )
 
 
 def _registered_key_from_answer(body: Any, where: str) -> bytes | None:

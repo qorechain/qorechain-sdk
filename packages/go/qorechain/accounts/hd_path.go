@@ -25,3 +25,23 @@ func Secp256k1PrivateKeyAtPath(mnemonic string, path []uint32) ([]byte, error) {
 	}
 	return append([]byte(nil), node.key...), nil
 }
+
+// Secp256k1PublicKeyAtPath returns the public key of the BIP-32 secp256k1 node
+// at path, from the BIP-39 seed of mnemonic with an empty passphrase, in
+// compressed (33-byte) and uncompressed (65-byte, 0x04 || X || Y) form. Path
+// segments and mnemonic checks are as in Secp256k1PrivateKeyAtPath.
+func Secp256k1PublicKeyAtPath(mnemonic string, path []uint32) (compressed, uncompressed []byte, err error) {
+	seed, err := seedFromMnemonic(mnemonic)
+	if err != nil {
+		return nil, nil, err
+	}
+	master, err := newSecp256k1Master(seed)
+	if err != nil {
+		return nil, nil, err
+	}
+	node, err := master.derivePath(path)
+	if err != nil {
+		return nil, nil, err
+	}
+	return node.compressedPubKey(), node.uncompressedPubKey(), nil
+}

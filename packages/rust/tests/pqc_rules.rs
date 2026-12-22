@@ -28,11 +28,14 @@ use qorechain::pqc_rules::{
     derive_pqc_key_by_rule, derive_pqc_next_rotation, derive_pqc_path_rule,
     derive_pqc_path_rule_from_node_key, derive_pqc_phrase_rule, fetch_registered_pqc_public_key,
     next_pqc_key_rotation, pqc_key_search_order, pqc_path_rule_hd_path, pqc_path_rule_node_key,
-    resolve_pqc_key, resolve_pqc_key_offline, PqcGenerationExhaustedError, PqcKeyNotFoundError,
-    PqcKeyNotFoundReason, PqcKeyRule, PqcKeyRuleMatch, ResolvePqcKeyOptions, PQC_MAX_GENERATION,
-    PQC_PATH_RULE_BRANCH,
+    resolve_pqc_key, resolve_pqc_key_offline, PqcAccountIndexMismatchError,
+    PqcGenerationExhaustedError, PqcKeyNotFoundError, PqcKeyNotFoundReason, PqcKeyRule,
+    PqcKeyRuleMatch, ResolvePqcKeyOptions, PQC_MAX_GENERATION, PQC_PATH_RULE_BRANCH,
 };
-use qorechain::{Error, RestClient, KIND_PQC_GENERATION_EXHAUSTED, KIND_PQC_KEY_NOT_FOUND};
+use qorechain::{
+    Error, RestClient, KIND_PQC_ACCOUNT_INDEX_MISMATCH, KIND_PQC_GENERATION_EXHAUSTED,
+    KIND_PQC_KEY_NOT_FOUND,
+};
 
 // ---------------------------------------------------------------------------
 // Vectors
@@ -256,14 +259,16 @@ fn refuses_a_generation_outside_0_to_32_and_a_bad_phrase() {
 #[test]
 fn search_order_is_phrase_0_to_32_path_0_to_32_legacy_raw_spelling() {
     let order = pqc_key_search_order();
-    assert_eq!(order.len(), 2 * (PQC_MAX_GENERATION as usize + 1) + 2);
-    assert_eq!(order.len(), 68);
+    assert_eq!(order.len(), 3 * (PQC_MAX_GENERATION as usize + 1) + 1);
+    assert_eq!(order.len(), 100);
     assert_eq!(order[0], m(PqcKeyRule::Phrase, 0));
     assert_eq!(order[32], m(PqcKeyRule::Phrase, 32));
     assert_eq!(order[33], m(PqcKeyRule::Path, 0));
     assert_eq!(order[65], m(PqcKeyRule::Path, 32));
     assert_eq!(order[66], m(PqcKeyRule::Legacy, 0));
     assert_eq!(order[67], m(PqcKeyRule::RawSpelling, 0));
+    assert_eq!(order[68], m(PqcKeyRule::RawSpelling, 1));
+    assert_eq!(order[99], m(PqcKeyRule::RawSpelling, 32));
     assert_eq!(PqcKeyRule::RawSpelling.as_str(), "raw-spelling");
     assert_eq!(
         "raw-spelling".parse::<PqcKeyRule>().unwrap(),
@@ -423,7 +428,142 @@ async fn resolve_uses_the_account_index_for_the_path_rule() {
     let err = resolve_pqc_key(&rest, &address, &phrase, Default::default())
         .await
         .unwrap_err();
+    assert_eq!(err.kind(), Some(KIND_PQC_ACCOUNT_INDEX_MISMATCH), "{err}");
+    assert_eq!(
+        PqcKeyNotFoundError::from_error(&err).unwrap().reason,
+        PqcKeyNotFoundReason::NoMatch
+    );
+}
+
+#[test]
+fn every_vector_key_is_found_by_the_resolver() {
+    let v = vectors();
+    for c in v["cases"].as_array().unwrap() {
+        let phrase = s(c, "phrase");
+        let index = c["accountIndex"].as_u64().unwrap() as u32;
+        let kind = s(c, "addressKind");
+        for k in c["keys"].as_array().unwrap() {
+            let km = m(
+                rule_of(&s(k, "rule")),
+                k["generation"].as_u64().unwrap() as u32,
+            );
+            if km.rule == PqcKeyRule::Path {
+                assert!(kind == "cosmos" || kind == "eth-style", "{}", s(c, "name"));
+            }
+            let seed: [u8; 32] = hex::decode(s(k, "seed")).unwrap().try_into().unwrap();
+            let registered = pqc_keypair_from_seed(&seed).public_key;
+            for input in c["addressInputs"].as_array().unwrap() {
+                let got = resolve_pqc_key_offline(
+                    input.as_str().unwrap(),
+                    &phrase,
+                    &registered,
+                    ResolvePqcKeyOptions {
+                        account_index: index,
+                        cache: None,
+                    },
+                )
+                .unwrap();
+                assert_eq!(got.rule_match(), km, "{} via {input}", s(c, "name"));
+            }
+        }
+    }
+}
+
+#[tokio::test]
+async fn the_path_rule_is_only_for_m44_118_addresses() {
+    // sdk-12-word's address is the eth-native m/44'/60'/0'/0/0 address: rule 2
+    // is not defined for it.
+    let eth = case("sdk-12-word");
+    assert_eq!(s(&eth, "addressKind"), "eth-native");
+    let off_spec = derive_pqc_path_rule(&s(&eth, "address"), &s(&eth, "phrase"), 0, 0)
+        .unwrap()
+        .public_key;
+    let err = resolve_pqc_key_offline(
+        &s(&eth, "address"),
+        &s(&eth, "phrase"),
+        &off_spec,
+        Default::default(),
+    )
+    .unwrap_err();
     assert_eq!(not_found(&err).reason, PqcKeyNotFoundReason::NoMatch);
+
+    // Both forms of the m/44'/118'/0'/0/0 address find the path rule, also
+    // from a 0x input.
+    for name in ["sdk-12-word-cosmos", "sdk-12-word-eth-style"] {
+        let c = case(name);
+        let (address, phrase) = (s(&c, "address"), s(&c, "phrase"));
+        let registered = derive_pqc_path_rule(&address, &phrase, 0, 1)
+            .unwrap()
+            .public_key;
+        for input in c["addressInputs"].as_array().unwrap() {
+            let mock = serving(Some(&registered)).await;
+            let rest = RestClient::new(&mock.base_url);
+            let got = resolve_pqc_key(&rest, input.as_str().unwrap(), &phrase, Default::default())
+                .await
+                .unwrap();
+            assert_eq!(
+                got.rule_match(),
+                m(PqcKeyRule::Path, 1),
+                "{name} via {input}"
+            );
+            assert_eq!(mock.hits.lock().unwrap()[0], account_path(&address));
+        }
+    }
+}
+
+#[tokio::test]
+async fn resolve_account_index_mismatch_is_a_typed_error() {
+    let c = case("spec-24-word-index-1");
+    let (address, phrase) = (s(&c, "address"), s(&c, "phrase"));
+    let other = pqc_keypair_from_seed(&[5u8; 32]).public_key;
+    let mock = serving(Some(&other)).await;
+    let rest = RestClient::new(&mock.base_url);
+    let err = resolve_pqc_key(&rest, &address, &phrase, Default::default())
+        .await
+        .unwrap_err();
+    assert_eq!(err.kind(), Some("pqc_account_index_mismatch"), "{err}");
+    let mm = PqcAccountIndexMismatchError::from_error(&err).expect("a mismatch error");
+    assert_eq!(mm.address, address);
+    assert_eq!(mm.account_index, 0);
+    assert_eq!(mm.kind(), "pqc_account_index_mismatch");
+    assert!(err.to_string().contains("account index 0"));
+    assert!(!err.to_string().contains("abandon"));
+    let nf = PqcKeyNotFoundError::from_error(&err).expect("read as a no-match");
+    assert_eq!(nf.address, address);
+    assert_eq!(nf.reason, PqcKeyNotFoundReason::NoMatch);
+
+    // At the right index it is a plain no-match.
+    let err = resolve_pqc_key(
+        &rest,
+        &address,
+        &phrase,
+        ResolvePqcKeyOptions {
+            account_index: 1,
+            cache: None,
+        },
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(not_found(&err).reason, PqcKeyNotFoundReason::NoMatch);
+    assert!(PqcAccountIndexMismatchError::from_error(&err).is_none());
+
+    // An eth-native m/44'/60'/0'/0/i address at its index is a plain no-match too.
+    let eth = case("sdk-12-word");
+    let err = resolve_pqc_key_offline(
+        &s(&eth, "address"),
+        &s(&eth, "phrase"),
+        &other,
+        Default::default(),
+    )
+    .unwrap_err();
+    assert_eq!(err.kind(), Some(KIND_PQC_KEY_NOT_FOUND));
+
+    // The phrase rule does not depend on the index: its keys are still found.
+    let r1 = derive_pqc_phrase_rule(&address, &phrase, 3)
+        .unwrap()
+        .public_key;
+    let got = resolve_pqc_key_offline(&address, &phrase, &r1, Default::default()).unwrap();
+    assert_eq!(got.rule_match(), m(PqcKeyRule::Phrase, 3));
 }
 
 #[tokio::test]
@@ -735,7 +875,7 @@ async fn resolve_finds_the_raw_spelling_key_last_from_the_phrase_as_typed() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|k| k["rule"] == "raw-spelling")
+        .find(|k| k["rule"] == "raw-spelling" && k["generation"] == 0)
         .unwrap()
         .clone();
     let registered = derive_pqc_raw_spelling(&address, &typed)
@@ -756,7 +896,7 @@ async fn resolve_finds_the_raw_spelling_key_last_from_the_phrase_as_typed() {
     let err = resolve_pqc_key_offline(&address, &canonical_phrase, &registered, Default::default())
         .unwrap_err();
     assert_eq!(not_found(&err).reason, PqcKeyNotFoundReason::NoMatch);
-    assert!(err.to_string().contains("raw-spelling key"));
+    assert!(err.to_string().contains("raw-spelling keys"));
 
     // For a typed phrase, the phrase rule still matches first when it is the
     // registered key.
@@ -788,9 +928,62 @@ fn legacy_and_raw_spelling_require_a_valid_bip39_phrase() {
     ));
     let (_, phrase) = spec();
     assert!(matches!(
-        derive_pqc_key_by_rule(&address, &phrase, m(PqcKeyRule::RawSpelling, 1), 0),
-        Err(Error::InvalidInput(e)) if e.contains("generation 0 only")
+        derive_pqc_key_by_rule(&address, &phrase, m(PqcKeyRule::RawSpelling, 33), 0),
+        Err(Error::InvalidInput(e)) if e.contains("generation")
     ));
+}
+
+#[tokio::test]
+async fn resolve_finds_raw_spelling_rotations_from_the_phrase_as_stored() {
+    let c = case("raw-spelling-24-word");
+    let (address, typed) = (s(&c, "address"), s(&c, "phrase"));
+    let (_, canonical_phrase) = spec();
+    for k in c["keys"].as_array().unwrap() {
+        let g = k["generation"].as_u64().unwrap() as u32;
+        if k["rule"] != "raw-spelling" || g == 0 {
+            continue;
+        }
+        let expected = {
+            use sha3::digest::{ExtendableOutput, Update, XofReader};
+            let mut h = sha3::Shake256::default();
+            h.update(format!("qorechain:pqc:rotate:v1|{address}|{g}|{typed}").as_bytes());
+            let mut out = [0u8; 32];
+            h.finalize_xof().read(&mut out);
+            out
+        };
+        assert_eq!(hex::encode(expected), s(k, "seed"));
+        let registered = derive_pqc_key_by_rule(&address, &typed, m(PqcKeyRule::RawSpelling, g), 0)
+            .unwrap()
+            .public_key;
+        assert_eq!(sha256_hex(&registered), s(k, "publicKeySha256"));
+        let mock = serving(Some(&registered)).await;
+        let rest = RestClient::new(&mock.base_url);
+        let got = resolve_pqc_key(&rest, &address, &typed, Default::default())
+            .await
+            .unwrap();
+        assert_eq!(got.rule_match(), m(PqcKeyRule::RawSpelling, g));
+        // Recognised from the phrase as stored only, never from the canonical spelling.
+        let err =
+            resolve_pqc_key_offline(&address, &canonical_phrase, &registered, Default::default())
+                .unwrap_err();
+        assert_eq!(not_found(&err).reason, PqcKeyNotFoundReason::NoMatch);
+    }
+    // The cache keeps a raw-spelling generation like any other.
+    let mut cache: HashMap<String, PqcKeyRuleMatch> = HashMap::new();
+    let gen2 = derive_pqc_key_by_rule(&address, &typed, m(PqcKeyRule::RawSpelling, 2), 0)
+        .unwrap()
+        .public_key;
+    resolve_pqc_key_offline(
+        &address,
+        &typed,
+        &gen2,
+        ResolvePqcKeyOptions {
+            account_index: 0,
+            cache: Some(&mut cache),
+        },
+    )
+    .unwrap();
+    assert_eq!(cache.get(&address), Some(&m(PqcKeyRule::RawSpelling, 2)));
 }
 
 // ---------------------------------------------------------------------------
@@ -805,6 +998,26 @@ fn next_rotation_continues_within_the_rule_of_the_current_key() {
     assert_eq!(next(PqcKeyRule::Path, 31), m(PqcKeyRule::Path, 32));
     assert_eq!(next(PqcKeyRule::Legacy, 0), m(PqcKeyRule::Phrase, 0));
     assert_eq!(next(PqcKeyRule::RawSpelling, 0), m(PqcKeyRule::Phrase, 0));
+    // A raw-spelling key rotates to the canonical rule 1 key of the same generation.
+    assert_eq!(next(PqcKeyRule::RawSpelling, 5), m(PqcKeyRule::Phrase, 5));
+    assert_eq!(next(PqcKeyRule::RawSpelling, 32), m(PqcKeyRule::Phrase, 32));
+    assert!(next_pqc_key_rotation(m(PqcKeyRule::RawSpelling, 33)).is_err());
+    let raw = case("raw-spelling-24-word");
+    let (_, canonical_phrase) = spec();
+    let rot = derive_pqc_next_rotation(
+        &s(&raw, "address"),
+        &s(&raw, "phrase"),
+        m(PqcKeyRule::RawSpelling, 1),
+        0,
+    )
+    .unwrap();
+    assert_eq!(rot.rule_match(), m(PqcKeyRule::Phrase, 1));
+    assert_eq!(
+        rot.keypair.public_key,
+        derive_pqc_phrase_rule(&s(&raw, "address"), &canonical_phrase, 1)
+            .unwrap()
+            .public_key
+    );
 
     let (address, phrase) = spec();
     let got = derive_pqc_next_rotation(&address, &phrase, m(PqcKeyRule::Path, 1), 0).unwrap();

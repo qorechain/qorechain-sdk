@@ -1126,19 +1126,26 @@ decimal.
   `SHAKE-256(UTF-8("qorechain:pqc:path:v1|" + address + "|" + n + "|") || k, 32)`
   for generations 0 to 32. A wallet that holds only the node key uses
   `PqcRules.derivePqcPathRuleFromNodeKey(account, k, n)`.
-- Two older keys are recognised but never created: the legacy key,
-  `SHAKE-256(phrase as stored, 32)`, and the raw-spelling key, rule 1 generation 0
-  over the phrase exactly as typed (`Authenticator.derivePqcRawSpelling`). Both still
-  need a phrase that is valid BIP-39 once put in canonical form.
+- Rule 2 is defined only for the address of the classical key `m/44'/118'/0'/0/i`,
+  in Cosmos form or eth-style form.
+- Two older kinds of key are recognised but never created: the legacy key,
+  `SHAKE-256(phrase as stored, 32)`, and the raw-spelling keys, rule 1 generations 0
+  to 32 over the phrase exactly as stored (generation 0 is
+  `Authenticator.derivePqcRawSpelling`). Both still need a phrase that is valid
+  BIP-39 once put in canonical form.
 
 `PqcRules.derivePqcKeyByRule(account, phrase, match, accountIndex)` derives the key
 of one `PqcKeyRuleMatch(rule, generation)`. `PqcRules.pqcKeySearchOrder()` lists
 the official order: phrase rule 0, phrase rule 1 to 32, path rule 0 to 32, legacy,
-raw-spelling (68 candidates).
+raw-spelling 0 to 32 (100 candidates). The resolver tries the path rule only when
+the address is the `m/44'/118'/0'/0/i` address (Cosmos or eth-style form) at the
+account index given, and the raw-spelling keys only when the phrase as given is not
+already in canonical form.
 
 Rotation continues within the rule of the current key:
 `PqcRules.nextPqcKeyRotation(current)` moves phrase `n` to phrase `n + 1` and path
-`n` to path `n + 1`, and a legacy or raw-spelling key to phrase rule generation 0.
+`n` to path `n + 1`, a legacy key to phrase rule generation 0, and a raw-spelling
+key `n` to phrase rule generation `n`.
 `PqcRules.derivePqcNextRotation(account, phrase, current, accountIndex)` returns the
 next rule, generation and keypair. Generation 32 is the last one: past it both throw
 `PqcGenerationExhaustedException` (kind `pqc_generation_exhausted`, with `rule` and
@@ -1155,6 +1162,15 @@ either case. An unreadable answer is retried once, then thrown as an
 `IllegalStateException`, never read as "not registered". The message never contains
 the phrase. `PqcRules.resolvePqcKeyOffline(address, phrase, registeredPublicKey)`
 does the same search with a key you already hold.
+
+**Account index.** `resolvePqcKey` and `resolvePqcKeyOffline` use the `accountIndex`
+of `ResolveOptions` (default 0) and do not search other indexes: pass the index the
+address was derived at. When nothing matches and the address is not derived from the
+phrase at that index (neither the `m/44'/118'/0'/0/i` address in Cosmos or eth-style
+form nor the eth-native `m/44'/60'/0'/0/i` address), they throw
+`PqcAccountIndexMismatchException` (kind `pqc_account_index_mismatch`, with
+`accountIndex`), a subclass of `PqcKeyNotFoundException`. A wallet that does not know
+the index may try a range of indexes itself (for example 0 to 99); the SDK does not.
 
 ```java
 import io.github.qorechain.pqc.PqcKeypair;

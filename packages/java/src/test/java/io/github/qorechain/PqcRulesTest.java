@@ -15,6 +15,7 @@ import io.github.qorechain.pqc.Pqc;
 import io.github.qorechain.pqc.PqcKeypair;
 import io.github.qorechain.tx.Authenticator;
 import io.github.qorechain.tx.PqcRules;
+import io.github.qorechain.tx.PqcRules.PqcAccountIndexMismatchException;
 import io.github.qorechain.tx.PqcRules.PqcKeyNotFoundException;
 import io.github.qorechain.tx.PqcRules.PqcKeyRule;
 import io.github.qorechain.tx.PqcRules.PqcKeyRuleMatch;
@@ -175,7 +176,7 @@ class PqcRulesTest {
                 }
             }
         }
-        assertEquals(9 * 3 + 7 * 2 + 4 + 3 * 2, checked);
+        assertEquals(9 * 3 + 4 * 2 + 4 * 2 + 4 * 2 + 4 + 6 * 2, checked);
     }
 
     @Test
@@ -240,14 +241,39 @@ class PqcRulesTest {
     @Test
     void searchOrderIsPhraseThenPathThenLegacy() {
         List<PqcKeyRuleMatch> order = PqcRules.pqcKeySearchOrder();
-        assertEquals(2 * (PqcRules.PQC_MAX_GENERATION + 1) + 2, order.size());
-        assertEquals(68, order.size());
+        assertEquals(3 * (PqcRules.PQC_MAX_GENERATION + 1) + 1, order.size());
+        assertEquals(100, order.size());
         assertEquals(m(PqcKeyRule.PHRASE, 0), order.get(0));
         assertEquals(m(PqcKeyRule.PHRASE, 32), order.get(32));
         assertEquals(m(PqcKeyRule.PATH, 0), order.get(33));
         assertEquals(m(PqcKeyRule.PATH, 32), order.get(65));
         assertEquals(m(PqcKeyRule.LEGACY, 0), order.get(66));
         assertEquals(m(PqcKeyRule.RAW_SPELLING, 0), order.get(67));
+        assertEquals(m(PqcKeyRule.RAW_SPELLING, 1), order.get(68));
+        assertEquals(m(PqcKeyRule.RAW_SPELLING, 32), order.get(99));
+    }
+
+    @Test
+    void everyVectorKeyIsFoundByTheResolver() {
+        for (JsonNode c : vectors.get("cases")) {
+            String name = c.get("name").asText();
+            String kind = c.get("addressKind").asText();
+            String phrase = c.get("phrase").asText();
+            int accountIndex = c.get("accountIndex").asInt();
+            for (JsonNode k : c.get("keys")) {
+                PqcKeyRuleMatch match =
+                        m(PqcKeyRule.fromId(k.get("rule").asText()), k.get("generation").asInt());
+                if (match.rule() == PqcKeyRule.PATH) {
+                    assertTrue(kind.equals("cosmos") || kind.equals("eth-style"), name);
+                }
+                byte[] registered = Pqc.generatePqcKeypair(Hex.decode(k.get("seed").asText())).publicKey;
+                for (JsonNode input : c.get("addressInputs")) {
+                    ResolvedPqcKey got = PqcRules.resolvePqcKeyOffline(
+                            input.asText(), phrase, registered, new ResolveOptions().accountIndex(accountIndex));
+                    assertEquals(match, got.match(), name + " via " + input);
+                }
+            }
+        }
     }
 
     // ---- next rotation ----
@@ -258,6 +284,19 @@ class PqcRulesTest {
         assertEquals(m(PqcKeyRule.PATH, 32), PqcRules.nextPqcKeyRotation(m(PqcKeyRule.PATH, 31)));
         assertEquals(m(PqcKeyRule.PHRASE, 0), PqcRules.nextPqcKeyRotation(m(PqcKeyRule.LEGACY, 0)));
         assertEquals(m(PqcKeyRule.PHRASE, 0), PqcRules.nextPqcKeyRotation(m(PqcKeyRule.RAW_SPELLING, 0)));
+        // A raw-spelling key rotates to the canonical rule 1 key of the same generation.
+        assertEquals(m(PqcKeyRule.PHRASE, 5), PqcRules.nextPqcKeyRotation(m(PqcKeyRule.RAW_SPELLING, 5)));
+        assertEquals(m(PqcKeyRule.PHRASE, 32), PqcRules.nextPqcKeyRotation(m(PqcKeyRule.RAW_SPELLING, 32)));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> PqcRules.nextPqcKeyRotation(m(PqcKeyRule.RAW_SPELLING, 33)));
+        JsonNode raw = caseNamed("raw-spelling-24-word");
+        ResolvedPqcKey fromRaw = PqcRules.derivePqcNextRotation(
+                raw.get("address").asText(), raw.get("phrase").asText(), m(PqcKeyRule.RAW_SPELLING, 1));
+        assertEquals(m(PqcKeyRule.PHRASE, 1), fromRaw.match());
+        assertArrayEquals(
+                PqcRules.derivePqcPhraseRule(raw.get("address").asText(), specPhrase(), 1).publicKey,
+                fromRaw.keypair().publicKey);
         ResolvedPqcKey next = PqcRules.derivePqcNextRotation(specAddr(), specPhrase(), m(PqcKeyRule.PATH, 1));
         assertEquals(PqcKeyRule.PATH, next.rule());
         assertEquals(2, next.generation());
@@ -394,9 +433,72 @@ class PqcRulesTest {
         ResolvedPqcKey got =
                 PqcRules.resolvePqcKey(rest, addr, phrase, new ResolveOptions().accountIndex(1));
         assertEquals(m(PqcKeyRule.PATH, 5), got.match());
-        assertThrows(
+        PqcKeyNotFoundException e = assertThrows(
                 PqcKeyNotFoundException.class,
                 () -> PqcRules.resolvePqcKey(rest, addr, phrase, new ResolveOptions().accountIndex(0)));
+        assertTrue(e instanceof PqcAccountIndexMismatchException);
+    }
+
+    @Test
+    void pathRuleIsOnlyForM44118Addresses() {
+        // sdk-12-word's address is the eth-native m/44'/60'/0'/0/0 address: rule 2 is not defined for it.
+        JsonNode eth = caseNamed("sdk-12-word");
+        assertEquals("eth-native", eth.get("addressKind").asText());
+        String ethAddr = eth.get("address").asText();
+        String ethPhrase = eth.get("phrase").asText();
+        byte[] offSpec = PqcRules.derivePqcPathRule(ethAddr, ethPhrase, 0, 0).publicKey;
+        PqcKeyNotFoundException e = assertThrows(
+                PqcKeyNotFoundException.class, () -> PqcRules.resolvePqcKeyOffline(ethAddr, ethPhrase, offSpec));
+        assertFalse(e instanceof PqcAccountIndexMismatchException);
+        assertEquals("pqc_key_not_found", e.kind);
+        // Both forms of the m/44'/118'/0'/0/0 address find the path rule, also from a 0x input.
+        for (String name : List.of("sdk-12-word-cosmos", "sdk-12-word-eth-style")) {
+            JsonNode c = caseNamed(name);
+            String addr = c.get("address").asText();
+            registered = PqcRules.derivePqcPathRule(addr, c.get("phrase").asText(), 0, 1).publicKey;
+            for (JsonNode input : c.get("addressInputs")) {
+                calls.clear();
+                ResolvedPqcKey got = PqcRules.resolvePqcKey(rest, input.asText(), c.get("phrase").asText());
+                assertEquals(m(PqcKeyRule.PATH, 1), got.match(), name + " via " + input);
+                assertEquals(List.of("/qorechain/pqc/v1/account/" + addr), calls);
+            }
+        }
+    }
+
+    @Test
+    void accountIndexMismatchIsATypedNotFound() {
+        JsonNode c = caseNamed("spec-24-word-index-1");
+        String addr = c.get("address").asText();
+        String phrase = c.get("phrase").asText();
+        byte[] seed = new byte[32];
+        Arrays.fill(seed, (byte) 5);
+        byte[] other = Pqc.generatePqcKeypair(seed).publicKey;
+        registered = other;
+        PqcAccountIndexMismatchException e = assertThrows(
+                PqcAccountIndexMismatchException.class, () -> PqcRules.resolvePqcKey(rest, addr, phrase));
+        assertTrue(e instanceof PqcKeyNotFoundException);
+        assertEquals("pqc_account_index_mismatch", e.kind);
+        assertEquals(PqcRules.PQC_ACCOUNT_INDEX_MISMATCH, e.kind);
+        assertEquals("no-match", e.reason);
+        assertEquals(0, e.accountIndex);
+        assertEquals(addr, e.address);
+        assertTrue(e.getMessage().contains("account index 0"));
+        assertFalse(e.getMessage().contains("abandon"));
+        // At the right index it is a plain no-match.
+        PqcKeyNotFoundException right = assertThrows(
+                PqcKeyNotFoundException.class,
+                () -> PqcRules.resolvePqcKey(rest, addr, phrase, new ResolveOptions().accountIndex(1)));
+        assertFalse(right instanceof PqcAccountIndexMismatchException);
+        assertEquals("pqc_key_not_found", right.kind);
+        // An eth-native m/44'/60'/0'/0/i address at its index is a plain no-match too.
+        JsonNode eth = caseNamed("sdk-12-word");
+        PqcKeyNotFoundException ethErr = assertThrows(
+                PqcKeyNotFoundException.class,
+                () -> PqcRules.resolvePqcKeyOffline(eth.get("address").asText(), eth.get("phrase").asText(), other));
+        assertEquals("pqc_key_not_found", ethErr.kind);
+        // The phrase rule does not depend on the index: its keys are still found.
+        byte[] r1 = PqcRules.derivePqcPhraseRule(addr, phrase, 3).publicKey;
+        assertEquals(m(PqcKeyRule.PHRASE, 3), PqcRules.resolvePqcKeyOffline(addr, phrase, r1).match());
     }
 
     @Test
@@ -591,7 +693,7 @@ class PqcRulesTest {
         String typed = c.get("phrase").asText();
         String want = null;
         for (JsonNode k : c.get("keys")) {
-            if (k.get("rule").asText().equals("raw-spelling")) {
+            if (k.get("rule").asText().equals("raw-spelling") && k.get("generation").asInt() == 0) {
                 want = k.get("publicKeySha256").asText();
             }
         }
@@ -631,7 +733,35 @@ class PqcRulesTest {
         assertTrue(e.getMessage().contains("invalid mnemonic"));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> PqcRules.derivePqcKeyByRule(specAddr(), specPhrase(), m(PqcKeyRule.RAW_SPELLING, 1)));
+                () -> PqcRules.derivePqcKeyByRule(specAddr(), specPhrase(), m(PqcKeyRule.RAW_SPELLING, 33)));
+    }
+
+    @Test
+    void findsRawSpellingRotationsFromThePhraseAsStored() {
+        JsonNode c = caseNamed("raw-spelling-24-word");
+        String addr = c.get("address").asText();
+        String typed = c.get("phrase").asText();
+        for (JsonNode k : c.get("keys")) {
+            int g = k.get("generation").asInt();
+            if (!k.get("rule").asText().equals("raw-spelling") || g == 0) {
+                continue;
+            }
+            byte[] expected = Hashing.shake256(
+                    ("qorechain:pqc:rotate:v1|" + addr + "|" + g + "|" + typed).getBytes(StandardCharsets.UTF_8), 32);
+            assertEquals(k.get("seed").asText(), Hex.encode(expected));
+            registered = PqcRules.derivePqcKeyByRule(addr, typed, m(PqcKeyRule.RAW_SPELLING, g)).publicKey;
+            assertEquals(k.get("publicKeySha256").asText(), sha(registered));
+            assertEquals(m(PqcKeyRule.RAW_SPELLING, g), PqcRules.resolvePqcKey(rest, addr, typed).match());
+            // Recognised from the phrase as stored only, never from the canonical spelling.
+            byte[] raw = registered;
+            assertThrows(
+                    PqcKeyNotFoundException.class, () -> PqcRules.resolvePqcKeyOffline(addr, specPhrase(), raw));
+        }
+        // The cache keeps a raw-spelling generation like any other.
+        Map<String, PqcKeyRuleMatch> cache = new HashMap<>();
+        byte[] gen2 = PqcRules.derivePqcKeyByRule(addr, typed, m(PqcKeyRule.RAW_SPELLING, 2)).publicKey;
+        PqcRules.resolvePqcKeyOffline(addr, typed, gen2, new ResolveOptions().cache(cache));
+        assertEquals(m(PqcKeyRule.RAW_SPELLING, 2), cache.get(addr));
     }
 
     @Test

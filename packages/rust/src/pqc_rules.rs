@@ -25,10 +25,14 @@
 //! in decimal. The 32-byte seed feeds the deterministic ML-DSA-87 keygen
 //! ([`pqc_keypair_from_seed`]).
 //!
-//! Two older keys are recognised by the resolver but never created: the legacy
-//! key, SHAKE-256(phrase as stored, 32), and the raw-spelling key, rule 1
-//! generation 0 over the phrase exactly as typed (before canonical form, see
-//! [`derive_pqc_raw_spelling`]).
+//! Rule 2 is defined only for the address of the classical key
+//! m/44'/118'/0'/0/i, in Cosmos form (RIPEMD160(SHA256(compressed key))) or
+//! eth-style form (last 20 bytes of Keccak-256 of the uncompressed key).
+//!
+//! Two older kinds of key are recognised by the resolver but never created: the
+//! legacy key, SHAKE-256(phrase as stored, 32), and the raw-spelling keys, rule
+//! 1 generations 0..32 over the phrase exactly as stored (before canonical
+//! form; generation 0 is [`derive_pqc_raw_spelling`]).
 //!
 //! Generation 32 is the last one of either rule: [`next_pqc_key_rotation`]
 //! refuses to go past it (kind [`KIND_PQC_GENERATION_EXHAUSTED`]); move the funds
@@ -37,7 +41,7 @@
 //! Every wallet that holds the phrase accepts both rules: [`resolve_pqc_key`]
 //! derives the candidates in the official order (rule 1 generation 0, rule 1
 //! generations 1..32, rule 2 generations 0..32, the legacy key, the raw-spelling
-//! key) and returns the
+//! keys, generations 0..32) and returns the
 //! first whose public key equals the key registered on chain. If none matches it
 //! returns an [`Error::Kind`] with kind [`KIND_PQC_KEY_NOT_FOUND`] (read the
 //! details with [`PqcKeyNotFoundError::from_error`]): never sign with a key that
@@ -57,7 +61,8 @@ use crate::authenticator::{
     try_derive_pqc_canonical,
 };
 use crate::error::{
-    Error, KindError, Result, KIND_PQC_GENERATION_EXHAUSTED, KIND_PQC_KEY_NOT_FOUND,
+    Error, KindError, Result, KIND_PQC_ACCOUNT_INDEX_MISMATCH, KIND_PQC_GENERATION_EXHAUSTED,
+    KIND_PQC_KEY_NOT_FOUND,
 };
 use crate::pqc::{pqc_keypair_from_seed, PqcKeypair};
 use crate::query::RestClient;
@@ -69,11 +74,12 @@ pub const PQC_RULE_PHRASE: &str = "phrase";
 pub const PQC_RULE_PATH: &str = "path";
 /// The legacy key, SHAKE-256(phrase as stored): recognised, never created.
 pub const PQC_RULE_LEGACY: &str = "legacy";
-/// The raw-spelling key: rule 1 generation 0 over the phrase exactly as typed
-/// (not put in canonical form). Recognised, never created.
+/// The raw-spelling keys: rule 1 generations 0..32 over the phrase exactly as
+/// stored (not put in canonical form). Recognised, never created.
 pub const PQC_RULE_RAW_SPELLING: &str = "raw-spelling";
 
-/// The highest generation of either rule (generations are 0..32).
+/// The highest generation of either rule and of the raw-spelling keys
+/// (generations are 0..32).
 pub const PQC_MAX_GENERATION: u32 = 32;
 
 /// The hardened BIP-32 branch of the path rule: 20561 = 0x5051.
@@ -91,7 +97,7 @@ pub enum PqcKeyRule {
     Path,
     /// The legacy key ([`PQC_RULE_LEGACY`]).
     Legacy,
-    /// The raw-spelling key ([`PQC_RULE_RAW_SPELLING`]).
+    /// The raw-spelling keys ([`PQC_RULE_RAW_SPELLING`]).
     RawSpelling,
 }
 
@@ -135,8 +141,8 @@ impl FromStr for PqcKeyRule {
 pub struct PqcKeyRuleMatch {
     /// The rule.
     pub rule: PqcKeyRule,
-    /// 0..32 for the phrase and path rules; always 0 for the legacy and
-    /// raw-spelling keys.
+    /// 0..32 for the phrase rule, the path rule and the raw-spelling keys;
+    /// always 0 for the legacy key.
     pub generation: u32,
 }
 
@@ -152,7 +158,7 @@ impl PqcKeyRuleMatch {
 pub struct ResolvedPqcKey {
     /// The rule that produced the registered key.
     pub rule: PqcKeyRule,
-    /// The generation (always 0 for the legacy and raw-spelling keys).
+    /// The generation (always 0 for the legacy key).
     pub generation: u32,
     /// The keypair whose public key is the registered key.
     pub keypair: PqcKeypair,
@@ -172,7 +178,7 @@ impl ResolvedPqcKey {
 /// A cached entry is tried first. When the key registered on chain for the
 /// address differs from the key of the cached rule and generation (the key was
 /// rotated, or replaced), or the entry cannot be derived (a generation above
-/// 32, a legacy or raw-spelling entry with a generation other than 0), the
+/// 32, a legacy entry with a generation other than 0), the
 /// entry is removed before the full search runs; a new match is stored again.
 /// The entry is also removed when the account no longer has a registered key,
 /// or when nothing matches.
@@ -216,7 +222,7 @@ impl PqcKeyNotFoundReason {
     }
 }
 
-/// No candidate of either rule (nor the legacy or raw-spelling key) is the registered key, or
+/// No candidate of either rule (nor the legacy or raw-spelling keys) is the registered key, or
 /// the account has no registered key. Do not sign: the network refuses a hybrid
 /// signature from any other key.
 ///
@@ -224,6 +230,11 @@ impl PqcKeyNotFoundReason {
 /// [`KIND_PQC_KEY_NOT_FOUND`] (`Error::kind()`); read the address and reason
 /// back with [`PqcKeyNotFoundError::from_error`]. The message never contains the
 /// phrase.
+///
+/// When, in addition, the address is not derived from the phrase at the given
+/// account index, the resolvers return kind [`KIND_PQC_ACCOUNT_INDEX_MISMATCH`]
+/// instead (see [`PqcAccountIndexMismatchError`]); `from_error` reads that one
+/// too, as [`PqcKeyNotFoundReason::NoMatch`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PqcKeyNotFoundError {
     /// The account (lower-case `qor1` form).
@@ -235,7 +246,7 @@ pub struct PqcKeyNotFoundError {
 const NOT_REGISTERED_TAIL: &str = " has no registered PQC key: there is nothing to match";
 const NO_MATCH_HEAD: &str = "no PQC key derived from this phrase is the key registered for ";
 const NO_MATCH_TAIL: &str = " (tried the phrase rule, generations 0..32, the path rule, \
-                             generations 0..32, the legacy key and the raw-spelling key). Do not sign with it.";
+                             generations 0..32, the legacy key and the raw-spelling keys). Do not sign with it.";
 
 impl PqcKeyNotFoundError {
     /// A not-found error for `address` (already in lower-case `qor1` form).
@@ -252,9 +263,13 @@ impl PqcKeyNotFoundError {
     }
 
     /// The address and reason of an [`Error`] returned by [`resolve_pqc_key`] or
-    /// [`resolve_pqc_key_offline`] when no key was found; `None` for any other
-    /// error.
+    /// [`resolve_pqc_key_offline`] when no key was found (kind
+    /// [`KIND_PQC_KEY_NOT_FOUND`], or [`KIND_PQC_ACCOUNT_INDEX_MISMATCH`] read
+    /// as [`PqcKeyNotFoundReason::NoMatch`]); `None` for any other error.
     pub fn from_error(err: &Error) -> Option<Self> {
+        if let Some(m) = PqcAccountIndexMismatchError::from_error(err) {
+            return Some(Self::new(m.address, PqcKeyNotFoundReason::NoMatch));
+        }
         let Error::Kind(k) = err else { return None };
         if k.kind != KIND_PQC_KEY_NOT_FOUND {
             return None;
@@ -288,6 +303,85 @@ impl std::error::Error for PqcKeyNotFoundError {}
 impl From<PqcKeyNotFoundError> for Error {
     fn from(e: PqcKeyNotFoundError) -> Self {
         Error::Kind(KindError::new(KIND_PQC_KEY_NOT_FOUND, e.to_string()))
+    }
+}
+
+/// No candidate is the registered key, and the address is not derived from the
+/// phrase at the account index given (default 0): it is neither the
+/// m/44'/118'/0'/0/i address (Cosmos or eth-style form) nor the eth-native
+/// m/44'/60'/0'/0/i address. Usually the account index is wrong (pass the index
+/// of this address), or the phrase is not the one of this account. Do not sign.
+///
+/// The resolvers return it as [`Error::Kind`] with kind
+/// [`KIND_PQC_ACCOUNT_INDEX_MISMATCH`]; read the address and index back with
+/// [`PqcAccountIndexMismatchError::from_error`].
+/// [`PqcKeyNotFoundError::from_error`] also reads it, as a no-match. The
+/// message never contains the phrase.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PqcAccountIndexMismatchError {
+    /// The account (lower-case `qor1` form).
+    pub address: String,
+    /// The account index that was tried.
+    pub account_index: u32,
+}
+
+const MISMATCH_HEAD: &str = "no PQC key derived from this phrase is the key registered for ";
+const MISMATCH_AT: &str = " is not derived from this phrase at account index ";
+const MISMATCH_TAIL: &str = " (m/44'/118'/0'/0/i in Cosmos or eth-style form, or m/44'/60'/0'/0/i): \
+                             pass the account index of this address, or check that the phrase is the one \
+                             of this account. Do not sign with it.";
+
+impl PqcAccountIndexMismatchError {
+    /// An account-index mismatch for `address` (already in lower-case `qor1`
+    /// form) at `account_index`.
+    pub fn new(address: impl Into<String>, account_index: u32) -> Self {
+        Self {
+            address: address.into(),
+            account_index,
+        }
+    }
+
+    /// The stable kind, [`KIND_PQC_ACCOUNT_INDEX_MISMATCH`].
+    pub fn kind(&self) -> &'static str {
+        KIND_PQC_ACCOUNT_INDEX_MISMATCH
+    }
+
+    /// The address and account index of an [`Error`] with kind
+    /// [`KIND_PQC_ACCOUNT_INDEX_MISMATCH`]; `None` for any other error.
+    pub fn from_error(err: &Error) -> Option<Self> {
+        let Error::Kind(k) = err else { return None };
+        if k.kind != KIND_PQC_ACCOUNT_INDEX_MISMATCH {
+            return None;
+        }
+        let rest = k
+            .message
+            .strip_prefix(MISMATCH_HEAD)?
+            .strip_suffix(MISMATCH_TAIL)?;
+        let (address, rest) = rest.split_once(", and ")?;
+        let index = rest.strip_prefix(address)?.strip_prefix(MISMATCH_AT)?;
+        Some(Self::new(address, index.parse().ok()?))
+    }
+}
+
+impl fmt::Display for PqcAccountIndexMismatchError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{MISMATCH_HEAD}{a}, and {a}{MISMATCH_AT}{}{MISMATCH_TAIL}",
+            self.account_index,
+            a = self.address
+        )
+    }
+}
+
+impl std::error::Error for PqcAccountIndexMismatchError {}
+
+impl From<PqcAccountIndexMismatchError> for Error {
+    fn from(e: PqcAccountIndexMismatchError) -> Self {
+        Error::Kind(KindError::new(
+            KIND_PQC_ACCOUNT_INDEX_MISMATCH,
+            e.to_string(),
+        ))
     }
 }
 
@@ -507,16 +601,37 @@ pub fn derive_pqc_path_rule(
     kp
 }
 
+/// A raw-spelling key: rule 1 at `generation` (0..32) over the phrase exactly
+/// as given, not its canonical form. Recognised, never created.
+fn derive_pqc_raw_spelling_rule(
+    account: &str,
+    mnemonic: &str,
+    generation: u32,
+) -> Result<PqcKeypair> {
+    check_generation(generation)?;
+    if generation == 0 {
+        return derive_pqc_raw_spelling(account, mnemonic);
+    }
+    let address = canonical_account(account)?;
+    let mut phrase = canonical_mnemonic(mnemonic)?;
+    wipe_string(&mut phrase);
+    let mut input = format!("qorechain:pqc:rotate:v1|{address}|{generation}|{mnemonic}");
+    let seed = shake256_32(&[input.as_bytes()]);
+    wipe_string(&mut input);
+    Ok(keypair_from_seed(seed))
+}
+
 /// The key of one rule and generation. `account_index` is used by the path rule
 /// only. For the legacy and raw-spelling keys the phrase is used as given (it
-/// is never put in canonical form, but it must be a valid phrase once it is) and
-/// the generation must be 0.
+/// is never put in canonical form, but it must be a valid phrase once it is).
+/// The legacy key has generation 0 only; the raw-spelling keys have generations
+/// 0..32 (generation `n` >= 1 is rule 1's rotate seed over the phrase as given).
 ///
 /// # Errors
 ///
 /// As [`derive_pqc_phrase_rule`] / [`derive_pqc_path_rule`];
-/// [`Error::InvalidInput`] for a legacy or raw-spelling match with a generation
-/// other than 0.
+/// [`Error::InvalidInput`] for a legacy match with a generation other than 0,
+/// or a raw-spelling match above generation 32.
 pub fn derive_pqc_key_by_rule(
     account: &str,
     mnemonic: &str,
@@ -537,23 +652,17 @@ pub fn derive_pqc_key_by_rule(
             wipe_string(&mut phrase);
             Ok(derive_pqc_legacy(mnemonic))
         }
-        PqcKeyRule::RawSpelling => {
-            if m.generation != 0 {
-                return Err(Error::InvalidInput(format!(
-                    "the raw-spelling key has generation 0 only, got {}",
-                    m.generation
-                )));
-            }
-            derive_pqc_raw_spelling(account, mnemonic)
-        }
+        PqcKeyRule::RawSpelling => derive_pqc_raw_spelling_rule(account, mnemonic, m.generation),
     }
 }
 
 /// The official search order: rule 1 generation 0, rule 1 generations 1..32,
-/// rule 2 generations 0..32, the legacy key, the raw-spelling key (68
-/// candidates).
+/// rule 2 generations 0..32, the legacy key, the raw-spelling keys, generations
+/// 0..32 (100 candidates). The resolvers skip the rule 2 entries when the
+/// address is not the m/44'/118'/0'/0/i address, and the raw-spelling entries
+/// when the phrase is already in canonical form.
 pub fn pqc_key_search_order() -> Vec<PqcKeyRuleMatch> {
-    let mut order = Vec::with_capacity(2 * (PQC_MAX_GENERATION as usize + 1) + 1);
+    let mut order = Vec::with_capacity(3 * (PQC_MAX_GENERATION as usize + 1) + 1);
     for n in 0..=PQC_MAX_GENERATION {
         order.push(PqcKeyRuleMatch::new(PqcKeyRule::Phrase, n));
     }
@@ -561,14 +670,17 @@ pub fn pqc_key_search_order() -> Vec<PqcKeyRuleMatch> {
         order.push(PqcKeyRuleMatch::new(PqcKeyRule::Path, n));
     }
     order.push(PqcKeyRuleMatch::new(PqcKeyRule::Legacy, 0));
-    order.push(PqcKeyRuleMatch::new(PqcKeyRule::RawSpelling, 0));
+    for n in 0..=PQC_MAX_GENERATION {
+        order.push(PqcKeyRuleMatch::new(PqcKeyRule::RawSpelling, n));
+    }
     order
 }
 
 /// The rule and generation the next rotation moves to. Rotation continues
 /// within the rule of the current key: phrase `n` to phrase `n + 1`, path `n` to
 /// path `n + 1`. A legacy or raw-spelling key (neither is ever created) rotates
-/// to rule 1 generation 0, the canonical key. There is no wrap-around.
+/// to the canonical rule 1 key of the same generation: legacy to phrase 0,
+/// raw-spelling `n` to phrase `n`. There is no wrap-around.
 ///
 /// # Errors
 ///
@@ -578,9 +690,11 @@ pub fn pqc_key_search_order() -> Vec<PqcKeyRuleMatch> {
 /// account. [`Error::InvalidInput`] for a generation above 32.
 pub fn next_pqc_key_rotation(current: PqcKeyRuleMatch) -> Result<PqcKeyRuleMatch> {
     match current.rule {
-        PqcKeyRule::Legacy | PqcKeyRule::RawSpelling => {
-            Ok(PqcKeyRuleMatch::new(PqcKeyRule::Phrase, 0))
-        }
+        PqcKeyRule::Legacy => Ok(PqcKeyRuleMatch::new(PqcKeyRule::Phrase, 0)),
+        PqcKeyRule::RawSpelling => Ok(PqcKeyRuleMatch::new(
+            PqcKeyRule::Phrase,
+            check_generation(current.generation)?,
+        )),
         PqcKeyRule::Phrase | PqcKeyRule::Path => {
             check_generation(current.generation)?;
             if current.generation >= PQC_MAX_GENERATION {
@@ -619,7 +733,12 @@ pub fn derive_pqc_next_rotation(
 /// Options for [`resolve_pqc_key`] and [`resolve_pqc_key_offline`].
 #[derive(Default)]
 pub struct ResolvePqcKeyOptions<'a> {
-    /// The account index `i` of the path rule's node. Defaults to 0.
+    /// The account index `i` of the address, 0 by default. It is not searched:
+    /// pass the index of the address. The path rule is tried only when the
+    /// address is the m/44'/118'/0'/0/i address (Cosmos or eth-style form) at
+    /// this index; when nothing matches and the address is not derived from
+    /// the phrase at this index, the resolvers return kind
+    /// [`KIND_PQC_ACCOUNT_INDEX_MISMATCH`].
     pub account_index: u32,
     /// Optional cache of the matched rule and generation per address.
     pub cache: Option<&'a mut (dyn PqcKeyRuleCache + Send)>,
@@ -634,6 +753,10 @@ impl fmt::Debug for ResolvePqcKeyOptions<'_> {
     }
 }
 
+/// The m/44'/118'/0'/0/i address in Cosmos and eth-style form, then the
+/// eth-native m/44'/60'/0'/0/i address.
+type PhraseAddresses = (String, String, String);
+
 fn same_key(a: &[u8], b: &[u8]) -> bool {
     a.len() == b.len() && a.iter().zip(b).fold(0u8, |d, (x, y)| d | (x ^ y)) == 0
 }
@@ -641,17 +764,22 @@ fn same_key(a: &[u8], b: &[u8]) -> bool {
 /// Finds which rule and generation produced `registered_public_key`, without
 /// the network. Search order: the cached match (if any), then rule 1
 /// generation 0, rule 1 generations 1..32, rule 2 generations 0..32, the legacy
-/// key, the raw-spelling key (rule 1 generation 0 over the phrase exactly as
-/// typed). The match is stored in the cache, if one is given; a cached entry
+/// key, the raw-spelling keys (rule 1 generations 0..32 over the phrase exactly
+/// as stored). Rule 2 is tried only when `address` is the m/44'/118'/0'/0/i
+/// address, in Cosmos or eth-style form, for the account index given; the
+/// raw-spelling keys only when the phrase as given is not already in canonical
+/// form. The match is stored in the cache, if one is given; a cached entry
 /// whose key is not `registered_public_key` is removed before the search.
 ///
-/// This derives up to 68 ML-DSA-87 keys; in async code consider running it on
+/// This derives up to 100 ML-DSA-87 keys; in async code consider running it on
 /// a blocking thread.
 ///
 /// # Errors
 ///
-/// [`Error::Kind`] with kind [`KIND_PQC_KEY_NOT_FOUND`] (reason
-/// [`PqcKeyNotFoundReason::NoMatch`]) when nothing matches;
+/// [`Error::Kind`] with kind [`KIND_PQC_ACCOUNT_INDEX_MISMATCH`] when nothing
+/// matches and the address is not derived from the phrase at the account index
+/// given; kind [`KIND_PQC_KEY_NOT_FOUND`] (reason
+/// [`PqcKeyNotFoundReason::NoMatch`]) when nothing else matches;
 /// [`Error::InvalidMnemonic`] for a phrase that is not valid BIP-39 in canonical
 /// form; [`Error::Address`] / [`Error::Derivation`] for an invalid address or
 /// account index.
@@ -663,21 +791,45 @@ pub fn resolve_pqc_key_offline(
 ) -> Result<ResolvedPqcKey> {
     let account = canonical_account(address)?;
     let mut canonical = canonical_mnemonic(phrase)?;
-    wipe_string(&mut canonical);
+    let raw_differs = phrase != canonical;
     let account_index = check_account_index(opts.account_index)?;
     let mut cache = opts.cache;
 
+    // The m/44'/118'/0'/0/i address in both forms and the eth-native
+    // m/44'/60'/0'/0/i address, computed when first needed.
+    let mut addresses: Option<PhraseAddresses> = None;
+    let mut phrase_addresses = |canonical: &str| -> Result<PhraseAddresses> {
+        if addresses.is_none() {
+            addresses = Some(crate::accounts::phrase_account_addresses(
+                canonical,
+                account_index,
+            )?);
+        }
+        Ok(addresses.clone().expect("set above"))
+    };
+
     let mut node_key: Option<[u8; 32]> = None;
-    let mut candidate = |m: PqcKeyRuleMatch| -> Result<PqcKeypair> {
-        if m.rule == PqcKeyRule::Path {
-            check_generation(m.generation)?;
-            if node_key.is_none() {
-                node_key = Some(pqc_path_rule_node_key(phrase, account_index)?);
+    // Ok(None) for a candidate the spec does not define here: rule 2 for an
+    // address that is not m/44'/118'/0'/0/i, or a raw-spelling key of a phrase
+    // already in canonical form.
+    let mut candidate = |m: PqcKeyRuleMatch,
+                         addrs: &mut dyn FnMut(&str) -> Result<PhraseAddresses>|
+     -> Result<Option<PqcKeypair>> {
+        match m.rule {
+            PqcKeyRule::Path => {
+                check_generation(m.generation)?;
+                let (cosmos, eth_style, _) = addrs(&canonical)?;
+                if account != cosmos && account != eth_style {
+                    return Ok(None);
+                }
+                if node_key.is_none() {
+                    node_key = Some(pqc_path_rule_node_key(phrase, account_index)?);
+                }
+                let key = node_key.as_ref().expect("set above");
+                derive_pqc_path_rule_from_node_key(&account, key, m.generation).map(Some)
             }
-            let key = node_key.as_ref().expect("set above");
-            derive_pqc_path_rule_from_node_key(&account, key, m.generation)
-        } else {
-            derive_pqc_key_by_rule(&account, phrase, m, account_index)
+            PqcKeyRule::RawSpelling if !raw_differs => Ok(None),
+            _ => derive_pqc_key_by_rule(&account, phrase, m, account_index).map(Some),
         }
     };
 
@@ -685,7 +837,7 @@ pub fn resolve_pqc_key_offline(
     let mut failure: Option<Error> = None;
 
     if let Some(cached) = cache.as_ref().and_then(|c| c.get(&account)) {
-        if let Ok(kp) = candidate(cached) {
+        if let Ok(Some(kp)) = candidate(cached, &mut phrase_addresses) {
             if same_key(&kp.public_key, registered_public_key) {
                 result = Some((cached, kp));
             }
@@ -700,8 +852,8 @@ pub fn resolve_pqc_key_offline(
     }
     if result.is_none() {
         for m in pqc_key_search_order() {
-            match candidate(m) {
-                Ok(kp) if same_key(&kp.public_key, registered_public_key) => {
+            match candidate(m, &mut phrase_addresses) {
+                Ok(Some(kp)) if same_key(&kp.public_key, registered_public_key) => {
                     result = Some((m, kp));
                     break;
                 }
@@ -717,8 +869,23 @@ pub fn resolve_pqc_key_offline(
         wipe(k);
     }
     if let Some(e) = failure {
+        wipe_string(&mut canonical);
         return Err(e);
     }
+    let mismatch = if result.is_none() {
+        match phrase_addresses(&canonical) {
+            Ok((cosmos, eth_style, eth_native)) => {
+                account != cosmos && account != eth_style && account != eth_native
+            }
+            Err(e) => {
+                wipe_string(&mut canonical);
+                return Err(e);
+            }
+        }
+    } else {
+        false
+    };
+    wipe_string(&mut canonical);
     match result {
         Some((m, keypair)) => {
             if let Some(c) = cache.as_mut() {
@@ -730,6 +897,7 @@ pub fn resolve_pqc_key_offline(
                 keypair,
             })
         }
+        None if mismatch => Err(PqcAccountIndexMismatchError::new(account, account_index).into()),
         None => Err(PqcKeyNotFoundError::new(account, PqcKeyNotFoundReason::NoMatch).into()),
     }
 }

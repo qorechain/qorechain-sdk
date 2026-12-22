@@ -6,6 +6,7 @@ import { generatePqcKeypair } from "../../src/accounts/pqc";
 import { derivePqcCanonical, derivePqcLegacy, derivePqcRawSpelling } from "../../src/wallet/authenticator";
 import {
   PQC_MAX_GENERATION,
+  PqcAccountIndexMismatchError,
   PqcGenerationExhaustedError,
   PqcKeyNotFoundError,
   derivePqcKeyByRule,
@@ -33,6 +34,7 @@ interface VectorKey {
 }
 interface VectorCase {
   name: string;
+  addressKind: "cosmos" | "eth-style" | "eth-native";
   phrase: string;
   accountIndex: number;
   address: string;
@@ -136,15 +138,37 @@ describe("shared vector file", () => {
 });
 
 describe("search order", () => {
-  it("is phrase 0..32, path 0..32, legacy, raw-spelling", () => {
+  it("is phrase 0..32, path 0..32, legacy, raw-spelling 0..32", () => {
     const order = pqcKeySearchOrder();
-    expect(order).toHaveLength(2 * (PQC_MAX_GENERATION + 1) + 2);
+    expect(order).toHaveLength(3 * (PQC_MAX_GENERATION + 1) + 1);
     expect(order[0]).toEqual({ rule: "phrase", generation: 0 });
     expect(order[32]).toEqual({ rule: "phrase", generation: 32 });
     expect(order[33]).toEqual({ rule: "path", generation: 0 });
     expect(order[65]).toEqual({ rule: "path", generation: 32 });
     expect(order[66]).toEqual({ rule: "legacy", generation: 0 });
     expect(order[67]).toEqual({ rule: "raw-spelling", generation: 0 });
+    expect(order[68]).toEqual({ rule: "raw-spelling", generation: 1 });
+    expect(order[99]).toEqual({ rule: "raw-spelling", generation: 32 });
+  });
+});
+
+describe("every vector key is found by the resolver", () => {
+  for (const c of VECTORS.cases) {
+    for (const k of c.keys) {
+      it(`${c.name}: ${k.rule} generation ${k.generation}`, () => {
+        const registered = generatePqcKeypair(hexToBytes(k.seed)).publicKey;
+        for (const input of c.addressInputs) {
+          const got = resolvePqcKeyOffline(input, c.phrase, registered, { accountIndex: c.accountIndex });
+          expect({ rule: got.rule, generation: got.generation }).toEqual({ rule: k.rule, generation: k.generation });
+        }
+      });
+    }
+  }
+
+  it("path keys appear only for the m/44'/118'/0'/0/i address kinds", () => {
+    for (const c of VECTORS.cases) {
+      if (c.keys.some((k) => k.rule === "path")) expect(["cosmos", "eth-style"]).toContain(c.addressKind);
+    }
   });
 });
 
@@ -154,6 +178,14 @@ describe("next rotation", () => {
     expect(nextPqcKeyRotation({ rule: "path", generation: 31 })).toEqual({ rule: "path", generation: 32 });
     expect(nextPqcKeyRotation({ rule: "legacy", generation: 0 })).toEqual({ rule: "phrase", generation: 0 });
     expect(nextPqcKeyRotation({ rule: "raw-spelling", generation: 0 })).toEqual({ rule: "phrase", generation: 0 });
+    // A raw-spelling key rotates to the canonical rule 1 key of the same generation.
+    expect(nextPqcKeyRotation({ rule: "raw-spelling", generation: 5 })).toEqual({ rule: "phrase", generation: 5 });
+    expect(nextPqcKeyRotation({ rule: "raw-spelling", generation: 32 })).toEqual({ rule: "phrase", generation: 32 });
+    expect(() => nextPqcKeyRotation({ rule: "raw-spelling", generation: 33 })).toThrow(/generation/);
+    const raw = VECTORS.cases.find((x) => x.name === "raw-spelling-24-word")!;
+    expect(derivePqcNextRotation(raw.address, raw.phrase, { rule: "raw-spelling", generation: 1 }).keypair.publicKey).toEqual(
+      derivePqcPhraseRule(raw.address, SPEC.phrase, 1).publicKey,
+    );
     const next = derivePqcNextRotation(SPEC.address, SPEC.phrase, { rule: "path", generation: 1 });
     expect(next.rule).toBe("path");
     expect(next.generation).toBe(2);
@@ -223,7 +255,76 @@ describe("resolvePqcKey (mocked REST)", () => {
     expect(got).toMatchObject({ rule: "path", generation: 5 });
     await expect(
       resolvePqcKey(c.address, c.phrase, { rest: REST, accountIndex: 0, fetch: restServing(registered) }),
-    ).rejects.toBeInstanceOf(PqcKeyNotFoundError);
+    ).rejects.toBeInstanceOf(PqcAccountIndexMismatchError);
+  });
+
+  it("does not find a path rule key made over an address that is not m/44'/118'/0'/0/i", () => {
+    // sdk-12-word's address is the eth-native m/44'/60'/0'/0/0 address: rule 2 is not defined for it.
+    const c = VECTORS.cases.find((x) => x.name === "sdk-12-word")!;
+    expect(c.addressKind).toBe("eth-native");
+    const offSpec = derivePqcPathRule(c.address, c.phrase, { generation: 0 }).publicKey;
+    const err = (() => {
+      try {
+        resolvePqcKeyOffline(c.address, c.phrase, offSpec);
+      } catch (e) {
+        return e;
+      }
+    })();
+    expect(err).toBeInstanceOf(PqcKeyNotFoundError);
+    expect(err).not.toBeInstanceOf(PqcAccountIndexMismatchError);
+    expect((err as PqcKeyNotFoundError).kind).toBe("pqc_key_not_found");
+  });
+
+  it("finds the path rule for both forms of the m/44'/118'/0'/0/i address", async () => {
+    for (const name of ["sdk-12-word-cosmos", "sdk-12-word-eth-style"]) {
+      const c = VECTORS.cases.find((x) => x.name === name)!;
+      const k = c.keys.find((x) => x.rule === "path" && x.generation === 1)!;
+      const registered = generatePqcKeypair(hexToBytes(k.seed)).publicKey;
+      for (const input of c.addressInputs) {
+        const calls: string[] = [];
+        const got = await resolvePqcKey(input, c.phrase, { rest: REST, fetch: restServing(registered, calls) });
+        expect(got).toMatchObject({ rule: "path", generation: 1 });
+        expect(calls).toEqual([`${REST}/qorechain/pqc/v1/account/${c.address}`]);
+      }
+    }
+  });
+
+  it("throws PqcAccountIndexMismatchError when nothing matches and the address is not at the account index", async () => {
+    const c = VECTORS.cases.find((x) => x.name === "spec-24-word-index-1")!;
+    const other = generatePqcKeypair(new Uint8Array(32).fill(5)).publicKey;
+    const err = await resolvePqcKey(c.address, c.phrase, { rest: REST, fetch: restServing(other) }).catch(
+      (e: unknown) => e,
+    );
+    expect(err).toBeInstanceOf(PqcAccountIndexMismatchError);
+    expect(err).toBeInstanceOf(PqcKeyNotFoundError);
+    expect((err as PqcAccountIndexMismatchError).kind).toBe("pqc_account_index_mismatch");
+    expect((err as PqcAccountIndexMismatchError).reason).toBe("no-match");
+    expect((err as PqcAccountIndexMismatchError).accountIndex).toBe(0);
+    expect((err as PqcAccountIndexMismatchError).address).toBe(c.address);
+    expect((err as Error).message).toMatch(/account index 0/);
+    expect((err as Error).message).not.toContain("abandon");
+    // At the right index it is a plain no-match.
+    const right = await resolvePqcKey(c.address, c.phrase, { rest: REST, accountIndex: 1, fetch: restServing(other) }).catch(
+      (e: unknown) => e,
+    );
+    expect(right).toBeInstanceOf(PqcKeyNotFoundError);
+    expect(right).not.toBeInstanceOf(PqcAccountIndexMismatchError);
+    // An eth-native m/44'/60'/0'/0/i address at its index is a plain no-match too.
+    const eth = VECTORS.cases.find((x) => x.name === "sdk-12-word")!;
+    const ethErr = (() => {
+      try {
+        resolvePqcKeyOffline(eth.address, eth.phrase, other);
+      } catch (e) {
+        return e;
+      }
+    })();
+    expect((ethErr as PqcKeyNotFoundError).kind).toBe("pqc_key_not_found");
+    // The phrase rule does not depend on the index: its keys are still found.
+    const r1 = derivePqcPhraseRule(c.address, c.phrase, 3).publicKey;
+    expect(resolvePqcKeyOffline(c.address, c.phrase, r1, { accountIndex: 0 })).toMatchObject({
+      rule: "phrase",
+      generation: 3,
+    });
   });
 
   it("throws PqcKeyNotFoundError (no-match) when no candidate is the registered key", async () => {
@@ -347,6 +448,25 @@ describe("resolvePqcKey (mocked REST)", () => {
     // For a typed phrase, the phrase rule still matches first when it is the registered key.
     const canonical = derivePqcCanonical(c.address, c.phrase).publicKey;
     expect(resolvePqcKeyOffline(c.address, c.phrase, canonical)).toMatchObject({ rule: "phrase", generation: 0 });
+  });
+
+  it("finds raw-spelling generations 1..32, after every other key", async () => {
+    const c = VECTORS.cases.find((x) => x.name === "raw-spelling-24-word")!;
+    for (const k of c.keys.filter((x) => x.rule === "raw-spelling" && x.generation > 0)) {
+      const registered = derivePqcKeyByRule(c.address, c.phrase, k).publicKey;
+      expect(bytesToHex(sha256(registered))).toBe(k.publicKeySha256);
+      const got = await resolvePqcKey(c.address, c.phrase, { rest: REST, fetch: restServing(registered) });
+      expect(got).toMatchObject({ rule: "raw-spelling", generation: k.generation });
+      // Recognised from the phrase as stored only, never from the canonical spelling.
+      expect(() => resolvePqcKeyOffline(c.address, SPEC.phrase, registered)).toThrow(PqcKeyNotFoundError);
+    }
+    // The cache keeps a raw-spelling generation like any other.
+    const cache = new Map<string, PqcKeyRuleMatch>();
+    const gen2 = derivePqcKeyByRule(c.address, c.phrase, { rule: "raw-spelling", generation: 2 }).publicKey;
+    resolvePqcKeyOffline(c.address, c.phrase, gen2, { cache });
+    expect(cache.get(c.address)).toEqual({ rule: "raw-spelling", generation: 2 });
+    expect(resolvePqcKeyOffline(c.address, c.phrase, gen2, { cache })).toMatchObject({ rule: "raw-spelling", generation: 2 });
+    expect(() => derivePqcKeyByRule(c.address, c.phrase, { rule: "raw-spelling", generation: 33 })).toThrow(/generation/);
   });
 
   it("requires a valid BIP-39 phrase for the legacy and raw-spelling keys", () => {

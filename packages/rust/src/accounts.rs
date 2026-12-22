@@ -274,6 +274,53 @@ pub(crate) fn derive_secp256k1_node_key(mnemonic: &str, path: &[u32]) -> Result<
     Ok(key)
 }
 
+/// The `qor1` addresses of a (canonical) phrase at account index `index`, from
+/// one BIP-39 seed (empty passphrase): the m/44'/118'/0'/0/i address in Cosmos
+/// form (`ripemd160(sha256(compressed))`) and eth-style form (last 20 bytes of
+/// `keccak256(uncompressed[1..])`), and the eth-native m/44'/60'/0'/0/i
+/// address. Used by the PQC key resolver ([`crate::pqc_rules`]).
+pub(crate) fn phrase_account_addresses(
+    mnemonic: &str,
+    index: u32,
+) -> Result<(String, String, String)> {
+    check_account_index(index)?;
+    let mut seed = seed_from_mnemonic(mnemonic)?;
+    let master = Secp256k1Node::master(&seed);
+    crate::recovery::wipe(&mut seed);
+    let mut master = master?;
+    let n118 = master.derive_path(&[
+        44 + HARDENED_OFFSET,
+        COIN_TYPE_NATIVE + HARDENED_OFFSET,
+        HARDENED_OFFSET,
+        0,
+        index,
+    ]);
+    let n60 = master.derive_path(&[
+        44 + HARDENED_OFFSET,
+        COIN_TYPE_EVM + HARDENED_OFFSET,
+        HARDENED_OFFSET,
+        0,
+        index,
+    ]);
+    crate::recovery::wipe(&mut master.key);
+    let mut n118 = n118?;
+    let mut n60 = n60?;
+    let compressed = n118.compressed_pubkey();
+    let eth = |uncompressed: &[u8]| {
+        let digest = Keccak256::digest(&uncompressed[1..]);
+        crate::address::bytes_to_bech32(&digest[digest.len() - 20..], NATIVE_PREFIX)
+    };
+    let cosmos = crate::address::bytes_to_bech32(
+        &Ripemd160::digest(Sha256::digest(&compressed)),
+        NATIVE_PREFIX,
+    );
+    let eth_style = eth(&n118.uncompressed_pubkey());
+    let eth_native = eth(&n60.uncompressed_pubkey());
+    crate::recovery::wipe(&mut n118.key);
+    crate::recovery::wipe(&mut n60.key);
+    Ok((cosmos?, eth_style?, eth_native?))
+}
+
 /// Derives a native QoreChain account (QoreChain Native secp256k1).
 ///
 /// Path: `m/44'/118'/0'/0/{index}`. The address is the bech32 (`qor`) encoding
