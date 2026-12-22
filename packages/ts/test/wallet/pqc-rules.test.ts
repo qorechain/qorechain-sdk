@@ -278,6 +278,62 @@ describe("resolvePqcKey (mocked REST)", () => {
     });
   });
 
+  it("drops the cached entry when the registered key differs from the cached one", () => {
+    const cache = new Map<string, PqcKeyRuleMatch>();
+    const deleted: string[] = [];
+    const spy = {
+      get: (a: string) => cache.get(a),
+      set: (a: string, m: PqcKeyRuleMatch) => cache.set(a, m),
+      delete: (a: string) => {
+        deleted.push(a);
+        return cache.delete(a);
+      },
+    };
+    const gen0 = derivePqcPhraseRule(SPEC.address, SPEC.phrase, 0).publicKey;
+    resolvePqcKeyOffline(SPEC.address, SPEC.phrase, gen0, { cache: spy });
+    expect(cache.get(SPEC.address)).toEqual({ rule: "phrase", generation: 0 });
+    expect(deleted).toEqual([]);
+
+    // Same registered key: the entry is kept and nothing is dropped.
+    resolvePqcKeyOffline(SPEC.address, SPEC.phrase, gen0, { cache: spy });
+    expect(deleted).toEqual([]);
+
+    // The key on chain moved to generation 2: the entry is dropped, then the new match stored.
+    const gen2 = derivePqcPhraseRule(SPEC.address, SPEC.phrase, 2).publicKey;
+    expect(resolvePqcKeyOffline(SPEC.address, SPEC.phrase, gen2, { cache: spy })).toMatchObject({
+      rule: "phrase",
+      generation: 2,
+    });
+    expect(deleted).toEqual([SPEC.address]);
+    expect(cache.get(SPEC.address)).toEqual({ rule: "phrase", generation: 2 });
+  });
+
+  it("leaves no entry when the registered key matches no candidate", () => {
+    const cache = new Map<string, PqcKeyRuleMatch>([[SPEC.address, { rule: "path", generation: 3 }]]);
+    const other = generatePqcKeypair(new Uint8Array(32).fill(9)).publicKey;
+    expect(() => resolvePqcKeyOffline(SPEC.address, SPEC.phrase, other, { cache })).toThrow(PqcKeyNotFoundError);
+    expect(cache.has(SPEC.address)).toBe(false);
+  });
+
+  it("leaves no entry when the account no longer has a registered key", async () => {
+    const cache = new Map<string, PqcKeyRuleMatch>([[SPEC.address, { rule: "phrase", generation: 0 }]]);
+    await expect(
+      resolvePqcKey(SPEC.address, SPEC.phrase, { rest: REST, fetch: restServing(null), cache }),
+    ).rejects.toBeInstanceOf(PqcKeyNotFoundError);
+    expect(cache.has(SPEC.address)).toBe(false);
+  });
+
+  it("keys the cache by the lower-case qor1 form, so a 0x or upper-case input drops the same entry", () => {
+    const c = VECTORS.cases.find((x) => x.addressInputs.length > 1) ?? SPEC;
+    const cache = new Map<string, PqcKeyRuleMatch>([[c.address, { rule: "phrase", generation: 0 }]]);
+    const gen1 = derivePqcPhraseRule(c.address, c.phrase, 1).publicKey;
+    for (const input of c.addressInputs) {
+      expect(resolvePqcKeyOffline(input, c.phrase, gen1, { cache })).toMatchObject({ rule: "phrase", generation: 1 });
+    }
+    expect([...cache.keys()]).toEqual([c.address]);
+    expect(cache.get(c.address)).toEqual({ rule: "phrase", generation: 1 });
+  });
+
   it("finds the raw-spelling key last, from the phrase exactly as typed", async () => {
     const c = VECTORS.cases.find((x) => x.name === "raw-spelling-24-word")!;
     const k = c.keys.find((x) => x.rule === "raw-spelling")!;

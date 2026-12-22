@@ -81,13 +81,18 @@ export interface ResolvedPqcKey extends PqcKeyRuleMatch {
 /**
  * A cache of the matched rule and generation per address (the lower-case
  * `qor1` form). A `Map<string, PqcKeyRuleMatch>` fits. It only holds the rule
- * and generation, never key material; a cached entry is tried first and, if it
- * no longer matches (the key was rotated), the full search runs and the entry
- * is replaced.
+ * and generation, never key material.
+ *
+ * A cached entry is tried first. When the key registered on chain for the
+ * address differs from the key of the cached rule and generation (the key was
+ * rotated, or replaced), the entry is dropped before the full search runs; a
+ * new match is stored again. The entry is also dropped when the account no
+ * longer has a registered key, or when nothing matches.
  */
 export interface PqcKeyRuleCache {
   get(address: string): PqcKeyRuleMatch | undefined;
   set(address: string, match: PqcKeyRuleMatch): unknown;
+  delete(address: string): unknown;
 }
 
 /**
@@ -291,6 +296,8 @@ function sameKey(a: Uint8Array, b: Uint8Array): boolean {
  * network. Search order: the cached match (if any), then rule 1 generation 0,
  * rule 1 generations 1..32, rule 2 generations 0..32, the legacy key, the
  * raw-spelling key (rule 1 generation 0 over the phrase exactly as typed).
+ * A cached entry whose key is not `registeredPublicKey` is dropped before the
+ * search; the match found is stored.
  *
  * @throws {@link PqcKeyNotFoundError} (`"no-match"`) when nothing matches;
  *   "invalid mnemonic" for a phrase that is not valid BIP-39 in canonical form;
@@ -325,9 +332,11 @@ export function resolvePqcKeyOffline(
     try {
       kp = candidate(cached);
     } catch {
-      kp = undefined; // a malformed cache entry is ignored
+      kp = undefined; // a malformed cache entry is dropped below
     }
     if (kp && sameKey(kp.publicKey, registeredPublicKey)) return found(cached, kp);
+    // The registered key is not the cached one: drop the entry, then search.
+    cache?.delete(account);
   }
 
   for (const m of pqcKeySearchOrder()) {
@@ -412,7 +421,10 @@ export async function resolvePqcKey(
   const account = canonicalAccount(address);
   canonicalMnemonic(phrase);
   const registered = await fetchRegisteredPqcPublicKey(opts.rest, account, opts.fetch);
-  if (!registered) throw new PqcKeyNotFoundError(account, "not-registered");
+  if (!registered) {
+    opts.cache?.delete(account);
+    throw new PqcKeyNotFoundError(account, "not-registered");
+  }
   return resolvePqcKeyOffline(account, phrase, registered, opts);
 }
 

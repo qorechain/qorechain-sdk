@@ -105,9 +105,12 @@ class ResolvedPqcKey:
 
 #: A cache of the matched rule and generation per address (the lower-case
 #: ``qor1`` form). A plain ``dict`` fits. It only holds the rule and generation,
-#: never key material; a cached entry is tried first and, if it no longer
-#: matches (the key was rotated), the full search runs and the entry is
-#: replaced. A malformed entry is ignored.
+#: never key material. A cached entry is tried first. When the key registered
+#: on chain for the address differs from the key of the cached rule and
+#: generation (the key was rotated, or replaced), or the entry is malformed, the
+#: entry is removed before the full search runs; a new match is stored again.
+#: The entry is also removed when the account no longer has a registered key,
+#: or when nothing matches.
 PqcKeyRuleCache = MutableMapping[str, PqcKeyRuleMatch]
 
 
@@ -377,8 +380,9 @@ def resolve_pqc_key_offline(
     Search order: the cached match (if any), then rule 1 generation 0, rule 1
     generations 1..32, rule 2 generations 0..32, the legacy key, the
     raw-spelling key (rule 1 generation 0 over the phrase exactly as typed). A
-    match is stored in ``cache`` (keyed by the lower-case ``qor1`` address); a
-    stale or malformed entry is ignored and replaced after the full search.
+    match is stored in ``cache`` (keyed by the lower-case ``qor1`` address). A
+    cached entry whose key is not ``registered_public_key``, or a malformed
+    one, is removed before the search.
 
     :raises PqcKeyNotFoundError: (``"no-match"``) when nothing matches.
     :raises ValueError: ``"invalid mnemonic"`` for a phrase that is not valid
@@ -404,12 +408,15 @@ def resolve_pqc_key_offline(
             cache[account] = PqcKeyRuleMatch(m.rule, m.generation)
         return ResolvedPqcKey(rule=m.rule, generation=m.generation, keypair=keypair)
 
-    if cache is not None:
+    if cache is not None and account in cache:
         cached = _cached_match(cache.get(account))
         if cached is not None:
             kp = candidate(cached)
             if hmac.compare_digest(kp.public_key, registered):
                 return found(cached, kp)
+        # The registered key is not the cached one (or the entry is
+        # malformed): remove the entry, then search.
+        cache.pop(account, None)
 
     for m in pqc_key_search_order():
         kp = candidate(m)
@@ -509,6 +516,8 @@ def resolve_pqc_key(
     canonical_mnemonic(phrase)
     registered = fetch_registered_pqc_public_key(rest_url, account, client=client)
     if registered is None:
+        if cache is not None:
+            cache.pop(account, None)
         raise PqcKeyNotFoundError(account, "not-registered")
     return resolve_pqc_key_offline(
         account, phrase, registered, account_index=account_index, cache=cache
@@ -529,6 +538,8 @@ async def resolve_pqc_key_async(
     canonical_mnemonic(phrase)
     registered = await fetch_registered_pqc_public_key_async(rest_url, account, client=client)
     if registered is None:
+        if cache is not None:
+            cache.pop(account, None)
         raise PqcKeyNotFoundError(account, "not-registered")
     return resolve_pqc_key_offline(
         account, phrase, registered, account_index=account_index, cache=cache

@@ -167,17 +167,22 @@ impl ResolvedPqcKey {
 
 /// A cache of the matched rule and generation per address (the lower-case
 /// `qor1` form). A `HashMap<String, PqcKeyRuleMatch>` implements it. It only
-/// holds the rule and generation, never key material; a cached entry is tried
-/// first and, if it no longer matches (the key was rotated), the full search
-/// runs and the entry is replaced. An entry that cannot be derived (a
-/// generation above 32, a legacy or raw-spelling entry with a generation other
-/// than 0) is
-/// ignored.
+/// holds the rule and generation, never key material.
+///
+/// A cached entry is tried first. When the key registered on chain for the
+/// address differs from the key of the cached rule and generation (the key was
+/// rotated, or replaced), or the entry cannot be derived (a generation above
+/// 32, a legacy or raw-spelling entry with a generation other than 0), the
+/// entry is removed before the full search runs; a new match is stored again.
+/// The entry is also removed when the account no longer has a registered key,
+/// or when nothing matches.
 pub trait PqcKeyRuleCache {
     /// The cached match for `address`, if any.
     fn get(&self, address: &str) -> Option<PqcKeyRuleMatch>;
     /// Stores the match for `address`.
     fn set(&mut self, address: &str, m: PqcKeyRuleMatch);
+    /// Removes the entry for `address`, if any.
+    fn remove(&mut self, address: &str);
 }
 
 impl PqcKeyRuleCache for HashMap<String, PqcKeyRuleMatch> {
@@ -186,6 +191,9 @@ impl PqcKeyRuleCache for HashMap<String, PqcKeyRuleMatch> {
     }
     fn set(&mut self, address: &str, m: PqcKeyRuleMatch) {
         self.insert(address.to_string(), m);
+    }
+    fn remove(&mut self, address: &str) {
+        HashMap::remove(self, address);
     }
 }
 
@@ -634,7 +642,8 @@ fn same_key(a: &[u8], b: &[u8]) -> bool {
 /// the network. Search order: the cached match (if any), then rule 1
 /// generation 0, rule 1 generations 1..32, rule 2 generations 0..32, the legacy
 /// key, the raw-spelling key (rule 1 generation 0 over the phrase exactly as
-/// typed). The match is stored in the cache, if one is given.
+/// typed). The match is stored in the cache, if one is given; a cached entry
+/// whose key is not `registered_public_key` is removed before the search.
 ///
 /// This derives up to 68 ML-DSA-87 keys; in async code consider running it on
 /// a blocking thread.
@@ -676,10 +685,16 @@ pub fn resolve_pqc_key_offline(
     let mut failure: Option<Error> = None;
 
     if let Some(cached) = cache.as_ref().and_then(|c| c.get(&account)) {
-        // A malformed cache entry is ignored.
         if let Ok(kp) = candidate(cached) {
             if same_key(&kp.public_key, registered_public_key) {
                 result = Some((cached, kp));
+            }
+        }
+        if result.is_none() {
+            // The registered key is not the cached one (or the entry is
+            // malformed): remove the entry, then search.
+            if let Some(c) = cache.as_mut() {
+                c.remove(&account);
             }
         }
     }
@@ -745,6 +760,10 @@ pub async fn resolve_pqc_key(
     wipe_string(&mut canonical);
     let registered = fetch_registered_pqc_public_key(rest, &account).await?;
     let Some(registered) = registered else {
+        let mut opts = opts;
+        if let Some(c) = opts.cache.as_mut() {
+            c.remove(&account);
+        }
         return Err(PqcKeyNotFoundError::new(account, PqcKeyNotFoundReason::NotRegistered).into());
     };
     resolve_pqc_key_offline(&account, phrase, &registered, opts)

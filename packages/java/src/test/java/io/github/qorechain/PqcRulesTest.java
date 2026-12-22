@@ -478,6 +478,11 @@ class PqcRulesTest {
                     public void set(String address, PqcKeyRuleMatch match) {
                         cache.put(address, match);
                     }
+
+                    @Override
+                    public void remove(String address) {
+                        cache.remove(address);
+                    }
                 };
         ResolvedPqcKey hit =
                 PqcRules.resolvePqcKeyOffline(
@@ -514,6 +519,69 @@ class PqcRulesTest {
                 rotated,
                 new ResolveOptions().cache(cache));
         assertEquals(List.of(specAddr()), new ArrayList<>(cache.keySet()));
+    }
+
+    @Test
+    void cacheDropsTheEntryWhenTheRegisteredKeyDiffers() {
+        Map<String, PqcKeyRuleMatch> map = new HashMap<>();
+        List<String> removed = new ArrayList<>();
+        PqcRules.PqcKeyRuleCache recording =
+                new PqcRules.PqcKeyRuleCache() {
+                    @Override
+                    public PqcKeyRuleMatch get(String address) {
+                        return map.get(address);
+                    }
+
+                    @Override
+                    public void set(String address, PqcKeyRuleMatch match) {
+                        map.put(address, match);
+                    }
+
+                    @Override
+                    public void remove(String address) {
+                        removed.add(address);
+                        map.remove(address);
+                    }
+                };
+        ResolveOptions opts = new ResolveOptions().cache(recording);
+        byte[] gen0 = PqcRules.derivePqcPhraseRule(specAddr(), specPhrase(), 0).publicKey;
+        PqcRules.resolvePqcKeyOffline(specAddr(), specPhrase(), gen0, opts);
+        // Same registered key: kept, nothing removed.
+        PqcRules.resolvePqcKeyOffline(specAddr(), specPhrase(), gen0, opts);
+        assertEquals(List.of(), removed);
+        assertEquals(m(PqcKeyRule.PHRASE, 0), map.get(specAddr()));
+
+        // The key on chain moved to generation 2: removed, then the new match stored.
+        byte[] gen2 = PqcRules.derivePqcPhraseRule(specAddr(), specPhrase(), 2).publicKey;
+        assertEquals(
+                m(PqcKeyRule.PHRASE, 2),
+                PqcRules.resolvePqcKeyOffline(specAddr(), specPhrase(), gen2, opts).match());
+        assertEquals(List.of(specAddr()), removed);
+        assertEquals(m(PqcKeyRule.PHRASE, 2), map.get(specAddr()));
+
+        // No candidate matches: no entry is left.
+        byte[] seed = new byte[32];
+        Arrays.fill(seed, (byte) 9);
+        byte[] other = Pqc.generatePqcKeypair(seed).publicKey;
+        assertThrows(
+                PqcKeyNotFoundException.class,
+                () -> PqcRules.resolvePqcKeyOffline(specAddr(), specPhrase(), other, opts));
+        assertFalse(map.containsKey(specAddr()));
+    }
+
+    @Test
+    void cacheHasNoEntryAfterNotRegistered() {
+        Map<String, PqcKeyRuleMatch> cache = new HashMap<>();
+        cache.put(specAddr(), m(PqcKeyRule.PHRASE, 0));
+        registered = null;
+        PqcKeyNotFoundException e =
+                assertThrows(
+                        PqcKeyNotFoundException.class,
+                        () ->
+                                PqcRules.resolvePqcKey(
+                                        rest, specAddr(), specPhrase(), new ResolveOptions().cache(cache)));
+        assertEquals("not-registered", e.reason);
+        assertFalse(cache.containsKey(specAddr()));
     }
 
     @Test

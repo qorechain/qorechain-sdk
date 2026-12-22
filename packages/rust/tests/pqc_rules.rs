@@ -580,6 +580,9 @@ fn cache_hit_is_tried_before_the_search_order() {
             self.sets += 1;
             self.inner.insert(address.to_string(), m);
         }
+        fn remove(&mut self, address: &str) {
+            self.inner.remove(address);
+        }
     }
     let (address, phrase) = spec();
     let registered = derive_pqc_legacy(&phrase).public_key;
@@ -601,6 +604,103 @@ fn cache_hit_is_tried_before_the_search_order() {
     assert_eq!(got.rule_match(), m(PqcKeyRule::Legacy, 0));
     assert_eq!(cache.gets.get(), 1);
     assert_eq!(cache.sets, 1);
+}
+
+struct Removing {
+    inner: HashMap<String, PqcKeyRuleMatch>,
+    removed: Vec<String>,
+}
+
+impl qorechain::pqc_rules::PqcKeyRuleCache for Removing {
+    fn get(&self, address: &str) -> Option<PqcKeyRuleMatch> {
+        self.inner.get(address).copied()
+    }
+    fn set(&mut self, address: &str, m: PqcKeyRuleMatch) {
+        self.inner.insert(address.to_string(), m);
+    }
+    fn remove(&mut self, address: &str) {
+        self.removed.push(address.to_string());
+        self.inner.remove(address);
+    }
+}
+
+fn resolve_with(
+    address: &str,
+    phrase: &str,
+    key: &[u8],
+    cache: &mut Removing,
+) -> Result<PqcKeyRuleMatch, Error> {
+    resolve_pqc_key_offline(
+        address,
+        phrase,
+        key,
+        ResolvePqcKeyOptions {
+            account_index: 0,
+            cache: Some(cache),
+        },
+    )
+    .map(|r| r.rule_match())
+}
+
+#[test]
+fn cache_drops_entry_when_registered_key_differs() {
+    let (address, phrase) = spec();
+    let mut cache = Removing {
+        inner: HashMap::new(),
+        removed: Vec::new(),
+    };
+    let gen0 = derive_pqc_phrase_rule(&address, &phrase, 0)
+        .unwrap()
+        .public_key;
+    assert_eq!(
+        resolve_with(&address, &phrase, &gen0, &mut cache).unwrap(),
+        m(PqcKeyRule::Phrase, 0)
+    );
+    // Same registered key: kept, nothing removed.
+    assert_eq!(
+        resolve_with(&address, &phrase, &gen0, &mut cache).unwrap(),
+        m(PqcKeyRule::Phrase, 0)
+    );
+    assert!(cache.removed.is_empty());
+
+    // The key on chain moved to generation 2: removed, then the new match stored.
+    let gen2 = derive_pqc_phrase_rule(&address, &phrase, 2)
+        .unwrap()
+        .public_key;
+    assert_eq!(
+        resolve_with(&address, &phrase, &gen2, &mut cache).unwrap(),
+        m(PqcKeyRule::Phrase, 2)
+    );
+    assert_eq!(cache.removed, vec![address.clone()]);
+    assert_eq!(cache.inner.get(&address), Some(&m(PqcKeyRule::Phrase, 2)));
+
+    // No candidate matches: no entry is left.
+    let other = pqc_keypair_from_seed(&[9u8; 32]).public_key;
+    let err = resolve_with(&address, &phrase, &other, &mut cache).unwrap_err();
+    assert_eq!(err.kind(), Some(KIND_PQC_KEY_NOT_FOUND));
+    assert!(!cache.inner.contains_key(&address));
+}
+
+#[tokio::test]
+async fn cache_has_no_entry_after_not_registered() {
+    let (address, phrase) = spec();
+    let mut cache: HashMap<String, PqcKeyRuleMatch> =
+        HashMap::from([(address.clone(), m(PqcKeyRule::Phrase, 0))]);
+    let mock = serving(None).await;
+    let rest = RestClient::new(&mock.base_url);
+    let err = resolve_pqc_key(
+        &rest,
+        &address,
+        &phrase,
+        ResolvePqcKeyOptions {
+            account_index: 0,
+            cache: Some(&mut cache),
+        },
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(err.kind(), Some(KIND_PQC_KEY_NOT_FOUND));
+    assert!(!cache.contains_key(&address));
 }
 
 #[test]

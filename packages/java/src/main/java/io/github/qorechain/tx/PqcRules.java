@@ -147,9 +147,15 @@ public final class PqcRules {
 
     /**
      * A cache of the matched rule and generation per address (the lower-case {@code
-     * qor1} form). It only holds the rule and generation, never key material; a cached
-     * entry is tried first and, if it no longer matches (the key was rotated), the full
-     * search runs and the entry is replaced. {@link #of(Map)} wraps a {@link Map}.
+     * qor1} form). It only holds the rule and generation, never key material.
+     * {@link #of(Map)} wraps a {@link Map}.
+     *
+     * <p>A cached entry is tried first. When the key registered on chain for the
+     * address differs from the key of the cached rule and generation (the key was
+     * rotated, or replaced), or the entry cannot be derived, the entry is removed
+     * before the full search runs; a new match is stored again. The entry is also
+     * removed when the account no longer has a registered key, or when nothing
+     * matches.
      */
     public interface PqcKeyRuleCache {
         /** The cached match for {@code address}, or {@code null}. */
@@ -157,6 +163,9 @@ public final class PqcRules {
 
         /** Store the match for {@code address}. */
         void set(String address, PqcKeyRuleMatch match);
+
+        /** Remove the entry for {@code address}, if any. */
+        void remove(String address);
 
         /** A cache backed by {@code map} (use a concurrent map when shared across threads). */
         static PqcKeyRuleCache of(Map<String, PqcKeyRuleMatch> map) {
@@ -170,6 +179,11 @@ public final class PqcRules {
                 @Override
                 public void set(String address, PqcKeyRuleMatch match) {
                     map.put(address, match);
+                }
+
+                @Override
+                public void remove(String address) {
+                    map.remove(address);
                 }
             };
         }
@@ -531,8 +545,8 @@ public final class PqcRules {
      * network. Search order: the cached match (if any), then rule 1 generation 0, rule
      * 1 generations 1..32, rule 2 generations 0..32, the legacy key, the raw-spelling
      * key (rule 1 generation 0 over the phrase exactly as typed). A cached entry
-     * that no longer matches, or cannot be derived, is passed over and replaced by the
-     * match the full search finds.
+     * whose key is not {@code registeredPublicKey}, or that cannot be derived, is
+     * removed before the search; the match found is stored.
      *
      * @throws PqcKeyNotFoundException ({@code "no-match"}) when nothing matches.
      * @throws IllegalArgumentException "invalid mnemonic" for a phrase that is not valid
@@ -555,11 +569,13 @@ public final class PqcRules {
                 try {
                     kp = candidate(account, phrase, accountIndex, cached, nodeKey);
                 } catch (RuntimeException e) {
-                    kp = null; // a malformed cache entry is ignored
+                    kp = null; // a malformed cache entry is removed below
                 }
                 if (kp != null && MessageDigest.isEqual(kp.publicKey, registered)) {
                     return found(cache, account, cached, kp);
                 }
+                // The registered key is not the cached one: remove the entry, then search.
+                cache.remove(account);
             }
             for (PqcKeyRuleMatch m : pqcKeySearchOrder()) {
                 PqcKeypair kp = candidate(account, phrase, accountIndex, m, nodeKey);
@@ -621,6 +637,9 @@ public final class PqcRules {
         Authenticator.canonicalMnemonic(phrase);
         byte[] registered = fetchRegisteredPqcPublicKey(restUrl, account, o.timeoutMs);
         if (registered == null) {
+            if (o.cache != null) {
+                o.cache.remove(account);
+            }
             throw new PqcKeyNotFoundException(account, REASON_NOT_REGISTERED);
         }
         return resolvePqcKeyOffline(account, phrase, registered, o);

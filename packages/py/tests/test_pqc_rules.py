@@ -422,6 +422,66 @@ def test_cache_stores_uses_replaces_and_ignores_malformed() -> None:
         assert cache[SPEC["address"]] == PqcKeyRuleMatch("phrase", 1)
 
 
+class _RecordingCache(dict):  # type: ignore[type-arg]
+    """A dict that records every removed address."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.removed: list[str] = []
+
+    def pop(self, key: Any, *default: Any) -> Any:
+        self.removed.append(key)
+        return super().pop(key, *default)
+
+    def __delitem__(self, key: Any) -> None:
+        self.removed.append(key)
+        super().__delitem__(key)
+
+
+def test_cache_drops_entry_when_registered_key_differs() -> None:
+    cache = _RecordingCache()
+    gen0 = derive_pqc_phrase_rule(SPEC["address"], SPEC["phrase"], 0).public_key
+    resolve_pqc_key_offline(SPEC["address"], SPEC["phrase"], gen0, cache=cache)
+    # Same registered key: kept, nothing removed.
+    resolve_pqc_key_offline(SPEC["address"], SPEC["phrase"], gen0, cache=cache)
+    assert cache.removed == []
+    assert cache[SPEC["address"]] == PqcKeyRuleMatch("phrase", 0)
+
+    # The key on chain moved to generation 2: removed, then the new match stored.
+    gen2 = derive_pqc_phrase_rule(SPEC["address"], SPEC["phrase"], 2).public_key
+    got = resolve_pqc_key_offline(SPEC["address"], SPEC["phrase"], gen2, cache=cache)
+    assert (got.rule, got.generation) == ("phrase", 2)
+    assert cache.removed == [SPEC["address"]]
+    assert cache[SPEC["address"]] == PqcKeyRuleMatch("phrase", 2)
+
+
+def test_cache_has_no_entry_after_no_match() -> None:
+    cache: dict[str, Any] = {SPEC["address"]: PqcKeyRuleMatch("path", 3)}
+    other = ML_DSA_87.key_derive(bytes([9]) * 32)[0]
+    with pytest.raises(PqcKeyNotFoundError):
+        resolve_pqc_key_offline(SPEC["address"], SPEC["phrase"], other, cache=cache)
+    assert SPEC["address"] not in cache
+
+
+@respx.mock
+def test_cache_has_no_entry_after_not_registered() -> None:
+    cache: dict[str, Any] = {SPEC["address"]: PqcKeyRuleMatch("phrase", 0)}
+    _serve(None)
+    with pytest.raises(PqcKeyNotFoundError) as e:
+        resolve_pqc_key(SPEC["address"], SPEC["phrase"], REST, cache=cache)
+    assert e.value.reason == "not-registered"
+    assert SPEC["address"] not in cache
+
+
+@respx.mock
+async def test_cache_has_no_entry_after_not_registered_async() -> None:
+    cache: dict[str, Any] = {SPEC["address"]: PqcKeyRuleMatch("phrase", 0)}
+    _serve(None)
+    with pytest.raises(PqcKeyNotFoundError):
+        await resolve_pqc_key_async(SPEC["address"], SPEC["phrase"], REST, cache=cache)
+    assert SPEC["address"] not in cache
+
+
 def test_cached_match_is_tried_first() -> None:
     """A cached path-rule entry matches without deriving the phrase-rule candidates."""
     registered = derive_pqc_path_rule(SPEC["address"], SPEC["phrase"], generation=7).public_key

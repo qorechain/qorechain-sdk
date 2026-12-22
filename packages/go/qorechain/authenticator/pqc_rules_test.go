@@ -512,12 +512,62 @@ func TestResolvePQCKeyCache(t *testing.T) {
 }
 
 type recordingCache struct {
-	inner PQCKeyRuleCache
-	gets  int
+	inner   PQCKeyRuleCache
+	gets    int
+	deleted []string
 }
 
 func (c *recordingCache) Get(a string) (PQCKeyRuleMatch, bool) { c.gets++; return c.inner.Get(a) }
 func (c *recordingCache) Set(a string, m PQCKeyRuleMatch)      { c.inner.Set(a, m) }
+func (c *recordingCache) Delete(a string)                      { c.deleted = append(c.deleted, a); c.inner.Delete(a) }
+
+func TestResolvePQCKeyCacheDropsEntryWhenRegisteredKeyDiffers(t *testing.T) {
+	spec := pqcCase(t, "spec-24-word")
+	rec := &recordingCache{inner: NewPQCKeyRuleMemoryCache()}
+	gen0 := mustKP(t)(DerivePQCPhraseRule(spec.Address, spec.Phrase, 0)).PublicKey
+	if _, err := ResolvePQCKeyOffline(spec.Address, spec.Phrase, gen0, ResolvePQCKeyOfflineOptions{Cache: rec}); err != nil {
+		t.Fatal(err)
+	}
+	// Same registered key: kept, nothing dropped.
+	if _, err := ResolvePQCKeyOffline(spec.Address, spec.Phrase, gen0, ResolvePQCKeyOfflineOptions{Cache: rec}); err != nil {
+		t.Fatal(err)
+	}
+	if len(rec.deleted) != 0 {
+		t.Fatalf("dropped %v for an unchanged key", rec.deleted)
+	}
+	// The key on chain moved to generation 2: dropped, then the new match stored.
+	gen2 := mustKP(t)(DerivePQCPhraseRule(spec.Address, spec.Phrase, 2)).PublicKey
+	got, err := ResolvePQCKeyOffline(spec.Address, spec.Phrase, gen2, ResolvePQCKeyOfflineOptions{Cache: rec})
+	if err != nil || got.Rule != PQCRulePhrase || got.Generation != 2 {
+		t.Fatalf("rotated: %+v %v", got, err)
+	}
+	if len(rec.deleted) != 1 || rec.deleted[0] != spec.Address {
+		t.Fatalf("deleted %v, want [%s]", rec.deleted, spec.Address)
+	}
+	if m, _ := rec.inner.Get(spec.Address); m != (PQCKeyRuleMatch{PQCRulePhrase, 2}) {
+		t.Fatalf("cache %+v", m)
+	}
+
+	// No candidate matches: no entry is left.
+	other := mustKP(t)(pqcFromSeed(bytes.Repeat([]byte{9}, 32))).PublicKey
+	if _, err := ResolvePQCKeyOffline(spec.Address, spec.Phrase, other, ResolvePQCKeyOfflineOptions{Cache: rec}); err == nil {
+		t.Fatal("want no-match")
+	}
+	if _, ok := rec.inner.Get(spec.Address); ok {
+		t.Fatal("entry left after no-match")
+	}
+
+	// The account no longer has a registered key: no entry is left.
+	rec.inner.Set(spec.Address, PQCKeyRuleMatch{PQCRulePhrase, 0})
+	srv := restServing(t, nil, nil)
+	var nf *PQCKeyNotFoundError
+	if _, err := ResolvePQCKey(context.Background(), spec.Address, spec.Phrase, ResolvePQCKeyOptions{REST: srv.URL, Cache: rec}); !errors.As(err, &nf) || nf.Reason != PQCKeyNotRegistered {
+		t.Fatalf("want not-registered, got %v", err)
+	}
+	if _, ok := rec.inner.Get(spec.Address); ok {
+		t.Fatal("entry left after not-registered")
+	}
+}
 
 func TestResolvePQCKeyOffline(t *testing.T) {
 	spec := pqcCase(t, "spec-24-word")
