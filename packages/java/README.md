@@ -1170,15 +1170,17 @@ PqcKeypair signer = key.keypair();
 ```
 
 The optional cache keeps only the matched rule and generation per `qor1` address,
-never key material. A cached entry is tried first; if it no longer matches (the
-key was rotated) the full search runs and the entry is replaced, and a malformed
-entry is ignored.
+never key material. A cached entry is tried first. When the key registered on chain
+differs from the cached one (the key was rotated or replaced), or the entry is
+malformed, the entry is removed before the full search, and the new match is stored.
+The entry is also removed when nothing matches or the account has no key. A custom
+`PqcKeyRuleCache` implements `get`, `set` and `remove`.
 
 **Eth-native accounts are not the same everywhere.** The SDK and QoreX create an
-eth-native account from the classical key at `m/44'/60'/0'/0/i`. The MetaMask Snap's
-eth-native kind uses `m/44'/118'/0'/0/i` with an eth-style address instead. For the
-same phrase these are two different accounts, and neither can be opened in the other
-wallet. Cosmos-kind accounts (`m/44'/118'/0'/0/i`, `qor1` address from
+eth-native account from the classical key at `m/44'/60'/0'/0/i`. A path-based signer,
+such as a hardware wallet, that derives eth-native accounts at `m/44'/118'/0'/0/i`
+with an eth-style address gives a different account for the same phrase, and neither
+can be opened in the other wallet. Cosmos-kind accounts (`m/44'/118'/0'/0/i`, `qor1` address from
 RIPEMD160(SHA256(pubkey))) are the same in all of them. The path rule's node
 `m/44'/118'/0'/20561'/i'` does not depend on which kind the account is.
 

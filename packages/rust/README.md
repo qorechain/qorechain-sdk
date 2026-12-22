@@ -259,18 +259,20 @@ match resolve_pqc_key(&rest, address, phrase, ResolvePqcKeyOptions::default()).a
 
 `ResolvePqcKeyOptions` takes the path rule's account index and an optional cache
 of the matched rule and generation per address (a
-`HashMap<String, PqcKeyRuleMatch>` works); a stale entry falls back to the full
-search and is replaced. `resolve_pqc_key_offline` does the same with a public key
+`HashMap<String, PqcKeyRuleMatch>` works). When the registered key differs from
+the cached one, the entry is removed before the full search and the new match is
+stored; it is also removed when nothing matches or the account has no key. A
+custom `PqcKeyRuleCache` implements `get`, `set` and `remove`. `resolve_pqc_key_offline` does the same with a public key
 you already have, and `fetch_registered_pqc_public_key` only reads it. An
 unreadable answer is retried once and then returned as an error. Error messages
 never contain the phrase.
 
 A note on eth-native accounts and portability: this SDK and QoreX derive the
-classical key of an eth-native account at `m/44'/60'/0'/0/i`, while the
-MetaMask Snap's eth-native kind derives it at `m/44'/118'/0'/0/i` and shows an
-eth-style address. The same phrase therefore gives two different eth-native
-accounts in the Snap and in QoreX or this SDK, and they cannot be moved from one
-to the other. Cosmos-kind accounts (`m/44'/118'/0'/0/i`, `qor1` address from
+classical key of an eth-native account at `m/44'/60'/0'/0/i`. A path-based
+signer, such as a hardware wallet, that derives eth-native accounts at
+`m/44'/118'/0'/0/i` and shows an eth-style address gives a different eth-native
+account for the same phrase, and the two cannot be moved from one wallet to the
+other. Cosmos-kind accounts (`m/44'/118'/0'/0/i`, `qor1` address from
 RIPEMD160(SHA256(pubkey))) are the same everywhere. The path rule's node
 (`m/44'/118'/0'/20561'/i'`) does not depend on any of this.
 

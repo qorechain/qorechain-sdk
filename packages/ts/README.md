@@ -173,9 +173,10 @@ over the phrase exactly as it was typed (before canonical form). Both need a
 valid BIP-39 phrase.
 
 Classical keys of eth-native accounts: the SDK and QoreX create them at
-`m/44'/60'/0'/0/i`, while the MetaMask Snap's eth-native kind uses
-`m/44'/118'/0'/0/i` with an eth-style address. For the same phrase these are two
-different accounts and are not portable between the Snap and QoreX or the SDK.
+`m/44'/60'/0'/0/i`. A path-based signer, such as a hardware wallet, that derives
+eth-native accounts at `m/44'/118'/0'/0/i` with an eth-style address gives a
+different account for the same phrase, and that account is not portable to QoreX
+or the SDK.
 Cosmos-kind accounts (`m/44'/118'/0'/0/i`, `qor1` address from
 RIPEMD160(SHA256(pubkey))) are the same everywhere. The path rule's node does not
 depend on this.
@@ -212,7 +213,11 @@ try {
 order, rule 1 generation 0, rule 1 generations 1..32, rule 2 generations 0..32,
 then the legacy key and the raw-spelling key, and returns the first that equals
 the registered key. When
-none does it throws `PqcKeyNotFoundError`: do not sign. `resolvePqcKeyOffline`
+none does it throws `PqcKeyNotFoundError`: do not sign. A cached match is tried
+first; when the registered key differs from the cached one, the cache entry is
+deleted before the full search and the new match is stored. The entry is also
+deleted when nothing matches or the account has no key (a custom cache needs
+`get`, `set` and `delete`; a `Map` has them). `resolvePqcKeyOffline`
 does the same with a registered public key you already have. The shared
 known-answer vectors are in `test-vectors/pqc-derivation-rules.json` at the
 repository root.

@@ -206,7 +206,9 @@ except PqcKeyNotFoundError as err:
 rule 1 generations 1..32, rule 2 generations 0..32, the legacy key and the
 raw-spelling key,
 returning the first whose public key equals the registered one. A cached match
-is tried first; a stale cache entry is replaced after the full search. An
+is tried first; when the registered key differs from the cached one, the entry
+is removed before the full search and the new match is stored. The entry is also
+removed when nothing matches or the account has no key. An
 answer that cannot be read is retried once and then raised (`RuntimeError`); it
 is never read as "not registered". `resolve_pqc_key_async` is the async form,
 and `resolve_pqc_key_offline(address, mnemonic, registered_public_key)` does
@@ -221,11 +223,11 @@ raises `PqcGenerationExhaustedError` (`kind == "pqc_generation_exhausted"`),
 and the way forward is to move the funds to a new account with a new recovery
 phrase.
 
-> **Eth-native accounts differ between wallets.** The SDK and QoreX derive an
-> eth-native account's classical key at `m/44'/60'/0'/0/i`, while the MetaMask
-> Snap's eth-native kind uses `m/44'/118'/0'/0/i` with an eth-style address. The
-> same phrase therefore gives two different eth-native accounts, and one cannot
-> be opened in the other wallet. Cosmos-kind accounts (`m/44'/118'/0'/0/i`,
+> **Eth-native accounts can differ between wallets.** The SDK and QoreX derive an
+> eth-native account's classical key at `m/44'/60'/0'/0/i`. A path-based signer,
+> such as a hardware wallet, that derives eth-native accounts at
+> `m/44'/118'/0'/0/i` with an eth-style address gives a different eth-native
+> account for the same phrase, and one cannot be opened in the other wallet. Cosmos-kind accounts (`m/44'/118'/0'/0/i`,
 > `qor1` from RIPEMD160(SHA256(pubkey))) are the same in both. The rule 2 node
 > path does not depend on the account kind.
 

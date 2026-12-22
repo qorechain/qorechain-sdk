@@ -234,7 +234,10 @@ if errors.As(err, &nf) {
 and tries, in order: the cached match (if a cache is given), the phrase rule
 generations 0 to 32, the path rule generations 0 to 32, the legacy key, then the
 raw-spelling key (`PQCKeySearchOrder`, 68 candidates). It returns the first candidate whose public key equals the
-registered one. If none does, or the account has no key, it returns
+registered one. When the registered key differs from the cached one, the cache
+entry is deleted before the full search and the new match is stored; it is also
+deleted when nothing matches or the account has no key (a custom
+`PQCKeyRuleCache` implements `Get`, `Set` and `Delete`). If none does, or the account has no key, it returns
 `*PQCKeyNotFoundError` (`errors.Is(err, authenticator.ErrPQCKeyNotFound)`, kind
 `pqc_key_not_found`); never sign with a key that is not the registered one. An
 answer that cannot be read is retried once and then returned as an error, never
@@ -242,10 +245,11 @@ as "not registered". `ResolvePQCKeyOffline` does the same search against a publi
 key you already have.
 
 > **Eth-native accounts differ between wallets.** The SDK and QoreX derive an
-> eth-native account's classical key at `m/44'/60'/0'/0/i`, while the MetaMask
-> Snap's eth-native kind uses `m/44'/118'/0'/0/i` with an eth-style address. For
-> the same phrase these are two different accounts, and an eth-native account
-> cannot be carried from the Snap to QoreX or the SDK, or the other way round.
+> eth-native account's classical key at `m/44'/60'/0'/0/i`. A path-based signer,
+> such as a hardware wallet, that derives eth-native accounts at
+> `m/44'/118'/0'/0/i` with an eth-style address gives a different account for
+> the same phrase, and that eth-native account cannot be carried to QoreX or the
+> SDK, or the other way round.
 > Cosmos-kind accounts (`m/44'/118'/0'/0/i`, `qor1` address from
 > RIPEMD160(SHA256(public key))) are the same everywhere. The path rule's node
 > (`m/44'/118'/0'/20561'/i'`) is not affected by this.
