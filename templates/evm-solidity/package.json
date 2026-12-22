@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@qorechain/evm": "^0.17.0",
+    "@qorechain/evm": "^0.17.1",
     "viem": "^2.0.0"
   },
   "devDependencies": {

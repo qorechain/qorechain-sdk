@@ -683,7 +683,7 @@ from .utils import (
     to_checksum_address,
 )
 
-__version__ = "0.17.0"
+__version__ = "0.17.1"
 
 __all__ = [
     "AUTHENTICATOR_LINK_DOMAIN",

@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.17.1] - unreleased
+
+Fixes to the ML-DSA-87 derivation rules and the key resolver, so that they follow the derivation spec exactly in all five SDKs.
+
+### Behaviour changes
+
+Read this before upgrading from 0.17.0.
+
+- **New error kind `pqc_account_index_mismatch`.** When no candidate matches and the address is not derived from the phrase at the account index given (neither the `m/44'/118'/0'/0/i` address in Cosmos or eth-style form nor the eth-native `m/44'/60'/0'/0/i` address), the resolver now reports this kind instead of `pqc_key_not_found`. It is a not-found error with reason `no-match`, so code that catches the not-found error still catches it: TypeScript `PqcAccountIndexMismatchError` and Python `PqcAccountIndexMismatchError` extend `PqcKeyNotFoundError`, Java `PqcAccountIndexMismatchException` extends `PqcKeyNotFoundException`, Go `*PQCAccountIndexMismatchError` matches `ErrPQCKeyNotFound` with `errors.Is` and a `*PQCKeyNotFoundError` target with `errors.As`, and Rust `PqcKeyNotFoundError::from_error` reads it as a no-match. Code that compares the kind string with `pqc_key_not_found` (for example Rust `e.kind() == Some(KIND_PQC_KEY_NOT_FOUND)`) must also accept `pqc_account_index_mismatch`. The address is the one you pass, so this check needs no network call; it does not search other indexes.
+- **The path rule is tried only for the `m/44'/118'/0'/0/i` address.** The spec defines rule 2 only for the address of that classical key, in Cosmos form or eth-style form. The resolver no longer tries it for any other address, such as the eth-native `m/44'/60'/0'/0/i` address. `derivePqcPathRule` and its equivalents still derive the key for any address you give them.
+- **The search order has 100 entries** (`pqcKeySearchOrder` and its equivalents): phrase rule 0, phrase rule 1..32, path rule 0..32, legacy, raw-spelling 0..32. It had 68.
+- **A raw-spelling key at generation `n` rotates to phrase rule generation `n`**, the canonical rule 1 key of the same generation. A legacy key still rotates to phrase rule generation 0.
+
+### Fixed
+
+- **The resolver finds raw-spelling keys at generations 1..32**, in all five SDKs, online and offline. Generation `n` is `SHAKE-256("qorechain:pqc:rotate:v1|" + address + "|" + n + "|" + phrase, 32)` over the phrase exactly as stored, before canonical form; generation 0 is unchanged. They are recognised, never created, and only tried when the phrase as given is not already in canonical form. It tried generation 0 only. `derivePqcKeyByRule` and its equivalents now derive raw-spelling generations 0..32.
+- **Shared vectors: the path rule keys of case `sdk-12-word` were on the wrong address.** They were derived over the eth-native `m/44'/60'/0'/0/0` address, for which rule 2 is not defined. They move to two new cases on the phrase's `m/44'/118'/0'/0/0` address: `sdk-12-word-cosmos` (`qor19rl4cm2hmr8afy4kldpxz3fka4jguq0agt672h`) and `sdk-12-word-eth-style` (`qor10sds9dt423w57fpy8s3fhjd9autynv6x7atfa5`), each with path rule generations 0, 1 and 32. Every case now names its `addressKind`, case `raw-spelling-24-word` adds raw-spelling generations 1, 2 and 32, and every key of every case is checked through the resolver in all five SDKs. The rule definitions and every other value are unchanged.
+- **READMEs say how the account index is used.** The resolver uses the account index you pass (default 0) and does not search other indexes: pass the index the address was derived at. A wallet that does not know it may try a range of indexes itself (for example 0..99).
+
+### Changed
+
+- **Version 0.17.1** in every package manifest, the CLI and the app templates.
+
 ## [0.17.0] - 2026-12-23
 
 The two official ways to derive an account's ML-DSA-87 key, a resolver that finds which one an account uses, and a fix to the standalone key structure probe.

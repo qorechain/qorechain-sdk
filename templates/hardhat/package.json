@@ -13,8 +13,8 @@
   },
   "dependencies": {
     "@cosmjs/stargate": "^0.39.0",
-    "@qorechain/evm": "^0.17.0",
-    "@qorechain/sdk": "^0.17.0"
+    "@qorechain/evm": "^0.17.1",
+    "@qorechain/sdk": "^0.17.1"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-ignition": "^3.1.9",
