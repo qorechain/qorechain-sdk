@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.16.2] - unreleased
+## [0.16.2] - 2026-12-22
 
 Client support for chain v3.3.0 (mainnet plan "v3.3.0", already on the testnet).
 
@@ -22,6 +22,7 @@ Read this before upgrading from 0.16.1.
 - **Proof of possession needs the chain id.** Building a registration with a proof of possession but no chain id now throws (TypeScript `buildRegisterPqcKeyMsg`, Python `build_register_pqc_key`, Java and Rust `PqcDx`; Go already refused it). TypeScript `buildRegisterPqcKeyMsg` given `chainId` alone signs the proof itself.
 - **TypeScript `directSignerFromPrivateKey`** defaults to the `qor` prefix (it was cosmjs's `cosmos` when the prefix was left out).
 - **Rust:** `Error` has a new variant, `Error::Kind`, carrying the stable kinds above; an exhaustive `match` on `Error` needs a new arm.
+- **Public keys with an invalid structure are refused.** All five SDKs now apply the chain's key structure rule (versions 1 and 2) to ML-DSA-87, ML-DSA-65 and ML-KEM-1024 public keys before they register, rotate to, embed, verify against or encapsulate to a key, so the refusal comes before any transaction is sent. Such a key fails with the chain's message ("the key's public vector is not the shape an honest key generation produces ..."), and verification against it returns false. Keys made by a normal key generation always pass; nothing changes for them.
 
 ### Added
 
@@ -32,6 +33,8 @@ Read this before upgrading from 0.16.1.
 - **EVM gas cap error:** an `eth_estimateGas` answer of "gas required exceeds allowance" becomes a typed error (kind `evm_gas_cap_exceeded`) naming the 16,777,216 gas cap. TypeScript: `estimateEvmGas`, `EvmGasCapExceededError`; `@qorechain/evm`: `decodeEvmError` kind `gas_cap_exceeded`, `EvmGasCapExceededError` from `simulateWithRiskScore`.
 - **EIP-712 linked-key authorizations:** the readable authorization as `eth_signTypedData_v4` typed data and its hash, checked against the chain's vectors (TypeScript `authorizationTypedData`, `authorizationTypedDataHash`, MetaMask builders with `typedData: true`; Go, Python, Rust and Java helpers).
 - **Decoded refusals:** pqc 24 with "a transaction carries at most one" (kind `pqc_single_hybrid_extension`), pqc 3 "invalid PQC key length" (kind `pqc_key_invalid_length`), and TypeScript `toQoreTxError` to convert a thrown refusal yourself.
+- **Key structure check helpers:** TypeScript `hasWeakKeyStructure`, `hasWeakKeyStructureV2`, `structureProbeSignatureMlDsa87`, `structureProbeVerifiesMlDsa87`, `KEY_STRUCTURE_PROBE_MESSAGE`, `WEAK_KEY_STRUCTURE_MESSAGE`, with the same helpers in Go (`pqc` package), Python, Rust and Java (`KeyStructure`), tested against the chain's shared vectors.
+- **pqc code 417 decoded in all five SDKs** (kind `pqc_key_in_use`): the chain refuses to bind a post-quantum public key that another account already holds (registration, rotation and migration; refused before the fee). The hint reads "this post-quantum key is already used by another account; generate a new key" and names the per-account canonical derivation; a refusal that arrives as text only ("post-quantum public key already registered for another account") is recognised too. An account registering its own key again still gets code 7. Tests confirm that the canonical derivation gives every account its own key.
 
 ### Changed
 
