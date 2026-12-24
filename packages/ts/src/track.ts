@@ -130,10 +130,16 @@ export interface IncludedTx {
   height: number;
   /** ABCI result code (`0` = success). */
   code: number;
-  /** Gas used, when reported. */
-  gasUsed?: bigint;
-  /** Gas wanted, when reported. */
-  gasWanted?: bigint;
+  /**
+   * Gas used, when reported.
+   *
+   * A plain number, not a bigint: gas is bounded by the chain's max gas,
+   * far below `Number.MAX_SAFE_INTEGER`, so the result stays
+   * JSON-serializable (`JSON.stringify` throws on bigint).
+   */
+  gasUsed?: number;
+  /** Gas wanted, when reported. A plain number, for the same reason as `gasUsed`. */
+  gasWanted?: number;
   /** Raw ABCI log. */
   rawLog?: string;
   /** The full REST response, for callers that need more. */
@@ -211,8 +217,8 @@ function toIncludedTx(hash: string, res: GetTxResponse | undefined): IncludedTx 
     txHash: tr.txhash,
     height: tr.height ? Number(tr.height) : 0,
     code,
-    gasUsed: tr.gas_used ? BigInt(tr.gas_used) : undefined,
-    gasWanted: tr.gas_wanted ? BigInt(tr.gas_wanted) : undefined,
+    gasUsed: tr.gas_used ? Number(tr.gas_used) : undefined,
+    gasWanted: tr.gas_wanted ? Number(tr.gas_wanted) : undefined,
     rawLog,
     raw: res as GetTxResponse,
   };
